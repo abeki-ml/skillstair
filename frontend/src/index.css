@@ -1,0 +1,55 @@
+@import 'tailwindcss';
+
+/* Skillstair colours and fonts (from AGENTS.md) */
+@theme {
+  --color-brand: #1e3a8a;
+  --color-brand-dark: #172554;
+  --color-accent: #f97316;
+  --color-accent-ink: #431407;
+  --color-accent-tint: #ffedd5;
+  --color-accent-text: #9a3412;
+  --color-ink: #0b1533;
+  --color-muted: #4b5675;
+  --color-page: #f8faff;
+  --color-line: #e1e6f0;
+  --color-line-dark: #c9d2e3;
+  --color-soft: #e8ecf5;
+  --color-sky: #dbe4ff;
+  --color-pale: #eef2ff;
+  --font-heading: 'Bricolage Grotesque', Arial, sans-serif;
+  --font-sans: 'Inter', Arial, sans-serif;
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+/* Small reusable looks, so screens stay short */
+@layer components {
+  .card {
+    @apply rounded-2xl border border-line bg-white p-4;
+  }
+  .btn-blue {
+    @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-4 text-base font-semibold bg-brand text-white hover:bg-brand-dark disabled:bg-soft disabled:text-muted;
+  }
+  .btn-orange {
+    @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-4 text-base font-semibold bg-accent font-bold text-accent-ink hover:brightness-95 disabled:opacity-50;
+  }
+  .btn-outline {
+    @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-4 text-base font-semibold border border-line-dark bg-white text-ink hover:bg-pale;
+  }
+  .heading {
+    @apply font-heading text-[28px] font-bold tracking-tight;
+  }
+  .eyebrow {
+    @apply text-xs font-semibold tracking-widest text-accent-text uppercase;
+  }
+  .input {
+    @apply h-13 w-full rounded-xl border border-line-dark bg-white px-3.5 text-[15px] text-ink;
+  }
+  .link {
+    @apply inline-flex min-h-11 items-center font-semibold text-brand hover:text-brand-dark;
+  }
+}
