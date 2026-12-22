@@ -9,3 +9,11 @@
 - App.tsx: routes, laptop sidebar, phone tab bar.
 - screens/: all 14 screens built to match design/.
 - Checked: npm run lint and npm run build pass; screens checked at 390px and 1280px.
+
+## Stage 2: backend and database (files)
+- backend/: Python venv (ignored by git), requirements.txt, .env.example. Also frontend/.env.example.
+- database.py: settings (pydantic-settings), connection, all tables (+ chat_messages for Coach/Guide history).
+- main.py: FastAPI app, CORS for the frontend address only, GET /api/health.
+- seed.py: 5 tracks, Data Analysis outline (5 modules, 26 chapters), 3 projects, 1 quick-check question. video_url left empty.
+- test_main.py: health, tables made, seed runs once. 3 tests pass (SQLite throwaway DB, no real keys).
+- Waiting for Faridat: Supabase + Groq keys ("keys done"), then seed the real database.
