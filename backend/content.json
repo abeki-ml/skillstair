@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 6,
   "tracks": [
     {
       "slug": "machine-learning",
@@ -63,8 +63,8 @@
               "order": 2,
               "id": "ml-m1-l2",
               "title": "Where ML is used around us",
-              "status": "script_ready",
-              "video_url": "",
+              "status": "ready",
+              "video_url": "https://pub-fdd45229d12546569884603664257108.r2.dev/ml-m1-l2.mp4",
               "duration_min": 5,
               "practice_task": "Pick one business near you (a shop, school, clinic, farm or transport business). Write one prediction machine learning could help it make, what data it would learn from, and how the prediction would help the business.",
               "quiz": [
@@ -104,11 +104,43 @@
               "order": 3,
               "id": "ml-m1-l3",
               "title": "Types of ML: supervised and unsupervised",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://pub-fdd45229d12546569884603664257108.r2.dev/ml-m1-l3.mp4",
+              "duration_min": 6,
+              "practice_task": "Sort these 8 problems into regression, classification or clustering: 1) Predict tomorrow's temperature in Ilorin. 2) Decide if an email is spam. 3) Group songs that sound similar, with no genres given. 4) Predict how many customers will visit a restaurant on Saturday. 5) Tell if a photo of a cassava leaf shows a diseased plant. 6) Find groups of students with similar study habits. 7) Predict whether a loan applicant will repay. 8) Predict a house's selling price.",
+              "quiz": [
+                {
+                  "question": "A model predicts the price of a used car. Which type is this?",
+                  "options": [
+                    "Regression",
+                    "Classification",
+                    "Clustering"
+                  ],
+                  "answer": 0,
+                  "explanation": "The answer is a number (a price), so it's regression."
+                },
+                {
+                  "question": "What makes machine learning \"supervised\"?",
+                  "options": [
+                    "A person watches the model while it runs",
+                    "The training data includes the correct answers (labels)",
+                    "The data has no answers, so the model finds groups"
+                  ],
+                  "answer": 1,
+                  "explanation": "Supervised learning learns from examples that come with the correct answers."
+                },
+                {
+                  "question": "A shop wants to find groups of customers with similar buying habits, and no groups are given in advance. Which type fits?",
+                  "options": [
+                    "Classification",
+                    "Regression",
+                    "Clustering"
+                  ],
+                  "answer": 2,
+                  "explanation": "There are no labels and the goal is to find groups, so it's clustering (unsupervised)."
+                }
+              ],
+              "transcript": "Welcome back to Skillstair. So far you know what machine learning is and where it shows up in everyday life. Today we answer a very useful question: what kind of machine learning does a problem need? By the end of this lesson, you'll be able to look at a problem and say which type of ML fits it.\n\nQuick recap. In machine learning, we don't write every rule by hand. We give the computer examples, it learns patterns from them, and then it makes predictions on new data. But not every problem gives us the same kind of examples. That difference is what decides the type of machine learning we use.\n\nHere's the one question to ask first: does our data already contain the answers? For example, we have past houses and the price each one sold for. Or past emails and whether each was spam. That answer column is called the label. If we have labels, it's supervised learning. If we don't, it's unsupervised learning.\n\nSupervised learning is like preparing for an exam with past questions and the marking guide. You see the question, you see the correct answer, and after enough practice you learn the pattern. The model does the same. It sees many examples with their correct answers, then predicts answers for new examples it has never seen. Supervised learning has two main kinds: regression and classification.\n\nThe first kind is regression. Use it when the answer is a number that can go up or down: the price of a house, how many bags of rice a shop will sell next week, tomorrow's temperature in degrees. If your question starts with \"how much\" or \"how many\", you're usually looking at regression.\n\nThe second kind is classification. Here the answer is a category, a group the example belongs to. Is this email spam or not spam? Will this customer leave, yes or no? Is this cassava leaf healthy or diseased? There can be two categories or many. If your question is \"which one?\" or \"yes or no?\", that's classification.\n\nHere's a quick trick. Ask what the answer looks like. \"How much\" or \"how many\" usually means regression. \"Which one\" or \"yes or no\" usually means classification. Look at these two questions about rain. \"Will it rain tomorrow?\" has a yes-or-no answer, so it's classification. \"How many millimetres of rain will fall?\" has a number answer, so it's regression. Same topic, different type.\n\nNow unsupervised learning. Here there are no answers in the data. Imagine pouring a big pile of mixed clothes on the bed. Nobody tells you the groups, but you naturally sort them: shirts here, trousers there, wrappers over there. Clustering does the same with data. A supermarket could use it to find groups of customers who shop in similar ways, without anyone naming those groups first.\n\nThere's one more type you'll hear about: reinforcement learning. Here the model learns by trying things, getting a reward when it does well and a penalty when it doesn't, like learning a new game by playing it again and again. It powers game-playing programs and robots. It's exciting, but it isn't the focus of this track. We'll stay with supervised and unsupervised learning.\n\nLet's put it all side by side. Regression and classification are both supervised, because the data has answers. Regression predicts a number, and classification predicts a category. Clustering is unsupervised: there are no answers, so the model finds groups on its own. Keep this picture in mind, because the rest of this track is built around these three.\n\nLet's try three together. Pause the video if you want to think first. One: predict how much a used laptop will sell for. That's a number, so regression. Two: decide if a bank transfer is fraud or not. Yes or no, so classification. Three: group news articles by topic when no topics are given. No answers, just finding groups, so clustering. Well done if you got all three.\n\nTo wrap up: always start by asking whether your data has answers. If it does and the answer is a number, use regression. If the answer is a category, use classification. If there are no answers and you want to find groups, use clustering. Now do the practice task and the quick check below this video. In the next lesson, we'll walk through the full workflow of an ML project, from the first question to a working model. See you there."
             },
             {
               "order": 4,
@@ -611,147 +643,6 @@
       "slug": "ai-engineering",
       "title": "AI Engineering",
       "status": "coming_soon"
-    },
-    {
-      "slug": "sample-course",
-      "title": "Sample course (for testing)",
-      "status": "active",
-      "level": "Test only",
-      "device": "Any device",
-      "summary": "One short sample module with 3 lessons, so you can try the lesson page. Not real course content.",
-      "modules": [
-        {
-          "title": "Sample module: your first steps",
-          "lessons": [
-            {
-              "order": 1,
-              "id": "sample-1",
-              "title": "How a Skillstair lesson works",
-              "status": "sample",
-              "video_url": "",
-              "duration_min": 3,
-              "practice_task": "Sample task: write one sentence about what you want to learn first.",
-              "transcript": "Sample transcript. A lesson has a short video, a quick check and sometimes a practice task. Watch the video, take the quick check, and pass it to unlock the next lesson. You can try the quick check as many times as you like.",
-              "quiz": [
-                {
-                  "question": "How many answers must you get right to pass a quick check of 3 questions?",
-                  "options": [
-                    "1",
-                    "2",
-                    "3"
-                  ],
-                  "answer": 1,
-                  "explanation": "You need 2 of 3. That is enough to unlock the next lesson."
-                },
-                {
-                  "question": "What happens when you pass the quick check?",
-                  "options": [
-                    "The lesson is marked done and the next lesson opens",
-                    "Nothing changes",
-                    "The course starts again"
-                  ],
-                  "answer": 0,
-                  "explanation": "Passing saves your progress and opens the next lesson."
-                },
-                {
-                  "question": "Can you try the quick check again if you miss?",
-                  "options": [
-                    "No, only once",
-                    "Yes, as many times as you like",
-                    "Only after one day"
-                  ],
-                  "answer": 1,
-                  "explanation": "Retakes are unlimited, so you can learn from the answers and try again."
-                }
-              ]
-            },
-            {
-              "order": 2,
-              "id": "sample-2",
-              "title": "Locks and your progress",
-              "status": "sample",
-              "video_url": "",
-              "duration_min": 4,
-              "practice_task": "",
-              "transcript": "Sample transcript. Lessons are done in order. A lesson stays locked, shown with a padlock, until you pass the one before it. Your progress is saved to your account, so you can leave and come back to the same place.",
-              "quiz": [
-                {
-                  "question": "Why is a lesson locked?",
-                  "options": [
-                    "You have not passed the lesson before it yet",
-                    "It is broken",
-                    "It costs money"
-                  ],
-                  "answer": 0,
-                  "explanation": "Lessons are done in order, so each one opens after the one before it is passed."
-                },
-                {
-                  "question": "Where is your progress saved?",
-                  "options": [
-                    "Only on this phone screen",
-                    "On your account, so it is there when you come back",
-                    "Nowhere"
-                  ],
-                  "answer": 1,
-                  "explanation": "Progress is saved to your account. Open the app later and you continue where you stopped."
-                },
-                {
-                  "question": "How is the progress percent worked out?",
-                  "options": [
-                    "Lessons done divided by all lessons, times 100",
-                    "Minutes watched",
-                    "Number of logins"
-                  ],
-                  "answer": 0,
-                  "explanation": "Progress is lessons done divided by the total lessons, times 100, rounded."
-                }
-              ]
-            },
-            {
-              "order": 3,
-              "id": "sample-3",
-              "title": "Reach the top of the module",
-              "status": "sample",
-              "video_url": "",
-              "duration_min": 3,
-              "practice_task": "Sample task: tell a friend one thing you learned in this module.",
-              "transcript": "Sample transcript. When you finish the last lesson of a module you earn a badge. When you finish every lesson of the course you reach the top of the stairs.",
-              "quiz": [
-                {
-                  "question": "What do you earn for finishing every lesson in a module?",
-                  "options": [
-                    "A badge",
-                    "A new phone",
-                    "Nothing"
-                  ],
-                  "answer": 0,
-                  "explanation": "Each finished module earns a badge you can see in the outline."
-                },
-                {
-                  "question": "What does finishing the whole course mean?",
-                  "options": [
-                    "You reached the top of the stairs",
-                    "You must start again",
-                    "The app closes"
-                  ],
-                  "answer": 0,
-                  "explanation": "Finishing every lesson means you have climbed all the steps."
-                },
-                {
-                  "question": "What is the best way to learn from a wrong answer?",
-                  "options": [
-                    "Read the explanation, then try again",
-                    "Give up",
-                    "Skip the video"
-                  ],
-                  "answer": 0,
-                  "explanation": "The explanation shows why the right answer is right, so the next try goes better."
-                }
-              ]
-            }
-          ]
-        }
-      ]
     }
   ]
 }
