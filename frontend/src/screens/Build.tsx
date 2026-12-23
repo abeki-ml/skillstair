@@ -11,7 +11,7 @@ export default function Build() {
   const ready = projects.filter((p: Row) => p.status === 'reviewed').length
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
+    <div className="mx-auto flex max-w-270 flex-col gap-4 lg:gap-6">
       <div>
         <p className="text-[15px] text-muted">Your portfolio</p>
         <h1 className="heading">Build</h1>
@@ -27,8 +27,9 @@ export default function Build() {
         </div>
       </section>
 
+      <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
       {projects.map((p: Row) => (
-        <section key={p.id} className={`rounded-[20px] p-4.5 ${p.unlocked && p.status !== 'reviewed' ? 'border-2 border-brand bg-white' : p.status === 'locked' ? 'border border-dashed border-line-dark bg-pale' : 'border border-line bg-white'}`}>
+        <section key={p.id} className={`flex flex-col rounded-[20px] p-4.5 ${p.unlocked && p.status !== 'reviewed' ? 'border-2 border-brand bg-white' : p.status === 'locked' ? 'border border-dashed border-line-dark bg-pale' : 'border border-line bg-white'}`}>
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-semibold tracking-widest text-muted uppercase">Project {p.position}{p.capstone && ' · Capstone'}</p>
             {p.status === 'reviewed' && <span className="rounded-full bg-sky px-3 py-1 text-sm font-semibold text-brand">✓ Done</span>}
@@ -41,21 +42,22 @@ export default function Build() {
             {p.status === 'locked' ? p.unlock_text : p.status === 'reviewed' ? `Reviewed${p.score !== null ? ` · Score ${p.score}%` : ''}` : `Milestone ${p.steps_done} of ${p.steps_total} done`}
           </p>
           {p.unlocked && (
-            <>
+            <div className="mt-auto flex flex-col gap-3.5 pt-3.5">
               {p.status !== 'reviewed' && (
-                <div className="mt-3.5 h-1.5 overflow-hidden rounded-full bg-soft">
+                <div className="h-1.5 overflow-hidden rounded-full bg-soft">
                   <div className="h-full rounded-full bg-brand" style={{ width: `${(p.steps_done / p.steps_total) * 100}%` }} />
                 </div>
               )}
-              <Link to={`/project/${p.id}`} className={`${p.status === 'reviewed' ? 'btn-outline' : 'btn-blue'} mt-3.5 min-h-11`}>
+              <Link to={`/project/${p.id}`} className={`${p.status === 'reviewed' ? 'btn-outline' : 'btn-blue'} min-h-11 text-center`}>
                 {p.status === 'reviewed' ? 'Open project' : p.status === 'open' ? 'Start with Project Coach' : 'Continue with Project Coach'}
               </Link>
-            </>
+            </div>
           )}
         </section>
       ))}
+      </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 lg:gap-6">
         <Link to="/portfolio" className="card flex flex-col gap-2 rounded-[20px] p-4">
           <span className="flex size-8 items-center justify-center rounded-lg bg-accent-tint text-accent-text" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6" /></svg>

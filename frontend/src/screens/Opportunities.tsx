@@ -16,9 +16,9 @@ export default function Opportunities() {
   const chip = (on: boolean) => `min-h-11 shrink-0 rounded-full border px-5 text-base font-semibold ${on ? 'border-ink bg-ink text-white' : 'border-line-dark bg-white'}`
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
+    <div className="mx-auto flex max-w-270 flex-col gap-4 lg:gap-6">
       <div>
-        <h1 className="heading text-4xl">Opportunities</h1>
+        <h1 className="heading">Opportunities</h1>
         <p className="mt-1 text-base text-muted">Real listings, each linked to its official page</p>
       </div>
 
@@ -27,7 +27,7 @@ export default function Opportunities() {
         <input id="search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search jobs, internships, events" className="input rounded-2xl" />
       </div>
 
-      <div className="-mx-5 flex gap-2.5 overflow-x-auto px-5 pb-1 lg:mx-0 lg:px-0" role="group" aria-label="Filters">
+      <div className="-mx-5 flex gap-2.5 overflow-x-auto px-5 pb-1 lg:mx-0 lg:flex-wrap lg:px-0" role="group" aria-label="Filters">
         {types.map((t) => (
           <button key={t} type="button" aria-pressed={type === (t === 'All' ? '' : t)} onClick={() => setType(t === 'All' ? '' : t)} className={chip(type === (t === 'All' ? '' : t))}>{t === 'All' ? t : `${t}s`}</button>
         ))}
@@ -38,6 +38,7 @@ export default function Opportunities() {
       {error && <p role="alert" className="card text-accent-text">{error}</p>}
       {!list && !error && <p className="text-muted">Loading...</p>}
       {list?.length === 0 && <p className="card text-muted">No opportunities match yet. Check back soon.</p>}
+      <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
       {list?.map((o: Row) => (
         <Link key={o.id} to={`/opportunities/${o.id}`} className="flex gap-3.5 rounded-[20px] border border-line bg-white p-3.5">
           {o.flyer_url ? <img src={o.flyer_url} alt="" className="size-16 shrink-0 rounded-2xl object-cover" /> : <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-accent-tint text-[13px] text-accent-text">Flyer</div>}
@@ -49,6 +50,7 @@ export default function Opportunities() {
           </div>
         </Link>
       ))}
+      </div>
 
       <Link to="/guide" className="flex min-h-14 items-center gap-3 rounded-2xl bg-sky px-4 text-base font-semibold text-brand">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6.2A8 8 0 1 1 21 12z" /></svg>

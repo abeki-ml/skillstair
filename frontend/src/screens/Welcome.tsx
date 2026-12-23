@@ -1,7 +1,82 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { startDemo } from '../api'
 
-// First screen: what Skillstair is, and where to start
+// The three steps of Skillstair
+const steps = [
+  { name: 'Learn', text: 'Short video chapters, a small practice task and a quick check after each one. Go step by step at your own speed, on your phone or a laptop.' },
+  { name: 'Build', text: 'Make 3 real portfolio projects. The AI Project Coach gives you hints when you are stuck, but never does the work for you.' },
+  { name: 'Get hired', text: 'Earn a certificate that anyone can check, share a public portfolio and CV, and find opportunities that a person has checked.' },
+]
+
+// The tracks. Only the first one is open for now.
+const tracks = [
+  { name: 'Machine Learning', open: true, text: 'Learn to build models that make predictions from data, from your first dataset to a model running in an app.' },
+  { name: 'Digital Marketing with AI', open: false, text: '' },
+  { name: 'Data Analysis', open: false, text: '' },
+  { name: 'AI Automation & Agents', open: false, text: '' },
+  { name: 'AI Engineering', open: false, text: '' },
+]
+
+// The three portfolio projects of the Machine Learning track
+const projects = [
+  { name: 'House price prediction', text: 'Predict what a house will sell for from its size, rooms, location and age.' },
+  { name: 'Customer churn prediction', text: 'Find which customers are likely to leave a telecom company, and who to contact first.' },
+  { name: 'Credit risk prediction', text: 'The capstone. Build a well-tested model, check that it treats groups fairly and explain its decisions.', capstone: true },
+]
+
+// What makes an opportunity on Skillstair different
+const checks = [
+  'A person adds every opportunity. Nothing is copied in automatically.',
+  'Every one has a "How we checked it" note you can read.',
+  'You always get the official link. Expired ones are hidden.',
+]
+
+// Questions people ask before they start
+const faqs = [
+  { q: 'Who is Skillstair for?', a: 'Young people in Nigeria who want to learn one digital skill and show real work to employers. You do not need experience to start.' },
+  { q: 'Do I need a laptop?', a: 'A phone is fine for watching the videos. A laptop is recommended for the practice tasks and the projects.' },
+  { q: 'Do I need to know how to code?', a: 'The Machine Learning track is for beginners. A little Python helps, but you learn step by step.' },
+  { q: 'What does the AI Project Coach do?', a: 'It gives hints and asks good questions while you build your projects. It does not hand you the finished solution, so the work and the learning stay yours.' },
+  { q: 'How do I get the certificate?', a: 'Finish most of the chapters, pass the final quiz and pass the capstone project. Your certificate has an ID that anyone can check on Skillstair.' },
+  { q: 'Are the opportunities real?', a: 'Every opportunity is added by a person, with a note on how it was checked. We never invent opportunities, deadlines or links.' },
+  { q: 'Can I try it first?', a: 'Yes. The demo shows the whole app with sample data. Nothing is saved in demo mode.' },
+]
+
+// The Skillstair logo: six blocks and the word
+function Logo({ light }: { light?: boolean }) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <svg viewBox="0 0 100 100" width="32" height="32" role="img" aria-label="Skillstair logo">
+        <g fill={light ? '#FFFFFF' : '#1E3A8A'}>
+          <rect x="16" y="64" width="20" height="20" rx="5" />
+          <rect x="40" y="64" width="20" height="20" rx="5" />
+          <rect x="64" y="64" width="20" height="20" rx="5" />
+          <rect x="40" y="40" width="20" height="20" rx="5" />
+          <rect x="64" y="40" width="20" height="20" rx="5" />
+        </g>
+        <rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" />
+      </svg>
+      <span className={`font-heading text-2xl font-extrabold tracking-tighter ${light ? 'text-white' : 'text-ink'}`}>skillstair</span>
+    </div>
+  )
+}
+
+// One section of the page: a small label, a title, then the content
+function Section({ id, label, title, tint, children }: { id: string; label: string; title: string; tint?: boolean; children: React.ReactNode }) {
+  return (
+    <section id={id} className={`scroll-mt-16 py-16 lg:py-24 ${tint ? 'bg-pale' : 'bg-white'}`}>
+      <div className="wrap flex flex-col gap-8 lg:gap-12">
+        <div className="flex max-w-2xl flex-col gap-2">
+          <p className="eyebrow">{label}</p>
+          <h2 className="font-heading text-[28px] leading-tight font-extrabold tracking-tight lg:text-4xl">{title}</h2>
+        </div>
+        {children}
+      </div>
+    </section>
+  )
+}
+
+// The first page: what Skillstair is, how it works, and where to start
 export default function Welcome() {
   const navigate = useNavigate()
 
@@ -12,47 +87,149 @@ export default function Welcome() {
   }
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col gap-7 px-5 py-6">
-      <div className="flex items-center gap-2.5">
-        <svg viewBox="0 0 100 100" width="32" height="32" role="img" aria-label="Skillstair logo">
-          <g fill="#1E3A8A">
-            <rect x="16" y="64" width="20" height="20" rx="5" />
-            <rect x="40" y="64" width="20" height="20" rx="5" />
-            <rect x="64" y="64" width="20" height="20" rx="5" />
-            <rect x="40" y="40" width="20" height="20" rx="5" />
-            <rect x="64" y="40" width="20" height="20" rx="5" />
-          </g>
-          <rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" />
-        </svg>
-        <span className="font-heading text-2xl font-bold tracking-tighter">skillstair</span>
-      </div>
-
-      <div className="flex flex-col gap-3">
-        <p className="eyebrow">Free to start · Works on your phone</p>
-        <h1 className="font-heading text-[34px] leading-[1.1] font-bold tracking-tight">Learn one skill. Build real projects. Get hired.</h1>
-        <p className="text-[15px] leading-normal text-muted">Pick a track, learn step by step, build 3 portfolio projects with an AI coach, and find real opportunities.</p>
-      </div>
-
-      <div className="flex h-50 items-end gap-2" role="img" aria-label="Three steps: learn, build, get hired">
-        <div className="flex h-23 flex-1 flex-col justify-between rounded-2xl bg-sky p-3 text-brand">
-          <span className="text-xs font-semibold">Step 1</span>
-          <span className="font-heading text-lg font-bold">Learn</span>
+    <div>
+      <header className="sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur">
+        <div className="wrap flex h-16 items-center justify-between gap-4">
+          <Link to="/" aria-label="Skillstair home"><Logo /></Link>
+          <nav aria-label="Page sections" className="hidden items-center gap-6 text-[15px] font-semibold text-muted lg:flex">
+            <a href="#how" className="flex min-h-11 items-center hover:text-brand">How it works</a>
+            <a href="#tracks" className="flex min-h-11 items-center hover:text-brand">Tracks</a>
+            <a href="#projects" className="flex min-h-11 items-center hover:text-brand">Projects</a>
+            <a href="#faq" className="flex min-h-11 items-center hover:text-brand">FAQ</a>
+          </nav>
+          <div className="flex items-center gap-2">
+            <Link to="/signup" className="link px-3 text-[15px]">Sign in</Link>
+            <Link to="/signup" className="btn-orange h-11 min-h-11 w-auto px-5 text-[15px]">Get started</Link>
+          </div>
         </div>
-        <div className="flex h-36.5 flex-1 flex-col justify-between rounded-2xl bg-brand p-3 text-white">
-          <span className="text-xs font-semibold text-sky">Step 2</span>
-          <span className="font-heading text-lg font-bold">Build</span>
-        </div>
-        <div className="flex h-50 flex-1 flex-col justify-between rounded-2xl bg-accent p-3 text-accent-ink">
-          <span className="text-xs font-semibold">Step 3</span>
-          <span className="font-heading text-lg font-bold">Get hired</span>
-        </div>
-      </div>
+      </header>
 
-      <div className="mt-auto flex flex-col gap-2.5">
-        <Link to="/signup" className="btn-orange h-13">Get started</Link>
-        <Link to="/signup" className="btn-outline">I already have an account</Link>
-        <button type="button" onClick={tryDemo} className="link justify-center text-sm">Try the demo first, no sign-up</button>
-      </div>
+      <section className="bg-brand text-white">
+        <div className="wrap grid items-center gap-12 py-16 lg:grid-cols-2 lg:gap-16 lg:py-24">
+          <div className="flex flex-col gap-6">
+            <p className="text-xs font-semibold tracking-widest text-sky uppercase">Free to start · Works on your phone</p>
+            <h1 className="font-heading text-[40px] leading-[1.08] font-extrabold tracking-tight lg:text-6xl">Learn one digital skill. Build real projects. Get hired.</h1>
+            <p className="max-w-xl text-lg leading-relaxed text-sky">Skillstair is a learning app for young people in Nigeria. Pick one track, learn step by step, build 3 portfolio projects with an AI coach, and find opportunities that a person has checked.</p>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Link to="/signup" className="btn-orange h-14 sm:w-auto sm:px-8">Get started</Link>
+              <button type="button" onClick={tryDemo} className="flex min-h-14 items-center justify-center rounded-2xl border border-white/40 px-6 font-semibold text-white hover:bg-white/10">Try the demo, no sign-up</button>
+            </div>
+          </div>
+          <div className="flex h-72 items-end gap-3 lg:h-96" role="img" aria-label="Three steps going up: learn, build, get hired">
+            <div className="flex h-28 flex-1 flex-col justify-between rounded-2xl bg-white/15 p-4 lg:h-36">
+              <span className="text-xs font-semibold text-sky">Step 1</span>
+              <span className="font-heading text-xl font-bold">Learn</span>
+            </div>
+            <div className="flex h-48 flex-1 flex-col justify-between rounded-2xl bg-white p-4 text-brand lg:h-64">
+              <span className="text-xs font-semibold">Step 2</span>
+              <span className="font-heading text-xl font-bold">Build</span>
+            </div>
+            <div className="flex h-72 flex-1 flex-col justify-between rounded-2xl bg-accent p-4 text-accent-ink lg:h-96">
+              <span className="text-xs font-semibold">Step 3</span>
+              <span className="font-heading text-xl font-bold">Get hired</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <Section id="how" label="How it works" title="Three steps from beginner to hireable">
+        <ol className="grid gap-4 lg:grid-cols-3 lg:gap-6">
+          {steps.map((s, i) => (
+            <li key={s.name} className="card flex flex-col gap-3 lg:p-6">
+              <span className="flex size-10 items-center justify-center rounded-xl bg-brand font-heading text-lg font-bold text-white">{i + 1}</span>
+              <h3 className="font-heading text-2xl font-bold">{s.name}</h3>
+              <p className="leading-relaxed text-muted">{s.text}</p>
+            </li>
+          ))}
+        </ol>
+      </Section>
+
+      <Section id="tracks" label="Tracks" title="Choose one skill and go deep" tint>
+        <ul className="grid gap-4 lg:grid-cols-4 lg:gap-6">
+          {tracks.map((t) => (
+            <li key={t.name} className={`card flex flex-col gap-2 lg:p-6 ${t.open ? 'border-2 border-brand lg:col-span-4' : ''}`}>
+              <span className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${t.open ? 'bg-accent text-accent-ink' : 'bg-soft text-muted'}`}>{t.open ? 'Open now' : 'Coming soon'}</span>
+              <h3 className="font-heading text-xl font-bold lg:text-2xl">{t.name}</h3>
+              {t.text && <p className="max-w-2xl leading-relaxed text-muted">{t.text}</p>}
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section id="projects" label="Portfolio projects" title="Finish with 3 projects you can show">
+        <ul className="grid gap-4 lg:grid-cols-3 lg:gap-6">
+          {projects.map((p, i) => (
+            <li key={p.name} className={`card flex flex-col gap-3 lg:p-6 ${p.capstone ? 'bg-pale' : ''}`}>
+              <p className="eyebrow">Project {i + 1}{p.capstone ? ' · Capstone' : ''}</p>
+              <h3 className="font-heading text-xl font-bold lg:text-2xl">{p.name}</h3>
+              <p className="leading-relaxed text-muted">{p.text}</p>
+            </li>
+          ))}
+        </ul>
+        <p className="max-w-2xl text-muted">Each project has a brief, milestones and sample data. Your AI Project Coach helps you along the way, and your finished work goes straight into your portfolio.</p>
+      </Section>
+
+      <Section id="certificate" label="Certificate" title="Proof that anyone can check" tint>
+        <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
+          <div className="flex flex-col gap-4">
+            <p className="max-w-xl text-lg leading-relaxed text-muted">When you finish the chapters, pass the final quiz and pass the capstone project, you earn a Skillstair certificate. It has its own ID, so an employer can check that it is real.</p>
+            <p className="max-w-xl leading-relaxed text-muted">You also get a public portfolio page and a CV, ready to print or save as a PDF. You choose when your portfolio goes public.</p>
+          </div>
+          <div className="rounded-3xl border border-line-dark bg-white p-8 text-center shadow-sm shadow-ink/5" role="img" aria-label="Example of a certificate with a name and an ID">
+            <p className="eyebrow">Certificate of completion</p>
+            <p className="mt-6 text-sm text-muted">Awarded to</p>
+            <p className="font-heading text-3xl font-extrabold">Your name</p>
+            <p className="mt-2 text-muted">Machine Learning</p>
+            <p className="mt-6 inline-block rounded-lg bg-accent-tint px-3 py-1.5 text-sm font-semibold text-accent-text">ID: SKL-XXXXXXXX</p>
+          </div>
+        </div>
+      </Section>
+
+      <Section id="opportunities" label="Opportunities" title="Checked by a person, not by a robot">
+        <ul className="grid gap-4 lg:grid-cols-3 lg:gap-6">
+          {checks.map((c) => (
+            <li key={c} className="card flex gap-3 lg:p-6">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-tint text-accent-text" aria-hidden="true">✓</span>
+              <p className="leading-relaxed">{c}</p>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section id="faq" label="Questions" title="Good to know before you start" tint>
+        <div className="grid items-start gap-3 lg:grid-cols-2 lg:gap-4">
+          {faqs.map((f) => (
+            <details key={f.q} className="group rounded-2xl border border-line bg-white px-5">
+              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 font-semibold">
+                {f.q}
+                <span className="text-xl text-brand group-open:rotate-45" aria-hidden="true">+</span>
+              </summary>
+              <p className="pb-4 leading-relaxed text-muted">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </Section>
+
+      <section className="bg-brand py-16 text-white lg:py-20">
+        <div className="wrap flex flex-col items-start gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <h2 className="max-w-xl font-heading text-[28px] leading-tight font-extrabold tracking-tight lg:text-4xl">Ready to climb your first step?</h2>
+          <Link to="/signup" className="btn-orange h-14 lg:w-auto lg:px-8">Get started</Link>
+        </div>
+      </section>
+
+      <footer className="bg-ink py-10 text-sm text-sky">
+        <div className="wrap flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <Logo light />
+          <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-1">
+            <a href="#how" className="flex min-h-11 items-center hover:text-white">How it works</a>
+            <a href="#tracks" className="flex min-h-11 items-center hover:text-white">Tracks</a>
+            <a href="#faq" className="flex min-h-11 items-center hover:text-white">FAQ</a>
+            <Link to="/signup" className="flex min-h-11 items-center hover:text-white">Sign in</Link>
+            <button type="button" onClick={tryDemo} className="flex min-h-11 items-center hover:text-white">Try the demo</button>
+          </nav>
+          <p>© Skillstair</p>
+        </div>
+      </footer>
     </div>
   )
 }

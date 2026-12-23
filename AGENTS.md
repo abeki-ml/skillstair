@@ -62,7 +62,7 @@ Log every step in AGENT_LOG.md.
 Design
 Match the screens in design/ (PNG pictures + HTML code). The HTML has the exact colours, sizes and spacing.
 Colours: deep blue #1E3A8A (main), hover #172554, orange #F97316 (ALWAYS dark text #431407 on orange, never white), orange tint #FFEDD5, orange text #9A3412, navy text #0B1533, muted text #4B5675, background #F8FAFF, cards #FFFFFF, borders #E1E6F0.
-Fonts: Bricolage Grotesque (headings + logo), Inter (text).
+Fonts: Plus Jakarta Sans (headings + logo), Inter (text). Both are free (Google Fonts, open licence).
 Name: Skillstair. Logo: the building blocks in design/.
 Mobile-first (375px) and must also look good on a laptop (1280px).
 Names, numbers and [placeholders] in the design are examples only.

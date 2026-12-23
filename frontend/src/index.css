@@ -16,8 +16,12 @@
   --color-soft: #e8ecf5;
   --color-sky: #dbe4ff;
   --color-pale: #eef2ff;
-  --font-heading: 'Bricolage Grotesque', Arial, sans-serif;
+  --font-heading: 'Plus Jakarta Sans', Arial, sans-serif;
   --font-sans: 'Inter', Arial, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
@@ -28,8 +32,11 @@ body {
 
 /* Small reusable looks, so screens stay short */
 @layer components {
+  .wrap {
+    @apply mx-auto w-full max-w-6xl px-5 lg:px-8;
+  }
   .card {
-    @apply rounded-2xl border border-line bg-white p-4;
+    @apply rounded-2xl border border-line bg-white p-4 shadow-sm shadow-ink/5 lg:p-5;
   }
   .btn-blue {
     @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-4 text-base font-semibold bg-brand text-white hover:bg-brand-dark disabled:bg-soft disabled:text-muted;
@@ -41,7 +48,7 @@ body {
     @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-4 text-base font-semibold border border-line-dark bg-white text-ink hover:bg-pale;
   }
   .heading {
-    @apply font-heading text-[28px] font-bold tracking-tight;
+    @apply font-heading text-[28px] font-extrabold tracking-tight lg:text-[32px];
   }
   .eyebrow {
     @apply text-xs font-semibold tracking-widest text-accent-text uppercase;

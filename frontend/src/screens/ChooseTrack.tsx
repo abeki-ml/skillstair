@@ -28,7 +28,7 @@ export default function ChooseTrack() {
   }
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col gap-3.5 px-5 pt-4 pb-32">
+    <div className="mx-auto flex min-h-screen max-w-2xl flex-col gap-3.5 px-5 pt-4 pb-32 lg:pt-8">
       <div className="flex items-center justify-between">
         <button type="button" onClick={() => navigate(-1)} aria-label="Back" className="-ml-2.5 flex size-11 items-center justify-center">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -70,7 +70,7 @@ export default function ChooseTrack() {
       {error && <p role="alert" className="rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent-text">{error}</p>}
 
       <div className="fixed inset-x-0 bottom-0 border-t border-line bg-white px-5 pt-3.5 pb-6">
-        <div className="mx-auto max-w-md">
+        <div className="mx-auto max-w-2xl">
           <button type="button" onClick={start} disabled={busy || !chosen} className="btn-blue h-13">Start {chosen?.title}</button>
         </div>
       </div>

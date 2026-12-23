@@ -74,3 +74,12 @@
 - Wrote CODE_GUIDE.md (short: one section per file, which file runs first, how data flows).
 - backend/.env and frontend/.env.local were not found (never read), so seed.py was NOT run on the real database and /api/health was not checked on a real server.
 - Stopped the dev server I had started.
+
+## Redesign (landing page, sign-in, layout)
+- Research: searched Dribbble, Mobbin, Codecademy, Duolingo, Coursera and education landing-page roundups. Most pages only gave listings; I read the ones that opened (see the final report for links). Picked: a deep-blue hero band with one orange button, short alternating white/tint sections, a centred 1152px container, minimal sign-in card.
+- Fonts: headings and logo changed from Bricolage Grotesque to Plus Jakarta Sans (free, closest to the geometric headline fonts Codecademy and Duolingo use, which are paid or private). Text stays Inter. Updated index.html, index.css and the Design section of AGENTS.md.
+- Welcome.tsx: new landing page (sticky header, hero, How it works, Tracks, 3 projects, certificate, checked opportunities, FAQ, final call to action, footer). No fake numbers, testimonials or logos. Nothing in it comes from the database, so it works before login.
+- SignUp.tsx: centred card on laptop, full width on phone.
+- index.css: new .wrap (centred container), softer cards, responsive headings, smooth scrolling.
+- Build, Opportunities, ChooseTrack, Portfolio: wider laptop layouts (3 project columns, 2 opportunity columns), fixed a squashed progress bar, clipped filter chips, portfolio banner corners and a mid-word line break.
+- Checked with Playwright (installed only in the scratchpad, NOT in the project) at 390px and 1280px for 14 screens: no horizontal overflow, no JavaScript errors. Admin could not be checked in demo mode (it needs a real admin login).

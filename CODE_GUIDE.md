@@ -36,7 +36,7 @@ Screens (`screens/`):
 
 | File | What it does |
 |---|---|
-| `Welcome.tsx` | First page: what Skillstair is, with sign up, sign in and demo buttons. |
+| `Welcome.tsx` | The landing page: hero, how it works, tracks, projects, certificate, checked opportunities, FAQ and footer. |
 | `SignUp.tsx` | Sign up, sign in and forgot password. |
 | `ChooseTrack.tsx` | Pick your track. Only Machine Learning is open. The rest say "Coming soon". |
 | `Home.tsx` | Your next step, streak, week, project progress and matched opportunities. |

@@ -25,7 +25,7 @@ export default function Portfolio() {
 
   return (
     <div className="mx-auto max-w-2xl pb-10">
-      <div className="h-24 rounded-b-3xl bg-brand print:hidden" />
+      <div className="h-24 rounded-3xl bg-brand print:hidden" />
       <div className="flex flex-col gap-3.5 px-5">
         <div className="-mt-12 flex size-20 items-center justify-center rounded-full border-4 border-white bg-sky text-3xl font-bold text-brand print:mt-0" aria-hidden="true">{page.name.slice(0, 2).toUpperCase()}</div>
         <div>
@@ -37,7 +37,7 @@ export default function Portfolio() {
         {!id && (
           <section className="card flex flex-col gap-2 print:hidden">
             <p className="font-semibold">{page.public ? 'Your portfolio is public' : 'Your portfolio is private'}</p>
-            <p className="text-sm break-all text-muted">{page.public ? `Anyone with this link can see it: ${link}` : 'Only you can see it. Turn it on to share a link with employers.'}</p>
+            <p className="text-sm [overflow-wrap:anywhere] text-muted">{page.public ? `Anyone with this link can see it: ${link}` : 'Only you can see it. Turn it on to share a link with employers.'}</p>
             {problem && <p role="alert" className="text-sm font-semibold text-accent-text">{problem}</p>}
             <button type="button" onClick={toggle} className="btn-outline min-h-11">{page.public ? 'Make it private' : 'Turn on public link'}</button>
           </section>

@@ -46,14 +46,16 @@ export default function SignUp() {
   }
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col gap-4 px-5 py-4">
+    <div className="flex min-h-screen items-center justify-center sm:p-8">
+      <div className="flex w-full flex-col gap-4 px-5 py-4 sm:max-w-md sm:rounded-3xl sm:border sm:border-line sm:bg-white sm:px-8 sm:py-6 sm:shadow-sm sm:shadow-ink/5">
       <div className="flex items-center justify-between">
-        <Link to="/" aria-label="Back" className="-ml-2.5 flex size-11 items-center justify-center">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <Link to="/" className="-ml-2.5 flex min-h-11 items-center gap-1 px-2.5 text-sm font-semibold text-muted hover:text-brand">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="m15 18-6-6 6-6" />
           </svg>
+          Back
         </Link>
-        <svg viewBox="0 0 100 100" width="28" height="28" role="img" aria-label="Skillstair logo">
+        <svg viewBox="0 0 100 100" width="32" height="32" role="img" aria-label="Skillstair logo">
           <g fill="#1E3A8A">
             <rect x="16" y="64" width="20" height="20" rx="5" />
             <rect x="40" y="64" width="20" height="20" rx="5" />
@@ -63,7 +65,7 @@ export default function SignUp() {
           </g>
           <rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" />
         </svg>
-        <span className="w-8.5" />
+        <span className="w-16" />
       </div>
 
       <div>
@@ -119,6 +121,7 @@ export default function SignUp() {
         <div className="h-px flex-1 bg-line" /> <span>or</span> <div className="h-px flex-1 bg-line" />
       </div>
       <button type="button" onClick={tryDemo} className="btn-outline">Try the demo, no sign-up</button>
+      </div>
     </div>
   )
 }
