@@ -85,3 +85,60 @@ def test_choose_track():
     assert client.put("/api/me/track", json={"track_id": "nope"}).status_code == 404
     assert client.get("/api/me").json()["track_id"] == "machine-learning"
     logout()
+
+
+# ---------- Stage 4: learning ----------
+
+
+# Gives chapters 1 and 2 a video link, and returns the ids of chapters 1, 2, 3 (as plain numbers)
+def prepare_chapters():
+    seed()
+    with SessionLocal() as db:
+        first = db.query(Chapter).order_by(Chapter.position).limit(3).all()
+        for chapter in first[:2]:
+            chapter.video_url = "https://example.com/video.mp4"
+        db.commit()
+        return [c.id for c in first]
+
+
+# Progress is saved per user
+def test_progress_is_per_user():
+    one, two, _ = prepare_chapters()
+    alice = login_as("alice")
+    alice.put("/api/me/track", json={"track_id": "machine-learning"})
+    assert alice.post(f"/api/chapters/{one}/done").json()["next_id"] == two
+    assert alice.get("/api/learn").json()["done"] == 1
+    bob = login_as("bob")
+    bob.put("/api/me/track", json={"track_id": "machine-learning"})
+    assert bob.get("/api/learn").json()["done"] == 0
+    logout()
+
+
+# Learners go in order, a chapter without video cannot be finished, admins can open anything
+def test_order_and_video_rules():
+    one, two, three = prepare_chapters()
+    carol = login_as("carol")
+    carol.put("/api/me/track", json={"track_id": "machine-learning"})
+    assert carol.get(f"/api/chapters/{two}").status_code == 403
+    assert carol.post(f"/api/chapters/{two}/done").status_code == 403
+    carol.post(f"/api/chapters/{one}/done")
+    carol.post(f"/api/chapters/{two}/done")
+    assert carol.post(f"/api/chapters/{three}/done").status_code == 400
+    dan = login_as("dan", admin=True)
+    dan.put("/api/me/track", json={"track_id": "machine-learning"})
+    assert dan.get(f"/api/chapters/{three}").status_code == 200
+    logout()
+
+
+# A quick-check answer is saved, and the right answer is shown only after answering
+def test_quick_check_answers():
+    one, _, _ = prepare_chapters()
+    erin = login_as("erin")
+    erin.put("/api/me/track", json={"track_id": "machine-learning"})
+    question = erin.get(f"/api/chapters/{one}").json()["questions"][0]
+    assert question["chosen"] is None and question["correct_index"] is None
+    result = erin.post(f"/api/chapters/{one}/answer", json={"question_id": question["id"], "chosen": 0}).json()
+    assert result["correct"] is True
+    assert erin.get(f"/api/chapters/{one}").json()["questions"][0]["chosen"] == 0
+    assert erin.post(f"/api/chapters/{one}/answer", json={"question_id": question["id"], "chosen": 9}).status_code == 400
+    logout()

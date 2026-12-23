@@ -94,6 +94,127 @@ export const skills = ['Excel', 'SQL', 'Power BI', 'Python', 'Data cleaning', 'D
 
 // ---------- Demo mode: answers shaped like the backend's answers ----------
 
+// The real module and lesson titles from content.json (demo mode only)
+const modules: [string, string[]][] = [
+  ['Getting started', ['What is machine learning?', 'Where ML is used around us', 'Types of ML: supervised and unsupervised', 'The ML workflow, from question to model', 'Setting up: Google Colab, free and in the browser']],
+  ['Python and data tools', ['Python basics you need for ML', 'NumPy: working with numbers', 'pandas: loading and exploring data', 'Cleaning data: missing values and duplicates', 'Charts with matplotlib', 'Statistics you need for ML', 'Exploring a dataset step by step (EDA)']],
+  ['Predicting numbers (regression)', ['What regression is', 'Train and test split: why we hide some data', 'Linear regression', 'Measuring errors: MAE, RMSE, R²', 'Overfitting and underfitting', 'Project 1: House price prediction']],
+  ['Predicting categories (classification)', ['What classification is', 'Logistic regression', 'Decision trees', 'Random forests', 'Measuring results: accuracy, precision, recall, F1', 'Unbalanced data', 'Project 2: Customer churn prediction']],
+  ['Finding patterns without labels (unsupervised)', ['What unsupervised learning is', 'Clustering with k-means', 'Reducing dimensions with PCA', 'Finding unusual data (anomaly detection)']],
+  ['Better models', ['Feature engineering', 'Cross-validation', 'Tuning a model (hyperparameters)', 'Gradient boosting', 'Pipelines: clean, repeatable steps', 'Capstone: Credit risk prediction']],
+  ['From notebook to product', ['Saving and loading a model', 'Serving a model with FastAPI', 'Putting your model online', 'Responsible ML: bias and fairness', 'Your portfolio: GitHub and a strong README', 'Final review, quiz and certificate']],
+]
+
+// The two lessons that already have a practice task and quick check in content.json
+const realLessons = [
+  {
+    "practice": "Write down 3 apps or services you use that might use machine learning. For ONE of them, write: (1) what data it learns from, and (2) what it predicts. Example: a keyboard app learns from words people type, and predicts your next word.",
+    "duration": 5,
+    "quiz": [
+      {
+        "question": "What is the main difference between machine learning and normal programming?",
+        "options": [
+          "In machine learning, the computer learns patterns from examples instead of following rules a person wrote",
+          "Machine learning does not need any data",
+          "Machine learning is just a faster way to type code"
+        ],
+        "correct": 0,
+        "explanation": "In normal programming a person writes the rules. In machine learning the computer finds the rules (patterns) from many examples."
+      },
+      {
+        "question": "A model predicts house prices from size, location and number of rooms. What is the label?",
+        "options": [
+          "The number of rooms",
+          "The price of the house",
+          "The location"
+        ],
+        "correct": 1,
+        "explanation": "The label is the answer we want to predict: the price. Size, location and rooms are the features (the clues)."
+      },
+      {
+        "question": "What does it mean to train a model?",
+        "options": [
+          "Write every rule by hand",
+          "Delete old data so the model is fast",
+          "Show it many past examples so it can learn patterns"
+        ],
+        "correct": 2,
+        "explanation": "Training is like a student practising past questions: the model studies examples with answers, then uses what it learned on new ones."
+      }
+    ]
+  },
+  {
+    "practice": "Pick one business near you (a shop, school, clinic, farm or transport business). Write one prediction machine learning could help it make, what data it would learn from, and how the prediction would help the business.",
+    "duration": 5,
+    "quiz": [
+      {
+        "question": "Your bank app warns you that a payment looks unusual. What is machine learning most likely doing?",
+        "options": [
+          "Spotting a payment that does not match your usual pattern",
+          "Deleting your account",
+          "Increasing your account balance"
+        ],
+        "correct": 0,
+        "explanation": "Fraud alerts learn what your normal payments look like and flag ones that look very different."
+      },
+      {
+        "question": "An online shop shows you items similar to what you viewed before. This is called a:",
+        "options": [
+          "Password",
+          "Recommendation",
+          "Receipt"
+        ],
+        "correct": 1,
+        "explanation": "Recommendation systems learn from what you and similar people viewed or bought, and suggest items you may like."
+      },
+      {
+        "question": "A farmer takes a photo of a sick leaf and an app names the disease. What did the model learn from?",
+        "options": [
+          "The farmer's phone number",
+          "Weather news",
+          "Many photos of leaves labelled with their disease"
+        ],
+        "correct": 2,
+        "explanation": "The model was trained on many labelled leaf photos, so it can recognise the pattern of each disease in a new photo."
+      }
+    ]
+  }
+]
+
+const doneCount = 7
+const chapters = modules
+  .flatMap(([module, titles]) => titles.map((title) => ({ module, title })))
+  .map((c, i) => ({ ...c, id: i + 1 }))
+
+// The learning path, as the backend would send it
+function demoLearn() {
+  const steps = modules.map(([title]) => {
+    const list = chapters.filter((c) => c.module === title).map((c) => ({ id: c.id, title: c.title, position: c.id, done: c.id <= doneCount, open: c.id <= doneCount + 1, duration_min: null }))
+    const done = list.filter((c) => c.done).length
+    const status = done === list.length ? 'done' : list.some((c) => c.id === doneCount + 1) ? 'current' : 'locked'
+    return { kind: 'module', title, chapters: list, done, total: list.length, status }
+  })
+  const next = chapters[doneCount]
+  return {
+    track: { id: 'machine-learning', title: 'Machine Learning' },
+    done: doneCount, total: chapters.length, needed: Math.ceil(chapters.length * 0.8), percent: Math.round((doneCount / chapters.length) * 100),
+    streak: 5, week: [true, true, true, false, false],
+    next: { id: next.id, title: next.title, module: next.module, position: next.id },
+    steps,
+  }
+}
+
+// One lesson, as the backend would send it (no video in the demo)
+function demoChapter(path: string) {
+  const chapter = chapters.find((c) => c.id === Number(path.split('?')[0].split('/')[3])) ?? chapters[0]
+  const real = chapter.id <= 2 ? realLessons[chapter.id - 1] : null
+  const questions = (real?.quiz ?? []).map((q, i) => ({ id: i + 1, question: q.question, options: q.options, chosen: null, correct_index: null, explanation: null }))
+  return {
+    id: chapter.id, title: chapter.title, module: chapter.module, position: chapter.id, total: chapters.length, video_url: '',
+    duration_min: real?.duration ?? null, practice_task: real?.practice ?? '', done: chapter.id <= doneCount, questions, next_id: chapter.id + 1,
+  }
+}
+
 const demo: Record<string, unknown> = {
   '/api/me': { id: 'demo', full_name: user.name, track_id: 'machine-learning', is_admin: false, portfolio_public: false },
   '/api/tracks': [
@@ -103,11 +224,14 @@ const demo: Record<string, unknown> = {
     { id: 'ai-automation-agents', title: 'AI Automation & Agents', status: 'coming_soon' },
     { id: 'ai-engineering', title: 'AI Engineering', status: 'coming_soon' },
   ],
+  '/api/learn': demoLearn,
+  '/api/chapters/:id': demoChapter,
 }
 
 // Finds the demo answer for a backend path (numbers in the path become :id)
 export function demoData(path: string) {
   const key = path.split('?')[0].replace(/\/\d+/g, '/:id')
-  if (!(key in demo)) throw new Error('This page has no demo yet. Create an account to see it.')
-  return demo[key]
+  const value = demo[key]
+  if (value === undefined) throw new Error('This page has no demo yet. Create an account to see it.')
+  return typeof value === 'function' ? value(path) : value
 }

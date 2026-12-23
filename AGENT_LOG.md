@@ -29,3 +29,10 @@
 - frontend/src/api.ts: Supabase sign up/in/out/reset, one call() that sends the token, useGet hook, demo mode (sample data, read-only).
 - SignUp (sign up, sign in, reset, new password), ChooseTrack (saves track), App.tsx (logged-out users go to Welcome, "Demo" banner with Create account button).
 - Tests: no token 401, bad token 401, choosing a track. Other screens still use old sample data until their stages.
+
+## Stage 4: learning
+- backend/main.py: GET /api/learn (progress, streak, week, next chapter, modules), GET /api/chapters/{id}, POST .../answer, POST .../done. Learners go in order; admins open any chapter. A chapter with no video cannot be finished.
+- Learn: path from real data (modules, chapters list). Lesson: HTML5 <video> from video_url (skipping ahead is blocked), "Video coming soon" when empty, practice task and quick check with saved answers and explanation, "Mark chapter done" after the video ends.
+- Home: next step, streak and week from real data (rest comes in later stages).
+- Lessons with no video show their practice task and quick check straight away (nothing to wait for).
+- Tests: progress saved per user, order and video rules, admin opens any chapter, quick-check answers.
