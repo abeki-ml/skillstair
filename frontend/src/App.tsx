@@ -1,5 +1,5 @@
-import { Suspense, use, useEffect, useState, type ComponentType } from 'react'
-import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Suspense, use, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react'
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { endDemo, hot, isDemo, setScreenLoader, signOut, useGet, useLoggedIn } from './api'
 import Welcome from './screens/Welcome'
 
@@ -70,6 +70,10 @@ const tabs = [
 // Screens that have no sidebar and no tab bar
 const bareScreens = ['/', '/signup', '/track', '/admin']
 
+// Screens that scroll as a whole page (no sidebar or bars to keep still). Every other screen is a fixed frame
+// (sidebar, top bar, tab bar) with one scrolling area marked data-scroll in the middle.
+const pageScroll = (path: string) => ['/', '/signup', '/track'].includes(path) || path.startsWith('/portfolio/') || path.startsWith('/verify/')
+
 // Screens where the Ask Skillstair button is not shown (the Guide screen is the same helper already)
 const hideAsk = ['/', '/signup', '/track', '/admin', '/guide', '/portfolio', '/verify']
 
@@ -117,8 +121,8 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
   }
 
   return (
-    <div className="min-h-screen lg:flex">
-      <aside className="hidden w-65 shrink-0 flex-col gap-7 border-r border-line bg-white p-4 py-6 lg:flex print:hidden">
+    <div className="flex h-full print:block print:h-auto">
+      <aside className="hidden w-65 shrink-0 flex-col gap-7 overflow-y-auto border-r border-line bg-white p-4 py-6 lg:flex print:hidden">
         <Logo />
         <nav aria-label="Main" className="flex flex-col gap-1">
           {tabs.map((t) => (
@@ -138,20 +142,22 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
         </div>
       </aside>
 
-      <main className="min-w-0 flex-1 px-5 pt-6 pb-24 lg:px-12 lg:pt-10 lg:pb-10">
-        <div className="mx-auto max-w-270">{children}</div>
-      </main>
+      <div className="flex min-w-0 flex-1 flex-col print:block">
+        <main data-scroll className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-6 pb-24 lg:px-12 lg:pt-10 lg:pb-20 print:overflow-visible">
+          <div className="mx-auto flex min-h-full max-w-270 flex-col">{children}</div>
+        </main>
 
-      {showTabs && (
-        <nav aria-label="Main" className="fixed inset-x-0 bottom-0 grid h-19 grid-cols-5 border-t border-line bg-white pb-2 lg:hidden print:hidden">
-          {tabs.map((t) => (
-            <NavLink key={t.to} to={t.to} {...hot(t.to)} className={({ isActive }) => `flex flex-col items-center justify-center gap-1 text-[11px] font-semibold ${isActive ? 'text-brand' : 'text-muted'}`}>
-              <Icon d={t.icon} size={22} />
-              {t.tab}
-            </NavLink>
-          ))}
-        </nav>
-      )}
+        {showTabs && (
+          <nav aria-label="Main" className="grid min-h-19 shrink-0 grid-cols-5 border-t border-line bg-white pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden print:hidden">
+            {tabs.map((t) => (
+              <NavLink key={t.to} to={t.to} {...hot(t.to)} className={({ isActive }) => `flex flex-col items-center justify-center gap-1 text-[11px] font-semibold ${isActive ? 'text-brand' : 'text-muted'}`}>
+                <Icon d={t.icon} size={22} />
+                {t.tab}
+              </NavLink>
+            ))}
+          </nav>
+        )}
+      </div>
     </div>
   )
 }
@@ -169,7 +175,7 @@ function AskSkillstair({ pathname }: { pathname: string }) {
     <div className="print:hidden">
       {!open && (
         <button type="button" onClick={() => setOpen(true)} onPointerEnter={() => GuidePanel.start().catch(() => undefined)}
-          className={`fixed right-4 z-30 flex min-h-12 items-center gap-2 rounded-full border-b-4 border-black/25 bg-accent px-5 font-semibold text-accent-ink shadow-lg hover:brightness-95 lg:right-6 lg:bottom-6 ${onLesson ? 'bottom-36' : 'bottom-24'}`}>
+          className={`fixed right-4 z-30 flex min-h-12 items-center gap-2 rounded-full border-b-4 border-black/25 bg-accent px-5 font-semibold text-accent-ink shadow-lg hover:brightness-95 lg:right-6 ${onLesson ? 'bottom-[calc(9.5rem+env(safe-area-inset-bottom))] lg:bottom-32' : 'bottom-[calc(6rem+env(safe-area-inset-bottom))] lg:bottom-6'}`}>
           <Icon d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6.2A8 8 0 1 1 21 12z" size={20} />
           Ask Skillstair
         </button>
@@ -183,11 +189,53 @@ function AskSkillstair({ pathname }: { pathname: string }) {
   )
 }
 
+// Where each screen was scrolled to (by address), so going back to it puts you where you were
+const scrolledTo = new Map<string, number>()
+
+// Remembers the scroll place of the scrolling area (the element marked data-scroll) and puts it back when a screen opens again.
+// Going Back always restores. A new screen starts at the top, except the five main tabs, which remember their place too.
+function useKeepScroll(pathname: string) {
+  const here = useRef(pathname)
+  const kind = useNavigationType()
+
+  // Writes down every scroll of a data-scroll area (scroll events do not bubble, so we listen while they travel down)
+  useEffect(() => {
+    function remember(e: Event) {
+      if (e.target instanceof HTMLElement && e.target.hasAttribute('data-scroll')) scrolledTo.set(here.current, e.target.scrollTop)
+    }
+    document.addEventListener('scroll', remember, true)
+    return () => document.removeEventListener('scroll', remember, true)
+  }, [])
+
+  // On every new address: scroll to the remembered place (or the top). The screen may still be loading, so try for a moment.
+  useLayoutEffect(() => {
+    here.current = pathname
+    const target = kind === 'POP' || tabs.some((t) => t.to === pathname) ? (scrolledTo.get(pathname) ?? 0) : 0
+    let tries = 0
+    let frame = 0
+    // Moves the scrolling area once it exists and is long enough
+    function place() {
+      const box = document.querySelector<HTMLElement>('[data-scroll]')
+      if (box && (box.scrollHeight - box.clientHeight >= target || tries > 40)) {
+        box.scrollTop = target
+        return
+      }
+      tries += 1
+      frame = requestAnimationFrame(place)
+    }
+    const box = document.querySelector<HTMLElement>('[data-scroll]')
+    if (box && target === 0) box.scrollTop = 0
+    else place()
+    return () => cancelAnimationFrame(frame)
+  }, [pathname, kind])
+}
+
 // Routes, and who may see what
 export default function App() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const loggedIn = useLoggedIn()
+  useKeepScroll(pathname)
 
   // When the page is quiet, fetch the code of every screen, so no click waits for it
   useEffect(() => {
@@ -228,16 +276,19 @@ export default function App() {
   }
 
   const bare = bareScreens.includes(pathname) || pathname.startsWith('/lesson/') || pathname.startsWith('/portfolio/') || pathname.startsWith('/verify/')
+  const framed = !pageScroll(pathname)
   return (
-    <>
+    <div className={framed ? 'flex h-dvh flex-col pt-[env(safe-area-inset-top)] print:block print:h-auto print:pt-0' : ''}>
       {isDemo() && (
-        <div className="sticky top-0 z-10 flex min-h-11 print:hidden items-center justify-between gap-3 bg-ink px-4 text-sm text-white">
+        <div className={`${framed ? 'shrink-0' : 'sticky top-0 z-10'} flex min-h-11 print:hidden items-center justify-between gap-3 bg-ink px-4 text-sm text-white`}>
           <span><b className="rounded bg-accent px-1.5 py-0.5 text-xs text-accent-ink">Demo</b> Sample data. Nothing is saved.</span>
           <button type="button" onClick={createAccount} className="min-h-11 font-semibold underline">Create account</button>
         </div>
       )}
       {(loggedIn || isDemo()) && !hideAsk.some((p) => pathname === p || pathname.startsWith(p + '/')) && <AskSkillstair pathname={pathname} />}
-      {bare ? pages : <Layout showTabs={tabs.some((t) => t.to === pathname)}>{pages}</Layout>}
-    </>
+      <div className={framed ? 'min-h-0 flex-1 print:block' : 'contents'}>
+        {bare ? pages : <Layout showTabs={tabs.some((t) => t.to === pathname)}>{pages}</Layout>}
+      </div>
+    </div>
   )
 }

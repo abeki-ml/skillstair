@@ -81,7 +81,7 @@ export default function OpportunityDetail() {
           </section>
           {problem && <p role="alert" className="rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent-text">{problem}</p>}
 
-          <div className="fixed inset-x-0 bottom-0 flex gap-3 border-t border-line bg-white px-5 pt-3.5 pb-5 lg:static lg:border-0 lg:bg-transparent lg:p-0">
+          <div className="fixed inset-x-0 bottom-0 flex gap-3 border-t border-line bg-white px-5 pt-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:p-0">
             <button type="button" aria-pressed={isSaved} aria-label={isSaved ? 'Remove from saved' : 'Save'} onClick={toggleSave} className={`flex size-13 shrink-0 items-center justify-center rounded-2xl border-2 border-b-4 border-line-dark ${isSaved ? 'bg-pale text-brand' : 'bg-white'}`}>
               <svg viewBox="0 0 24 24" width="22" height="22" fill={isSaved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg>
             </button>

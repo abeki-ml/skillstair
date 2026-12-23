@@ -31,6 +31,8 @@ Saving works the same way in the other direction. For example, "Check my answers
 
 **Demo mode:** `api.ts` never calls the backend. It answers from `sampleData.ts`, and anything that would save data shows a friendly message instead.
 
+**Layout:** `App.tsx` makes a frame as tall as the screen. The sidebar and bars never move; only the middle area (marked `data-scroll`) scrolls, and `useKeepScroll` remembers where each screen was scrolled to.
+
 **AI:** `main.py` calls `ai.py`, which asks Groq. The Guide can only use facts the backend looks up in our own database.
 
 ## Frontend: `frontend/src/`

@@ -70,7 +70,7 @@ export default function ChooseTrack() {
       </div>
       {error && <p role="alert" className="rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent-text">{error}</p>}
 
-      <div className="fixed inset-x-0 bottom-0 border-t border-line bg-white px-5 pt-3.5 pb-6">
+      <div className="fixed inset-x-0 bottom-0 border-t border-line bg-white px-5 pt-3.5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <div className="mx-auto max-w-2xl">
           <button type="button" onClick={start} disabled={busy || !chosen} className="btn-blue h-13">Start {chosen?.title}</button>
         </div>

@@ -11,7 +11,7 @@ export default function Build() {
   const ready = projects.filter((p: Row) => p.status === 'reviewed').length
 
   return (
-    <div className="mx-auto flex max-w-270 flex-col gap-4 lg:gap-6">
+    <div className="mx-auto flex w-full max-w-270 flex-col gap-4 lg:gap-6">
       <div>
         <p className="text-[15px] text-muted">Your portfolio</p>
         <h1 className="heading">Build</h1>

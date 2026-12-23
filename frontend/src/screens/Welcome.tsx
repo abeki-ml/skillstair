@@ -116,7 +116,7 @@ export default function Welcome() {
 
   return (
     <div>
-      <header className="sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-20 pt-[env(safe-area-inset-top)] border-b border-line bg-white/95 backdrop-blur">
         <div className="wrap flex h-16 items-center justify-between gap-4">
           <Link to="/" aria-label="Skillstair home"><Logo /></Link>
           <nav aria-label="Page sections" className="hidden items-center gap-6 text-[15px] font-semibold text-muted lg:flex">

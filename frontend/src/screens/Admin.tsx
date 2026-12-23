@@ -56,8 +56,8 @@ export default function Admin() {
   const preview = form ?? emptyForm
 
   return (
-    <div className="min-h-screen lg:flex">
-      <aside className="flex flex-col gap-4 border-b border-line bg-white p-4 lg:w-64 lg:shrink-0 lg:gap-7 lg:border-r lg:border-b-0 lg:py-6">
+    <div className="flex h-full flex-col lg:flex-row print:block print:h-auto">
+      <aside className="flex shrink-0 flex-col gap-2 overflow-y-auto border-b border-line bg-white p-3 lg:w-64 lg:gap-7 lg:border-r lg:border-b-0 lg:p-4 lg:py-6">
         <div className="flex items-center gap-2.5 px-2">
           <svg viewBox="0 0 100 100" width="30" height="30" role="img" aria-label="Skillstair logo">
             <g fill="#1E3A8A">
@@ -72,14 +72,14 @@ export default function Admin() {
           <span className="font-heading text-2xl font-extrabold tracking-tighter">skillstair</span>
           <span className="rounded-lg bg-ink px-2.5 py-1 text-xs font-semibold text-white">Admin</span>
         </div>
-        <nav aria-label="Admin" className="flex flex-col gap-1">
+        <nav aria-label="Admin" className="flex gap-1 lg:flex-col">
           {[['opportunities', 'Opportunities'], ['reviews', 'Project reviews']].map(([key, name]) => (
             <button key={key} type="button" onClick={() => { setForm(null); setTab(key) }} aria-current={tab === key ? 'page' : undefined} className={`flex min-h-12 items-center rounded-xl px-3.5 font-semibold ${tab === key ? 'bg-pale text-brand' : 'text-muted hover:bg-pale'}`}>{name}</button>
           ))}
         </nav>
       </aside>
 
-      <main className="min-w-0 flex-1 px-5 py-6 lg:px-12 lg:py-10">
+      <main data-scroll className="relative min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-5 py-6 lg:px-12 lg:py-10">
         <div className="mx-auto max-w-4xl">
         <Link to="/home" className="link text-[15px]">← Back to the app</Link>
         {error && <p role="alert" className="card mt-3 text-accent-text">{error}</p>}

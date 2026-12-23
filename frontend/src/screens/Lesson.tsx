@@ -436,7 +436,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
 
   // A new lesson starts at the top of the page
   useEffect(() => {
-    window.scrollTo({ top: 0 })
+    document.querySelector('[data-scroll]')?.scrollTo({ top: 0 })
   }, [])
 
   // After the answers are checked, bring the result (and its tick or message) into view
@@ -784,13 +784,13 @@ function LessonPage({ id }: { id: number }) {
     : ready && data.video_url ? 'Watch the video, then press Mark complete.' : 'This lesson can be finished when its video is ready.'
 
   return (
-    <div className="min-h-screen bg-page lg:flex">
-      <aside data-outline-scroll className="hidden border-r border-line bg-white lg:sticky lg:top-0 lg:block lg:h-screen lg:w-80 lg:shrink-0 lg:overflow-y-auto" aria-label="Course outline">
+    <div className="flex h-full bg-page print:block print:h-auto">
+      <aside data-outline-scroll className="hidden overflow-y-auto overscroll-contain border-r border-line bg-white lg:block lg:w-80 lg:shrink-0" aria-label="Course outline">
         {outline ? <Outline outline={outline} course={data?.course} currentId={id} freshId={freshId} justDoneId={justDoneId} onPick={() => undefined} /> : <OutlineSkeleton />}
       </aside>
 
-      <div className="min-w-0 flex-1">
-        <div className="sticky top-0 z-20 flex items-center gap-1 border-b border-line bg-white/95 px-2 py-1 backdrop-blur-sm lg:hidden">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex shrink-0 items-center gap-1 border-b border-line bg-white px-2 py-1 lg:hidden">
           <Link to="/learn" aria-label="Back to the path" className="flex size-11 items-center justify-center"><Icon d={icons.back} size={22} /></Link>
           <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-muted">{ready ? `Lesson ${data.position} of ${data.total}` : 'Lesson'}</span>
           {outline && (
@@ -801,7 +801,8 @@ function LessonPage({ id }: { id: number }) {
           )}
         </div>
 
-        <main className="mx-auto w-full max-w-3xl px-4 pt-5 pb-48 lg:px-8 lg:pt-10">
+        <main data-scroll className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <div className="mx-auto w-full max-w-3xl px-4 pt-5 pb-24 lg:px-8 lg:pt-10">
           {error ? (
             <div className="flex flex-col gap-4">
               <p role="alert" className="card text-accent-text">{error}</p>
@@ -815,9 +816,10 @@ function LessonPage({ id }: { id: number }) {
               <LessonBody key={data.id} lesson={data} justDoneId={justDoneId} onTick={showTick} onUntick={hideTick} onCelebrate={celebrate} />
             </div>
           )}
+          </div>
         </main>
 
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white px-4 pt-3 pb-4 lg:left-80">
+        <div className="shrink-0 border-t border-line bg-white px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <div className="mx-auto max-w-3xl lg:px-4">
             {ready && !data.done && <p className="mb-2 text-center text-sm text-muted">{blockedHint}</p>}
             <div className="flex gap-3">
