@@ -1,5 +1,6 @@
+import { useEffect } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { signOut, useGet, type Row } from '../api'
+import { hot, signOut, useGet, warmUp, type Row } from '../api'
 
 const days = ['M', 'T', 'W', 'T', 'F']
 const flame = 'M12 2c1 3 4 5 4 9a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-8z'
@@ -14,13 +15,17 @@ function greeting() {
 // Home: next lesson, week, portfolio and matched opportunities
 export default function Home() {
   const navigate = useNavigate()
+  // Must stay the first line: one request brings all four answers below (and the next lesson)
+  useEffect(() => {
+    warmUp()
+  }, [])
   const { data: learn, error } = useGet('/api/learn')
   const { data: me } = useGet('/api/me')
   const { data: projects } = useGet('/api/projects')
   const { data: matched } = useGet('/api/opportunities?limit=3')
 
   if (error) return <p role="alert" className="card text-accent-text">{error}</p>
-  if (!learn || !me || !projects || !matched) return <p className="text-muted">Loading...</p>
+  if (!learn || !me || !projects || !matched) return <div className="flex animate-pulse flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /></div>
   if (!learn.track) return <Navigate to="/track" replace />
   const nextProject = projects.find((p: Row) => p.status !== 'reviewed')
 
@@ -73,7 +78,7 @@ export default function Home() {
               <span>{learn.percent}%</span>
             </div>
           </div>
-          <Link to={learn.next ? `/lesson/${learn.next.id}` : '/certificate'} className="btn-orange lg:w-auto lg:self-start lg:px-8">
+          <Link to={learn.next ? `/lesson/${learn.next.id}` : '/certificate'} {...hot(learn.next ? `/lesson/${learn.next.id}` : '/certificate')} className="btn-orange lg:w-auto lg:self-start lg:px-8">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z" /></svg>
             {learn.next ? 'Continue lesson' : 'See your certificate'}
           </Link>
@@ -81,7 +86,7 @@ export default function Home() {
       </section>
 
       <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
-        <section className="card rise flex flex-col gap-3" style={{ animationDelay: '0.07s' }}>
+        <section className="card rise flex flex-col gap-3" style={{ animationDelay: '0.04s' }}>
           <div>
             <p className="eyebrow text-muted">This week</p>
             <p className="font-heading text-xl font-bold">{learn.week.filter(Boolean).length} of 5 study days</p>
@@ -92,7 +97,7 @@ export default function Home() {
             ))}
           </div>
         </section>
-        <section className="card rise flex flex-col gap-3" style={{ animationDelay: '0.14s' }}>
+        <section className="card rise flex flex-col gap-3" style={{ animationDelay: '0.08s' }}>
           <div>
             <p className="eyebrow text-muted">Portfolio</p>
             <p className="font-heading text-xl font-bold">{projects.filter((p: Row) => p.status === 'reviewed').length} of {projects.length} projects ready</p>
@@ -102,10 +107,10 @@ export default function Home() {
           </div>
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm text-muted">{nextProject ? `Next: ${nextProject.title}` : 'All projects done'}</p>
-            <Link to="/build" className="link">Open</Link>
+            <Link to="/build" {...hot('/build')} className="link">Open</Link>
           </div>
         </section>
-        <Link to="/guide" className="card lift rise flex flex-col gap-3 hover:border-line-dark" style={{ animationDelay: '0.21s' }}>
+        <Link to="/guide" {...hot('/guide')} className="card lift rise flex flex-col gap-3 hover:border-line-dark" style={{ animationDelay: '0.1s' }}>
           <span className="flex size-10 items-center justify-center rounded-xl bg-sky text-brand" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6.2A8 8 0 1 1 21 12z" /></svg>
           </span>
@@ -117,12 +122,12 @@ export default function Home() {
       <section className="panel flex flex-col gap-4">
         <div className="flex items-baseline justify-between">
           <h2 className="font-heading text-xl font-bold lg:text-2xl">Matched for you</h2>
-          <Link to="/opportunities" className="link">See all</Link>
+          <Link to="/opportunities" {...hot('/opportunities')} className="link">See all</Link>
         </div>
         {matched.length === 0 && <p className="card text-muted">New opportunities will show here soon.</p>}
         <div className="grid gap-3 lg:grid-cols-3 lg:gap-4">
           {matched.map((o: Row, n: number) => (
-            <Link key={o.id} to={`/opportunities/${o.id}`} style={{ animationDelay: `${n * 0.07}s` }} className="card lift rise flex items-center gap-3 p-3 hover:border-line-dark lg:items-start lg:p-4">
+            <Link key={o.id} to={`/opportunities/${o.id}`} {...hot(`/opportunities/${o.id}`)} style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }} className="card lift rise flex items-center gap-3 p-3 hover:border-line-dark lg:items-start lg:p-4">
               {o.flyer_url ? <img src={o.flyer_url} alt="" className="size-14 shrink-0 rounded-xl object-cover" /> : <div className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-accent-tint text-[11px] text-accent-text">Flyer</div>}
               <div className="min-w-0 flex-1">
                 <p className="text-[11px] font-semibold tracking-widest text-accent-text uppercase">{o.type}{o.location && ` · ${o.location}`}</p>

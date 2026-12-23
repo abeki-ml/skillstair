@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from database import Chapter, Project, QuizQuestion, SessionLocal, Track, create_tables
+from database import Chapter, Project, QuizQuestion, SessionLocal, Track, clear_static, create_tables
 
 
 # Finds a row by "lookup" (or makes it), then sets its fields. Safe to run many times.
@@ -46,6 +46,7 @@ def seed():
                     "unlock_after": p["unlocks_after"], "pass_percent": p.get("pass_percent"), "marking": p.get("marking")})
             save_quiz(db, t["slug"], None, t.get("final_quiz", []))
         db.commit()
+    clear_static()
 
 
 if __name__ == "__main__":

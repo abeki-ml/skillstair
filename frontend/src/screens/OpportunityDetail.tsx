@@ -11,7 +11,7 @@ export default function OpportunityDetail() {
   const [problem, setProblem] = useState('')
 
   if (error) return <div className="page-narrow"><p role="alert" className="card text-accent-text">{error}</p><Link to="/opportunities" className="link">Back to opportunities</Link></div>
-  if (!o || !tracks) return <p className="text-muted">Loading...</p>
+  if (!o || !tracks) return <div className="flex animate-pulse flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /></div>
   const isSaved = saved ?? o.saved
   const facts = [
     { label: 'Deadline', value: o.deadline_text ? `Closes ${o.deadline_text}` : 'No deadline', hot: Boolean(o.deadline_text) },

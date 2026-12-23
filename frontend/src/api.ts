@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { demoData } from './sampleData'
 
 // Server answers are plain objects, so we keep their type simple
@@ -13,8 +13,14 @@ const supabase = createClient(import.meta.env.VITE_SUPABASE_URL || 'http://local
 // ---------- Demo mode (sample data, nothing is saved) ----------
 
 export const isDemo = () => sessionStorage.getItem('demo') === '1'
-export const startDemo = () => sessionStorage.setItem('demo', '1')
-export const endDemo = () => sessionStorage.removeItem('demo')
+export function startDemo() {
+  sessionStorage.setItem('demo', '1')
+  clearCache()
+}
+export function endDemo() {
+  sessionStorage.removeItem('demo')
+  clearCache()
+}
 
 // ---------- Login (Supabase) ----------
 
@@ -62,6 +68,23 @@ export async function setNewPassword(password: string) {
   await auth(supabase.auth.updateUser({ password }))
 }
 
+// The login token is kept in a variable, so a request never has to wait for Supabase.
+// It is filled once at the start, and updated whenever Supabase signs in, signs out or refreshes it.
+let token = ''
+let tokenUser = ''
+const tokenReady = supabase.auth.getSession().then(({ data }) => {
+  token = data.session?.access_token ?? ''
+  tokenUser = data.session?.user.id ?? ''
+})
+supabase.auth.onAuthStateChange((_event, session) => {
+  token = session?.access_token ?? ''
+  const user = session?.user.id ?? ''
+  // A different person (or nobody) is signed in now: forget what the last person saw.
+  // The first time we learn who is signed in is not a change.
+  if (user !== tokenUser && tokenUser !== '') clearCache()
+  tokenUser = user
+})
+
 // true = signed in, false = signed out, null = still checking
 export function useLoggedIn() {
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null)
@@ -81,7 +104,7 @@ async function call(method: string, path: string, body?: unknown) {
     if (method !== 'GET') throw new Error('This is a demo, so nothing is saved. Create an account to save your work.')
     return demoData(path)
   }
-  const token = (await supabase.auth.getSession()).data.session?.access_token
+  await tokenReady
   const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {}
   const raw = body instanceof File
   if (body && !raw) headers['Content-Type'] = 'application/json'
@@ -99,23 +122,209 @@ async function call(method: string, path: string, body?: unknown) {
   return response.json()
 }
 
+// Reads from the backend. send() also tells the memory that something changed.
 export const get = (path: string) => call('GET', path)
-export const send = (method: string, path: string, body?: unknown) => call(method, path, body)
 
-// Loads data from the backend when a screen opens. Pass null to wait.
-export function useGet(path: string | null) {
-  const [data, setData] = useState<Row | null>(null)
-  const [error, setError] = useState('')
-  const [count, setCount] = useState(0)
+// Sends a change to the backend (save, submit, mark done). When it worked, the main screens are refreshed quietly.
+export async function send(method: string, path: string, body?: unknown) {
+  const result = await call(method, path, body)
+  changes += 1
+  refreshQuietly()
+  return result
+}
+
+// ---------- The memory: every answer from the backend is kept here, so a screen you have seen opens at once ----------
+
+type Saved = { data: Row; at: number }
+const memory = new Map<string, Saved>() // path -> the last answer and when it came
+const running = new Map<string, Promise<Row>>() // paths being loaded right now (so two screens share one request)
+const listeners = new Set<() => void>()
+let changes = 0 // goes up when something was saved, so an older answer still on its way is thrown away
+const FRESH_MS = 5000 // an answer younger than this is used as it is, with no new request
+
+// Tells every screen that is watching the memory that something changed
+function tell() {
+  listeners.forEach((listener) => listener())
+}
+
+// Lets a screen watch the memory (used by useGet)
+function subscribe(listener: () => void) {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+// Puts an answer into the memory
+function put(path: string, data: Row) {
+  memory.set(path, { data, at: Date.now() })
+  tell()
+}
+
+// Forgets everything (used when another person signs in, or the demo starts or ends)
+export function clearCache() {
+  memory.clear()
+  running.clear()
+  changes += 1
+  tell()
+}
+
+// Loads a path into the memory. Returns the answer. A fresh answer is not asked for again, and two calls at once share one request.
+export function load(path: string, force = false): Promise<Row> {
+  const already = running.get(path)
+  if (already) return already
+  const saved = memory.get(path)
+  if (saved && !force && Date.now() - saved.at < FRESH_MS) return Promise.resolve(saved.data)
+  const startedAt = changes
+  const request: Promise<Row> = get(path).then(
+    (data) => {
+      running.delete(path)
+      // Something was saved while we waited, so this answer may be old: ask again
+      if (changes !== startedAt) return load(path, true)
+      put(path, data)
+      return data
+    },
+    (error) => {
+      running.delete(path)
+      throw error
+    },
+  )
+  running.set(path, request)
+  return request
+}
+
+// Loads a path in the background, before the learner needs it. Errors are ignored here: the screen shows them if it still fails.
+export function prefetch(path: string) {
+  load(path).catch(() => undefined)
+}
+
+// Changes every remembered answer whose path starts with `start` (for example all the lessons)
+export function changeAll(start: string, edit: (data: Row) => Row) {
+  for (const [path, saved] of memory) if (path.startsWith(start)) memory.set(path, { data: edit(saved.data), at: saved.at })
+  tell()
+}
+
+// Takes a copy of the memory, so an instant update can be undone if the server says no
+export function snapshot() {
+  changes += 1
+  return new Map(memory)
+}
+
+// Puts a copy of the memory back (the undo)
+export function restore(copy: Map<string, Saved>) {
+  memory.clear()
+  copy.forEach((saved, path) => memory.set(path, saved))
+  changes += 1
+  tell()
+}
+
+// The screens whose numbers change when the learner saves something
+const mainPaths = ['/api/me', '/api/learn', '/api/projects', '/api/certificate', '/api/portfolio', '/api/opportunities?limit=3']
+
+// After something was saved: refresh the main screens quietly, and mark every other remembered answer as old
+// (it is shown at once next time, then checked again in the background)
+function refreshQuietly() {
+  for (const [path, saved] of memory) {
+    saved.at = 0
+    if (mainPaths.includes(path)) load(path, true).catch(() => undefined)
+  }
+}
+
+// ---------- Getting ready before a click ----------
+
+// The data each screen needs, by its address
+function dataFor(to: string): string[] {
+  const part = to.split('/')
+  if (to === '/home') return ['/api/me', '/api/learn', '/api/projects', '/api/opportunities?limit=3']
+  if (to === '/learn') return ['/api/learn']
+  if (to === '/track') return ['/api/tracks']
+  if (to === '/build') return ['/api/projects', '/api/me']
+  if (to === '/guide') return ['/api/guide', '/api/me']
+  if (to === '/opportunities') return ['/api/opportunities?search=&type=&remote=false&closing_soon=false']
+  if (to === '/certificate') return ['/api/certificate']
+  if (to === '/portfolio') return ['/api/portfolio']
+  if (part[1] === 'lesson' && part[2]) return [`/api/chapters/${part[2]}`]
+  if (part[1] === 'project' && part[2]) return [`/api/projects/${part[2]}`]
+  if (part[1] === 'opportunities' && part[2]) return [`/api/opportunities/${part[2]}`, '/api/tracks']
+  return []
+}
+
+// The code of each screen is loaded in pieces. App.tsx tells us here how to load the piece for an address.
+let loadScreen: (to: string) => void = () => undefined
+export function setScreenLoader(loader: (to: string) => void) {
+  loadScreen = loader
+}
+
+// Gets a screen ready (its code and its data) when a link is hovered, touched or focused, before it is clicked
+export function warm(to: string) {
+  loadScreen(to)
+  if (!isDemo()) dataFor(to).forEach(prefetch)
+}
+
+// Props for a link: get the screen ready as soon as the pointer, a finger or the keyboard reaches it (before the click)
+export function hot(to: string) {
+  const ready = () => warm(to)
+  return { onPointerEnter: ready, onFocus: ready, onTouchStart: ready }
+}
+
+// The four answers the Home screen needs
+const homePaths = ['/api/me', '/api/learn', '/api/projects', '/api/opportunities?limit=3']
+
+// When Home opens: ONE request brings the four Home answers (and the next lesson) into the memory.
+// It must run before the screen asks for its own data, so the screens share this one request.
+export function warmUp() {
+  const needed = homePaths.filter((path) => !memory.has(path) && !running.has(path))
+  if (isDemo() || needed.length < 2) return
+  const startedAt = changes
+  const request = get('/api/bootstrap')
+  for (const path of needed) {
+    running.set(
+      path,
+      request.then(
+        (answers) => {
+          running.delete(path)
+          if (changes !== startedAt) return load(path, true)
+          put(path, answers[path])
+          return answers[path]
+        },
+        // The big request failed: ask for this one on its own
+        () => {
+          running.delete(path)
+          return load(path, true)
+        },
+      ),
+    )
+  }
+  // The next lesson comes in the same answer, so opening it is instant
+  request.then((answers) => {
+    if (changes !== startedAt) return
+    for (const path of Object.keys(answers)) if (!homePaths.includes(path) && !memory.has(path)) put(path, answers[path])
+  }, () => undefined)
+}
+
+// ---------- Screens ask for data here ----------
+
+// Loads data when a screen opens. It shows what is in the memory at once and checks for news in the background.
+// Pass null to wait. With keepPrevious, the last answer stays on screen while the next one loads (used when switching lessons).
+export function useGet(path: string | null, keepPrevious = false) {
+  const saved = useSyncExternalStore(subscribe, () => (path ? memory.get(path) : undefined))
+  const [failure, setFailure] = useState({ path: '', message: '' })
+  // The last answer we had, kept for keepPrevious (updating state while rendering is the allowed way to do this)
+  const [last, setLast] = useState<Row | null>(null)
+  if (saved && saved.data !== last) setLast(saved.data)
+
   useEffect(() => {
     if (!path) return
-    let stale = false
-    get(path)
-      .then((result) => !stale && (setData(result), setError('')))
-      .catch((e) => !stale && setError(e.message))
-    return () => {
-      stale = true
-    }
-  }, [path, count])
-  return { data, error, reload: () => setCount(count + 1) }
+    load(path).catch((e) => setFailure({ path, message: e.message }))
+  }, [path])
+
+  const data = saved?.data ?? (keepPrevious ? last : null)
+  // An error only matters when there is nothing to show (a failed quiet refresh keeps the old data on screen)
+  const error = !saved && failure.path === path ? failure.message : ''
+  return {
+    data,
+    error,
+    switching: !saved && Boolean(path) && data !== null && !error,
+    reload: () => (path ? load(path, true).catch(() => undefined) : Promise.resolve()),
+  }
 }

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { useGet, type Row } from '../api'
+import { hot, useGet, type Row } from '../api'
 
 // Build: the 3 portfolio projects, CV and public portfolio
 export default function Build() {
@@ -7,7 +7,7 @@ export default function Build() {
   const { data: me } = useGet('/api/me')
 
   if (error) return <p role="alert" className="card text-accent-text">{error}</p>
-  if (!projects || !me) return <p className="text-muted">Loading...</p>
+  if (!projects || !me) return <div className="flex animate-pulse flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /></div>
   const ready = projects.filter((p: Row) => p.status === 'reviewed').length
 
   return (
@@ -29,7 +29,7 @@ export default function Build() {
 
       <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
       {projects.map((p: Row, n: number) => (
-        <section key={p.id} style={{ animationDelay: `${n * 0.08}s` }} className={`rise flex flex-col rounded-[20px] p-4.5 ${p.unlocked && p.status !== 'reviewed' ? 'border-2 border-brand bg-white' : p.status === 'locked' ? 'border border-dashed border-line-dark bg-pale' : 'border border-line bg-white'}`}>
+        <section key={p.id} style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }} className={`rise flex flex-col rounded-[20px] p-4.5 ${p.unlocked && p.status !== 'reviewed' ? 'border-2 border-brand bg-white' : p.status === 'locked' ? 'border border-dashed border-line-dark bg-pale' : 'border border-line bg-white'}`}>
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-semibold tracking-widest text-muted uppercase">Project {p.position}{p.capstone && ' · Capstone'}</p>
             {p.status === 'reviewed' && <span className="rounded-full bg-sky px-3 py-1 text-sm font-semibold text-brand">✓ Done</span>}
@@ -48,7 +48,7 @@ export default function Build() {
                   <div className="fill h-full rounded-full bg-brand" style={{ width: `${(p.steps_done / p.steps_total) * 100}%` }} />
                 </div>
               )}
-              <Link to={`/project/${p.id}`} className={`${p.status === 'reviewed' ? 'btn-outline' : 'btn-blue'} min-h-11 text-center`}>
+              <Link to={`/project/${p.id}`} {...hot(`/project/${p.id}`)} className={`${p.status === 'reviewed' ? 'btn-outline' : 'btn-blue'} min-h-11 text-center`}>
                 {p.status === 'reviewed' ? 'Open project' : p.status === 'open' ? 'Start with Project Coach' : 'Continue with Project Coach'}
               </Link>
             </div>

@@ -1,7 +1,8 @@
+import time
 from datetime import date, datetime, timezone
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy import JSON, ForeignKey, UniqueConstraint, create_engine, inspect, text
+from sqlalchemy import JSON, ForeignKey, Index, UniqueConstraint, create_engine, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 
@@ -23,8 +24,36 @@ settings = Settings()
 
 # SQLAlchemy needs "postgresql+psycopg://", but Supabase gives "postgresql://"
 url = settings.database_url.replace("postgresql://", "postgresql+psycopg://", 1)
-engine = create_engine(url, pool_pre_ping=True)
-SessionLocal = sessionmaker(engine)
+# Connection pool: a few connections are kept open and reused, and checked before use (the Supabase pooler can close idle ones).
+# prepare_threshold=None turns off "prepared statements", which the Supabase pooler (transaction mode) does not support.
+engine_options: dict = {"pool_pre_ping": True}
+if url.startswith("postgresql"):
+    engine_options.update(pool_size=5, max_overflow=5, pool_recycle=300, pool_timeout=15, connect_args={"prepare_threshold": None})
+engine = create_engine(url, **engine_options)
+# expire_on_commit=False: after a commit, loaded rows keep their values (otherwise every row is re-read from the database one by one)
+SessionLocal = sessionmaker(engine, expire_on_commit=False)
+
+
+# ---------- Course content kept in memory ----------
+# Tracks, chapters, projects and quiz questions only change when seed.py runs, so they are kept in memory for a minute
+# instead of being asked from the database on every request. seed() clears this at once.
+static_cache: dict = {}
+STATIC_SECONDS = 60
+
+
+# Returns a remembered value, or makes it with load() and remembers it
+def static(key, load):
+    hit = static_cache.get(key)
+    if hit and time.monotonic() - hit[0] < STATIC_SECONDS:
+        return hit[1]
+    value = load()
+    static_cache[key] = (time.monotonic(), value)
+    return value
+
+
+# Forgets everything kept in memory (used by seed.py and the tests)
+def clear_static():
+    static_cache.clear()
 
 
 # Gives each request its own database session, and closes it after
@@ -67,6 +96,7 @@ class Track(Base):
 # code is the lesson id in content.json. position = chapter number in the track.
 class Chapter(Base):
     __tablename__ = "chapters"
+    __table_args__ = (Index("ix_chapters_track_position", "track_id", "position"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     code: Mapped[str] = mapped_column(unique=True)
     track_id: Mapped[str] = mapped_column(ForeignKey("tracks.id"))
@@ -82,6 +112,7 @@ class Chapter(Base):
 # chapter_id is empty for the track's final quiz questions
 class QuizQuestion(Base):
     __tablename__ = "quiz_questions"
+    __table_args__ = (Index("ix_quiz_questions_chapter", "chapter_id"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     track_id: Mapped[str] = mapped_column(ForeignKey("tracks.id"))
     chapter_id: Mapped[int | None] = mapped_column(ForeignKey("chapters.id"))
@@ -95,6 +126,7 @@ class QuizQuestion(Base):
 # answers = {question id: chosen option}. chapter_id empty = final quiz.
 class QuizAttempt(Base):
     __tablename__ = "quiz_attempts"
+    __table_args__ = (Index("ix_quiz_attempts_user_chapter", "user_id", "chapter_id"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("profiles.id"))
     track_id: Mapped[str] = mapped_column(ForeignKey("tracks.id"))
@@ -145,6 +177,7 @@ class ProjectProgress(Base):
 # One chat message. kind is "coach" (with project_id) or "guide".
 class ChatMessage(Base):
     __tablename__ = "chat_messages"
+    __table_args__ = (Index("ix_chat_messages_user_kind_project", "user_id", "kind", "project_id"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("profiles.id"))
     kind: Mapped[str]
@@ -188,9 +221,13 @@ class Certificate(Base):
     issued_at: Mapped[datetime] = mapped_column(default=now)
 
 
-# Makes every table that does not exist yet, and adds the lesson transcript column to an older chapters table
+# Makes every table that does not exist yet, adds the lesson transcript column to an older chapters table,
+# and adds the speed-up indexes to older tables (create_all only makes indexes for new tables)
 def create_tables():
     Base.metadata.create_all(engine)
+    for table in Base.metadata.tables.values():
+        for index in table.indexes:
+            index.create(engine, checkfirst=True)
     if "transcript" not in [column["name"] for column in inspect(engine).get_columns("chapters")]:
         with engine.begin() as connection:
             connection.execute(text("ALTER TABLE chapters ADD COLUMN transcript TEXT NOT NULL DEFAULT ''"))

@@ -11,7 +11,7 @@ export default function ChooseTrack() {
   const [busy, setBusy] = useState(false)
 
   if (loadError) return <p role="alert" className="m-5 rounded-xl bg-accent-tint p-4 text-accent-text">{loadError}</p>
-  if (!tracks) return <p className="m-5 text-muted">Loading...</p>
+  if (!tracks) return <div className="m-5"><div className="flex animate-pulse flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /></div></div>
   const open = tracks.filter((t: { status: string }) => t.status === 'active')
   const chosen = tracks.find((t: { id: string }) => t.id === (picked || open[0]?.id))
 
@@ -49,7 +49,7 @@ export default function ChooseTrack() {
           const on = t.id === chosen?.id
           const soon = t.status !== 'active'
           return (
-            <button key={t.id} type="button" disabled={soon} aria-pressed={on} onClick={() => setPicked(t.id)} style={{ animationDelay: `${n * 0.07}s` }} className={`rise lift flex w-full items-center gap-3.5 rounded-2xl px-4 py-3.5 text-left ${on ? 'border-2 border-brand bg-pale' : 'border-2 border-line bg-white hover:border-line-dark'} ${soon ? 'opacity-70' : ''}`}>
+            <button key={t.id} type="button" disabled={soon} aria-pressed={on} onClick={() => setPicked(t.id)} style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }} className={`rise lift flex w-full items-center gap-3.5 rounded-2xl px-4 py-3.5 text-left ${on ? 'border-2 border-brand bg-pale' : 'border-2 border-line bg-white hover:border-line-dark'} ${soon ? 'opacity-70' : ''}`}>
               <span className={`flex size-5.5 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-brand' : 'border-line-dark'}`}>
                 {on && <span className="size-2.5 rounded-full bg-brand" />}
               </span>

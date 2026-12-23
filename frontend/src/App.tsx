@@ -1,20 +1,61 @@
+import { Suspense, use, useEffect, type ComponentType } from 'react'
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { m } from 'motion/react'
-import { endDemo, isDemo, signOut, useGet, useLoggedIn } from './api'
+import { endDemo, hot, isDemo, setScreenLoader, signOut, useGet, useLoggedIn } from './api'
 import Welcome from './screens/Welcome'
-import SignUp from './screens/SignUp'
-import ChooseTrack from './screens/ChooseTrack'
-import Home from './screens/Home'
-import Learn from './screens/Learn'
-import Lesson from './screens/Lesson'
-import Build from './screens/Build'
-import Project from './screens/Project'
-import Opportunities from './screens/Opportunities'
-import OpportunityDetail from './screens/OpportunityDetail'
-import Guide from './screens/Guide'
-import Certificate from './screens/Certificate'
-import Portfolio from './screens/Portfolio'
-import Admin from './screens/Admin'
+
+// Every other screen is loaded in its own piece, only when it is needed.
+// The pieces are also fetched early (when the page is quiet, and when a link is hovered), so a click never waits for code.
+// screenOf makes a screen from a loader. Once its code has arrived the screen shows at once. (React's own lazy() would still
+// pause for a moment on the first show, which is the blank flash we do not want.)
+function screenOf(load: () => Promise<{ default: ComponentType }>) {
+  let Loaded: ComponentType | null = null
+  let loading: Promise<void> | null = null
+  // Starts loading the code (only once). Marking the promise "fulfilled" lets React's use() carry on at once when the code is already here.
+  function start() {
+    if (!loading) {
+      const request: Promise<void> = load().then(
+        (module) => {
+          Loaded = module.default
+          Object.assign(request, { status: 'fulfilled' })
+        },
+        (error) => {
+          loading = null // try again next time
+          throw error
+        },
+      )
+      loading = request
+    }
+    return loading
+  }
+  // The screen: shows the loaded code, or waits for it
+  function Screen() {
+    use(start())
+    return Loaded ? <Loaded /> : null
+  }
+  return Object.assign(Screen, { start })
+}
+const SignUp = screenOf(() => import('./screens/SignUp'))
+const ChooseTrack = screenOf(() => import('./screens/ChooseTrack'))
+const Home = screenOf(() => import('./screens/Home'))
+const Learn = screenOf(() => import('./screens/Learn'))
+const Lesson = screenOf(() => import('./screens/Lesson'))
+const Build = screenOf(() => import('./screens/Build'))
+const Project = screenOf(() => import('./screens/Project'))
+const Opportunities = screenOf(() => import('./screens/Opportunities'))
+const OpportunityDetail = screenOf(() => import('./screens/OpportunityDetail'))
+const Guide = screenOf(() => import('./screens/Guide'))
+const Certificate = screenOf(() => import('./screens/Certificate'))
+const Portfolio = screenOf(() => import('./screens/Portfolio'))
+const Admin = screenOf(() => import('./screens/Admin'))
+const pieces = { signup: SignUp, track: ChooseTrack, home: Home, learn: Learn, lesson: Lesson, build: Build, project: Project, opportunities: Opportunities, opportunity: OpportunityDetail, guide: Guide, certificate: Certificate, portfolio: Portfolio, admin: Admin }
+
+// Starts loading the code of the screen at this address
+function loadPiece(to: string) {
+  const part = to.split('/')
+  const name = part[1] === 'verify' ? 'certificate' : part[1] === 'opportunities' && part[2] ? 'opportunity' : part[1]
+  if (name in pieces) pieces[name as keyof typeof pieces].start().catch(() => undefined)
+}
+setScreenLoader(loadPiece)
 
 // The five main places. "tab" is the short name shown on the phone.
 const tabs = [
@@ -77,12 +118,12 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
         <Logo />
         <nav aria-label="Main" className="flex flex-col gap-1">
           {tabs.map((t) => (
-            <NavLink key={t.to} to={t.to} className={({ isActive }) => `flex min-h-12 items-center gap-3 rounded-xl px-3.5 text-[15px] font-semibold ${isActive ? 'bg-pale text-brand' : 'text-muted hover:bg-pale'}`}>
+            <NavLink key={t.to} to={t.to} {...hot(t.to)} className={({ isActive }) => `flex min-h-12 items-center gap-3 rounded-xl px-3.5 text-[15px] font-semibold ${isActive ? 'bg-pale text-brand' : 'text-muted hover:bg-pale'}`}>
               <Icon d={t.icon} size={20} />
               {t.label}
             </NavLink>
           ))}
-          {me?.is_admin && <Link to="/admin" className="flex min-h-12 items-center gap-3 rounded-xl px-3.5 text-[15px] font-semibold text-muted hover:bg-pale">Admin</Link>}
+          {me?.is_admin && <Link to="/admin" {...hot('/admin')} className="flex min-h-12 items-center gap-3 rounded-xl px-3.5 text-[15px] font-semibold text-muted hover:bg-pale">Admin</Link>}
         </nav>
         <div className="mt-auto flex flex-col gap-2 p-2">
           <div className="flex items-center gap-2.5">
@@ -100,7 +141,7 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
       {showTabs && (
         <nav aria-label="Main" className="fixed inset-x-0 bottom-0 grid h-19 grid-cols-5 border-t border-line bg-white pb-2 lg:hidden print:hidden">
           {tabs.map((t) => (
-            <NavLink key={t.to} to={t.to} className={({ isActive }) => `flex flex-col items-center justify-center gap-1 text-[11px] font-semibold ${isActive ? 'text-brand' : 'text-muted'}`}>
+            <NavLink key={t.to} to={t.to} {...hot(t.to)} className={({ isActive }) => `flex flex-col items-center justify-center gap-1 text-[11px] font-semibold ${isActive ? 'text-brand' : 'text-muted'}`}>
               <Icon d={t.icon} size={22} />
               {t.tab}
             </NavLink>
@@ -116,7 +157,14 @@ export default function App() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const loggedIn = useLoggedIn()
+
+  // When the page is quiet, fetch the code of every screen, so no click waits for it
+  useEffect(() => {
+    const timer = window.setTimeout(() => Object.values(pieces).forEach((piece) => piece.start().catch(() => undefined)), 300)
+    return () => window.clearTimeout(timer)
+  }, [])
   const pages = (
+    <Suspense fallback={<div className="min-h-[60vh]" aria-busy="true" />}>
     <Routes>
       <Route path="/" element={<Welcome />} />
       <Route path="/signup" element={<SignUp />} />
@@ -136,6 +184,7 @@ export default function App() {
       <Route path="/portfolio/:id" element={<Portfolio />} />
       <Route path="/admin" element={<Admin />} />
     </Routes>
+    </Suspense>
   )
 
   if (loggedIn === null) return <p className="p-5 text-muted">Loading...</p>
@@ -147,8 +196,6 @@ export default function App() {
     navigate('/signup')
   }
 
-  // Each screen fades in quickly (opacity only, so fixed bars keep working)
-  const screen = <m.div key={pathname} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>{pages}</m.div>
   const bare = bareScreens.includes(pathname) || pathname.startsWith('/lesson/') || pathname.startsWith('/portfolio/') || pathname.startsWith('/verify/')
   return (
     <>
@@ -158,7 +205,7 @@ export default function App() {
           <button type="button" onClick={createAccount} className="min-h-11 font-semibold underline">Create account</button>
         </div>
       )}
-      {bare ? screen : <Layout showTabs={tabs.some((t) => t.to === pathname)}>{screen}</Layout>}
+      {bare ? pages : <Layout showTabs={tabs.some((t) => t.to === pathname)}>{pages}</Layout>}
     </>
   )
 }

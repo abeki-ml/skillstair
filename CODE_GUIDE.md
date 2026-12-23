@@ -12,11 +12,22 @@ A short map of the code, in simple words.
 Example: a learner opens the Learn tab.
 
 1. `screens/Learn.tsx` calls `useGet('/api/learn')` from `api.ts`.
-2. `api.ts` finds the login token (Supabase) and sends the request to the backend.
-3. `main.py` receives it. It checks the token and finds the learner. It reads the lessons and progress from the database (tables in `database.py`) and sends back JSON.
-4. `api.ts` hands the JSON to the screen, and the screen shows it.
+2. `api.ts` looks in its memory first. If it has seen `/api/learn` before, the screen shows that answer at once. Then it asks the backend quietly, and updates the screen if something changed. If it has not seen it, it sends the request (with the login token it already holds) and the screen shows a grey skeleton until the answer arrives.
+3. `main.py` receives the request. It checks the token and finds the learner. It reads the lessons and progress from the database (tables in `database.py`) and sends back JSON.
+4. `api.ts` puts the JSON in its memory and hands it to the screen, and the screen shows it.
 
 Saving works the same way in the other direction. For example, "Check my answers" in a lesson goes screen, then `api.ts`, then `main.py`, then the database.
+
+**The memory in `api.ts` (why the app feels instant):**
+- `useGet(path)` shows a remembered answer straight away and refreshes it in the background (an answer younger than 5 seconds is not asked for again). Two screens asking for the same path share one request.
+- `useGet(path, true)` ("keep previous") keeps the old answer on screen while a new path loads. The lesson page uses it, so moving to another lesson never clears the screen.
+- `hot(to)` is added to links (`<Link {...hot('/lesson/5')}>`). When the mouse, a finger or the keyboard reaches the link, `warm()` loads that screen's code and data, so the click finds everything ready.
+- `warmUp()` (called by Home) asks `GET /api/bootstrap`, which gives the four Home answers and the next lesson in ONE request.
+- `send()` saves something and then quietly refreshes the main screens (`/api/me`, `/api/learn`, `/api/projects`...). Other remembered answers are marked old and are checked again next time they are shown.
+- Instant buttons: `snapshot()` copies the memory, `changeAll()` edits remembered answers at once, and `restore()` undoes it if the server says no. "Mark complete" uses this. "Check my answers" shows "Checking..." and puts the server's result straight into the memory.
+- The memory is emptied when another person signs in or out, and when the demo starts or ends.
+
+**Screens in pieces:** `App.tsx` loads every screen except the landing page as its own small file (`screenOf`). They are fetched when the page is quiet and when a link is hovered, so a click never waits for code.
 
 **Demo mode:** `api.ts` never calls the backend. It answers from `sampleData.ts`, and anything that would save data shows a friendly message instead.
 
@@ -72,7 +83,9 @@ Screens (`screens/`):
 - `frontend/vercel.json`: frontend deploy settings (Vercel). It forwards `/api` to the backend.
 
 ## Motion
-The app uses one animation library, `motion` (Framer Motion). `main.tsx` wraps the app in `LazyMotion` and `MotionConfig reducedMotion="user"`. Screens use `m.div`, `m.li` etc. (never `motion.div`) for things that need timing: the landing logo building itself and scroll reveals in `Welcome.tsx`, the page fade in `App.tsx`, the confetti and padlock in `Lesson.tsx`, and the progress ring in `Learn.tsx`. Simple effects use the CSS classes in `index.css` instead. The lesson page saves the finished lesson's id in `sessionStorage` (`justDone`) so the Learn page can pop its tick.
+The app uses one animation library, `motion` (Framer Motion). `main.tsx` wraps the app in `LazyMotion` and `MotionConfig reducedMotion="user"`. Screens use `m.div`, `m.li` etc. (never `motion.div`) for things that need timing: the landing logo building itself and scroll reveals in `Welcome.tsx`, the confetti and padlock in `Lesson.tsx`, and the progress ring in `Learn.tsx`. Simple effects use the CSS classes in `index.css` instead. The lesson page saves the finished lesson's id in `sessionStorage` (`justDone`) so the Learn page can pop its tick.
 
 ## The lesson page and its data
+**The frame stays, the lesson swaps.** `Lesson.tsx` has an outer `LessonPage` (outline, top bar, bottom bar, phone sheet) that never leaves the screen, and an inner `LessonBody` (video, quick check, practice) that has `key={lesson.id}` so its answers start fresh for every lesson. While the next lesson loads, the old one stays on screen a little dimmed (`switching`). Grey skeletons show only on the very first load of the page. The highlighted outline row follows the address, and locked rows are plain `div`s, so they show their lock without any request. When a lesson opens, the next and previous lessons (never a locked one) are loaded in the background, and the next lesson's video starts loading its first bytes.
+
 `GET /api/chapters/{id}` sends everything the page needs in one answer: the lesson, its `transcript`, the questions, `previous_id` / `next_id`, the course title and the whole `outline` (modules, each lesson's state `done` / `open` / `locked`, minutes, whether it has a quiz, and the progress percent). The backend decides the states (`outline_of` in `main.py`), and it also refuses to open a locked lesson, so the lock is not only on the screen. Passing a quiz (`POST /quiz`) or pressing Mark complete (`POST /done`) saves a `ChapterProgress` row for that learner in the database and answers with `first_pass`, `module_done` and `course_done`. The page uses these to play the tick, the padlock, the module badge with confetti, and the "you reached the top" moment. The percent is `done / total x 100`, rounded with .5 going up (`percent_of`).

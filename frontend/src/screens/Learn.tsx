@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { m } from 'motion/react'
-import { send, useGet, type Row } from '../api'
+import { hot, send, useGet, type Row } from '../api'
 
 // How each step looks: icon and circle colours
 const look: Record<string, { icon: string; circle: string }> = {
@@ -44,10 +44,12 @@ function Path() {
   const { data, error } = useGet('/api/learn')
   // The chapter the learner has just finished (saved by the lesson page); its tick pops in and its module opens
   const [justDone] = useState(() => sessionStorage.getItem('justDone'))
-  useEffect(() => sessionStorage.removeItem('justDone'), [])
+  useEffect(() => {
+    sessionStorage.removeItem('justDone')
+  }, [])
 
   if (error) return <p role="alert" className="card text-accent-text">{error}</p>
-  if (!data) return <p className="text-muted">Loading...</p>
+  if (!data) return <div className="flex animate-pulse flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /></div>
   if (!data.track) return <Navigate to="/track" replace />
 
   return (
@@ -67,23 +69,23 @@ function Path() {
         <div className="h-2.5 overflow-hidden rounded-full bg-soft" role="progressbar" aria-valuenow={data.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Chapters finished">
           <div className="fill h-full rounded-full bg-brand" style={{ width: `${data.percent}%` }} />
         </div>
-        {data.next && <Link to={`/lesson/${data.next.id}`} className="btn-orange">Continue chapter {data.next.position}</Link>}
-        <Link to="/track" className="link text-sm">Change track</Link>
+        {data.next && <Link to={`/lesson/${data.next.id}`} {...hot(`/lesson/${data.next.id}`)} className="btn-orange">Continue chapter {data.next.position}</Link>}
+        <Link to="/track" {...hot('/track')} className="link text-sm">Change track</Link>
       </section>
 
       <ol className="flex flex-col gap-3">
         {data.steps.map((step: Row, n: number) => step.kind === 'project' ? (
-          <li key={`project-${step.id}`} className="card rise flex items-start gap-4" style={{ animationDelay: `${Math.min(n, 6) * 0.06}s` }}>
+          <li key={`project-${step.id}`} className="card rise flex items-start gap-4" style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }}>
             <Dot d={look.project.icon} circle={look.project.circle} />
             <div>
               <p className="eyebrow">Project {step.position}</p>
               <h2 className="font-heading text-lg font-bold">{step.title}</h2>
               <p className="text-[15px] text-muted">{step.unlocked ? (step.status === 'reviewed' ? 'Done' : 'Ready to build') : step.unlock_text}</p>
-              {step.unlocked && <Link to={`/project/${step.id}`} className="link text-sm">Open project</Link>}
+              {step.unlocked && <Link to={`/project/${step.id}`} {...hot(`/project/${step.id}`)} className="link text-sm">Open project</Link>}
             </div>
           </li>
         ) : (
-          <li key={step.title} className={`card rise flex items-start gap-4 ${step.status === 'current' ? 'border-2 border-brand' : ''}`} style={{ animationDelay: `${Math.min(n, 6) * 0.06}s` }}>
+          <li key={step.title} className={`card rise flex items-start gap-4 ${step.status === 'current' ? 'border-2 border-brand' : ''}`} style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }}>
             {step.status === 'current' ? <Dot d="M7 4v16l13-8z" circle="bg-accent text-accent-ink" /> : <Dot d={look[step.status].icon} circle={look[step.status].circle} />}
             <div className="min-w-0 flex-1">
               {step.status === 'current' && <p className="eyebrow text-brand">In progress</p>}
@@ -97,7 +99,7 @@ function Path() {
                   {step.chapters.map((c: Row) => (
                     <li key={c.id}>
                       {c.open ? (
-                        <Link to={`/lesson/${c.id}`} className="flex min-h-11 items-center gap-2 text-[15px] hover:text-brand">
+                        <Link to={`/lesson/${c.id}`} {...hot(`/lesson/${c.id}`)} className="flex min-h-11 items-center gap-2 text-[15px] hover:text-brand">
                           <span className={`w-5 text-brand ${String(c.id) === justDone ? 'pop' : ''}`}>{c.done ? '✓' : ''}</span>{c.position}. {c.title}
                         </Link>
                       ) : (
@@ -138,7 +140,7 @@ function FinalQuiz() {
   const [problem, setProblem] = useState('')
 
   if (error) return <p role="alert" className="card text-accent-text">{error}</p>
-  if (!quiz) return <p className="text-muted">Loading...</p>
+  if (!quiz) return <div className="flex animate-pulse flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /></div>
 
   // Sends the answers to be marked
   async function submit(e: React.FormEvent) {

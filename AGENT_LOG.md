@@ -123,7 +123,7 @@ Research. Motion cannot be judged from one still picture, so I took timed Playwr
 Library: added ONE library, **motion** (Framer Motion, MIT licence), and wrote it into AGENTS.md. main.tsx wraps the app in `LazyMotion` (only the small DOM feature set loads), `m` components are used (never `motion.*`), and `MotionConfig reducedMotion="user"`. Cost: the JavaScript bundle grew from 162 kB to 197 kB gzipped (+35 kB). Everything else is CSS in index.css.
 
 What moves where (all transform and opacity only, most under 0.6s):
-- Every screen: a 0.2s fade between pages (opacity only, so the fixed bottom bars keep working).
+- Every screen: a 0.2s fade between pages (opacity only). **Removed again in the speed job**, because it made every click start from an empty screen.
 - Welcome: the logo builds block by block (bottom row first, the orange block lands last with a small bounce); then "Learn · Build · Get hired" fades in; the small label, headline, text and buttons slide up one after another; every section title and card reveals when scrolled into view (cards rise one after another); the certificate preview gets a light shine; cards lift on hover.
 - Buttons and link cards (index.css `.btn-*`, `.lift`): lift 2px and a glow fades in on hover; press down on tap.
 - Home: the hero card and the three cards rise in turn, the progress bars grow from the left, the streak flame wobbles once, matched opportunities rise in turn.
@@ -146,3 +146,69 @@ Checked: Playwright (installed only in the scratchpad, NOT in the project) scree
 - Tests: 32 backend tests pass (5 new: outline and transcript, percent rounding, module/course flags, Mark complete without a quiz, adding the column to an older table). Browser test (Playwright, scratchpad only, real backend on a throwaway database): 51 checks pass, covering locks, a locked deep link, quiz fail and pass, saved progress and "open where you stopped", Previous/Continue, the module badge and the course finish, Mark complete, reduced motion (no confetti), the phone outline sheet, no overflow and no console errors.
 - Strict review of my own screenshots found and fixed: the outline auto-scroll also scrolled the whole page; the result banner could be off screen after checking (now scrolled into view); "how it works" took a whole phone screen (now one compact card); the "Right answer" tag squeezed option text on phones; the learner dot looked like a radio button; "Video coming soon" repeated on every row; the badge blocks were crowded; the phone sheet looked ghosted while sliding.
 - Decisions I made where it was unclear: Continue always needs the lesson done (admins can still open any lesson); a lesson with a video but no quiz still needs the video watched to the end before Mark complete (AGENTS.md rule); one module only means the badge comes first and then the "top of the stairs" moment; no points/XP (see docs/design-research.md); the three real-ML lessons that have no quiz and no video cannot be finished until you add a video link.
+
+## Speed job: make Skillstair feel instant
+Faridat's report: clicks feel slow, and opening another lesson blanks the whole screen first.
+
+### 1. Measured first (before any change)
+How: built app (`npm run build`, `vite preview`), Playwright in the scratchpad (NOT in the project) clicking through the app with a real test backend. A per-frame watcher counts "blank" frames (no heading, heading faded, almost no text, or "Loading..." showing). Backend: every endpoint timed over 15 runs, and DB queries counted. All numbers are on my computer with SQLite (no real network, no Supabase).
+
+Real causes found:
+- `App.tsx` wrapped every screen in a fade keyed by the address: every click (even lesson to lesson) threw the whole screen away and faded in from opacity 0 (about 200ms, 4 blank frames).
+- `Lesson` was rendered with `key={id}`: the whole page, outline included, was rebuilt for every lesson, with "Loading...".
+- `useGet` had no memory: every visit asked the server again and showed "Loading...". Home asked `/api/me` twice.
+- Every request first waited for `supabase.auth.getSession()`.
+- "Check my answers" made 2 requests one after the other and gave no feedback while waiting.
+- One 204 kB (gzip) JS file for everything. Fonts blocked the first paint.
+- Backend: `POST /quiz` ran **50** DB queries (after the commit, every row was re-read one by one), `/api/learn` 9, `/api/projects` 7 (one extra query per project). Course content was re-read from the database on every request. No indexes, no gzip.
+
+### 2. What I changed
+- **Backend** (`main.py`, `database.py`, `seed.py`): `expire_on_commit=False`; course data (tracks, chapters, projects, quiz questions) kept in memory for 60 seconds (`static()` in `database.py`); the learner's progress and project rows read once per request; indexes on the filtered columns (also added to an older database at start-up); gzip; connection pool settings for the Supabase pooler (`prepare_threshold=None` for pgbouncer-style poolers, `pool_pre_ping` kept so a dropped connection never breaks a click); new `GET /api/bootstrap` (Home's four answers plus the next lesson in one request). `content.json` is only read by `seed.py` (never while the server runs), so the 60-second memory of the seeded tables is the equivalent of "keep content.json in memory".
+- **`api.ts`**: login token kept in a variable; memory cache with shared in-flight requests and quiet refresh; `useGet(path, keepPrevious)`; `hot()` / `warm()` prefetch on hover, touch and focus; `warmUp()`; `snapshot` / `changeAll` / `restore` for instant buttons.
+- **`App.tsx`**: no page fade, no remount; every screen except the landing page is a separate small file loaded early (`screenOf`; React's `lazy` paused about 300ms on first show, so I wrote a tiny loader that renders at once when the code has arrived).
+- **`Lesson.tsx`**: outline and bars stay; only the lesson area swaps (see CODE_GUIDE). Skeleton only on the first load. "Checking..." at once; "Saving..." and an instant tick for Mark complete, undone if the server says no. Quiz result goes straight into the memory (no second request). Next and previous lessons loaded in advance (never a locked one; a locked row makes no request). Next lesson's video: first bytes preloaded.
+- **Other**: "Loading..." text replaced by grey skeleton boxes on the main screens (shown only when nothing is remembered); card entrance delays capped at 0.1s and shortened to 0.25s (never wait for an animation); fonts load without blocking the first paint.
+- **A bug I hit and fixed on the way**: React 19 treats whatever an effect returns as its clean-up function. `useEffect(() => window.scrollTo(...), [])` returned something that is not a function, which crashed the lesson page. All effects now use `{ }` bodies.
+
+### 3. Results (before then after; built app; 1280px)
+Backend, SQLite, no network (median ms and DB queries per request):
+
+| Endpoint | Before | After |
+|---|---|---|
+| `/api/learn` | 6.3 ms, 9 queries | 4.2 ms, 3 queries |
+| `/api/chapters/{id}` | 5.6 ms, 7 queries | 4.1 ms, 4 queries |
+| `/api/projects` | 4.9 ms, 7 queries | 3.6 ms, 3 queries |
+| `POST .../quiz` | 11.4 ms, **50** queries | 4.1 ms, **5** queries |
+| `PUT .../milestones/0` | 7.8 ms, 16 queries | 5.6 ms, 9 queries |
+| `/api/certificate` | 5.3 ms, 8 queries | 4.4 ms, 7 queries |
+| `/api/bootstrap` (new, 5 screens) | - | 6.3 ms, 11 queries |
+
+The honest way to see the effect of fewer queries: add 10 ms per query (like a database far away). `POST /quiz` 542 ms to 37 ms; `/api/learn` 106 to 43 ms; `/api/chapters/{id}` 83 to 43 ms; `/api/projects` 82 to 41 ms. Every endpoint is under 100 ms in that test (target: 300 ms). Responses are now gzip-compressed. I could NOT measure the real Supabase database (I never read `.env`), so the query counts are the reliable number, not the milliseconds.
+
+Screen (time from click until the new content is fully visible, then blank frames):
+
+| Step | Before (API 0 ms) | After (API 0 ms) | After (API 80 ms) |
+|---|---|---|---|
+| Home to Learn | 210 ms, 4 blank | 28 ms, 0 blank | 33 ms, 0 blank |
+| Learn to Home | 65 ms | 28 ms, 0 blank | 27 ms, 0 blank |
+| Learn to Choose a track (first time) | 210 ms, 4 blank | 32 ms, 0 blank | 117 ms, skeleton only |
+| Open lesson 8 (first time) | 212 ms, 4 blank | 57 ms, 1 skeleton frame | 110 ms, skeleton only |
+| Lesson 8 to 2 (outline) | 213 ms, 4 blank | 42 ms, 0 blank | 110 ms, 0 blank (old lesson dimmed) |
+| Lesson 2 to 5 | 210 ms, 4 blank | 29 ms, 0 blank | 93 ms, 0 blank |
+| Lesson 5 back to 2 | 208 ms, 4 blank | 29 ms, 0 blank | 25 ms, 0 blank |
+| Continue button to next lesson | 210 ms, 4 blank | 27 ms, 0 blank | 22 ms, 0 blank |
+| Submit quiz (result visible) | 48 ms (217 ms at 80 ms API) | 36 ms | 111 ms; button says "Checking..." within 80 ms |
+| Open Home cold (first visit) | 694 ms (812 ms at 80 ms) | 445 ms | 545 ms |
+
+Targets: click response under 100 ms (met: first change 1 to 20 ms); lesson switch under 300 ms (met: 22 to 110 ms); endpoints under 300 ms (met).
+
+### 4. Checked
+- 36 backend tests pass (4 new: few queries on a quiz, content kept in memory, bootstrap, gzip and indexes). `npm run lint` and `npm run build` are clean.
+- Browser test, lesson page (51 checks) still passes. New browser test (26 checks): never blank while switching lessons at 1280px and 390px (12 samples each, screenshots taken 30, 90 and 250 ms after the click), locked rows make no request, "Checking..." within 80 ms and ONE request for a quiz, Mark complete is instant and fully undone when the server fails, demo mode works with no backend calls, no console errors. All 16 screens at 390px and 1280px: no overflow, no errors.
+- Playwright and the test backend live in the scratchpad, outside the project.
+
+### 5. Things to know
+- The first visit after a hard reload still has to download the app and ask the server; that cannot be avoided, but it is now one request for Home and the code of other screens arrives while you read.
+- Google Fonts are still loaded from Google (not hosted by us); they no longer block the first paint.
+- A remembered answer can be up to a few seconds old on screen before the quiet refresh replaces it. Saving anything refreshes the main screens at once.
+- Nothing was pushed. Your own edit of `backend/content.json` (version 5, lesson 2 video) was left uncommitted, as before.

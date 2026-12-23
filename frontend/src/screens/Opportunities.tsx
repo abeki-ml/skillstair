@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useGet, type Row } from '../api'
+import { hot, useGet, type Row } from '../api'
 
 const types = ['All', 'Job', 'Internship', 'Event', 'Scholarship', 'Training']
 
@@ -37,11 +37,11 @@ export default function Opportunities() {
       </div>
 
       {error && <p role="alert" className="card text-accent-text">{error}</p>}
-      {!list && !error && <p className="text-muted">Loading...</p>}
+      {!list && !error && <div className="flex animate-pulse flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /></div>}
       {list?.length === 0 && <p className="card text-muted">No opportunities match yet. Check back soon.</p>}
       <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
       {list?.map((o: Row, n: number) => (
-        <Link key={o.id} to={`/opportunities/${o.id}`} style={{ animationDelay: `${Math.min(n, 8) * 0.05}s` }} className="card lift rise flex gap-3.5 p-3.5 hover:border-line-dark">
+        <Link key={o.id} to={`/opportunities/${o.id}`} {...hot(`/opportunities/${o.id}`)} style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }} className="card lift rise flex gap-3.5 p-3.5 hover:border-line-dark">
           {o.flyer_url ? <img src={o.flyer_url} alt="" className="size-16 shrink-0 rounded-2xl object-cover" /> : <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-accent-tint text-[13px] text-accent-text">Flyer</div>}
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold tracking-widest text-accent-text uppercase">{o.type}{o.location && ` · ${o.location}`}</p>

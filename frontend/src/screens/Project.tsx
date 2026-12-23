@@ -13,7 +13,7 @@ export default function Project() {
   const [busy, setBusy] = useState(false)
 
   if (error) return <div className="page-narrow"><p role="alert" className="card text-accent-text">{error}</p><Link to="/build" className="link">Back to Build</Link></div>
-  if (!project) return <p className="text-muted">Loading...</p>
+  if (!project) return <div className="flex animate-pulse flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /></div>
   const messages = [...project.messages, ...chat]
   const reviewed = project.status === 'reviewed'
 

@@ -8,11 +8,12 @@ import httpx
 import jwt
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from pydantic import BaseModel
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
-from database import Certificate, Chapter, ChapterProgress, ChatMessage, Opportunity, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, SavedOpportunity, Track, create_tables, get_db, now, settings
+from database import Certificate, Chapter, ChapterProgress, ChatMessage, Opportunity, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, SavedOpportunity, Track, clear_static, create_tables, get_db, now, settings, static
 
 
 # Runs once when the server starts: make sure the tables exist
@@ -31,6 +32,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Answers are sent compressed (gzip), which makes them much smaller on slow internet
+app.add_middleware(GZipMiddleware, minimum_size=500)
 
 # Supabase publishes its public keys here; we use them to check login tokens
 jwks = jwt.PyJWKClient(f"{settings.supabase_url}/auth/v1/.well-known/jwks.json")
@@ -82,8 +86,9 @@ def health():
 # All tracks (shown on the Choose track screen)
 @app.get("/api/tracks")
 def list_tracks(db: Session = Depends(get_db)):
-    tracks = db.query(Track).order_by(Track.status, Track.title).all()
-    return [{c: getattr(t, c) for c in ("id", "title", "status", "level", "device", "summary")} for t in tracks]
+    def load():
+        return [{c: getattr(t, c) for c in ("id", "title", "status", "level", "device", "summary")} for t in db.query(Track).order_by(Track.status, Track.title)]
+    return static("tracks", load)
 
 
 # ---------- Me ----------
@@ -140,10 +145,64 @@ class QuizIn(BaseModel):
     answers: dict[int, int]  # question id -> the option the learner picked
 
 
+# Rows read from the database for course content are detached, so they can be kept in memory and shared between requests
+def detach(db: Session, rows):
+    for row in rows:
+        db.expunge(row)
+    return rows
+
+
+# The chapters of a track in order (kept in memory)
+def track_chapters(db: Session, track_id: str | None):
+    return static(("chapters", track_id), lambda: detach(db, db.query(Chapter).filter_by(track_id=track_id).order_by(Chapter.position).all()))
+
+
+# One track (kept in memory)
+def get_track(db: Session, track_id: str | None):
+    if not track_id:
+        return None
+    found = static(("track", track_id), lambda: detach(db, [t for t in [db.get(Track, track_id)] if t]))
+    return found[0] if found else None
+
+
+# The projects of a track in order (kept in memory)
+def track_projects(db: Session, track_id: str | None):
+    return static(("projects", track_id), lambda: detach(db, db.query(Project).filter_by(track_id=track_id).order_by(Project.position).all()))
+
+
+# The quiz questions of one chapter in order (kept in memory)
+def chapter_questions(db: Session, chapter_id: int):
+    return static(("questions", chapter_id), lambda: detach(db, db.query(QuizQuestion).filter_by(chapter_id=chapter_id).order_by(QuizQuestion.position).all()))
+
+
+# The ids of the chapters that have a quick check (kept in memory)
+def quiz_chapter_ids(db: Session):
+    return static("quiz-chapters", lambda: {row[0] for row in db.query(QuizQuestion.chapter_id).filter(QuizQuestion.chapter_id.isnot(None)).distinct()})
+
+
+# The learner's finished-chapter rows. Read once per request and then reused (db.info lives as long as the request).
+def my_progress(db: Session, user: Profile):
+    key = ("progress", user.id)
+    if key not in db.info:
+        db.info[key] = db.query(ChapterProgress).filter_by(user_id=user.id).all()
+    return db.info[key]
+
+
+# The learner's project work as {project id: {milestone: row}}. Read once per request and then reused.
+def my_project_rows(db: Session, user: Profile):
+    key = ("project-rows", user.id)
+    if key not in db.info:
+        rows: dict = {}
+        for r in db.query(ProjectProgress).filter_by(user_id=user.id):
+            rows.setdefault(r.project_id, {})[r.milestone] = r
+        db.info[key] = rows
+    return db.info[key]
+
+
 # The learner's chapters in order, the ids they finished, and which ones they may open
 def chapter_state(db: Session, user: Profile):
-    chapters = db.query(Chapter).filter_by(track_id=user.track_id).order_by(Chapter.position).all()
-    done = {row.chapter_id for row in db.query(ChapterProgress).filter_by(user_id=user.id)}
+    chapters = track_chapters(db, user.track_id)
+    done = {row.chapter_id for row in my_progress(db, user)}
     return chapters, done, open_ids_of(user, chapters, done)
 
 
@@ -159,7 +218,7 @@ def percent_of(done: int, total: int):
 
 # The course outline for the lesson page: progress, and the lessons grouped by module with their state (done, open or locked)
 def outline_of(db: Session, chapters: list, done: set, open_ids: set):
-    with_quiz = {row[0] for row in db.query(QuizQuestion.chapter_id).filter(QuizQuestion.chapter_id.isnot(None)).distinct()}
+    with_quiz = quiz_chapter_ids(db)
     mine = done & {c.id for c in chapters}
     modules = []
     for c in chapters:
@@ -181,8 +240,7 @@ def finished_flags(chapters: list, chapter: Chapter, done_now: set):
 
 # The days the learner finished a chapter
 def study_days(db: Session, user: Profile):
-    rows = db.query(ChapterProgress).filter_by(user_id=user.id).all()
-    return {row.completed_at.date() for row in rows}
+    return {row.completed_at.date() for row in my_progress(db, user)}
 
 
 # Days in a row (counting back from today or yesterday)
@@ -200,7 +258,7 @@ def streak_of(days: set):
 def learn(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     if not user.track_id:
         return {"track": None}
-    track = db.get(Track, user.track_id)
+    track = get_track(db, user.track_id)
     chapters, done, open_ids = chapter_state(db, user)
     days = study_days(db, user)
     monday = date.today() - timedelta(days=date.today().weekday())
@@ -213,7 +271,7 @@ def learn(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
         steps[-1]["chapters"].append(
             {"id": c.id, "title": c.title, "position": c.position, "done": c.id in done, "open": c.id in open_ids, "duration_min": c.duration_min})
     # Each project sits after the module that holds its unlock chapter
-    for project in db.query(Project).filter_by(track_id=user.track_id).order_by(Project.position):
+    for project in track_projects(db, user.track_id):
         code_module = next((c.module for c in chapters if c.code == project.unlock_after), None)
         at = max((i for i, st in enumerate(steps) if st["title"] == code_module), default=len(steps) - 1)
         steps.insert(at + 1, {"kind": "project", **project_summary(db, user, project, chapters, done)})
@@ -253,8 +311,11 @@ def pass_mark(total: int):
 # The questions of one chapter, with the learner's last answers (the right answers show only after an attempt)
 def quiz_for(db: Session, user: Profile, chapter: Chapter):
     attempt = db.query(QuizAttempt).filter_by(user_id=user.id, chapter_id=chapter.id).first()
-    saved = attempt.answers if attempt else {}
-    questions = db.query(QuizQuestion).filter_by(chapter_id=chapter.id).order_by(QuizQuestion.position).all()
+    return review_of(chapter_questions(db, chapter.id), attempt.answers if attempt else {})
+
+
+# The questions with the learner's saved answers, and the score (works on rows already in memory)
+def review_of(questions: list, saved: dict):
     tried = bool(questions) and all(str(q.id) in saved for q in questions)
     review = [{"id": q.id, "question": q.question, "options": q.options, "chosen": saved.get(str(q.id)) if tried else None,
                "correct_index": q.correct if tried else None, "explanation": q.explanation if tried else None} for q in questions]
@@ -269,17 +330,29 @@ def get_chapter(chapter_id: int, user: Profile = Depends(current_user), db: Sess
     questions, quiz = quiz_for(db, user, chapter)
     after = [c for c in chapters if c.position == chapter.position + 1]
     before = [c for c in chapters if c.position == chapter.position - 1]
-    return {"id": chapter.id, "title": chapter.title, "course": db.get(Track, chapter.track_id).title, "module": chapter.module, "position": chapter.position, "total": len(chapters),
+    return {"id": chapter.id, "title": chapter.title, "course": get_track(db, chapter.track_id).title, "module": chapter.module, "position": chapter.position, "total": len(chapters),
             "video_url": chapter.video_url, "duration_min": chapter.duration_min, "practice_task": chapter.practice_task, "transcript": chapter.transcript,
             "done": chapter.id in done, "questions": questions, "quiz": quiz, "next_id": after[0].id if after else None,
             "previous_id": before[0].id if before else None, "outline": outline_of(db, chapters, done, open_ids_of(user, chapters, done))}
+
+
+# Everything the main screens need in ONE answer (so the website makes one request instead of five).
+# The keys are the website's own request paths: the website puts each answer in its memory under that path.
+@app.get("/api/bootstrap")
+def bootstrap(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    path = learn(user, db)
+    answers = {"/api/me": profile_json(user), "/api/learn": path, "/api/projects": list_projects(user, db),
+               "/api/opportunities?limit=3": list_opportunities(limit=3, user=user, db=db)}
+    if path.get("next"):
+        answers[f"/api/chapters/{path['next']['id']}"] = get_chapter(path["next"]["id"], user, db)
+    return answers
 
 
 # Marks the whole quick check. Retakes are unlimited. Passing is saved, and that opens the next lesson.
 @app.post("/api/chapters/{chapter_id}/quiz")
 def submit_quiz(chapter_id: int, body: QuizIn, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     chapter, chapters, done = open_chapter(db, user, chapter_id)
-    questions = db.query(QuizQuestion).filter_by(chapter_id=chapter.id).all()
+    questions = chapter_questions(db, chapter.id)
     if not questions:
         raise HTTPException(400, "This lesson has no quick check.")
     if {q.id for q in questions} != set(body.answers) or any(not 0 <= body.answers[q.id] < len(q.options) for q in questions):
@@ -296,7 +369,7 @@ def submit_quiz(chapter_id: int, body: QuizIn, user: Profile = Depends(current_u
     if first_pass:
         db.add(ChapterProgress(user_id=user.id, chapter_id=chapter.id))
     db.commit()
-    review, quiz = quiz_for(db, user, chapter)
+    review, quiz = review_of(questions, attempt.answers)
     after = [c for c in chapters if c.position == chapter.position + 1]
     flags = finished_flags(chapters, chapter, done | {chapter.id}) if first_pass else {"module_done": False, "course_done": False}
     return {"passed": passed, "first_pass": first_pass, "quiz": quiz, "questions": review, "next_id": after[0].id if after else None, **flags}
@@ -308,7 +381,7 @@ def mark_done(chapter_id: int, user: Profile = Depends(current_user), db: Sessio
     chapter, chapters, done = open_chapter(db, user, chapter_id)
     first_time = chapter.id not in done
     if first_time:
-        if db.query(QuizQuestion).filter_by(chapter_id=chapter.id).count():
+        if chapter_questions(db, chapter.id):
             raise HTTPException(400, "Pass the quick check to finish this lesson.")
         if not chapter.video_url:
             raise HTTPException(400, "The video for this lesson is coming soon.")
@@ -332,7 +405,7 @@ class MessageIn(BaseModel):
 
 # Short facts about one project for this learner: status, steps done, score, unlock note
 def project_summary(db: Session, user: Profile, project: Project, chapters: list, done: set):
-    rows = {r.milestone: r for r in db.query(ProjectProgress).filter_by(user_id=user.id, project_id=project.id)}
+    rows = my_project_rows(db, user).get(project.id, {})
     last = rows.get(len(project.milestones) - 1)
     unlock = next((c for c in chapters if c.code == project.unlock_after), None)
     unlocked = user.is_admin or (unlock is not None and unlock.id in done)
@@ -354,8 +427,7 @@ def find_project(db: Session, user: Profile, project_id: int):
 @app.get("/api/projects")
 def list_projects(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     chapters, done, _ = chapter_state(db, user)
-    projects = db.query(Project).filter_by(track_id=user.track_id).order_by(Project.position).all()
-    return [project_summary(db, user, p, chapters, done) for p in projects]
+    return [project_summary(db, user, p, chapters, done) for p in track_projects(db, user.track_id)]
 
 
 # One project: brief, milestones with the learner's work, marking and the coach chat
@@ -366,7 +438,7 @@ def get_project(project_id: int, user: Profile = Depends(current_user), db: Sess
     summary = project_summary(db, user, project, chapters, done)
     if not summary["unlocked"]:
         raise HTTPException(403, summary["unlock_text"] or "This project is locked.")
-    rows = {r.milestone: r for r in db.query(ProjectProgress).filter_by(user_id=user.id, project_id=project.id)}
+    rows = my_project_rows(db, user).get(project.id, {})
     milestones = [{"title": m, "status": rows[i].status if i in rows else "todo", "submission": rows[i].submission if i in rows else ""} for i, m in enumerate(project.milestones)]
     messages = db.query(ChatMessage).filter_by(user_id=user.id, kind="coach", project_id=project.id).order_by(ChatMessage.id).all()
     return {**summary, "brief": project.brief, "suggested_data": project.suggested_data, "marking": project.marking, "milestones": milestones,
@@ -396,6 +468,7 @@ def save_milestone(project_id: int, number: int, body: SubmissionIn, user: Profi
     row.submission = text
     row.status = "submitted" if number == len(project.milestones) - 1 else "done"
     db.commit()
+    db.info.pop(("project-rows", user.id), None)
     return get_project(project_id, user, db)
 
 

@@ -1,6 +1,8 @@
 import os
 import tempfile
 
+import pytest
+
 # Test settings: a throwaway database, no real keys. Set before importing the app.
 os.environ["DATABASE_URL"] = f"sqlite:///{tempfile.mkdtemp()}/test.db"
 os.environ["SUPABASE_URL"] = "https://example.supabase.co"
@@ -9,13 +11,19 @@ from datetime import date, timedelta  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import inspect, text  # noqa: E402
 
-from database import Chapter, ChapterProgress, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, SessionLocal, Track, create_tables, engine, get_db  # noqa: E402
+from database import Chapter, ChapterProgress, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, SessionLocal, Track, clear_static, create_tables, engine, get_db  # noqa: E402
 from fastapi import Depends  # noqa: E402
 from main import app, current_user  # noqa: E402
 from seed import seed  # noqa: E402
 
 
 # The health route answers {"status": "ok"}
+# Every test starts with an empty in-memory copy of the course content (tests change the database directly)
+@pytest.fixture(autouse=True)
+def fresh_memory():
+    clear_static()
+
+
 def test_health():
     with TestClient(app) as client:
         response = client.get("/api/health")
@@ -271,6 +279,66 @@ def test_old_chapters_table_gets_the_transcript_column():
     assert "transcript" not in [c["name"] for c in inspect(engine).get_columns("chapters")]
     create_tables()
     assert "transcript" in [c["name"] for c in inspect(engine).get_columns("chapters")]
+
+
+# Counts the database queries a request makes
+def count_queries(call):
+    from sqlalchemy import event
+    seen = []
+    def note(conn, cursor, statement, params, context, executemany):
+        seen.append(statement)
+    event.listen(engine, "before_cursor_execute", note)
+    try:
+        call()
+    finally:
+        event.remove(engine, "before_cursor_execute", note)
+    return len(seen)
+
+
+# Speed: the quiz answer does not re-read every chapter after saving (it used to make about 50 queries)
+def test_quiz_makes_few_queries():
+    one, two, three = sample_ids()
+    kai = login_as("kai")
+    kai.put("/api/me/track", json={"track_id": "sample-course"})
+    kai.get(f"/api/chapters/{one}")
+    assert count_queries(lambda: kai.post(f"/api/chapters/{one}/quiz", json={"answers": answers_for(one)})) <= 10
+    logout()
+
+
+# Speed: course content is kept in memory, so a second look at the learning path asks the database for much less
+def test_course_content_is_kept_in_memory():
+    one, _, _ = sample_ids()
+    lea = login_as("lea")
+    lea.put("/api/me/track", json={"track_id": "sample-course"})
+    first = count_queries(lambda: lea.get("/api/learn"))
+    second = count_queries(lambda: lea.get("/api/learn"))
+    assert second < first and second <= 3
+    seed()  # seeding clears the memory, so new content shows at once
+    assert count_queries(lambda: lea.get("/api/learn")) == first
+    logout()
+
+
+# Speed: one request gives the main screens everything (me, path, projects, opportunities and the next lesson)
+def test_bootstrap_gives_the_main_screens_in_one_answer():
+    one, two, three = sample_ids()
+    mo = login_as("mo")
+    mo.put("/api/me/track", json={"track_id": "sample-course"})
+    answer = mo.get("/api/bootstrap").json()
+    assert set(answer) == {"/api/me", "/api/learn", "/api/projects", "/api/opportunities?limit=3", f"/api/chapters/{one}"}
+    assert answer["/api/learn"] == mo.get("/api/learn").json() and answer[f"/api/chapters/{one}"]["outline"]["total"] == 3
+    logout()
+    assert TestClient(app).get("/api/bootstrap").status_code == 401
+
+
+# Speed: big answers are compressed, and the speed-up indexes exist
+def test_gzip_and_indexes():
+    one, _, _ = sample_ids()
+    nia = login_as("nia")
+    nia.put("/api/me/track", json={"track_id": "sample-course"})
+    assert nia.get(f"/api/chapters/{one}", headers={"Accept-Encoding": "gzip"}).headers.get("content-encoding") == "gzip"
+    names = {i["name"] for t in ("quiz_attempts", "quiz_questions", "chapters", "chat_messages") for i in inspect(engine).get_indexes(t)}
+    assert {"ix_quiz_attempts_user_chapter", "ix_quiz_questions_chapter", "ix_chapters_track_position", "ix_chat_messages_user_kind_project"} <= names
+    logout()
 
 
 # ---------- Stage 5: projects and the Project Coach ----------

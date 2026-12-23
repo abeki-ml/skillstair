@@ -14,7 +14,7 @@ export default function Guide() {
   const [busy, setBusy] = useState(false)
 
   if (error) return <p role="alert" className="card text-accent-text">{error}</p>
-  if (!history || !me) return <p className="text-muted">Loading...</p>
+  if (!history || !me) return <div className="flex animate-pulse flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /></div>
   const firstName = me.full_name.split(' ')[0] || 'there'
   const messages = [{ role: 'assistant', content: `Hi ${firstName}. Ask me about your track, your projects or opportunities.` }, ...(history as Row[]), ...chat]
 

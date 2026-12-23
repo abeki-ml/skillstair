@@ -104,7 +104,7 @@ body {
 
   /* Entrance helpers (set a delay with style={{ animationDelay }}) */
   .rise {
-    animation: rise 0.4s ease-out both;
+    animation: rise 0.25s ease-out both;
   }
   .pop {
     animation: pop 0.4s ease-out both;

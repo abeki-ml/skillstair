@@ -31,6 +31,12 @@ cd backend && ./venv/bin/python -m pytest      # tests (no real keys or AI calls
 cd frontend && npm run lint && npm run build
 ```
 
+## Speed notes
+
+- The backend keeps the course content (tracks, lessons, projects, quick-check questions) in memory for 60 seconds, so most requests only read the learner's own progress. After you run `seed.py`, a server that is already running shows the new content within about a minute (restart it to see it at once). `seed.py` itself clears the memory of its own process only.
+- The database has indexes on the columns the backend filters by. A new index is added to an older database by the backend when it starts (safe, additive).
+- Database connection settings (pool size, pooler-friendly mode) are in `database.py`. They use no secrets.
+
 ## Lesson content
 
 All lessons, quizzes, projects and video links live in `backend/content.json`. Edit it, then run `./venv/bin/python seed.py` again.
