@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { ChevronLeft } from 'lucide-react'
 import { isDemo, send, useGet } from '../api'
 
 // Makes a card lean a little toward the mouse. Only on a laptop with a mouse, and never with "reduce motion".
@@ -48,9 +49,7 @@ export default function ChooseTrack() {
     <div className="mx-auto flex min-h-screen max-w-2xl flex-col gap-3.5 px-5 pt-4 pb-32 lg:pt-8">
       <div className="flex items-center justify-between">
         <button type="button" onClick={() => navigate(-1)} aria-label="Back" className="-ml-2.5 flex size-11 items-center justify-center">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="m15 18-6-6 6-6" />
-          </svg>
+          <ChevronLeft size={22} aria-hidden="true" />
         </button>
         <span className="font-heading text-xl font-extrabold tracking-tighter">skillstair</span>
       </div>

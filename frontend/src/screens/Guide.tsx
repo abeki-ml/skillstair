@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { m, useReducedMotion } from 'motion/react'
+import { Send, X } from 'lucide-react'
 import { askGuide, changeAll, hot, useGet, type Row } from '../api'
 
 // The four starter questions. "code" opens the box with a template, because the Guide needs the code to help.
@@ -167,7 +168,7 @@ function GuideChat({ variant, lessonId }: { variant: 'page' | 'panel'; lessonId:
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(text) } }}
             placeholder="Ask about a lesson, your code, or opportunities..." className="input max-h-48 min-h-13 flex-1 resize-none rounded-2xl" />
           <button type="submit" disabled={busy || !text.trim()} aria-label="Send" className="flex size-13 shrink-0 items-center justify-center rounded-2xl border-b-4 border-black/25 bg-brand text-white hover:bg-brand-dark disabled:opacity-50">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" /></svg>
+            <Send size={22} aria-hidden="true" />
           </button>
         </form>
       </div>
@@ -194,7 +195,7 @@ export function GuidePanel({ onClose, lessonId }: { onClose: () => void; lessonI
             <p className="text-xs text-muted">{lessonId ? 'I can see the lesson you have open.' : 'Lessons, code, where to start, opportunities'}</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close Ask Skillstair" className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-pale">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+            <X size={22} aria-hidden="true" />
           </button>
         </div>
         <GuideChat variant="panel" lessonId={lessonId} />

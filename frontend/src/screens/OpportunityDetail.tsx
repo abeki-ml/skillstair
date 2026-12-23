@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { Bookmark, Check, ChevronLeft, Share2 } from 'lucide-react'
 import { send, useGet } from '../api'
 
 // Opportunity details: facts, how it was checked, apply link
@@ -41,11 +42,11 @@ export default function OpportunityDetail() {
     <div className="page pb-24 lg:pb-0">
       <div className="flex items-center justify-between">
         <Link to="/opportunities" className="-ml-2.5 flex min-h-11 items-center gap-1 px-2.5 text-[15px] font-semibold text-muted hover:text-link">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+          <ChevronLeft size={20} aria-hidden="true" />
           All opportunities
         </Link>
         <button type="button" aria-label="Share" onClick={share} className="-mr-2.5 flex size-11 items-center justify-center">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" /></svg>
+          <Share2 size={22} aria-hidden="true" />
         </button>
       </div>
 
@@ -71,7 +72,7 @@ export default function OpportunityDetail() {
 
           <section className="card flex gap-3.5">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sky text-link" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+              <Check size={20} aria-hidden="true" />
             </span>
             <div>
               <h2 className="font-heading text-lg font-bold">How we checked it</h2>
@@ -83,7 +84,7 @@ export default function OpportunityDetail() {
 
           <div className="fixed inset-x-0 bottom-0 flex gap-3 border-t border-line bg-card px-5 pt-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:p-0">
             <button type="button" aria-pressed={isSaved} aria-label={isSaved ? 'Remove from saved' : 'Save'} onClick={toggleSave} className={`flex size-13 shrink-0 items-center justify-center rounded-2xl border-2 border-b-4 border-line-dark ${isSaved ? 'bg-pale text-link' : 'bg-card'}`}>
-              <svg viewBox="0 0 24 24" width="22" height="22" fill={isSaved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg>
+              <Bookmark size={22} aria-hidden="true" fill={isSaved ? 'currentColor' : 'none'} />
             </button>
             {o.official_link ? (
               <a href={o.official_link} target="_blank" rel="noopener noreferrer" className="btn-orange h-13 flex-1 lg:w-auto lg:flex-none lg:px-8">Apply on official page ↗</a>

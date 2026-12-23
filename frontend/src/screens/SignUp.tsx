@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { ChevronLeft } from 'lucide-react'
 import { resetPassword, setNewPassword, signIn, signUp, startDemo } from '../api'
 
 // Sign up, sign in, reset password, or set a new password (after the reset email)
@@ -50,13 +51,11 @@ export default function SignUp() {
       <div className="flex w-full flex-col gap-4 px-5 py-4 sm:max-w-md sm:rounded-3xl sm:border sm:border-line sm:bg-card sm:px-8 sm:py-6 sm:shadow-sm sm:shadow-night/5">
       <div className="flex items-center justify-between">
         <Link to="/" className="-ml-2.5 flex min-h-11 items-center gap-1 px-2.5 text-sm font-semibold text-muted hover:text-link">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="m15 18-6-6 6-6" />
-          </svg>
+          <ChevronLeft size={20} aria-hidden="true" />
           Back
         </Link>
-        <svg viewBox="0 0 100 100" width="32" height="32" role="img" aria-label="Skillstair logo">
-          <g fill="#1E3A8A">
+        <svg viewBox="0 0 100 100" width="32" height="32" className="text-link" role="img" aria-label="Skillstair logo">
+          <g fill="currentColor">
             <rect x="16" y="64" width="20" height="20" rx="5" />
             <rect x="40" y="64" width="20" height="20" rx="5" />
             <rect x="64" y="64" width="20" height="20" rx="5" />

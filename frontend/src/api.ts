@@ -15,6 +15,32 @@ export const XP_PER_LESSON = 10
 export const XP_PER_MODULE = 50
 export const xpOf = (lessonsDone: number, modulesDone: number) => lessonsDone * XP_PER_LESSON + modulesDone * XP_PER_MODULE
 
+// ---------- Look: light or dark (kept on this device) ----------
+
+export type Theme = 'system' | 'light' | 'dark'
+
+// The saved choice: "light", "dark", or "system" (follow the phone's own setting, the default)
+export function getTheme(): Theme {
+  const saved = localStorage.getItem('theme')
+  return saved === 'light' || saved === 'dark' ? saved : 'system'
+}
+
+// Puts the class "dark" on the page when the choice (or the phone's setting, for "system") says dark
+function applyTheme() {
+  const dark = getTheme() === 'dark' || (getTheme() === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+  document.documentElement.classList.toggle('dark', dark)
+}
+
+// Saves a new choice and shows it at once
+export function setTheme(theme: Theme) {
+  if (theme === 'system') localStorage.removeItem('theme')
+  else localStorage.setItem('theme', theme)
+  applyTheme()
+}
+
+// If the phone switches between light and dark while the app is open (and the choice is "system"), follow it
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme)
+
 // ---------- Demo mode (sample data, nothing is saved) ----------
 
 export const isDemo = () => sessionStorage.getItem('demo') === '1'

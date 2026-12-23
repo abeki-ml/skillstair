@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
+import { ChevronLeft } from 'lucide-react'
 import { send, useGet, type Row } from '../api'
 
 const types = ['Grant', 'Internship', 'Job', 'Training', 'Event']
@@ -59,8 +60,8 @@ export default function Admin() {
     <div className="flex h-full flex-col lg:flex-row print:block print:h-auto">
       <aside className="flex shrink-0 flex-col gap-2 overflow-y-auto border-b border-line bg-card p-3 lg:w-64 lg:gap-7 lg:border-r lg:border-b-0 lg:p-4 lg:py-6">
         <div className="flex items-center gap-2.5 px-2">
-          <svg viewBox="0 0 100 100" width="30" height="30" role="img" aria-label="Skillstair logo">
-            <g fill="#1E3A8A">
+          <svg viewBox="0 0 100 100" width="30" height="30" className="text-link" role="img" aria-label="Skillstair logo">
+            <g fill="currentColor">
               <rect x="16" y="64" width="20" height="20" rx="5" />
               <rect x="40" y="64" width="20" height="20" rx="5" />
               <rect x="64" y="64" width="20" height="20" rx="5" />
@@ -81,7 +82,7 @@ export default function Admin() {
 
       <main data-scroll className="relative min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-5 py-6 lg:px-12 lg:py-10">
         <div className="mx-auto max-w-4xl">
-        <Link to="/home" className="link text-[15px]">← Back to the app</Link>
+        <Link to="/home" className="link text-[15px]"><ChevronLeft size={18} aria-hidden="true" />Back to the app</Link>
         {error && <p role="alert" className="card mt-3 text-accent-text">{error}</p>}
         {message && <p role="status" className="mt-3 rounded-xl bg-sky p-3 text-sm font-semibold text-link">{message}</p>}
 
@@ -113,7 +114,7 @@ export default function Admin() {
           </>
         ) : (
           <>
-            <button type="button" onClick={() => setForm(null)} className="link mt-2 block text-[15px]">← All opportunities</button>
+            <button type="button" onClick={() => setForm(null)} className="link mt-2 text-[15px]"><ChevronLeft size={18} aria-hidden="true" />All opportunities</button>
             <h1 className="mt-2 heading">{form.id ? 'Edit an opportunity' : 'Add an opportunity'}</h1>
             <p className="mt-1 text-base text-muted">Only add what you have checked yourself. Learners trust every listing.</p>
 

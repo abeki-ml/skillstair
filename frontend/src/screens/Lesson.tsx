@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'motion/react'
-import { Share2 } from 'lucide-react'
+import { Captions, Check, ChevronLeft, Clock, Download, Lock, Play, Minus, Plus, RotateCcw, RotateCw, Share2, SlidersHorizontal, SquareCheckBig, X, type LucideIcon } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { XP_PER_LESSON, XP_PER_MODULE, changeAll, hot, load, prefetch, restore, send, snapshot, useGet, type Row } from '../api'
 import { CountUp, ModuleStairs } from './Learn'
@@ -10,25 +10,6 @@ import { CountUp, ModuleStairs } from './Learn'
 export default function Lesson() {
   const { id } = useParams()
   return <LessonPage id={Number(id)} />
-}
-
-// Icon paths (24 x 24 grid)
-const icons = {
-  play: 'M8 5v14l11-7z',
-  lock: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z',
-  back: 'm15 18-6-6 6-6',
-  close: 'M18 6 6 18M6 6l12 12',
-  quiz: 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
-  clock: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
-}
-
-// A small line icon
-function Icon({ d, size = 20, fill = false }: { d: string; size?: number; fill?: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} fill={fill ? 'currentColor' : 'none'} stroke={fill ? 'none' : 'currentColor'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={d} />
-    </svg>
-  )
 }
 
 // A tick that draws itself (draw = true) or is simply there (draw = false)
@@ -55,7 +36,7 @@ function StairGlyph({ lit }: { lit: number }) {
   return (
     <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true" className="shrink-0">
       {[0, 1, 2].map((i) => (
-        <rect key={i} x={2 + i * 11} y={22 - i * 10} width="10" height={12 + i * 10} rx="3" fill={i + 1 < lit ? '#1E3A8A' : i + 1 === lit ? '#F97316' : '#E8ECF5'} />
+        <rect key={i} x={2 + i * 11} y={22 - i * 10} width="10" height={12 + i * 10} rx="3" className={i + 1 < lit ? 'fill-link' : i + 1 === lit ? 'fill-accent' : 'fill-soft'} />
       ))}
     </svg>
   )
@@ -101,8 +82,8 @@ function Badge({ size = 104 }: { size?: number }) {
   )
 }
 
-// Colours of the confetti: Skillstair orange, blue and light blue
-const confettiColours = ['#F97316', '#1E3A8A', '#DBE4FF', '#F97316', '#1E3A8A']
+// Colours of the confetti: Skillstair orange, white and light blue (they show on the blue level-up screen and on the dark cover)
+const confettiColours = ['#F97316', '#FFFFFF', '#DBE4FF', '#FDBA74', '#F97316']
 
 // A short confetti burst from the middle of the screen (more pieces for the whole course). It cannot be clicked and is hidden from screen readers.
 function Confetti({ count }: { count: number }) {
@@ -209,7 +190,7 @@ function LessonRow({ lesson, current, fresh, justDone, onPick }: { lesson: Row; 
   const body = (
     <>
       {fresh && <m.span aria-hidden="true" className="absolute inset-0 rounded-xl bg-accent-tint" initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ duration: 1.8, delay: 0.5 }} />}
-      <span className={`relative flex size-9 shrink-0 items-center justify-center rounded-xl ${box}`}><Icon d={icons.play} size={16} fill /></span>
+      <span className={`relative flex size-9 shrink-0 items-center justify-center rounded-xl ${box}`}><Play size={16} fill="currentColor" strokeWidth={0} aria-hidden="true" /></span>
       <span className="relative min-w-0 flex-1">
         <span className={`block text-[15px] leading-snug ${current ? 'font-bold' : 'font-semibold'}`}>{lesson.title}</span>
         <span className="block text-xs text-muted">{lesson.minutes ? `${lesson.minutes} min` : 'Coming soon'}{lesson.has_quiz && ' · Quiz'}</span>
@@ -217,7 +198,7 @@ function LessonRow({ lesson, current, fresh, justDone, onPick }: { lesson: Row; 
       <span className="relative flex shrink-0 items-center">
         {done && <span className="flex size-6 items-center justify-center rounded-full bg-brand text-white"><span className="sr-only">Done</span><Tick draw={justDone} size={13} /></span>}
         {!done && current && <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-accent-ink">Now</span>}
-        {!done && !current && locked && !fresh && <span className="text-muted"><span className="sr-only">Locked</span><Icon d={icons.lock} size={18} /></span>}
+        {!done && !current && locked && !fresh && <span className="text-muted"><span className="sr-only">Locked</span><Lock size={18} aria-hidden="true" /></span>}
         {!done && !current && fresh && <span className="text-accent-text"><span className="sr-only">Just unlocked</span><Padlock size={20} /></span>}
         {!done && !current && !locked && !fresh && <span className="text-xs font-semibold text-link">Open</span>}
       </span>
@@ -245,7 +226,7 @@ function Outline({ outline, course, currentId, freshId, justDoneId, onPick }: { 
   return (
     <div className="flex flex-col gap-5 p-4 lg:p-5">
       <div className="flex flex-col gap-3">
-        <Link to="/learn" className="link -ml-1 hidden self-start text-sm lg:inline-flex"><Icon d={icons.back} size={16} />Back to the path</Link>
+        <Link to="/learn" className="link -ml-1 hidden self-start text-sm lg:inline-flex"><ChevronLeft size={16} aria-hidden="true" />Back to the path</Link>
         <div>
           <p className="eyebrow">Your climb</p>
           <h2 className="font-heading text-lg leading-snug font-extrabold">{course}</h2>
@@ -284,10 +265,10 @@ function Outline({ outline, course, currentId, freshId, justDoneId, onPick }: { 
 }
 
 // A small outline button with an icon, used under the video. "sub" is a small second line (for example a file size).
-function Tool({ label, onClick, disabled, path, sub, expanded, pressed }: { label: string; onClick: () => void; disabled?: boolean; path: string; sub?: string; expanded?: boolean; pressed?: boolean }) {
+function Tool({ label, onClick, disabled, icon: Glyph, sub, expanded, pressed }: { label: string; onClick: () => void; disabled?: boolean; icon: LucideIcon; sub?: string; expanded?: boolean; pressed?: boolean }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled} aria-expanded={expanded} aria-pressed={pressed} className={`lift flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl border-2 text-xs font-semibold hover:bg-pale disabled:opacity-50 ${pressed ? 'border-brand bg-pale text-link' : 'border-line bg-card'}`}>
-      <Icon d={path} />
+      <Glyph size={20} aria-hidden="true" />
       {label}
       {sub && <span className="text-[11px] font-normal text-muted">{sub}</span>}
     </button>
@@ -600,8 +581,8 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
         <p className="eyebrow">{lesson.module} · Lesson {lesson.position} of {lesson.total}</p>
         <h1 className="heading">{lesson.title}</h1>
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px] text-muted">
-          <span className="flex items-center gap-1.5"><Icon d={icons.clock} size={16} />{lesson.duration_min ? `${lesson.duration_min} min` : 'Video coming soon'}</span>
-          {hasQuiz && <span className="flex items-center gap-1.5"><Icon d={icons.quiz} size={16} />Knowledge check</span>}
+          <span className="flex items-center gap-1.5"><Clock size={16} aria-hidden="true" />{lesson.duration_min ? `${lesson.duration_min} min` : 'Video coming soon'}</span>
+          {hasQuiz && <span className="flex items-center gap-1.5"><SquareCheckBig size={16} aria-hidden="true" />Knowledge check</span>}
           {lesson.done && <span className="flex items-center gap-1.5 font-semibold text-link"><Tick draw={justDoneId === lessonId} size={16} />Done</span>}
         </p>
       </header>
@@ -636,18 +617,18 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
         </video>
       ) : (
         <div className="flex aspect-video flex-col items-center justify-center gap-3 rounded-3xl bg-night text-white">
-          <span className="flex size-16 items-center justify-center rounded-full bg-accent text-accent-ink"><Icon d={icons.play} size={26} fill /></span>
+          <span className="flex size-16 items-center justify-center rounded-full bg-accent text-accent-ink"><Play size={26} fill="currentColor" strokeWidth={0} aria-hidden="true" /></span>
           <p className="font-semibold">Video coming soon</p>
         </div>
       )}
 
       <div className={`relative -mt-2 grid gap-2 ${['grid-cols-4', 'grid-cols-3 sm:grid-cols-5', 'grid-cols-3 sm:grid-cols-6'][Number(hasLow) + Number(hasCaptions)]}`} role="group" aria-label="Video tools">
-        <Tool label="Back 10s" onClick={() => skip(-10)} disabled={!hasVideo} path="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5" />
-        <Tool label="Forward 10s" onClick={() => skip(10)} disabled={!hasVideo} path="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5" />
-        {hasLow && <Tool label="Quality" sub={quality === 'low' ? '360p' : '720p'} onClick={() => setMenu(!menu)} expanded={menu} path="M4 6h16M4 12h16M4 18h16M9 4v4M15 10v4M8 16v4" />}
-        {hasCaptions && <Tool label="Captions" sub={captionsBroken ? 'Not available' : captionsOn ? 'On' : 'Off'} onClick={toggleCaptions} pressed={captionsOn && !captionsBroken} disabled={captionsBroken} path="M3 5h18v14H3zM10 10a2 2 0 1 0 0 4M17 10a2 2 0 1 0 0 4" />}
-        <Tool label="Download" sub={size ? formatSize(size) : undefined} onClick={download} disabled={!hasVideo} path="M12 3v12m0 0-4-4m4 4 4-4M4 21h16" />
-        <Tool label="Share" onClick={share} path="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13" />
+        <Tool label="Back 10s" onClick={() => skip(-10)} disabled={!hasVideo} icon={RotateCcw} />
+        <Tool label="Forward 10s" onClick={() => skip(10)} disabled={!hasVideo} icon={RotateCw} />
+        {hasLow && <Tool label="Quality" sub={quality === 'low' ? '360p' : '720p'} onClick={() => setMenu(!menu)} expanded={menu} icon={SlidersHorizontal} />}
+        {hasCaptions && <Tool label="Captions" sub={captionsBroken ? 'Not available' : captionsOn ? 'On' : 'Off'} onClick={toggleCaptions} pressed={captionsOn && !captionsBroken} disabled={captionsBroken} icon={Captions} />}
+        <Tool label="Download" sub={size ? formatSize(size) : undefined} onClick={download} disabled={!hasVideo} icon={Download} />
+        <Tool label="Share" onClick={share} icon={Share2} />
         {menu && (
           <div role="menu" aria-label="Video quality" className="absolute top-full right-0 left-0 z-10 mt-2 flex flex-col gap-1 rounded-2xl border-2 border-line-dark bg-card p-2 shadow-xl sm:left-auto sm:w-72">
             {([['normal', 'Normal (720p)', 'Best picture'], ['low', 'Data saver (360p)', 'Uses much less data']] as const).map(([key, name, hint]) => (
@@ -664,8 +645,8 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
       <details className="card group p-0 lg:p-0">
         <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 font-heading text-base font-bold lg:px-5">
           Transcript
-          <span className="text-xl text-link group-open:hidden" aria-hidden="true">+</span>
-          <span className="hidden text-xl text-link group-open:inline" aria-hidden="true">−</span>
+          <Plus size={20} className="text-link group-open:hidden" aria-hidden="true" />
+          <Minus size={20} className="hidden text-link group-open:block" aria-hidden="true" />
         </summary>
         <div className="border-t border-line px-4 py-4 text-base leading-relaxed text-ink lg:px-5">
           {lesson.transcript ? lesson.transcript : <p className="text-muted">The transcript for this lesson is coming soon.</p>}
@@ -698,7 +679,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
                     <input type="radio" name={`q${q.id}`} checked={picked} disabled={reviewing} onChange={() => setAnswers({ ...answers, [q.id]: i })} className="size-5 shrink-0 accent-brand" />
                     <span className="flex-1">
                       {option}
-                      {reviewing && i === q.correct_index && <span className="block text-sm font-semibold text-link">✓ Right answer</span>}
+                      {reviewing && i === q.correct_index && <span className="flex items-center gap-1 text-sm font-semibold text-link"><Check size={16} aria-hidden="true" />Right answer</span>}
                       {reviewing && picked && i !== q.correct_index && <span className="block text-sm font-semibold text-accent-text">✗ Your answer</span>}
                     </span>
                   </label>
@@ -853,11 +834,11 @@ function LessonPage({ id }: { id: number }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex shrink-0 items-center gap-1 border-b border-line bg-card px-2 py-1 lg:hidden">
-          <Link to="/learn" aria-label="Back to the path" className="flex size-11 items-center justify-center"><Icon d={icons.back} size={22} /></Link>
+          <Link to="/learn" aria-label="Back to the path" className="flex size-11 items-center justify-center"><ChevronLeft size={22} aria-hidden="true" /></Link>
           <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-muted">{ready ? `Lesson ${data.position} of ${data.total}` : 'Lesson'}</span>
           {outline && (
             <button type="button" onClick={() => setSheet(true)} aria-haspopup="dialog" aria-expanded={sheet} aria-label={`Course outline, ${outline.percent} percent done`} className="lift flex min-h-11 items-center gap-2 rounded-full border-2 border-line-dark bg-card px-3.5 text-[15px] font-bold text-link">
-              <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="1" y="12" width="5" height="7" rx="1.5" fill="#1E3A8A" /><rect x="7.5" y="7" width="5" height="12" rx="1.5" fill="#1E3A8A" /><rect x="14" y="1" width="5" height="18" rx="1.5" fill="#F97316" /></svg>
+              <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="1" y="12" width="5" height="7" rx="1.5" className="fill-link" /><rect x="7.5" y="7" width="5" height="12" rx="1.5" className="fill-link" /><rect x="14" y="1" width="5" height="18" rx="1.5" fill="#F97316" /></svg>
               {outline.percent}%
             </button>
           )}
@@ -903,7 +884,7 @@ function LessonPage({ id }: { id: number }) {
             <m.div role="dialog" aria-modal="true" aria-label="Course outline" className="absolute inset-x-0 bottom-0 flex max-h-[85vh] flex-col rounded-t-3xl bg-card shadow-xl" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ duration: 0.3, ease: 'easeOut' }}>
               <div className="relative flex items-center justify-center border-b border-line px-4 py-3">
                 <span className="h-1 w-10 rounded-full bg-line-dark" aria-hidden="true" />
-                <button type="button" onClick={() => setSheet(false)} aria-label="Close the outline" autoFocus className="absolute right-2 flex size-11 items-center justify-center rounded-full hover:bg-pale"><Icon d={icons.close} size={22} /></button>
+                <button type="button" onClick={() => setSheet(false)} aria-label="Close the outline" autoFocus className="absolute right-2 flex size-11 items-center justify-center rounded-full hover:bg-pale"><X size={22} aria-hidden="true" /></button>
               </div>
               <div data-outline-scroll className="overflow-y-auto">
                 <Outline outline={outline} course={data?.course} currentId={id} freshId={freshId} justDoneId={justDoneId} onPick={() => setSheet(false)} />

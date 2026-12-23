@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { MessageCircle } from 'lucide-react'
 import { hot, useGet, type Row } from '../api'
 
 const types = ['All', 'Job', 'Internship', 'Grant', 'Event', 'Training']
@@ -61,7 +62,7 @@ export default function Opportunities() {
       </div>
 
       <Link to="/guide" className="lift flex min-h-14 items-center gap-3 rounded-2xl bg-sky px-4 text-base font-semibold text-link hover:bg-pale">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6.2A8 8 0 1 1 21 12z" /></svg>
+        <MessageCircle size={22} aria-hidden="true" />
         Not sure which fits you? Ask the Guide
       </Link>
     </div>

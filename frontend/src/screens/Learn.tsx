@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { m, useReducedMotion } from 'motion/react'
+import { Award, Check, ChevronLeft, ClipboardCheck, Layers, Lock, Play, type LucideIcon } from 'lucide-react'
 import { hot, send, useGet, type Row } from '../api'
 import { StairBlock } from './Welcome'
 
@@ -72,12 +73,12 @@ export function ModuleStairs({ modules, height = 120, from, remember }: { module
 }
 
 // How each step looks: icon and circle colours
-const look: Record<string, { icon: string; circle: string }> = {
-  project: { icon: 'm12 2 10 5-10 5L2 7zM2 17l10 5 10-5M2 12l10 5 10-5', circle: 'bg-accent-tint text-accent-text' },
-  done: { icon: 'M20 6 9 17l-5-5', circle: 'bg-brand text-white' },
-  locked: { icon: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z', circle: 'bg-soft text-muted' },
-  quiz: { icon: 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11', circle: 'bg-soft text-muted' },
-  certificate: { icon: 'M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.2 14 7 22l5-3 5 3-1.2-8', circle: 'bg-soft text-muted' },
+const look: Record<string, { icon: LucideIcon; circle: string }> = {
+  project: { icon: Layers, circle: 'bg-accent-tint text-accent-text' },
+  done: { icon: Check, circle: 'bg-brand text-white' },
+  locked: { icon: Lock, circle: 'bg-soft text-muted' },
+  quiz: { icon: ClipboardCheck, circle: 'bg-soft text-muted' },
+  certificate: { icon: Award, circle: 'bg-soft text-muted' },
 }
 
 // Learn: the learning path, or the final quiz (at /learn/quiz)
@@ -86,10 +87,10 @@ export default function Learn() {
 }
 
 // One round icon for a step of the path
-function Dot({ d, circle }: { d: string; circle: string }) {
+function Dot({ icon: Glyph, circle }: { icon: LucideIcon; circle: string }) {
   return (
     <span className={`flex size-10 shrink-0 items-center justify-center rounded-full ${circle}`}>
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+      <Glyph size={20} aria-hidden="true" {...(Glyph === Play ? { fill: 'currentColor', strokeWidth: 0 } : {})} />
     </span>
   )
 }
@@ -99,7 +100,7 @@ function Ring({ percent }: { percent: number }) {
   return (
     <div className="relative size-24 shrink-0">
       <svg viewBox="0 0 100 100" className="size-24 -rotate-90" aria-hidden="true">
-        <circle cx="50" cy="50" r="42" fill="none" stroke="#E1E6F0" strokeWidth="10" />
+        <circle cx="50" cy="50" r="42" fill="none" className="stroke-line" strokeWidth="10" />
         <m.circle cx="50" cy="50" r="42" fill="none" stroke="#F97316" strokeWidth="10" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: percent / 100 }} transition={{ duration: 0.9, delay: 0.15, ease: 'easeOut' }} />
       </svg>
       <span className="absolute inset-0 flex items-center justify-center font-heading text-xl font-extrabold">{percent}%</span>
@@ -145,7 +146,7 @@ function Path() {
       <ol className="flex flex-col gap-3">
         {data.steps.map((step: Row, n: number) => step.kind === 'project' ? (
           <li key={`project-${step.id}`} className="card rise flex items-start gap-4" style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }}>
-            <Dot d={look.project.icon} circle={look.project.circle} />
+            <Dot icon={look.project.icon} circle={look.project.circle} />
             <div>
               <p className="eyebrow">Project {step.position}</p>
               <h2 className="font-heading text-lg font-bold">{step.title}</h2>
@@ -155,7 +156,7 @@ function Path() {
           </li>
         ) : (
           <li key={step.title} className={`card rise flex items-start gap-4 ${step.status === 'current' ? 'border-2 border-brand' : ''}`} style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }}>
-            {step.status === 'current' ? <Dot d="M7 4v16l13-8z" circle="bg-accent text-accent-ink" /> : <Dot d={look[step.status].icon} circle={look[step.status].circle} />}
+            {step.status === 'current' ? <Dot icon={Play} circle="bg-accent text-accent-ink" /> : <Dot icon={look[step.status].icon} circle={look[step.status].circle} />}
             <div className="min-w-0 flex-1">
               {step.status === 'current' && <p className="eyebrow text-link">In progress</p>}
               <h2 className="font-heading text-lg font-bold">{step.title}</h2>
@@ -169,10 +170,10 @@ function Path() {
                     <li key={c.id}>
                       {c.open ? (
                         <Link to={`/lesson/${c.id}`} {...hot(`/lesson/${c.id}`)} className="flex min-h-11 items-center gap-2 text-[15px] hover:text-link">
-                          <span className={`w-5 text-link ${String(c.id) === justDone ? 'pop' : ''}`}>{c.done ? '✓' : ''}</span>{c.position}. {c.title}
+                          <span className={`w-5 text-link ${String(c.id) === justDone ? 'pop' : ''}`}>{c.done ? <Check size={16} aria-hidden="true" /> : null}</span>{c.position}. {c.title}
                         </Link>
                       ) : (
-                        <span className="flex min-h-11 items-center gap-2 text-[15px] text-muted"><span className="w-5">🔒</span>{c.position}. {c.title}</span>
+                        <span className="flex min-h-11 items-center gap-2 text-[15px] text-muted"><span className="w-5"><Lock size={16} aria-hidden="true" /></span>{c.position}. {c.title}</span>
                       )}
                     </li>
                   ))}
@@ -182,14 +183,14 @@ function Path() {
           </li>
         ))}
         <li className="card flex items-start gap-4">
-          <Dot d={look.quiz.icon} circle={look.quiz.circle} />
+          <Dot icon={look.quiz.icon} circle={look.quiz.circle} />
           <div>
             <h2 className="font-heading text-lg font-bold">Final quiz</h2>
             <Link to="/learn/quiz" className="link text-sm">Take the final quiz</Link>
           </div>
         </li>
         <li className="card flex items-start gap-4">
-          <Dot d={look.certificate.icon} circle={look.certificate.circle} />
+          <Dot icon={look.certificate.icon} circle={look.certificate.circle} />
           <div>
             <h2 className="font-heading text-lg font-bold">Certificate</h2>
             <p className="text-[15px] text-muted">Your chapters, final quiz and capstone</p>
@@ -231,7 +232,7 @@ function FinalQuiz() {
 
   return (
     <div className="page-narrow pb-8">
-      <Link to="/learn" className="link self-start">← Back to the path</Link>
+      <Link to="/learn" className="link self-start"><ChevronLeft size={18} aria-hidden="true" />Back to the path</Link>
       <div>
         <p className="eyebrow">Learn</p>
         <h1 className="heading">Final quiz</h1>

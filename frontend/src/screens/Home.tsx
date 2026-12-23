@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { Flame, Zap } from 'lucide-react'
-import { changeAll, hot, send, signOut, useGet, warmUp, xpOf, type Row } from '../api'
+import { Flame, MessageCircle, Moon, Play, Smartphone, Sun, Zap } from 'lucide-react'
+import { changeAll, getTheme, hot, send, setTheme, signOut, useGet, warmUp, xpOf, type Row, type Theme } from '../api'
 import { CountUp, ModuleStairs } from './Learn'
 
 const days = ['M', 'T', 'W', 'T', 'F']
@@ -33,11 +33,12 @@ function greeting() {
   return hour < 18 ? 'Good afternoon' : 'Good evening'
 }
 
-// Settings: data saver switch, learning goal and study hours (the Guide uses the last two to give better advice)
+// Settings: light or dark look, data saver switch, learning goal and study hours (the Guide uses the last two to give better advice)
 function Settings({ me }: { me: Row }) {
   const [problem, setProblem] = useState('')
   const [saved, setSaved] = useState('')
   const [goal, setGoal] = useState<string>(me.goal ?? '')
+  const [look, setLook] = useState<Theme>(getTheme())
 
   // Saves one setting at once on screen, and in the profile (undone if it fails)
   async function save(change: Row, message: string) {
@@ -68,6 +69,17 @@ function Settings({ me }: { me: Row }) {
           <span className="sr-only">{me.data_saver ? 'On' : 'Off'}</span>
         </button>
       </div>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="text-base font-semibold">Look</legend>
+        <p className="text-sm text-muted">Light, dark, or follow your phone (the default).</p>
+        <div className="mt-1 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Light or dark">
+          {([['system', 'Phone setting', Smartphone], ['light', 'Light', Sun], ['dark', 'Dark', Moon]] as const).map(([value, name, Glyph]) => (
+            <button key={value} type="button" role="radio" aria-checked={look === value} onClick={() => { setLook(value); setTheme(value) }} className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl border-2 px-1 py-1.5 text-center text-[13px] font-semibold sm:flex-row sm:gap-2 sm:text-[15px] ${look === value ? 'border-brand bg-pale text-link' : 'border-line bg-card text-ink hover:bg-pale'}`}>
+              <Glyph size={20} aria-hidden="true" />{name}
+            </button>
+          ))}
+        </div>
+      </fieldset>
       <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
         <div>
           <label htmlFor="goal" className="text-[15px] font-semibold">Your goal (optional)</label>
@@ -115,17 +127,17 @@ export default function Home() {
 
   return (
     <div className="page">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-[15px] text-muted">{greeting()}</p>
           <h1 className="font-heading text-[28px] font-extrabold tracking-tight lg:text-4xl">{firstName}</h1>
         </div>
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 items-center gap-1.5 rounded-full bg-accent-tint px-3.5 text-sm font-semibold text-accent-text">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-accent-tint px-3.5 text-sm font-semibold text-accent-text">
             <Flame size={18} aria-hidden="true" className="flicker" />
             <span><Tally value={learn.streak} name={`streak:${me.id}`} />-day streak</span>
           </div>
-          <div className="flex h-9 items-center gap-1.5 rounded-full bg-pale px-3.5 text-sm font-semibold text-link">
+          <div className="flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-pale px-3.5 text-sm font-semibold text-link">
             <Zap size={18} aria-hidden="true" />
             <span><Tally value={xp} name={`xp:${me.id}`} /> XP</span>
           </div>
@@ -160,7 +172,7 @@ export default function Home() {
             </div>
           </div>
           <Link to={learn.next ? `/lesson/${learn.next.id}` : '/certificate'} {...hot(learn.next ? `/lesson/${learn.next.id}` : '/certificate')} className="btn-orange lg:w-auto lg:self-start lg:px-8">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z" /></svg>
+            <Play size={16} aria-hidden="true" fill="currentColor" strokeWidth={0} />
             {learn.next ? 'Continue lesson' : 'See your certificate'}
           </Link>
         </div>
@@ -205,7 +217,7 @@ export default function Home() {
         </section>
         <Link to="/guide" {...hot('/guide')} className="card lift rise flex flex-col gap-3 hover:border-line-dark" style={{ animationDelay: '0.1s' }}>
           <span className="flex size-10 items-center justify-center rounded-xl bg-sky text-link" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6.2A8 8 0 1 1 21 12z" /></svg>
+            <MessageCircle size={20} aria-hidden="true" />
           </span>
           <span className="font-heading text-xl font-bold">Ask the Guide</span>
           <span className="text-sm text-muted">Not sure what to learn or apply for? Ask.</span>

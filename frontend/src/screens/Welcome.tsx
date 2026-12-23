@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { useRef, useState } from 'react'
+import { Check, Plus } from 'lucide-react'
 import { m, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'motion/react'
 import { startDemo } from '../api'
 
@@ -80,8 +81,8 @@ function BuildingLogo() {
 function Logo({ light }: { light?: boolean }) {
   return (
     <div className="flex items-center gap-2.5">
-      <svg viewBox="0 0 100 100" width="32" height="32" role="img" aria-label="Skillstair logo">
-        <g fill={light ? '#FFFFFF' : '#1E3A8A'}>
+      <svg viewBox="0 0 100 100" width="32" height="32" className="text-link" role="img" aria-label="Skillstair logo">
+        <g fill={light ? '#FFFFFF' : 'currentColor'}>
           <rect x="16" y="64" width="20" height="20" rx="5" />
           <rect x="40" y="64" width="20" height="20" rx="5" />
           <rect x="64" y="64" width="20" height="20" rx="5" />
@@ -176,7 +177,7 @@ export default function Welcome() {
         </div>
       </header>
 
-      <section className="bg-brand text-white">
+      <section className="stair-pattern bg-brand text-white">
         <div className="wrap grid items-center gap-12 py-16 lg:grid-cols-2 lg:gap-16 lg:py-24">
           <div className="flex flex-col gap-6">
             <m.p {...enter(0.05)} className="text-xs font-semibold tracking-widest text-onblue uppercase">Free to start · Works on your phone</m.p>
@@ -243,7 +244,7 @@ export default function Welcome() {
         <ul className="grid gap-4 lg:grid-cols-3 lg:gap-6">
           {checks.map((c, i) => (
             <m.li key={c} {...reveal(i)} className="card flex gap-3 lg:p-6">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-tint text-accent-text" aria-hidden="true">✓</span>
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-tint text-accent-text" aria-hidden="true"><Check size={18} /></span>
               <p className="leading-relaxed">{c}</p>
             </m.li>
           ))}
@@ -256,7 +257,7 @@ export default function Welcome() {
             <m.details key={f.q} {...reveal(i % 2)} className="group rounded-2xl border border-line bg-card px-5">
               <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 font-semibold">
                 {f.q}
-                <span className="text-xl text-link group-open:rotate-45" aria-hidden="true">+</span>
+                <Plus size={22} className="shrink-0 text-link group-open:rotate-45" aria-hidden="true" />
               </summary>
               <p className="pb-4 leading-relaxed text-muted">{f.a}</p>
             </m.details>

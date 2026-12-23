@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Check } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { send, useGet, type Row } from '../api'
 
@@ -6,8 +7,8 @@ import { send, useGet, type Row } from '../api'
 function Logo() {
   return (
     <div className="flex items-center gap-2.5">
-      <svg viewBox="0 0 100 100" width="30" height="30" role="img" aria-label="Skillstair logo">
-        <g fill="#1E3A8A">
+      <svg viewBox="0 0 100 100" width="30" height="30" className="text-link" role="img" aria-label="Skillstair logo">
+        <g fill="currentColor">
           <rect x="16" y="64" width="20" height="20" rx="5" />
           <rect x="40" y="64" width="20" height="20" rx="5" />
           <rect x="64" y="64" width="20" height="20" rx="5" />
@@ -53,7 +54,7 @@ export default function Certificate() {
       {id && <p role="status" className="rounded-xl bg-sky p-3 text-sm font-semibold text-link print:hidden">This certificate is real. It was checked on the Skillstair verify page.</p>}
 
       {cert && (
-        <section className="shine rise overflow-hidden rounded-3xl border-2 border-line-dark bg-card shadow-sm shadow-night/5">
+        <section className="shine rise stair-pattern-light overflow-hidden rounded-3xl border-2 border-line-dark bg-card shadow-sm shadow-night/5">
           <div className="h-3 bg-brand" />
           <div className="flex flex-col gap-3 p-6 lg:p-10">
             <Logo />
@@ -76,7 +77,7 @@ export default function Certificate() {
             <ul className="flex flex-col gap-3">
               {data.checks.map((c: Row) => (
                 <li key={c.label} className="flex items-center gap-3 text-base lg:text-lg">
-                  <span className={`flex size-7 shrink-0 items-center justify-center rounded-full text-sm ${c.value !== null && c.value >= c.need ? 'bg-brand text-white' : 'bg-soft text-muted'}`} aria-hidden="true">{c.value !== null && c.value >= c.need ? '✓' : ''}</span>
+                  <span className={`flex size-7 shrink-0 items-center justify-center rounded-full text-sm ${c.value !== null && c.value >= c.need ? 'bg-brand text-white' : 'bg-soft text-muted'}`} aria-hidden="true">{c.value !== null && c.value >= c.need ? <Check size={16} /> : null}</span>
                   <span className="flex-1">{c.label}</span>
                   <span className="text-right text-base text-muted">{c.value === null ? 'Not yet' : `${c.value}%`} · {c.need}% needed</span>
                 </li>
