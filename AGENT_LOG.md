@@ -49,3 +49,9 @@
 - Screens: Opportunities, Opportunity details ("Apply on official page" opens the official link), Home "Matched for you", Admin (list + form with live preview).
 - Demo mode shows 3 clearly fake sample listings (no real organisations).
 - Tests: non-admin 403, form rules, drafts hidden, expired hidden, matching order, save/unsave, flyer upload (Storage mocked).
+
+## Stage 7: the AI Guide
+- backend/ai.py: Guide with Groq tool calling. 4 tools (search_opportunities, get_my_progress, get_track_info, get_my_projects) read only our database and only the logged-in learner's data. Links that were not in the tool results are removed from the answer.
+- backend/main.py: GET /api/guide (history), POST /api/guide. Same hourly limit and friendly errors as the Project Coach.
+- Guide screen: chat, suggestion chips, kept conversation, opportunity cards with the official link.
+- Tests: link filter, tools are private and show only published, not-expired listings, full Guide flow with the AI mocked.

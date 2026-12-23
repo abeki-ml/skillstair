@@ -513,3 +513,48 @@ async def admin_flyer(opportunity_id: int, request: Request, admin: Profile = De
     o.flyer_url = f"{settings.supabase_url}/storage/v1/object/public/{settings.flyer_bucket}/{name}"
     db.commit()
     return admin_json(o)
+
+
+# ---------- The AI Guide ----------
+
+
+# The Guide's tools. Each one reads only this learner's data and our own database.
+def guide_tools(db: Session, user: Profile):
+    def search_opportunities(query: str = "", type: str = ""):
+        found = list_opportunities(search=query, type=type, limit=8, user=user, db=db)
+        return [{"id": o["id"], "title": o["title"], "organisation": o["organisation"], "type": o["type"], "location": o["location"],
+                 "deadline": o["deadline"], "official_link": o["official_link"], "fits_my_track": o["matches_track"]} for o in found]
+
+    def get_my_progress():
+        data = learn(user=user, db=db)
+        return {k: data.get(k) for k in ("track", "done", "total", "needed", "streak", "next")}
+
+    def get_track_info():
+        track = db.get(Track, user.track_id)
+        if not track:
+            return {"error": "The learner has not chosen a track yet."}
+        modules = {}
+        for c in db.query(Chapter).filter_by(track_id=track.id):
+            modules[c.module] = modules.get(c.module, 0) + 1
+        return {"title": track.title, "level": track.level, "summary": track.summary, "modules_and_chapter_counts": modules, "certificate_rules": track.rules}
+
+    def get_my_projects():
+        return [{k: p[k] for k in ("title", "status", "steps_done", "steps_total", "unlock_text")} for p in list_projects(user=user, db=db)]
+
+    return {f.__name__: f for f in (search_opportunities, get_my_progress, get_track_info, get_my_projects)}
+
+
+# The saved Guide chat
+@app.get("/api/guide")
+def guide_history(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    messages = db.query(ChatMessage).filter_by(user_id=user.id, kind="guide").order_by(ChatMessage.id).all()
+    return [{"role": m.role, "content": m.content} for m in messages]
+
+
+# Ask the Guide a question
+@app.post("/api/guide")
+def ask_guide(body: MessageIn, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    text = body.message.strip()
+    if not text or len(text) > 2000:
+        raise HTTPException(400, "Write a question (up to 2000 characters).")
+    return ai.guide(db, user, text, guide_tools(db, user))

@@ -66,19 +66,8 @@ export const project = {
   ],
 }
 
-export const opportunities = [
-  { id: 1, type: 'Job', place: 'Remote, Nigeria', title: 'Digital Marketing & Content Associate', org: 'MamaAlert', deadline: '', link: '', kind: 'Full-time / part-time', track: 'Digital Marketing', note: 'Fits your track', color: 'bg-[#F3DCE3] text-[#7A2942]' },
-  { id: 2, type: 'Internship', place: 'Remote', title: 'HNG Internship', org: 'HNG', deadline: '', link: '', kind: 'Internship', track: 'Data Analysis', note: 'Fits your skills: SQL, Excel', color: 'bg-accent-tint text-accent-text' },
-  { id: 3, type: 'Tech event', place: 'Ilorin', title: 'DevFest Ilorin', org: 'DevFest', deadline: '', link: '', kind: 'Event', track: 'All tracks', note: 'Register on the official page', color: 'bg-accent-tint text-accent-text' },
-]
 
-export const guideChat = [
-  { from: 'bot', text: 'Hi Aisha. Ask me about your track, your projects or opportunities.' },
-  { from: 'me', text: 'Any data internships open?' },
-  { from: 'bot', text: 'I found one in our listings that fits your skills:', opportunityId: 2 },
-]
 
-export const guideChips = ['How do I apply?', 'What should I learn next?']
 
 export const certificate = {
   id: '',
@@ -315,6 +304,7 @@ const demo: Record<string, unknown> = {
     { id: 'ai-engineering', title: 'AI Engineering', status: 'coming_soon' },
   ],
   '/api/learn': demoLearn,
+  '/api/guide': [],
   '/api/opportunities': demoOpportunities,
   '/api/opportunities/:id': (path: string) => demoOpportunities[Number(path.split('/')[3]) - 1] ?? demoOpportunities[0],
   '/api/projects': demoProjects,

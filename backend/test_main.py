@@ -292,3 +292,54 @@ def test_flyer_upload(monkeypatch):
     result = admin.put(f"/api/admin/opportunities/{oid}/flyer", content=b"image-bytes", headers={"content-type": "image/png"}).json()
     assert "/object/public/flyers/flyer-" in result["flyer_url"]
     logout()
+
+
+# ---------- Stage 7: the AI Guide ----------
+
+
+# Links that did not come from the tools are removed
+def test_link_filter():
+    import ai
+    text = "Try https://real.example/job. Also https://invented.example/x and (https://real.example/job)."
+    result = ai.clean_links(text, {"https://real.example/job"})
+    assert "invented.example" not in result and "[link removed]" in result
+    assert result.count("https://real.example/job") == 2
+
+
+# The tools only return the logged-in user's own data, and only checked opportunities
+def test_guide_tools_are_private():
+    import main
+    seed()
+    one, two, _ = prepare_chapters()
+    for uid, finish in (("tess", True), ("uma", False)):
+        with SessionLocal() as db:
+            db.merge(Profile(id=uid, full_name=uid, track_id="machine-learning"))
+            if finish:
+                db.flush()
+                db.add(ChapterProgress(user_id=uid, chapter_id=one))
+            db.commit()
+    with SessionLocal() as db:
+        tess = main.guide_tools(db, db.get(Profile, "tess"))
+        uma = main.guide_tools(db, db.get(Profile, "uma"))
+        assert tess["get_my_progress"]()["done"] == 1
+        assert uma["get_my_progress"]()["done"] == 0
+        titles = [o["title"] for o in tess["search_opportunities"]()]
+        assert "Draft one" not in titles and "Expired one" not in titles
+
+
+# The whole Guide flow (AI mocked): it asks for a tool, then answers with a made-up link that gets removed
+def test_guide_flow(monkeypatch):
+    import ai
+    admin = login_as("boss5", admin=True)
+    admin.post("/api/admin/opportunities", json=form(title="Guide Internship", type="Internship", official_link="https://real.example/apply"))
+    answers = iter([
+        {"role": "assistant", "content": None, "tool_calls": [{"id": "1", "type": "function", "function": {"name": "search_opportunities", "arguments": '{"query": "Guide"}'}}]},
+        {"role": "assistant", "content": "Try Guide Internship: https://real.example/apply or https://fake.example/job"},
+    ])
+    monkeypatch.setattr(ai, "ask_groq", lambda messages, tools=None: next(answers))
+    vera = login_as("vera")
+    result = vera.post("/api/guide", json={"message": "Any internships?"}).json()
+    assert "https://real.example/apply" in result["reply"] and "fake.example" not in result["reply"]
+    assert result["cards"][0]["title"] == "Guide Internship"
+    assert len(vera.get("/api/guide").json()) == 2
+    logout()
