@@ -46,6 +46,56 @@ Each lesson can also have a `transcript` (plain text) in `content.json`. It show
 
 Videos are MP4 files on Cloudflare R2: paste each public MP4 link into the lesson's `video_url`. A lesson with an empty `video_url` shows "Video coming soon" and cannot be marked done.
 
+Two more OPTIONAL fields per lesson in `content.json` (leave them out or empty and the feature simply does not show for that lesson):
+
+| Field | What it is | What learners see |
+|---|---|---|
+| `video_url_low` | link to the small 360p MP4 | a **Quality** button: "Normal (720p)" or "Data saver (360p)" |
+| `captions_url` | link to the `.vtt` caption file | a **Captions** (CC) button |
+
+After you add them, run `./venv/bin/python seed.py` again. The app never writes lesson content: only you edit `content.json`.
+
+## Make a 360p video and captions (step by step)
+
+Name your files in one pattern, for example `ml-m1-l3.mp4` (720p), `ml-m1-l3-360p.mp4` and `ml-m1-l3.vtt`, upload all three to your R2 bucket, and paste their public links into the lesson in `content.json`.
+
+### A. The 360p "data saver" video
+
+1. Install ffmpeg once (Ubuntu/Linux: `sudo apt install ffmpeg`; Windows: download it from ffmpeg.org; Mac: `brew install ffmpeg`).
+2. In a terminal, go to the folder with your video and run (one line):
+
+   ```
+   ffmpeg -i ml-m1-l3.mp4 -vf scale=-2:360 -c:v libx264 -crf 28 -preset slow -c:a aac -b:a 64k -movflags +faststart ml-m1-l3-360p.mp4
+   ```
+
+   `scale=-2:360` makes the picture 360 pixels tall (the width follows). `-crf 28` makes the file small. `-movflags +faststart` lets the video start playing before it has fully downloaded. A 10 minute lesson is usually around 15 to 25 MB instead of 60 to 100 MB.
+3. Play the new file once to check that the voice is clear, then upload it to R2.
+
+### B. Captions with `tools/make_captions.py` (runs only on your laptop, not part of the app)
+
+It listens to the video with **faster-whisper** (free and open source, the "small" English model, on the CPU) and writes a `.vtt` file with captions of at most 2 rows and 42 characters per row.
+
+1. **One-time install.** It is NOT in `backend/requirements.txt` and does not touch the app. Make a separate Python environment outside the project and install it there (you need Python 3.9 or newer, and internet the first time):
+
+   ```
+   python3 -m venv ~/captions-env
+   source ~/captions-env/bin/activate
+   pip install faster-whisper
+   ```
+
+   On Windows the second line is `captions-env\Scripts\activate`. The first time you run the tool it also downloads the speech model (about 500 MB, once).
+2. **Every time you want captions:** activate the environment (`source ~/captions-env/bin/activate`), go to the project folder, and run:
+
+   ```
+   python tools/make_captions.py path/to/ml-m1-l3.mp4
+   ```
+
+   It prints its progress, which takes a few minutes for each video on a laptop. Then it creates `ml-m1-l3.vtt` next to the video and prints the **full text** at the end.
+3. **Check the spelling.** Compare the printed text with your speaker notes (names, tool names, numbers). Open the `.vtt` file in any text editor and fix any wrong words (keep the lines with `-->` as they are). If you want to start again, run the command with `--force` at the end (without it, the tool never replaces an existing `.vtt`).
+4. Upload the `.vtt` to R2 and paste its link into `captions_url`.
+
+**R2 and captions:** when a lesson has captions, the video is loaded with the `crossorigin` setting so the caption file can load from R2. That means the CORS policy below must allow your website for the MP4 files too (it already does if you pasted the policy below), and your `.vtt` must be in the same public bucket.
+
 ## Settings (where each one goes)
 
 | Setting | Local | Live | Where to find it |

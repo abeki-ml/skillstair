@@ -43,6 +43,7 @@ AGENTS.md, AGENT_LOG.md, README.md, CODE_GUIDE.md,
 render.yaml and frontend/vercel.json (Stage 9 only),
 design/ (reference only, never edit),
 docs/design-research.md (design research notes)
+tools/make_captions.py (helper script for Faridat's laptop only, NOT part of the app: makes .vtt captions with faster-whisper)
 
 Never create any other file or folder without asking me first. No extra component, helper or utils files: if a piece repeats, make a small function inside the same file.
 

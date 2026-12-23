@@ -692,3 +692,54 @@ def test_first_login_race_is_safe():
             return None if len(seen) == 1 else real_get(model, key)
         second.get = blind_once
         assert main.current_user({"sub": "racer"}, second).id == "racer"
+
+
+# ---------- Caption helper (tools/make_captions.py) ----------
+
+
+# Loads the helper script (it is not part of the app, so it is loaded by its path)
+def load_captions_tool():
+    import importlib.util
+    from pathlib import Path
+    path = Path(__file__).parent.parent / "tools" / "make_captions.py"
+    spec = importlib.util.spec_from_file_location("make_captions", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+# Captions have at most 2 rows of at most 42 characters, in time order, and keep every word
+def test_caption_lines_fit_the_phone():
+    tool = load_captions_tool()
+    text = ("Machine learning lets a computer find patterns in examples instead of following fixed rules written by a person. "
+            "For example, it can learn to spot spam. Pneumonoultramicroscopicsilicovolcanoconiosis is a very long word, and we never cut it.")
+    words, now_s = [], 0.0
+    for word in text.split():
+        words.append((now_s, now_s + 0.3, " " + word))
+        now_s += 0.35
+    words[10:] = [(s + 2.0, e + 2.0, w) for s, e, w in words[10:]]  # a pause in the middle
+    cues = tool.make_cues(words)
+    assert len(cues) >= 3
+    for start, end, rows in cues:
+        assert 1 <= len(rows) <= 2 and end > start
+        assert all(len(row) <= 42 or " " not in row for row in rows)  # only a single very long word may pass 42
+        assert end - start <= 6.5
+    assert [c[0] for c in cues] == sorted(c[0] for c in cues)
+    assert " ".join(" ".join(rows) for _, _, rows in cues) == text
+    vtt = tool.to_vtt(cues)
+    assert vtt.startswith("WEBVTT\n\n00:00:00.000 --> ") and tool.timestamp(83.5) == "00:01:23.500"
+
+
+# A video with no speech makes no file (and a missing library gives a friendly message)
+def test_caption_tool_checks_its_input(tmp_path, capsys, monkeypatch):
+    tool = load_captions_tool()
+    monkeypatch.setattr("sys.argv", ["make_captions.py", str(tmp_path / "missing.mp4")])
+    assert tool.main() == 1 and "cannot find" in capsys.readouterr().out
+    video = tmp_path / "a.mp4"
+    video.write_bytes(b"x")
+    (tmp_path / "a.vtt").write_text("old")
+    monkeypatch.setattr("sys.argv", ["make_captions.py", str(video)])
+    assert tool.main() == 1 and (tmp_path / "a.vtt").read_text() == "old"  # never replaced without --force
+    monkeypatch.setattr(tool, "transcribe", lambda v: ([], ""))
+    monkeypatch.setattr("sys.argv", ["make_captions.py", str(video), "--force"])
+    assert tool.main() == 1 and (tmp_path / "a.vtt").read_text() == "old"

@@ -391,6 +391,42 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
   const slow = Boolean(connection?.saveData) || ['2g', '3g'].includes(connection?.effectiveType ?? '')
   const showTip = hasLow && slow && quality === 'normal' && !tipSeen
 
+  // Captions (only when the lesson has a .vtt file). On or off is remembered in this browser.
+  const hasCaptions = Boolean(lesson.captions_url)
+  const [captionsOn, setCaptionsOn] = useState(() => localStorage.getItem('captions') === '1')
+  const [captionsBroken, setCaptionsBroken] = useState(false)
+
+  // Shows or hides the caption track, and follows the video's own CC menu too
+  useEffect(() => {
+    const tracks = video.current?.textTracks
+    const track = tracks?.[0]
+    if (!hasCaptions || !tracks || !track) return
+    track.mode = captionsOn ? 'showing' : 'hidden'
+    const follow = () => {
+      const showing = track.mode === 'showing'
+      setCaptionsOn(showing)
+      localStorage.setItem('captions', showing ? '1' : '0')
+    }
+    tracks.addEventListener('change', follow)
+    return () => tracks.removeEventListener('change', follow)
+  }, [hasCaptions, captionsOn])
+
+  // The caption file could not be loaded (wrong link, or R2 CORS not set): say so on the button instead of failing silently
+  useEffect(() => {
+    const element = video.current?.querySelector('track')
+    if (!hasCaptions || !element) return
+    const broken = () => setCaptionsBroken(true)
+    element.addEventListener('error', broken)
+    if (element.readyState === HTMLTrackElement.ERROR) broken() // the error may have come before this effect ran
+    return () => element.removeEventListener('error', broken)
+  }, [hasCaptions])
+
+  // The CC button: turns captions on or off and remembers it
+  function toggleCaptions() {
+    setCaptionsOn(!captionsOn)
+    localStorage.setItem('captions', captionsOn ? '0' : '1')
+  }
+
   // Closes the tip for good (and switches when the learner said yes)
   function answerTip(switchNow: boolean) {
     localStorage.setItem('dataSaverTip', '1')
@@ -543,7 +579,9 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
         </div>
       )}
       {hasVideo ? (
-        <video ref={video} controls playsInline preload="metadata" controlsList="nodownload" src={videoSrc} onLoadedMetadata={restorePlace} onEnded={() => setEnded(true)} className="aspect-video w-full rounded-3xl bg-ink" />
+        <video ref={video} controls playsInline preload="metadata" controlsList="nodownload" crossOrigin={hasCaptions ? 'anonymous' : undefined} src={videoSrc} onLoadedMetadata={restorePlace} onEnded={() => setEnded(true)} className="aspect-video w-full rounded-3xl bg-ink">
+          {hasCaptions && <track kind="captions" srcLang="en" label="English" src={lesson.captions_url} />}
+        </video>
       ) : (
         <div className="flex aspect-video flex-col items-center justify-center gap-3 rounded-3xl bg-ink text-white">
           <span className="flex size-16 items-center justify-center rounded-full bg-accent text-accent-ink"><Icon d={icons.play} size={26} fill /></span>
@@ -551,10 +589,11 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
         </div>
       )}
 
-      <div className={`relative -mt-2 grid gap-2 ${hasLow ? 'grid-cols-3 sm:grid-cols-5' : 'grid-cols-4'}`} role="group" aria-label="Video tools">
+      <div className={`relative -mt-2 grid gap-2 ${['grid-cols-4', 'grid-cols-3 sm:grid-cols-5', 'grid-cols-3 sm:grid-cols-6'][Number(hasLow) + Number(hasCaptions)]}`} role="group" aria-label="Video tools">
         <Tool label="Back 10s" onClick={() => skip(-10)} disabled={!hasVideo} path="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5" />
         <Tool label="Forward 10s" onClick={() => skip(10)} disabled={!hasVideo} path="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5" />
         {hasLow && <Tool label="Quality" sub={quality === 'low' ? '360p' : '720p'} onClick={() => setMenu(!menu)} expanded={menu} path="M4 6h16M4 12h16M4 18h16M9 4v4M15 10v4M8 16v4" />}
+        {hasCaptions && <Tool label="Captions" sub={captionsBroken ? 'Not available' : captionsOn ? 'On' : 'Off'} onClick={toggleCaptions} pressed={captionsOn && !captionsBroken} disabled={captionsBroken} path="M3 5h18v14H3zM10 10a2 2 0 1 0 0 4M17 10a2 2 0 1 0 0 4" />}
         <Tool label="Download" sub={size ? formatSize(size) : undefined} onClick={download} disabled={!hasVideo} path="M12 3v12m0 0-4-4m4 4 4-4M4 21h16" />
         <Tool label="Share" onClick={share} path="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13" />
         {menu && (

@@ -188,3 +188,18 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Captions: big, white text on a dark see-through box, easy to read on a phone */
+video::cue {
+  color: #ffffff;
+  background-color: rgb(0 0 0 / 0.78);
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+@media (max-width: 640px) {
+  video::cue {
+    font-size: 17px;
+  }
+}
