@@ -26,15 +26,15 @@ function Empty({ picture, text, to, button }: { picture: string; text: string; t
   )
 }
 
-// Says "Good morning", "Good afternoon" or "Good evening"
-function greeting() {
-  const hour = new Date().getHours()
-  if (hour < 12) return 'Good morning'
-  return hour < 18 ? 'Good afternoon' : 'Good evening'
+// Says "Good morning", "Good afternoon" or "Good evening" (or the Yoruba words), by the hour in Lagos (Africa/Lagos), wherever the phone is
+function greeting(yoruba: boolean) {
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Africa/Lagos' }).format(new Date()))
+  const part = hour < 12 ? 0 : hour < 17 ? 1 : 2
+  return yoruba ? ['Ẹ káàárọ̀', 'Ẹ kààsán', 'Ẹ kúùrọ̀lẹ́'][part] : ['Good morning', 'Good afternoon', 'Good evening'][part]
 }
 
 // Settings: light or dark look, data saver switch, learning goal and study hours (the Guide uses the last two to give better advice)
-function Settings({ me }: { me: Row }) {
+function Settings({ me, yoruba, onYoruba }: { me: Row; yoruba: boolean; onYoruba: (on: boolean) => void }) {
   const [problem, setProblem] = useState('')
   const [saved, setSaved] = useState('')
   const [goal, setGoal] = useState<string>(me.goal ?? '')
@@ -67,6 +67,16 @@ function Settings({ me }: { me: Row }) {
         <button type="button" role="switch" aria-checked={me.data_saver} aria-labelledby="saver-label" onClick={() => save({ data_saver: !me.data_saver }, me.data_saver ? 'Data saver is off.' : 'Data saver is on.')} className={`relative h-8 w-14 shrink-0 rounded-full border-2 ${me.data_saver ? 'border-brand bg-brand' : 'border-line-dark bg-soft'}`}>
           <span className={`absolute top-0.5 left-0.5 size-6 rounded-full bg-card shadow transition-transform ${me.data_saver ? 'translate-x-6' : ''}`} />
           <span className="sr-only">{me.data_saver ? 'On' : 'Off'}</span>
+        </button>
+      </div>
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <p id="yoruba-label" className="text-base font-semibold">Greet me in Yoruba</p>
+          <p className="text-sm text-muted">Ẹ káàárọ̀, Ẹ kààsán, Ẹ kúùrọ̀lẹ́ instead of Good morning, afternoon, evening.</p>
+        </div>
+        <button type="button" role="switch" aria-checked={yoruba} aria-labelledby="yoruba-label" onClick={() => onYoruba(!yoruba)} className={`relative h-8 w-14 shrink-0 rounded-full border-2 ${yoruba ? 'border-brand bg-brand' : 'border-line-dark bg-soft'}`}>
+          <span className={`absolute top-0.5 left-0.5 size-6 rounded-full bg-white shadow transition-transform ${yoruba ? 'translate-x-6' : ''}`} />
+          <span className="sr-only">{yoruba ? 'On' : 'Off'}</span>
         </button>
       </div>
       <fieldset className="flex flex-col gap-2">
@@ -102,6 +112,7 @@ function Settings({ me }: { me: Row }) {
 // Home: next lesson, week, portfolio and matched opportunities
 export default function Home() {
   const navigate = useNavigate()
+  const [yoruba, setYoruba] = useState(() => localStorage.getItem('yoruba') === '1')
   // Must stay the first line: one request brings all four answers below (and the next lesson)
   useEffect(() => {
     warmUp()
@@ -118,6 +129,12 @@ export default function Home() {
   const xp = xpOf(learn.done, stairs.filter((mod: Row) => mod.status === 'done').length)
   const nextProject = projects.find((p: Row) => p.status !== 'reviewed')
 
+  // Turns the Yoruba greeting on or off (kept on this device)
+  function chooseYoruba(on: boolean) {
+    localStorage.setItem('yoruba', on ? '1' : '0')
+    setYoruba(on)
+  }
+
   // Signs out and goes to the first screen
   async function leave() {
     await signOut()
@@ -127,11 +144,8 @@ export default function Home() {
 
   return (
     <div className="page">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-[15px] text-muted">{greeting()}</p>
-          <h1 className="font-heading text-[28px] font-extrabold tracking-tight lg:text-4xl">{firstName}</h1>
-        </div>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <h1 className="font-heading text-[28px] leading-tight font-extrabold tracking-tight lg:text-4xl">{greeting(yoruba)}, {firstName} <span aria-hidden="true">👋</span></h1>
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-accent-tint px-3.5 text-sm font-semibold text-accent-text">
             <Flame size={18} aria-hidden="true" className="flicker" />
@@ -243,7 +257,7 @@ export default function Home() {
           ))}
         </div>
       </section>
-      <Settings me={me} />
+      <Settings me={me} yoruba={yoruba} onYoruba={chooseYoruba} />
       <div className="flex justify-center gap-6 lg:hidden">
         {me.is_admin && <Link to="/admin" className="link">Admin</Link>}
         <button type="button" onClick={leave} className="link">Sign out</button>
