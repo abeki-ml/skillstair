@@ -55,3 +55,9 @@
 - backend/main.py: GET /api/guide (history), POST /api/guide. Same hourly limit and friendly errors as the Project Coach.
 - Guide screen: chat, suggestion chips, kept conversation, opportunity cards with the official link.
 - Tests: link filter, tools are private and show only published, not-expired listings, full Guide flow with the AI mocked.
+
+## Stage 8: certificate, portfolio and CV
+- backend/main.py: final quiz (GET/POST /api/final-quiz, retakes allowed, best score counts), certificate rules and progress (GET/POST /api/certificate, rules from content.json), public check (GET /api/verify/{id}: name, track, date only), portfolio (GET /api/portfolio, public GET /api/portfolio/{id} only when the learner turned it on), admin project reviews (GET/PUT /api/admin/reviews).
+- Fixed a bug found by the tests: a missing "marking" was stored as JSON null, so the capstone lookup matched every project (database.py now stores a real empty value).
+- Screens: final quiz inside Learn (/learn/quiz), Certificate (progress, get certificate, print to PDF, /verify/ID page), Portfolio (private by default, public switch, CV by print to PDF), Admin "Project reviews" tab.
+- Tests: certificate refused until every rule is met, then issued and verifiable; private portfolio cannot be opened by others; reviews are admin-only.

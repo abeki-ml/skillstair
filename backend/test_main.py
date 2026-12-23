@@ -9,7 +9,7 @@ from datetime import date, timedelta  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import inspect  # noqa: E402
 
-from database import Chapter, ChapterProgress, Profile, Project, QuizQuestion, SessionLocal, Track, create_tables, engine, get_db  # noqa: E402
+from database import Chapter, ChapterProgress, Profile, Project, ProjectProgress, QuizQuestion, SessionLocal, Track, create_tables, engine, get_db  # noqa: E402
 from fastapi import Depends  # noqa: E402
 from main import app, current_user  # noqa: E402
 from seed import seed  # noqa: E402
@@ -342,4 +342,93 @@ def test_guide_flow(monkeypatch):
     assert "https://real.example/apply" in result["reply"] and "fake.example" not in result["reply"]
     assert result["cards"][0]["title"] == "Guide Internship"
     assert len(vera.get("/api/guide").json()) == 2
+    logout()
+
+
+# ---------- Stage 8: final quiz, certificate, portfolio ----------
+
+
+# Adds 4 final quiz questions to the test database (the right answer is always option 0)
+def add_final_quiz():
+    seed()
+    with SessionLocal() as db:
+        if not db.query(QuizQuestion).filter_by(chapter_id=None).count():
+            for i in range(4):
+                db.add(QuizQuestion(track_id="machine-learning", chapter_id=None, position=i + 1, question=f"Question {i + 1}?", options=["right", "wrong"], correct=0))
+            db.commit()
+        return [q.id for q in db.query(QuizQuestion).filter_by(chapter_id=None).order_by(QuizQuestion.position)]
+
+
+# Gives a learner every chapter and a reviewed capstone, so only the quiz is missing
+def finish_everything(user_id, capstone=80):
+    with SessionLocal() as db:
+        last = db.query(Chapter).order_by(Chapter.position.desc()).first().code
+    finish_up_to(user_id, last)
+    with SessionLocal() as db:
+        project = db.query(Project).filter(Project.marking.is_not(None)).one()
+        db.add(ProjectProgress(user_id=user_id, project_id=project.id, milestone=len(project.milestones) - 1, status="reviewed", submission="my repo link", score=capstone))
+        db.commit()
+
+
+# The final quiz is marked, retakes are allowed, and the best score counts
+def test_final_quiz():
+    ids = add_final_quiz()
+    wendy = login_as("wendy")
+    wendy.put("/api/me/track", json={"track_id": "machine-learning"})
+    quiz = wendy.get("/api/final-quiz").json()
+    assert len(quiz["questions"]) == 4 and "correct" not in quiz["questions"][0] and quiz["best"] is None
+    assert wendy.post("/api/final-quiz", json={"answers": {ids[0]: 0, ids[1]: 1}}).json()["score"] == 25
+    result = wendy.post("/api/final-quiz", json={"answers": {i: 0 for i in ids}}).json()
+    assert result["score"] == 100 and result["best"] == 100
+    assert wendy.post("/api/final-quiz", json={"answers": {ids[0]: 1}}).json()["best"] == 100
+    logout()
+
+
+# The certificate is refused until every rule is met, then issued with an ID that anyone can verify
+def test_certificate_rules_and_verify():
+    ids = add_final_quiz()
+    finish_everything("xena", capstone=60)
+    xena = login_as("xena")
+    xena.post("/api/final-quiz", json={"answers": {i: 0 for i in ids}})
+    assert xena.post("/api/certificate").status_code == 400
+    with SessionLocal() as db:
+        db.query(ProjectProgress).filter_by(user_id="xena").update({"score": 80})
+        db.commit()
+    result = xena.post("/api/certificate").json()
+    code = result["certificate"]["id"]
+    assert result["earned"] and code.startswith("SKL-")
+    assert xena.post("/api/certificate").json()["certificate"]["id"] == code
+    logout()
+    public = TestClient(app).get(f"/api/verify/{code.lower()}").json()
+    assert public["valid"] and public["track"] == "Machine Learning" and set(public) == {"valid", "name", "track", "date"}
+    assert TestClient(app).get("/api/verify/SKL-NOPE").status_code == 404
+
+
+# A private portfolio cannot be opened by others; it opens once the learner turns it on
+def test_portfolio_privacy():
+    finish_everything("yara")
+    yara = login_as("yara")
+    assert yara.get("/api/portfolio").json()["projects"][0]["title"] == "Credit risk prediction (capstone)"
+    logout()
+    anyone = TestClient(app)
+    assert anyone.get("/api/portfolio/yara").status_code == 404
+    login_as("yara").put("/api/me", json={"portfolio_public": True})
+    logout()
+    page = anyone.get("/api/portfolio/yara").json()
+    assert page["name"] == "yara" and len(page["skills"]) == 7
+    assert anyone.get("/api/portfolio/nobody").status_code == 404
+
+
+# Only admins review projects, and a review sets the score
+def test_project_reviews():
+    finish_everything("zed", capstone=0)
+    with SessionLocal() as db:
+        db.query(ProjectProgress).filter_by(user_id="zed").update({"status": "submitted", "score": None})
+        db.commit()
+    assert login_as("plain").get("/api/admin/reviews").status_code == 403
+    admin = login_as("boss6", admin=True)
+    mine = [r for r in admin.get("/api/admin/reviews").json() if r["learner"] == "zed"]
+    assert mine[0]["status"] == "submitted" and mine[0]["marking"]
+    assert admin.put(f"/api/admin/reviews/{mine[0]['id']}", json={"score": 101}).status_code == 400
+    assert admin.put(f"/api/admin/reviews/{mine[0]['id']}", json={"score": 75}).json()["status"] == "reviewed"
     logout()

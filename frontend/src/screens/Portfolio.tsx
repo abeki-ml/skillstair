@@ -1,42 +1,68 @@
-import { skills, projects, user } from '../sampleData'
+import { useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { send, useGet, type Row } from '../api'
 
-// Public portfolio + CV page
+// Portfolio + CV. /portfolio is mine (with the public switch). /portfolio/ID is the public page.
 export default function Portfolio() {
-  return (
-    <div className="mx-auto min-h-screen max-w-2xl bg-page pb-10">
-      <div className="h-24 bg-brand" />
-      <div className="flex flex-col gap-3.5 px-5">
-        <div className="-mt-12 flex size-20 items-center justify-center rounded-full border-4 border-white bg-sky text-3xl font-bold text-brand" aria-hidden="true">{user.initials}</div>
-        <div>
-          <h1 className="heading text-[32px]">{user.name}</h1>
-          <p className="mt-1 text-lg text-muted">{user.role} · {user.location}</p>
-        </div>
-        <span className="self-start rounded-full bg-accent-tint px-3.5 py-2 text-base font-semibold text-accent-text">Skillstair certified</span>
+  const { id } = useParams()
+  const { data: page, error, reload } = useGet(id ? `/api/portfolio/${id}` : '/api/portfolio')
+  const [problem, setProblem] = useState('')
 
-        <div className="grid grid-cols-2 gap-3">
-          <button type="button" onClick={() => window.print()} className="btn-blue min-h-12">Download CV</button>
-          <button type="button" disabled className="btn-outline min-h-12 disabled:opacity-60">Contact {user.firstName}</button>
+  if (error) return <p role="alert" className="m-5 rounded-xl bg-accent-tint p-4 text-accent-text">{error}</p>
+  if (!page) return <p className="m-5 text-muted">Loading...</p>
+  const link = `${window.location.origin}/portfolio/${page.id}`
+
+  // Turns the public link on or off
+  async function toggle() {
+    try {
+      setProblem('')
+      await send('PUT', '/api/me', { portfolio_public: !page?.public })
+      reload()
+    } catch (err) {
+      setProblem((err as Error).message)
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-2xl pb-10">
+      <div className="h-24 rounded-b-3xl bg-brand print:hidden" />
+      <div className="flex flex-col gap-3.5 px-5">
+        <div className="-mt-12 flex size-20 items-center justify-center rounded-full border-4 border-white bg-sky text-3xl font-bold text-brand print:mt-0" aria-hidden="true">{page.name.slice(0, 2).toUpperCase()}</div>
+        <div>
+          <h1 className="heading text-[32px]">{page.name}</h1>
+          <p className="mt-1 text-lg text-muted">{page.track} learner</p>
         </div>
+        {page.certificate_id && <span className="self-start rounded-full bg-accent-tint px-3.5 py-2 text-base font-semibold text-accent-text">Skillstair certified · ID {page.certificate_id}</span>}
+
+        {!id && (
+          <section className="card flex flex-col gap-2 print:hidden">
+            <p className="font-semibold">{page.public ? 'Your portfolio is public' : 'Your portfolio is private'}</p>
+            <p className="text-sm break-all text-muted">{page.public ? `Anyone with this link can see it: ${link}` : 'Only you can see it. Turn it on to share a link with employers.'}</p>
+            {problem && <p role="alert" className="text-sm font-semibold text-accent-text">{problem}</p>}
+            <button type="button" onClick={toggle} className="btn-outline min-h-11">{page.public ? 'Make it private' : 'Turn on public link'}</button>
+          </section>
+        )}
+        <button type="button" onClick={() => window.print()} className="btn-blue min-h-12 print:hidden">Download CV</button>
 
         <h2 className="mt-2 font-heading text-lg font-bold">Skills</h2>
-        <ul className="flex flex-wrap gap-2.5">
-          {skills.map((s) => <li key={s} className="rounded-full border border-line bg-white px-4 py-2 text-base">{s}</li>)}
-        </ul>
+        {page.skills.length === 0 ? <p className="text-muted">Skills appear here when you finish a whole module.</p> : (
+          <ul className="flex flex-wrap gap-2.5">
+            {page.skills.map((s: string) => <li key={s} className="rounded-full border border-line bg-white px-4 py-2 text-base">{s}</li>)}
+          </ul>
+        )}
 
         <h2 className="mt-2 font-heading text-lg font-bold">Projects</h2>
-        <ul className="flex flex-col gap-3">
-          {projects.map((p) => (
-            <li key={p.title} className="card flex items-center gap-3.5 rounded-[18px]">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-sky text-brand" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18M8 17v-5M13 17V8M18 17v-9" /></svg>
-              </span>
-              <span>
-                <span className="block text-lg font-semibold">{p.title}</span>
-                <span className="block text-base text-muted">{p.skills}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
+        {page.projects.length === 0 ? <p className="text-muted">Finished and reviewed projects appear here.</p> : (
+          <ul className="flex flex-col gap-3">
+            {page.projects.map((p: Row) => (
+              <li key={p.title} className="card rounded-[18px]">
+                <p className="text-lg font-semibold">{p.title}{p.capstone && ' · Capstone'}</p>
+                <p className="mt-1 text-base text-muted">{p.brief}</p>
+                {p.submission && <p className="mt-2 text-sm break-words">Work: {p.submission}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
         <p className="mt-3 text-center text-[15px] text-muted">Portfolio made with Skillstair</p>
       </div>
     </div>

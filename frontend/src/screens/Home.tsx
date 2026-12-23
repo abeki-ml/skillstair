@@ -1,5 +1,5 @@
-import { Link, Navigate } from 'react-router-dom'
-import { useGet, type Row } from '../api'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { signOut, useGet, type Row } from '../api'
 
 const days = ['M', 'T', 'W', 'T', 'F']
 const flame = 'M12 2c1 3 4 5 4 9a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-8z'
@@ -13,6 +13,7 @@ function greeting() {
 
 // Home: next lesson, week, portfolio and matched opportunities
 export default function Home() {
+  const navigate = useNavigate()
   const { data: learn, error } = useGet('/api/learn')
   const { data: me } = useGet('/api/me')
   const { data: projects } = useGet('/api/projects')
@@ -22,6 +23,12 @@ export default function Home() {
   if (!learn || !me || !projects || !matched) return <p className="text-muted">Loading...</p>
   if (!learn.track) return <Navigate to="/track" replace />
   const nextProject = projects.find((p: Row) => p.status !== 'reviewed')
+
+  // Signs out and goes to the first screen
+  async function leave() {
+    await signOut()
+    navigate('/')
+  }
   const firstName = me.full_name.split(' ')[0] || 'there'
 
   return (
@@ -122,6 +129,10 @@ export default function Home() {
             Not sure which fits you? Ask the Guide
           </Link>
         </section>
+      </div>
+      <div className="flex justify-center gap-6 lg:hidden">
+        {me.is_admin && <Link to="/admin" className="link">Admin</Link>}
+        <button type="button" onClick={leave} className="link">Sign out</button>
       </div>
     </div>
   )

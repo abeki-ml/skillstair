@@ -72,7 +72,7 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
 
   return (
     <div className="min-h-screen lg:flex">
-      <aside className="hidden w-65 shrink-0 flex-col gap-7 border-r border-line bg-white p-4 py-6 lg:flex">
+      <aside className="hidden w-65 shrink-0 flex-col gap-7 border-r border-line bg-white p-4 py-6 lg:flex print:hidden">
         <Logo />
         <nav aria-label="Main" className="flex flex-col gap-1">
           {tabs.map((t) => (
@@ -97,7 +97,7 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
       </main>
 
       {showTabs && (
-        <nav aria-label="Main" className="fixed inset-x-0 bottom-0 grid h-19 grid-cols-5 border-t border-line bg-white pb-2 lg:hidden">
+        <nav aria-label="Main" className="fixed inset-x-0 bottom-0 grid h-19 grid-cols-5 border-t border-line bg-white pb-2 lg:hidden print:hidden">
           {tabs.map((t) => (
             <NavLink key={t.to} to={t.to} className={({ isActive }) => `flex flex-col items-center justify-center gap-1 text-[11px] font-semibold ${isActive ? 'text-brand' : 'text-muted'}`}>
               <Icon d={t.icon} size={22} />
@@ -122,6 +122,7 @@ export default function App() {
       <Route path="/track" element={<ChooseTrack />} />
       <Route path="/home" element={<Home />} />
       <Route path="/learn" element={<Learn />} />
+      <Route path="/learn/quiz" element={<Learn />} />
       <Route path="/lesson/:id" element={<Lesson />} />
       <Route path="/build" element={<Build />} />
       <Route path="/project/:id" element={<Project />} />
@@ -149,7 +150,7 @@ export default function App() {
   return (
     <>
       {isDemo() && (
-        <div className="sticky top-0 z-10 flex min-h-11 items-center justify-between gap-3 bg-ink px-4 text-sm text-white">
+        <div className="sticky top-0 z-10 flex min-h-11 print:hidden items-center justify-between gap-3 bg-ink px-4 text-sm text-white">
           <span><b className="rounded bg-accent px-1.5 py-0.5 text-xs text-accent-ink">Demo</b> Sample data. Nothing is saved.</span>
           <button type="button" onClick={createAccount} className="min-h-11 font-semibold underline">Create account</button>
         </div>

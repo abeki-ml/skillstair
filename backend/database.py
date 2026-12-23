@@ -125,7 +125,7 @@ class Project(Base):
     milestones: Mapped[list] = mapped_column(JSON, default=list)
     unlock_after: Mapped[str] = mapped_column(default="")
     pass_percent: Mapped[int | None]
-    marking: Mapped[dict | None] = mapped_column(JSON)
+    marking: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
 
 
 # status: done, submitted (waiting for review) or reviewed (score set)

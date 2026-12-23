@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+import secrets
 from datetime import date, timedelta
 from math import ceil
 
@@ -11,7 +12,7 @@ from pydantic import BaseModel
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
-from database import Chapter, ChapterProgress, ChatMessage, Opportunity, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, SavedOpportunity, Track, create_tables, get_db, now, settings
+from database import Certificate, Chapter, ChapterProgress, ChatMessage, Opportunity, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, SavedOpportunity, Track, create_tables, get_db, now, settings
 
 
 # Runs once when the server starts: make sure the tables exist
@@ -558,3 +559,163 @@ def ask_guide(body: MessageIn, user: Profile = Depends(current_user), db: Sessio
     if not text or len(text) > 2000:
         raise HTTPException(400, "Write a question (up to 2000 characters).")
     return ai.guide(db, user, text, guide_tools(db, user))
+
+
+# ---------- Final quiz, certificate, portfolio ----------
+
+
+class QuizIn(BaseModel):
+    answers: dict[int, int]
+
+
+class ScoreIn(BaseModel):
+    score: int
+
+
+# The final quiz questions of a track
+def final_questions(db: Session, track_id: str):
+    return db.query(QuizQuestion).filter_by(track_id=track_id, chapter_id=None).order_by(QuizQuestion.position).all()
+
+
+# The best final quiz score of a learner (None if they never tried)
+def best_quiz_score(db: Session, user: Profile):
+    scores = [a.score for a in db.query(QuizAttempt).filter_by(user_id=user.id, track_id=user.track_id, chapter_id=None)]
+    return max(scores) if scores else None
+
+
+# The final quiz (without the answers) and the learner's best score
+@app.get("/api/final-quiz")
+def get_final_quiz(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    track = db.get(Track, user.track_id) if user.track_id else None
+    if not track:
+        raise HTTPException(400, "Choose a track first.")
+    questions = [{"id": q.id, "question": q.question, "options": q.options} for q in final_questions(db, track.id)]
+    return {"questions": questions, "pass_percent": track.rules.get("final_quiz_pass_percent", 60), "best": best_quiz_score(db, user)}
+
+
+# Marks the final quiz, saves the try, and shows the right answers. Retakes are allowed; the best score counts.
+@app.post("/api/final-quiz")
+def submit_final_quiz(body: QuizIn, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    questions = final_questions(db, user.track_id)
+    if not questions:
+        raise HTTPException(400, "The final quiz is coming soon.")
+    review = [{"id": q.id, "chosen": body.answers.get(q.id), "correct_index": q.correct, "explanation": q.explanation, "correct": body.answers.get(q.id) == q.correct} for q in questions]
+    score = round(sum(r["correct"] for r in review) / len(questions) * 100)
+    db.add(QuizAttempt(user_id=user.id, track_id=user.track_id, answers={str(k): v for k, v in body.answers.items()}, score=score))
+    db.commit()
+    return {"score": score, "best": best_quiz_score(db, user), "review": review}
+
+
+# The capstone score from the admin's review (None until it is reviewed)
+def capstone_score(db: Session, user: Profile):
+    for project in db.query(Project).filter(Project.track_id == user.track_id, Project.marking.is_not(None)):
+        last = db.query(ProjectProgress).filter_by(user_id=user.id, project_id=project.id, milestone=len(project.milestones) - 1, status="reviewed").first()
+        return last.score if last else None
+
+
+# The certificate rules, the learner's progress against them, and the certificate if earned
+def certificate_status(db: Session, user: Profile):
+    track = db.get(Track, user.track_id) if user.track_id else None
+    if not track:
+        raise HTTPException(400, "Choose a track first.")
+    rules = track.rules
+    chapters, done, _ = chapter_state(db, user)
+    percent = round(len(done) / len(chapters) * 100) if chapters else 0
+    quiz, capstone = best_quiz_score(db, user), capstone_score(db, user)
+    checks = [
+        {"label": "Chapters finished", "value": percent, "need": rules.get("chapters_done_percent", 80)},
+        {"label": "Final quiz passed", "value": quiz, "need": rules.get("final_quiz_pass_percent", 60)},
+        {"label": "Capstone project", "value": capstone, "need": rules.get("capstone_pass_percent", 70)},
+    ]
+    earned = all(c["value"] is not None and c["value"] >= c["need"] for c in checks)
+    cert = db.query(Certificate).filter_by(user_id=user.id).first()
+    return {"checks": checks, "earned": earned, "track": track.title, "name": user.full_name,
+            "certificate": {"id": cert.id, "date": cert.issued_at.date().isoformat()} if cert else None}
+
+
+# My certificate and how close I am
+@app.get("/api/certificate")
+def get_certificate(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    return certificate_status(db, user)
+
+
+# Get my certificate (only when all the rules are met)
+@app.post("/api/certificate")
+def issue_certificate(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    status = certificate_status(db, user)
+    if not status["earned"]:
+        raise HTTPException(400, "You have not met all the certificate rules yet.")
+    if not status["certificate"]:
+        db.add(Certificate(id="SKL-" + secrets.token_hex(4).upper(), user_id=user.id, track_id=user.track_id))
+        db.commit()
+    return certificate_status(db, user)
+
+
+# Anyone can check a certificate: name, track and date only
+@app.get("/api/verify/{certificate_id}")
+def verify_certificate(certificate_id: str, db: Session = Depends(get_db)):
+    cert = db.get(Certificate, certificate_id.upper())
+    if not cert:
+        raise HTTPException(404, "We could not find a certificate with this ID.")
+    return {"valid": True, "name": db.get(Profile, cert.user_id).full_name, "track": db.get(Track, cert.track_id).title, "date": cert.issued_at.date().isoformat()}
+
+
+# What a portfolio shows: name, track, skills (finished modules), reviewed projects, certificate
+def portfolio_of(db: Session, user: Profile):
+    chapters, done, _ = chapter_state(db, user)
+    modules = {}
+    for c in chapters:
+        modules.setdefault(c.module, []).append(c.id in done)
+    projects = []
+    for p in db.query(Project).filter_by(track_id=user.track_id).order_by(Project.position):
+        last = db.query(ProjectProgress).filter_by(user_id=user.id, project_id=p.id, milestone=len(p.milestones) - 1, status="reviewed").first()
+        if last:
+            projects.append({"title": p.title, "brief": p.brief, "submission": last.submission, "capstone": p.marking is not None, "score": last.score})
+    track = db.get(Track, user.track_id) if user.track_id else None
+    cert = db.query(Certificate).filter_by(user_id=user.id).first()
+    return {"id": user.id, "name": user.full_name, "track": track.title if track else "", "public": user.portfolio_public,
+            "skills": [m for m, flags in modules.items() if all(flags)], "projects": projects, "certificate_id": cert.id if cert else None}
+
+
+# My portfolio and CV
+@app.get("/api/portfolio")
+def my_portfolio(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    return portfolio_of(db, user)
+
+
+# A public portfolio. If it is private, nobody can see that it exists.
+@app.get("/api/portfolio/{user_id}")
+def public_portfolio(user_id: str, db: Session = Depends(get_db)):
+    user = db.get(Profile, user_id)
+    if not user or not user.portfolio_public:
+        raise HTTPException(404, "This portfolio is private or does not exist.")
+    return portfolio_of(db, user)
+
+
+# ---------- Admin: project reviews ----------
+
+
+# Submitted and reviewed projects, with the learner's work
+@app.get("/api/admin/reviews")
+def admin_reviews(admin: Profile = Depends(admin_user), db: Session = Depends(get_db)):
+    result = []
+    for p in db.query(Project).order_by(Project.id):
+        last = len(p.milestones) - 1
+        for row in db.query(ProjectProgress).filter(ProjectProgress.project_id == p.id, ProjectProgress.milestone == last, ProjectProgress.status.in_(["submitted", "reviewed"])):
+            work = db.query(ProjectProgress).filter_by(user_id=row.user_id, project_id=p.id).order_by(ProjectProgress.milestone).all()
+            result.append({"id": row.id, "learner": db.get(Profile, row.user_id).full_name, "project": p.title, "marking": p.marking, "pass_percent": p.pass_percent,
+                           "status": row.status, "score": row.score, "work": [{"milestone": p.milestones[w.milestone], "submission": w.submission} for w in work]})
+    return result
+
+
+# Gives a submitted project its score (0 to 100)
+@app.put("/api/admin/reviews/{row_id}")
+def admin_review(row_id: int, body: ScoreIn, admin: Profile = Depends(admin_user), db: Session = Depends(get_db)):
+    row = db.get(ProjectProgress, row_id)
+    if not row or row.status not in ("submitted", "reviewed"):
+        raise HTTPException(404, "We could not find this submitted project.")
+    if not 0 <= body.score <= 100:
+        raise HTTPException(400, "The score must be between 0 and 100.")
+    row.score, row.status = body.score, "reviewed"
+    db.commit()
+    return {"id": row.id, "status": row.status, "score": row.score}

@@ -11,6 +11,7 @@ export default function Admin() {
   const { data: tracks } = useGet('/api/tracks')
   const { data: list, error, reload } = useGet(me?.is_admin ? '/api/admin/opportunities' : null)
   const [form, setForm] = useState<Row | null>(null)
+  const [tab, setTab] = useState('opportunities')
   const [message, setMessage] = useState('')
   const [problem, setProblem] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
@@ -72,7 +73,9 @@ export default function Admin() {
           <span className="rounded-lg bg-ink px-2.5 py-1 text-xs font-semibold text-white">Admin</span>
         </div>
         <nav aria-label="Admin" className="flex flex-col gap-1">
-          <button type="button" onClick={() => setForm(null)} aria-current="page" className="flex min-h-12 items-center rounded-xl bg-pale px-3.5 font-semibold text-brand">Opportunities</button>
+          {[['opportunities', 'Opportunities'], ['reviews', 'Project reviews']].map(([key, name]) => (
+            <button key={key} type="button" onClick={() => { setForm(null); setTab(key) }} aria-current={tab === key ? 'page' : undefined} className={`flex min-h-12 items-center rounded-xl px-3.5 font-semibold ${tab === key ? 'bg-pale text-brand' : 'text-muted hover:bg-pale'}`}>{name}</button>
+          ))}
         </nav>
       </aside>
 
@@ -81,7 +84,7 @@ export default function Admin() {
         {error && <p role="alert" className="card mt-3 text-accent-text">{error}</p>}
         {message && <p role="status" className="mt-3 rounded-xl bg-sky p-3 text-sm font-semibold text-brand">{message}</p>}
 
-        {!form ? (
+        {tab === 'reviews' ? <Reviews /> : !form ? (
           <>
             <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
               <div>
@@ -189,5 +192,56 @@ export default function Admin() {
         )}
       </main>
     </div>
+  )
+}
+
+// Project reviews: read the learner's work and give a score
+function Reviews() {
+  const { data: reviews, error, reload } = useGet('/api/admin/reviews')
+  const [problem, setProblem] = useState('')
+
+  // Saves the score for one submitted project
+  async function score(e: React.FormEvent<HTMLFormElement>, id: number) {
+    e.preventDefault()
+    setProblem('')
+    try {
+      await send('PUT', `/api/admin/reviews/${id}`, { score: Number(new FormData(e.currentTarget).get('score')) })
+      reload()
+    } catch (err) {
+      setProblem((err as Error).message)
+    }
+  }
+
+  return (
+    <>
+      <h1 className="mt-2 font-heading text-4xl font-bold tracking-tight">Project reviews</h1>
+      <p className="mt-1 text-base text-muted">Read the work, then give a score from 0 to 100. The capstone needs its pass mark for the certificate.</p>
+      {(error || problem) && <p role="alert" className="card mt-3 text-accent-text">{error || problem}</p>}
+      {!reviews && !error && <p className="mt-4 text-muted">Loading...</p>}
+      {reviews?.length === 0 && <p className="card mt-6 max-w-3xl text-muted">No projects have been sent for review yet.</p>}
+      <ul className="mt-6 flex max-w-3xl flex-col gap-4">
+        {reviews?.map((r: Row) => (
+          <li key={r.id} className="card flex flex-col gap-3 p-5">
+            <div>
+              <p className="text-lg font-semibold">{r.project}</p>
+              <p className="text-sm text-muted">{r.learner} · <b>{r.status === 'reviewed' ? `Reviewed: ${r.score}%` : 'Waiting for review'}</b></p>
+            </div>
+            <ol className="flex flex-col gap-1.5 text-[15px]">
+              {r.work.map((w: Row) => <li key={w.milestone}><b>{w.milestone}:</b> <span className="break-words">{w.submission}</span></li>)}
+            </ol>
+            {r.marking && (
+              <p className="text-sm text-muted">Marking: {Object.entries(r.marking).map(([part, points]) => `${part} (${points})`).join(', ')}. Pass mark {r.pass_percent}%.</p>
+            )}
+            <form onSubmit={(e) => score(e, r.id)} className="flex items-end gap-3">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor={`score-${r.id}`} className="text-sm font-semibold">Score (0 to 100)</label>
+                <input id={`score-${r.id}`} name="score" type="number" min={0} max={100} defaultValue={r.score ?? ''} required className="input w-32" />
+              </div>
+              <button type="submit" className="btn-blue w-auto px-6">Save score</button>
+            </form>
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }
