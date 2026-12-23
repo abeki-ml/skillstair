@@ -40,8 +40,8 @@ export default function Opportunities() {
       {!list && !error && <p className="text-muted">Loading...</p>}
       {list?.length === 0 && <p className="card text-muted">No opportunities match yet. Check back soon.</p>}
       <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
-      {list?.map((o: Row) => (
-        <Link key={o.id} to={`/opportunities/${o.id}`} className="card flex gap-3.5 p-3.5 hover:border-line-dark">
+      {list?.map((o: Row, n: number) => (
+        <Link key={o.id} to={`/opportunities/${o.id}`} style={{ animationDelay: `${Math.min(n, 8) * 0.05}s` }} className="card lift rise flex gap-3.5 p-3.5 hover:border-line-dark">
           {o.flyer_url ? <img src={o.flyer_url} alt="" className="size-16 shrink-0 rounded-2xl object-cover" /> : <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-accent-tint text-[13px] text-accent-text">Flyer</div>}
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold tracking-widest text-accent-text uppercase">{o.type}{o.location && ` · ${o.location}`}</p>
@@ -53,7 +53,7 @@ export default function Opportunities() {
       ))}
       </div>
 
-      <Link to="/guide" className="flex min-h-14 items-center gap-3 rounded-2xl bg-sky px-4 text-base font-semibold text-brand hover:bg-pale">
+      <Link to="/guide" className="lift flex min-h-14 items-center gap-3 rounded-2xl bg-sky px-4 text-base font-semibold text-brand hover:bg-pale">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6.2A8 8 0 1 1 21 12z" /></svg>
         Not sure which fits you? Ask the Guide
       </Link>

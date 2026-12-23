@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
+import { m } from 'motion/react'
 import { send, useGet, type Row } from '../api'
 
 // How each step looks: icon and circle colours
@@ -25,9 +26,25 @@ function Dot({ d, circle }: { d: string; circle: string }) {
   )
 }
 
+// A round progress ring that fills smoothly (it draws the circle line from 0 to the percent)
+function Ring({ percent }: { percent: number }) {
+  return (
+    <div className="relative size-24 shrink-0">
+      <svg viewBox="0 0 100 100" className="size-24 -rotate-90" aria-hidden="true">
+        <circle cx="50" cy="50" r="42" fill="none" stroke="#E1E6F0" strokeWidth="10" />
+        <m.circle cx="50" cy="50" r="42" fill="none" stroke="#F97316" strokeWidth="10" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: percent / 100 }} transition={{ duration: 0.9, delay: 0.15, ease: 'easeOut' }} />
+      </svg>
+      <span className="absolute inset-0 flex items-center justify-center font-heading text-xl font-extrabold">{percent}%</span>
+    </div>
+  )
+}
+
 // The learning path: a summary on the left (laptop) and the steps on the right
 function Path() {
   const { data, error } = useGet('/api/learn')
+  // The chapter the learner has just finished (saved by the lesson page); its tick pops in and its module opens
+  const [justDone] = useState(() => sessionStorage.getItem('justDone'))
+  useEffect(() => sessionStorage.removeItem('justDone'), [])
 
   if (error) return <p role="alert" className="card text-accent-text">{error}</p>
   if (!data) return <p className="text-muted">Loading...</p>
@@ -40,23 +57,23 @@ function Path() {
           <p className="eyebrow">Your track</p>
           <h1 className="heading">{data.track.title}</h1>
         </div>
-        <div>
-          <div className="mb-2 flex justify-between text-[15px]">
-            <span className="font-semibold">{data.done} of {data.total} chapters</span>
-            <span className="text-muted">{data.percent}%</span>
+        <div className="flex items-center gap-4">
+          <Ring percent={data.percent} />
+          <div>
+            <p className="text-[15px] font-semibold">{data.done} of {data.total} chapters</p>
+            <p className="mt-1 text-sm text-muted">{data.needed} chapters needed for the certificate</p>
           </div>
-          <div className="h-2.5 overflow-hidden rounded-full bg-soft" role="progressbar" aria-valuenow={data.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Chapters finished">
-            <div className="h-full rounded-full bg-brand" style={{ width: `${data.percent}%` }} />
-          </div>
-          <p className="mt-2 text-sm text-muted">{data.needed} chapters needed for the certificate</p>
+        </div>
+        <div className="h-2.5 overflow-hidden rounded-full bg-soft" role="progressbar" aria-valuenow={data.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Chapters finished">
+          <div className="fill h-full rounded-full bg-brand" style={{ width: `${data.percent}%` }} />
         </div>
         {data.next && <Link to={`/lesson/${data.next.id}`} className="btn-orange">Continue chapter {data.next.position}</Link>}
         <Link to="/track" className="link text-sm">Change track</Link>
       </section>
 
       <ol className="flex flex-col gap-3">
-        {data.steps.map((step: Row) => step.kind === 'project' ? (
-          <li key={`project-${step.id}`} className="card flex items-start gap-4">
+        {data.steps.map((step: Row, n: number) => step.kind === 'project' ? (
+          <li key={`project-${step.id}`} className="card rise flex items-start gap-4" style={{ animationDelay: `${Math.min(n, 6) * 0.06}s` }}>
             <Dot d={look.project.icon} circle={look.project.circle} />
             <div>
               <p className="eyebrow">Project {step.position}</p>
@@ -66,7 +83,7 @@ function Path() {
             </div>
           </li>
         ) : (
-          <li key={step.title} className={`card flex items-start gap-4 ${step.status === 'current' ? 'border-2 border-brand' : ''}`}>
+          <li key={step.title} className={`card rise flex items-start gap-4 ${step.status === 'current' ? 'border-2 border-brand' : ''}`} style={{ animationDelay: `${Math.min(n, 6) * 0.06}s` }}>
             {step.status === 'current' ? <Dot d="M7 4v16l13-8z" circle="bg-accent text-accent-ink" /> : <Dot d={look[step.status].icon} circle={look[step.status].circle} />}
             <div className="min-w-0 flex-1">
               {step.status === 'current' && <p className="eyebrow text-brand">In progress</p>}
@@ -74,14 +91,14 @@ function Path() {
               <p className="text-[15px] text-muted">
                 {step.status === 'current' && data.next ? `Chapter ${data.next.position} · ${data.next.title}` : `${step.done} of ${step.total} chapters${step.status === 'done' ? ' · Completed' : ''}`}
               </p>
-              <details>
+              <details open={step.chapters.some((c: Row) => String(c.id) === justDone)}>
                 <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand">See chapters</summary>
                 <ul className="flex flex-col">
                   {step.chapters.map((c: Row) => (
                     <li key={c.id}>
                       {c.open ? (
                         <Link to={`/lesson/${c.id}`} className="flex min-h-11 items-center gap-2 text-[15px] hover:text-brand">
-                          <span className="w-5 text-brand">{c.done ? '✓' : ''}</span>{c.position}. {c.title}
+                          <span className={`w-5 text-brand ${String(c.id) === justDone ? 'pop' : ''}`}>{c.done ? '✓' : ''}</span>{c.position}. {c.title}
                         </Link>
                       ) : (
                         <span className="flex min-h-11 items-center gap-2 text-[15px] text-muted"><span className="w-5">🔒</span>{c.position}. {c.title}</span>

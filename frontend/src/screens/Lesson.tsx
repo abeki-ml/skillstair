@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { m, useReducedMotion } from 'motion/react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { send, useGet, type Row } from '../api'
 
@@ -6,6 +7,36 @@ import { send, useGet, type Row } from '../api'
 export default function Lesson() {
   const { id } = useParams()
   return <LessonPage key={id} id={id} />
+}
+
+// Colours of the confetti: Skillstair orange, blue and light blue
+const confettiColours = ['#F97316', '#1E3A8A', '#DBE4FF', '#F97316', '#1E3A8A']
+
+// A short confetti burst from the middle of the screen. It cannot be clicked and is hidden from screen readers.
+function Confetti() {
+  const pieces = Array.from({ length: 26 }, (_, i) => {
+    const angle = (i / 26) * Math.PI * 2 + (i % 3) * 0.2
+    const distance = 110 + (i % 5) * 38
+    return { x: Math.cos(angle) * distance, y: Math.sin(angle) * distance - 60, spin: (i % 2 ? 1 : -1) * (180 + i * 20), colour: confettiColours[i % confettiColours.length], wide: i % 2 === 0 }
+  })
+  return (
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center">
+      {pieces.map((p, i) => (
+        <m.span key={i} className={`absolute rounded-sm ${p.wide ? 'h-2 w-3.5' : 'size-2.5'}`} style={{ backgroundColor: p.colour }}
+          initial={{ opacity: 1, x: 0, y: 0, rotate: 0, scale: 1 }} animate={{ opacity: 0, x: p.x, y: p.y + 120, rotate: p.spin, scale: 0.6 }} transition={{ duration: 0.9, ease: 'easeOut' }} />
+      ))}
+    </div>
+  )
+}
+
+// A padlock that opens: the top part lifts up and swings open
+function Padlock() {
+  return (
+    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+      <rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor" fillOpacity="0.15" />
+      <m.path d="M8 11V7a4 4 0 0 1 8 0v4" style={{ transformBox: 'fill-box', transformOrigin: 'left bottom' }} initial={{ y: 0, rotate: 0 }} animate={{ y: -3, rotate: -28 }} transition={{ type: 'spring', stiffness: 260, damping: 12, delay: 0.35 }} />
+    </svg>
+  )
 }
 
 // A small outline button with an icon, used under the video
@@ -28,6 +59,9 @@ function LessonPage({ id }: { id?: string }) {
   const [retry, setRetry] = useState(false)
   const [problem, setProblem] = useState('')
   const [note, setNote] = useState('')
+  const [celebrate, setCelebrate] = useState(false)
+  const [misses, setMisses] = useState(0)
+  const calm = useReducedMotion()
 
   if (error) return <div className="page-narrow p-5"><p role="alert" className="card text-accent-text">{error}</p><Link to="/learn" className="link">Back to the path</Link></div>
   if (!lesson) return <p className="p-5 text-muted">Loading...</p>
@@ -80,8 +114,15 @@ function LessonPage({ id }: { id?: string }) {
   async function check() {
     try {
       setProblem('')
-      await send('POST', `/api/chapters/${id}/quiz`, { answers })
+      const result = await send('POST', `/api/chapters/${id}/quiz`, { answers })
       setRetry(false)
+      if (result?.passed) {
+        sessionStorage.setItem('justDone', String(id))
+        setCelebrate(true)
+        window.setTimeout(() => setCelebrate(false), 1500)
+      } else {
+        setMisses(misses + 1)
+      }
       reload()
     } catch (err) {
       setProblem((err as Error).message)
@@ -99,6 +140,7 @@ function LessonPage({ id }: { id?: string }) {
     try {
       setProblem('')
       await send('POST', `/api/chapters/${id}/done`)
+      sessionStorage.setItem('justDone', String(id))
       reload()
     } catch (err) {
       setProblem((err as Error).message)
@@ -159,8 +201,9 @@ function LessonPage({ id }: { id?: string }) {
             <p className="text-sm text-muted">{questions.length} questions. Get {need} right to pass. You can try again as many times as you like.</p>
           </div>
           {reviewing && (
-            <p role="status" className={`rounded-xl p-4 text-lg font-semibold ${passed ? 'bg-sky text-brand' : 'bg-accent-tint text-accent-text'}`}>
-              You got {right} of {total}. {passed ? 'You passed! The next lesson is open.' : `You need ${need} to pass. Read the answers and try again.`}
+            <p key={passed ? 'passed' : misses} role="status" className={`flex items-center gap-3 rounded-xl p-4 text-lg font-semibold ${passed ? 'bg-sky text-brand' : 'shake bg-accent-tint text-accent-text'}`}>
+              {passed && <Padlock />}
+              <span>You got {right} of {total}. {passed ? 'You passed! The next lesson is open.' : `Not yet, you need ${need} to pass. Read the answers, then try again. You can do it!`}</span>
             </p>
           )}
           {questions.map((q, n) => (
@@ -192,6 +235,8 @@ function LessonPage({ id }: { id?: string }) {
         </section>
       )}
       {problem && <p role="alert" className="rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent-text">{problem}</p>}
+
+      {celebrate && !calm && <Confetti />}
 
       <div className="fixed inset-x-0 bottom-0 border-t border-line bg-white px-5 pt-3 pb-5">
         <div className="mx-auto max-w-3xl">

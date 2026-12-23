@@ -28,7 +28,7 @@ Saving works the same way in the other direction. For example, "Check my answers
 |---|---|
 | `main.tsx` | Starts React and turns on the router. |
 | `App.tsx` | All the routes. Sends logged-out people to Welcome. Draws the laptop sidebar and the phone tab bar, and the demo banner. |
-| `index.css` | Colours, fonts, and the shared look for cards, buttons and inputs. |
+| `index.css` | Colours, fonts, and the shared look for cards, buttons and inputs. Also the small motion helpers: `.rise` (slide up), `.pop`, `.fill` (bar grows), `.shake`, `.wobble`, `.shine`, `.lift` (hover). They only move transform and opacity, and stop when the phone has "reduce motion" on. |
 | `api.ts` | Every call to the backend, plus sign up / sign in / sign out with Supabase. Also the demo-mode switch. |
 | `sampleData.ts` | Fake-but-realistic answers for demo mode. |
 
@@ -70,3 +70,6 @@ Screens (`screens/`):
 - `README.md`: how to run and deploy.
 - `render.yaml`: backend deploy settings (Render).
 - `frontend/vercel.json`: frontend deploy settings (Vercel). It forwards `/api` to the backend.
+
+## Motion
+The app uses one animation library, `motion` (Framer Motion). `main.tsx` wraps the app in `LazyMotion` and `MotionConfig reducedMotion="user"`. Screens use `m.div`, `m.li` etc. (never `motion.div`) for things that need timing: the landing logo building itself and scroll reveals in `Welcome.tsx`, the page fade in `App.tsx`, the confetti and padlock in `Lesson.tsx`, and the progress ring in `Learn.tsx`. Simple effects use the CSS classes in `index.css` instead. The lesson page saves the finished lesson's id in `sessionStorage` (`justDone`) so the Learn page can pop its tick.

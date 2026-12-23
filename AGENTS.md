@@ -11,7 +11,7 @@ AI: Groq (model names and keys go in backend/.env, never in code)
 
 Approved libraries ONLY:
 
-Frontend: react-router-dom, tailwindcss, @supabase/supabase-js
+Frontend: react-router-dom, tailwindcss, @tailwindcss/vite, @supabase/supabase-js, motion (Framer Motion, MIT licence; for animations only, everything else uses CSS/Tailwind)
 Backend: fastapi, uvicorn, sqlalchemy, psycopg, pydantic-settings, pyjwt[crypto], httpx, pytest Ask me before adding any other library.
 Files (keep it small)
 
@@ -65,6 +65,7 @@ Colours: deep blue #1E3A8A (main), hover #172554, orange #F97316 (ALWAYS dark te
 Fonts: Plus Jakarta Sans (headings + logo), Inter (text). Both are free (Google Fonts, open licence).
 Name: Skillstair. Logo: the building blocks in design/.
 Mobile-first (375px) and must also look good on a laptop (1280px).
+Motion: animate only transform and opacity, keep most animations under 0.6 seconds, never block reading or clicking, no video backgrounds or big animation files, and show everything with no movement when the device has "reduce motion" on.
 Names, numbers and [placeholders] in the design are examples only.
 Version 1 scope
 

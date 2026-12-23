@@ -40,14 +40,14 @@ export default function Home() {
         </div>
         <div className="flex items-center gap-2.5">
           <div className="flex h-9 items-center gap-1.5 rounded-full bg-accent-tint px-3.5 text-sm font-semibold text-accent-text">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={flame} /></svg>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="wobble"><path d={flame} /></svg>
             {learn.streak}-day streak
           </div>
           <div className="flex size-10 items-center justify-center rounded-full bg-sky text-sm font-semibold text-brand lg:hidden" aria-label="Profile">{firstName.slice(0, 2).toUpperCase()}</div>
         </div>
       </div>
 
-      <section className="relative overflow-hidden rounded-3xl bg-brand p-5 text-page lg:p-8">
+      <section className="rise relative overflow-hidden rounded-3xl bg-brand p-5 text-page lg:p-8">
         <svg viewBox="0 0 100 100" aria-hidden="true" className="absolute -right-6 -bottom-6 size-48 opacity-15 lg:right-8 lg:bottom-auto lg:size-64">
           <g fill="#fff">
             <rect x="16" y="64" width="20" height="20" rx="5" />
@@ -66,7 +66,7 @@ export default function Home() {
           </div>
           <div>
             <div className="h-2.5 overflow-hidden rounded-full bg-white/20">
-              <div className="h-full rounded-full bg-accent" style={{ width: `${learn.percent}%` }} />
+              <div className="fill h-full rounded-full bg-accent" style={{ width: `${learn.percent}%` }} />
             </div>
             <div className="mt-2 flex justify-between text-sm text-sky">
               <span>{learn.done} of {learn.total} chapters</span>
@@ -81,7 +81,7 @@ export default function Home() {
       </section>
 
       <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
-        <section className="card flex flex-col gap-3">
+        <section className="card rise flex flex-col gap-3" style={{ animationDelay: '0.07s' }}>
           <div>
             <p className="eyebrow text-muted">This week</p>
             <p className="font-heading text-xl font-bold">{learn.week.filter(Boolean).length} of 5 study days</p>
@@ -92,20 +92,20 @@ export default function Home() {
             ))}
           </div>
         </section>
-        <section className="card flex flex-col gap-3">
+        <section className="card rise flex flex-col gap-3" style={{ animationDelay: '0.14s' }}>
           <div>
             <p className="eyebrow text-muted">Portfolio</p>
             <p className="font-heading text-xl font-bold">{projects.filter((p: Row) => p.status === 'reviewed').length} of {projects.length} projects ready</p>
           </div>
           <div className="grid grid-cols-3 gap-1.5">
-            {projects.map((p: Row) => <div key={p.id} className={`h-2 rounded-full ${p.status === 'reviewed' ? 'bg-brand' : p.status === 'locked' ? 'bg-soft' : 'bg-accent'}`} />)}
+            {projects.map((p: Row) => <div key={p.id} className={`fill h-2 rounded-full ${p.status === 'reviewed' ? 'bg-brand' : p.status === 'locked' ? 'bg-soft' : 'bg-accent'}`} />)}
           </div>
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm text-muted">{nextProject ? `Next: ${nextProject.title}` : 'All projects done'}</p>
             <Link to="/build" className="link">Open</Link>
           </div>
         </section>
-        <Link to="/guide" className="card flex flex-col gap-3 hover:border-line-dark">
+        <Link to="/guide" className="card lift rise flex flex-col gap-3 hover:border-line-dark" style={{ animationDelay: '0.21s' }}>
           <span className="flex size-10 items-center justify-center rounded-xl bg-sky text-brand" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6.2A8 8 0 1 1 21 12z" /></svg>
           </span>
@@ -121,8 +121,8 @@ export default function Home() {
         </div>
         {matched.length === 0 && <p className="card text-muted">New opportunities will show here soon.</p>}
         <div className="grid gap-3 lg:grid-cols-3 lg:gap-4">
-          {matched.map((o: Row) => (
-            <Link key={o.id} to={`/opportunities/${o.id}`} className="card flex items-center gap-3 p-3 hover:border-line-dark lg:items-start lg:p-4">
+          {matched.map((o: Row, n: number) => (
+            <Link key={o.id} to={`/opportunities/${o.id}`} style={{ animationDelay: `${n * 0.07}s` }} className="card lift rise flex items-center gap-3 p-3 hover:border-line-dark lg:items-start lg:p-4">
               {o.flyer_url ? <img src={o.flyer_url} alt="" className="size-14 shrink-0 rounded-xl object-cover" /> : <div className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-accent-tint text-[11px] text-accent-text">Flyer</div>}
               <div className="min-w-0 flex-1">
                 <p className="text-[11px] font-semibold tracking-widest text-accent-text uppercase">{o.type}{o.location && ` · ${o.location}`}</p>

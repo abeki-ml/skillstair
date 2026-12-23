@@ -1,4 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom'
+import { m } from 'motion/react'
 import { startDemo } from '../api'
 
 // The three steps of Skillstair
@@ -42,6 +43,33 @@ const faqs = [
   { q: 'Can I try it first?', a: 'Yes. The demo shows the whole app with sample data. Nothing is saved in demo mode.' },
 ]
 
+// Slides up and fades in on page load (delay in seconds)
+const enter = (delay: number) => ({ initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.5, delay } })
+
+// Slides up and fades in when scrolled into view; a bigger number waits a little longer (cards rise one after another)
+const reveal = (i = 0) => ({ initial: { opacity: 0, y: 24 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: '-40px' }, transition: { duration: 0.45, delay: Math.min(i, 5) * 0.08 } })
+
+// The blocks of the logo, bottom row first. The orange block comes last.
+const blocks = [[16, 64], [40, 64], [64, 64], [40, 40], [64, 40]]
+
+// The big Skillstair logo that builds itself block by block, with the orange block landing last
+function BuildingLogo() {
+  const origin = { transformBox: 'fill-box' as const, transformOrigin: 'center' }
+  return (
+    <svg viewBox="10 10 80 80" className="mx-auto w-60 lg:w-full lg:max-w-md" role="img" aria-label="The Skillstair logo, built from blocks">
+      <m.circle cx="50" cy="50" r="42" fill="#FFFFFF" fillOpacity="0.08" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }} />
+      {blocks.map(([x, y], i) => (
+        <m.g key={i} style={origin} initial={{ opacity: 0, y: -16, scale: 0.6 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.35, delay: 0.3 + i * 0.14 }}>
+          <rect x={x} y={y} width="20" height="20" rx="5" fill="#FFFFFF" />
+        </m.g>
+      ))}
+      <m.g style={origin} initial={{ opacity: 0, y: -36, scale: 0.6 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 14, delay: 1.15 }}>
+        <rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" />
+      </m.g>
+    </svg>
+  )
+}
+
 // The Skillstair logo: six blocks and the word
 function Logo({ light }: { light?: boolean }) {
   return (
@@ -66,10 +94,10 @@ function Section({ id, label, title, tint, children }: { id: string; label: stri
   return (
     <section id={id} className={`scroll-mt-16 py-16 lg:py-24 ${tint ? 'bg-pale' : 'bg-white'}`}>
       <div className="wrap flex flex-col gap-8 lg:gap-12">
-        <div className="flex max-w-2xl flex-col gap-2">
+        <m.div {...reveal()} className="flex max-w-2xl flex-col gap-2">
           <p className="eyebrow">{label}</p>
           <h2 className="font-heading text-[28px] leading-tight font-extrabold tracking-tight lg:text-4xl">{title}</h2>
-        </div>
+        </m.div>
         {children}
       </div>
     </section>
@@ -107,27 +135,17 @@ export default function Welcome() {
       <section className="bg-brand text-white">
         <div className="wrap grid items-center gap-12 py-16 lg:grid-cols-2 lg:gap-16 lg:py-24">
           <div className="flex flex-col gap-6">
-            <p className="text-xs font-semibold tracking-widest text-sky uppercase">Free to start · Works on your phone</p>
-            <h1 className="font-heading text-[40px] leading-[1.08] font-extrabold tracking-tight lg:text-6xl">Learn one digital skill. Build real projects. Get hired.</h1>
-            <p className="max-w-xl text-lg leading-relaxed text-sky">Skillstair is a learning app for young people in Nigeria. Pick one track, learn step by step, build 3 portfolio projects with an AI coach, and find opportunities that a person has checked.</p>
-            <div className="flex flex-col gap-3 sm:flex-row">
+            <m.p {...enter(0.05)} className="text-xs font-semibold tracking-widest text-sky uppercase">Free to start · Works on your phone</m.p>
+            <m.h1 {...enter(0.15)} className="font-heading text-[40px] leading-[1.08] font-extrabold tracking-tight lg:text-6xl">Learn one digital skill. Build real projects. Get hired.</m.h1>
+            <m.p {...enter(0.25)} className="max-w-xl text-lg leading-relaxed text-sky">Skillstair is a learning app for young people in Nigeria. Pick one track, learn step by step, build 3 portfolio projects with an AI coach, and find opportunities that a person has checked.</m.p>
+            <m.div {...enter(0.35)} className="flex flex-col gap-3 sm:flex-row">
               <Link to="/signup" className="btn-orange h-14 sm:w-auto sm:px-8">Get started</Link>
               <button type="button" onClick={tryDemo} className="flex min-h-14 items-center justify-center rounded-2xl border border-white/40 px-6 font-semibold text-white hover:bg-white/10">Try the demo, no sign-up</button>
-            </div>
+            </m.div>
           </div>
-          <div className="flex h-72 items-end gap-3 lg:h-96" role="img" aria-label="Three steps going up: learn, build, get hired">
-            <div className="flex h-28 flex-1 flex-col justify-between rounded-2xl bg-white/15 p-4 lg:h-36">
-              <span className="text-xs font-semibold text-sky">Step 1</span>
-              <span className="font-heading text-xl font-bold">Learn</span>
-            </div>
-            <div className="flex h-48 flex-1 flex-col justify-between rounded-2xl bg-white p-4 text-brand lg:h-64">
-              <span className="text-xs font-semibold">Step 2</span>
-              <span className="font-heading text-xl font-bold">Build</span>
-            </div>
-            <div className="flex h-72 flex-1 flex-col justify-between rounded-2xl bg-accent p-4 text-accent-ink lg:h-96">
-              <span className="text-xs font-semibold">Step 3</span>
-              <span className="font-heading text-xl font-bold">Get hired</span>
-            </div>
+          <div className="flex flex-col items-center gap-4">
+            <BuildingLogo />
+            <m.p {...enter(1.5)} className="font-heading text-xl font-bold text-sky">Learn · Build · Get hired</m.p>
           </div>
         </div>
       </section>
@@ -135,23 +153,23 @@ export default function Welcome() {
       <Section id="how" label="How it works" title="Three steps from beginner to hireable">
         <ol className="grid gap-4 lg:grid-cols-3 lg:gap-6">
           {steps.map((s, i) => (
-            <li key={s.name} className="card flex flex-col gap-3 lg:p-6">
+            <m.li key={s.name} {...reveal(i)} className="card lift flex flex-col gap-3 lg:p-6">
               <span className="flex size-10 items-center justify-center rounded-xl bg-brand font-heading text-lg font-bold text-white">{i + 1}</span>
               <h3 className="font-heading text-2xl font-bold">{s.name}</h3>
               <p className="leading-relaxed text-muted">{s.text}</p>
-            </li>
+            </m.li>
           ))}
         </ol>
       </Section>
 
       <Section id="tracks" label="Tracks" title="Choose one skill and go deep" tint>
         <ul className="grid gap-4 lg:grid-cols-4 lg:gap-6">
-          {tracks.map((t) => (
-            <li key={t.name} className={`card flex flex-col gap-2 lg:p-6 ${t.open ? 'border-2 border-brand lg:col-span-4' : ''}`}>
+          {tracks.map((t, i) => (
+            <m.li key={t.name} {...reveal(i)} className={`card flex flex-col gap-2 lg:p-6 ${t.open ? 'border-2 border-brand lg:col-span-4' : ''}`}>
               <span className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${t.open ? 'bg-accent text-accent-ink' : 'bg-soft text-muted'}`}>{t.open ? 'Open now' : 'Coming soon'}</span>
               <h3 className="font-heading text-xl font-bold lg:text-2xl">{t.name}</h3>
               {t.text && <p className="max-w-2xl leading-relaxed text-muted">{t.text}</p>}
-            </li>
+            </m.li>
           ))}
         </ul>
       </Section>
@@ -159,11 +177,11 @@ export default function Welcome() {
       <Section id="projects" label="Portfolio projects" title="Finish with 3 projects you can show">
         <ul className="grid gap-4 lg:grid-cols-3 lg:gap-6">
           {projects.map((p, i) => (
-            <li key={p.name} className={`card flex flex-col gap-3 lg:p-6 ${p.capstone ? 'bg-pale' : ''}`}>
+            <m.li key={p.name} {...reveal(i)} className={`card lift flex flex-col gap-3 lg:p-6 ${p.capstone ? 'bg-pale' : ''}`}>
               <p className="eyebrow">Project {i + 1}{p.capstone ? ' · Capstone' : ''}</p>
               <h3 className="font-heading text-xl font-bold lg:text-2xl">{p.name}</h3>
               <p className="leading-relaxed text-muted">{p.text}</p>
-            </li>
+            </m.li>
           ))}
         </ul>
         <p className="max-w-2xl text-muted">Each project has a brief, milestones and sample data. Your AI Project Coach helps you along the way, and your finished work goes straight into your portfolio.</p>
@@ -175,46 +193,46 @@ export default function Welcome() {
             <p className="max-w-xl text-lg leading-relaxed text-muted">When you finish the chapters, pass the final quiz and pass the capstone project, you earn a Skillstair certificate. It has its own ID, so an employer can check that it is real.</p>
             <p className="max-w-xl leading-relaxed text-muted">You also get a public portfolio page and a CV, ready to print or save as a PDF. You choose when your portfolio goes public.</p>
           </div>
-          <div className="rounded-3xl border border-line-dark bg-white p-8 text-center shadow-sm shadow-ink/5" role="img" aria-label="Example of a certificate with a name and an ID">
+          <m.div {...reveal(1)} className="shine rounded-3xl border border-line-dark bg-white p-8 text-center shadow-sm shadow-ink/5" role="img" aria-label="Example of a certificate with a name and an ID">
             <p className="eyebrow">Certificate of completion</p>
             <p className="mt-6 text-sm text-muted">Awarded to</p>
             <p className="font-heading text-3xl font-extrabold">Your name</p>
             <p className="mt-2 text-muted">Machine Learning</p>
             <p className="mt-6 inline-block rounded-lg bg-accent-tint px-3 py-1.5 text-sm font-semibold text-accent-text">ID: SKL-XXXXXXXX</p>
-          </div>
+          </m.div>
         </div>
       </Section>
 
       <Section id="opportunities" label="Opportunities" title="Checked by a person, not by a robot">
         <ul className="grid gap-4 lg:grid-cols-3 lg:gap-6">
-          {checks.map((c) => (
-            <li key={c} className="card flex gap-3 lg:p-6">
+          {checks.map((c, i) => (
+            <m.li key={c} {...reveal(i)} className="card flex gap-3 lg:p-6">
               <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-tint text-accent-text" aria-hidden="true">✓</span>
               <p className="leading-relaxed">{c}</p>
-            </li>
+            </m.li>
           ))}
         </ul>
       </Section>
 
       <Section id="faq" label="Questions" title="Good to know before you start" tint>
         <div className="grid items-start gap-3 lg:grid-cols-2 lg:gap-4">
-          {faqs.map((f) => (
-            <details key={f.q} className="group rounded-2xl border border-line bg-white px-5">
+          {faqs.map((f, i) => (
+            <m.details key={f.q} {...reveal(i % 2)} className="group rounded-2xl border border-line bg-white px-5">
               <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 font-semibold">
                 {f.q}
                 <span className="text-xl text-brand group-open:rotate-45" aria-hidden="true">+</span>
               </summary>
               <p className="pb-4 leading-relaxed text-muted">{f.a}</p>
-            </details>
+            </m.details>
           ))}
         </div>
       </Section>
 
       <section className="bg-brand py-16 text-white lg:py-20">
-        <div className="wrap flex flex-col items-start gap-6 lg:flex-row lg:items-center lg:justify-between">
+        <m.div {...reveal()} className="wrap flex flex-col items-start gap-6 lg:flex-row lg:items-center lg:justify-between">
           <h2 className="max-w-xl font-heading text-[28px] leading-tight font-extrabold tracking-tight lg:text-4xl">Ready to climb your first step?</h2>
           <Link to="/signup" className="btn-orange h-14 lg:w-auto lg:px-8">Get started</Link>
-        </div>
+        </m.div>
       </section>
 
       <footer className="bg-ink py-10 text-sm text-sky">

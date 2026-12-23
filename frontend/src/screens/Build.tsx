@@ -23,13 +23,13 @@ export default function Build() {
           <span className="font-heading text-[26px] font-bold">{ready} <span className="text-lg text-sky">of {projects.length}</span></span>
         </div>
         <div className="mt-3 grid grid-cols-3 gap-1.5">
-          {projects.map((p: Row) => <div key={p.id} className={`h-1.5 rounded-full ${p.status === 'reviewed' ? 'bg-accent' : 'bg-[#26365E]'}`} />)}
+          {projects.map((p: Row) => <div key={p.id} className={`fill h-1.5 rounded-full ${p.status === 'reviewed' ? 'bg-accent' : 'bg-[#26365E]'}`} />)}
         </div>
       </section>
 
       <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
-      {projects.map((p: Row) => (
-        <section key={p.id} className={`flex flex-col rounded-[20px] p-4.5 ${p.unlocked && p.status !== 'reviewed' ? 'border-2 border-brand bg-white' : p.status === 'locked' ? 'border border-dashed border-line-dark bg-pale' : 'border border-line bg-white'}`}>
+      {projects.map((p: Row, n: number) => (
+        <section key={p.id} style={{ animationDelay: `${n * 0.08}s` }} className={`rise flex flex-col rounded-[20px] p-4.5 ${p.unlocked && p.status !== 'reviewed' ? 'border-2 border-brand bg-white' : p.status === 'locked' ? 'border border-dashed border-line-dark bg-pale' : 'border border-line bg-white'}`}>
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-semibold tracking-widest text-muted uppercase">Project {p.position}{p.capstone && ' · Capstone'}</p>
             {p.status === 'reviewed' && <span className="rounded-full bg-sky px-3 py-1 text-sm font-semibold text-brand">✓ Done</span>}
@@ -45,7 +45,7 @@ export default function Build() {
             <div className="mt-auto flex flex-col gap-3.5 pt-3.5">
               {p.status !== 'reviewed' && (
                 <div className="h-1.5 overflow-hidden rounded-full bg-soft">
-                  <div className="h-full rounded-full bg-brand" style={{ width: `${(p.steps_done / p.steps_total) * 100}%` }} />
+                  <div className="fill h-full rounded-full bg-brand" style={{ width: `${(p.steps_done / p.steps_total) * 100}%` }} />
                 </div>
               )}
               <Link to={`/project/${p.id}`} className={`${p.status === 'reviewed' ? 'btn-outline' : 'btn-blue'} min-h-11 text-center`}>
@@ -58,14 +58,14 @@ export default function Build() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:gap-6">
-        <Link to="/portfolio" className="card flex flex-col gap-2 rounded-[20px] p-4">
+        <Link to="/portfolio" className="card lift flex flex-col gap-2 rounded-[20px] p-4">
           <span className="flex size-8 items-center justify-center rounded-lg bg-accent-tint text-accent-text" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6" /></svg>
           </span>
           <span className="font-heading text-lg font-bold">Your CV</span>
           <span className="text-[15px] text-muted">Built from your work</span>
         </Link>
-        <Link to="/portfolio" className="card flex flex-col gap-2 rounded-[20px] p-4">
+        <Link to="/portfolio" className="card lift flex flex-col gap-2 rounded-[20px] p-4">
           <span className="flex size-8 items-center justify-center rounded-lg bg-sky text-brand" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>
           </span>

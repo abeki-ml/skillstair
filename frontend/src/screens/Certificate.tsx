@@ -53,7 +53,7 @@ export default function Certificate() {
       {id && <p role="status" className="rounded-xl bg-sky p-3 text-sm font-semibold text-brand print:hidden">This certificate is real. It was checked on the Skillstair verify page.</p>}
 
       {cert && (
-        <section className="overflow-hidden rounded-3xl border-2 border-line-dark bg-white shadow-sm shadow-ink/5">
+        <section className="shine rise overflow-hidden rounded-3xl border-2 border-line-dark bg-white shadow-sm shadow-ink/5">
           <div className="h-3 bg-brand" />
           <div className="flex flex-col gap-3 p-6 lg:p-10">
             <Logo />

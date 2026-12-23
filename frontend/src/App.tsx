@@ -1,4 +1,5 @@
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { m } from 'motion/react'
 import { endDemo, isDemo, signOut, useGet, useLoggedIn } from './api'
 import Welcome from './screens/Welcome'
 import SignUp from './screens/SignUp'
@@ -146,6 +147,8 @@ export default function App() {
     navigate('/signup')
   }
 
+  // Each screen fades in quickly (opacity only, so fixed bars keep working)
+  const screen = <m.div key={pathname} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>{pages}</m.div>
   const bare = bareScreens.includes(pathname) || pathname.startsWith('/lesson/') || pathname.startsWith('/portfolio/') || pathname.startsWith('/verify/')
   return (
     <>
@@ -155,7 +158,7 @@ export default function App() {
           <button type="button" onClick={createAccount} className="min-h-11 font-semibold underline">Create account</button>
         </div>
       )}
-      {bare ? pages : <Layout showTabs={tabs.some((t) => t.to === pathname)}>{pages}</Layout>}
+      {bare ? screen : <Layout showTabs={tabs.some((t) => t.to === pathname)}>{screen}</Layout>}
     </>
   )
 }

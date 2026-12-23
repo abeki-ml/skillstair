@@ -45,11 +45,11 @@ export default function ChooseTrack() {
       </div>
 
       <div role="group" aria-label="Tracks" className="flex flex-col gap-2.5">
-        {tracks.map((t: Record<string, string>) => {
+        {tracks.map((t: Record<string, string>, n: number) => {
           const on = t.id === chosen?.id
           const soon = t.status !== 'active'
           return (
-            <button key={t.id} type="button" disabled={soon} aria-pressed={on} onClick={() => setPicked(t.id)} className={`flex w-full items-center gap-3.5 rounded-2xl px-4 py-3.5 text-left ${on ? 'border-2 border-brand bg-pale' : 'border-2 border-line bg-white hover:border-line-dark'} ${soon ? 'opacity-70' : ''}`}>
+            <button key={t.id} type="button" disabled={soon} aria-pressed={on} onClick={() => setPicked(t.id)} style={{ animationDelay: `${n * 0.07}s` }} className={`rise lift flex w-full items-center gap-3.5 rounded-2xl px-4 py-3.5 text-left ${on ? 'border-2 border-brand bg-pale' : 'border-2 border-line bg-white hover:border-line-dark'} ${soon ? 'opacity-70' : ''}`}>
               <span className={`flex size-5.5 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-brand' : 'border-line-dark'}`}>
                 {on && <span className="size-2.5 rounded-full bg-brand" />}
               </span>

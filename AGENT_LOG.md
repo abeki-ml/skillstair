@@ -106,3 +106,33 @@ What changed: shared look in index.css (.page, .page-narrow, .panel, .card, .opt
 - Lesson.tsx: video with Back 10s, Forward 10s, Download (fetch the MP4, save it as a file) and Share (phone share menu, or copies the link on a laptop). The progress bar can be dragged freely (the old "no skipping" check was removed, as asked). When the video ends the quick check appears under it, then the practice task. The result shows ✓ Right answer / ✗ Your answer with the explanation (words, not just colour). One main button at the bottom: Check my answers, Try again, Mark chapter done (chapters without a quick check) or Next lesson. Lessons without a video show the quick check straight away.
 - Tests: 27 pass. New: lock before passing, 1 of 3 fails and 2 of 3 passes, pass saved and next lesson opens, unlimited retakes (a bad retake does not undo a pass).
 - Checked in a real browser with the real backend on a throwaway database and a local MP4 server with CORS and byte ranges: lock, hidden quiz, skip, download, share, fail, remembered result after reload, try again, pass, next lesson. All passed. Not tested: the phone share menu (needs a phone) and a real R2 bucket.
+
+## Motion and animation job
+Research. Motion cannot be judged from one still picture, so I took timed Playwright frames (about 0.3s, 1s and 2s after load) of Linear, Mimo, Sololearn and Babbel, and read articles for the rest. Static frames do not show easing or timing, so those details come from the articles, not from what I saw. "Inspiration only": nothing was copied.
+- **"YouLessons": not found.** The closest matches were YouLearn (AI study tutor), YouLearnt (tutor marketplace) and uLesson (Nigerian exam-prep app, https://play.google.com/store/apps/details?id=com.ulesson). I did not study any of them as "YouLessons".
+- Duolingo https://blog.duolingo.com/streak-milestone-design-animation , https://60fpsdesign.substack.com/p/fun-in-every-frame , https://blakecrosley.com/guides/design/duolingo . Ideas used: reward the effort, not only the result; keep celebrations short and rare so they still feel special; chunky pressable buttons. Used for: the confetti, the pop of the finished tick, the soft shake on a wrong quiz.
+- Brilliant https://brilliant.org/ , https://landingdoctors.com/teardowns/brilliant-org . Idea used: the hero is built from simple shapes, not a photo. Used for: the logo that builds itself from blocks.
+- Linear, Stripe, Vercel https://tessl.io/registry/skills/github/MengTo/Skills/animation-systems , https://svg-scroll-draw.vercel.app/blog/complete-guide-scroll-animations-2025 , https://developer.chrome.com/blog/css-ui-ecommerce-sda . Linear frames showed the hero arriving in order: picture, headline, buttons. Ideas used: one strong hero moment, a staged entrance, a fade-up of about 24px over about 0.45s, and sections that reveal once on scroll.
+- Mimo https://mimo.org/ : its headline types in and the badge appears a moment later (staggered). Idea used: stagger small things so the eye follows them (headline, text, buttons one after another).
+- Sololearn https://www.sololearn.com/ : sparkles in a dark hero. Not used (decoration with no meaning, and it costs battery).
+- Babbel https://www.babbel.com/ : its frames looked still. Nothing taken.
+- Khan Academy: the page was blank in Playwright. Codecademy and Coursera: no motion details found, so I only reused their progress ideas from earlier (https://www.codecademy.com/resources/blog/behind-the-build-designing-post-quiz-review , https://blog.coursera.org/new-progress-tracking-features-on-coursera).
+- Udemy, ALX / Uacademy, Synthesis: nothing useful about motion was found (only catalogue pages). I did not guess.
+- Dribbble only gave shot listings (e.g. https://dribbble.com/matthieubabe/collections/714582-Elearning ). Behance, Mobbin and Awwwards gave no readable pages. I could not study them.
+
+Library: added ONE library, **motion** (Framer Motion, MIT licence), and wrote it into AGENTS.md. main.tsx wraps the app in `LazyMotion` (only the small DOM feature set loads), `m` components are used (never `motion.*`), and `MotionConfig reducedMotion="user"`. Cost: the JavaScript bundle grew from 162 kB to 197 kB gzipped (+35 kB). Everything else is CSS in index.css.
+
+What moves where (all transform and opacity only, most under 0.6s):
+- Every screen: a 0.2s fade between pages (opacity only, so the fixed bottom bars keep working).
+- Welcome: the logo builds block by block (bottom row first, the orange block lands last with a small bounce); then "Learn · Build · Get hired" fades in; the small label, headline, text and buttons slide up one after another; every section title and card reveals when scrolled into view (cards rise one after another); the certificate preview gets a light shine; cards lift on hover.
+- Buttons and link cards (index.css `.btn-*`, `.lift`): lift 2px and a glow fades in on hover; press down on tap.
+- Home: the hero card and the three cards rise in turn, the progress bars grow from the left, the streak flame wobbles once, matched opportunities rise in turn.
+- Learn: a progress ring plus the bar fill smoothly; the step cards rise in turn; after you finish a lesson the tick pops in on the track list and that module opens.
+- Lesson: passing the quick check shows a short confetti burst (orange and blue), the pass banner gets a padlock that opens and the main button turns into Next lesson; a miss gives a soft shake and the kinder message "Not yet, you need 2 to pass... You can do it!".
+- Build, Opportunities, Choose track: cards rise in turn, project bars grow, cards lift on hover.
+- Certificate: it rises in and a light shine sweeps across once.
+- Reduced motion: CSS stops all animation and the confetti is not drawn at all; motion also respects the setting.
+
+Honest notes: the progress ring uses the SVG line-drawing property (stroke-dashoffset) on one small circle, which is not transform or opacity (it is one 96px element, so it is cheap). The Home decoration blocks stay still. The phone share menu and a real R2 bucket still cannot be tested here.
+
+Checked: Playwright (installed only in the scratchpad, NOT in the project) screenshots of all 16 screens at 390px and 1280px: no horizontal overflow, no console errors. The lesson flow was re-run on the real backend with a throwaway database (confetti appears for a pass and is gone after, the failed banner shakes, the tick pops on the Learn page, lock and unlock still work). Backend tests 27 passed, lint clean, build OK. Nothing pushed.
