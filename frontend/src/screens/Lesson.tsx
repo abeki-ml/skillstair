@@ -239,14 +239,20 @@ function Outline({ outline, course, currentId, freshId, justDoneId, onPick }: { 
   )
 }
 
-// A small outline button with an icon, used under the video
-function Tool({ label, onClick, disabled, path }: { label: string; onClick: () => void; disabled?: boolean; path: string }) {
+// A small outline button with an icon, used under the video. "sub" is a small second line (for example a file size).
+function Tool({ label, onClick, disabled, path, sub, expanded, pressed }: { label: string; onClick: () => void; disabled?: boolean; path: string; sub?: string; expanded?: boolean; pressed?: boolean }) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} className="lift flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-line bg-white text-xs font-semibold hover:bg-pale disabled:opacity-50">
+    <button type="button" onClick={onClick} disabled={disabled} aria-expanded={expanded} aria-pressed={pressed} className={`lift flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl border-2 text-xs font-semibold hover:bg-pale disabled:opacity-50 ${pressed ? 'border-brand bg-pale text-brand' : 'border-line bg-white'}`}>
       <Icon d={path} />
       {label}
+      {sub && <span className="text-[11px] font-normal text-muted">{sub}</span>}
     </button>
   )
+}
+
+// A file size in words: "24.3 MB"
+function formatSize(bytes: number) {
+  return bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1000))} KB`
 }
 
 // Grey placeholder boxes, shown only while the very first lesson of a visit is loading
@@ -315,6 +321,83 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
   const calm = useReducedMotion()
   const lessonId = lesson.id as number
 
+  // Video quality: "normal" (720p) or "low" (360p data saver, only when the lesson has that video)
+  const { data: me } = useGet('/api/me')
+  const hasLow = Boolean(lesson.video_url_low)
+  const [picked, setPicked] = useState<'normal' | 'low' | null>(null) // what the learner chose on this page
+  const [menu, setMenu] = useState(false)
+  const [tipSeen, setTipSeen] = useState(() => localStorage.getItem('dataSaverTip') === '1')
+  const [sizeOf, setSizeOf] = useState<{ url: string; bytes: number } | null>(null)
+  // The quality in use: the pick, else the saved profile, else what this browser remembers (so a new page starts right)
+  const saverPref = me ? me.data_saver : null
+  const quality: 'normal' | 'low' = picked ?? ((saverPref ?? localStorage.getItem('dataSaver') === '1') ? 'low' : 'normal')
+  const resume = useRef<{ time: number; play: boolean } | null>(null)
+  const videoSrc: string = hasLow && quality === 'low' ? lesson.video_url_low : lesson.video_url
+
+  // The learner picks a quality from the menu: remember it in the browser and in the profile.
+  // The place in the video and play/pause are kept, and put back when the new file is ready.
+  function chooseQuality(next: 'normal' | 'low') {
+    setMenu(false)
+    if (next === quality) return
+    const v = video.current
+    resume.current = v ? { time: v.currentTime, play: !v.paused && !v.ended } : null
+    setPicked(next)
+    localStorage.setItem('dataSaver', next === 'low' ? '1' : '0')
+    changeAll('/api/me', (data) => ({ ...data, data_saver: next === 'low' }))
+    send('PUT', '/api/me', { data_saver: next === 'low' }).catch(() => undefined)
+  }
+
+  // The new video file is ready: go back to where the learner was
+  function restorePlace() {
+    const v = video.current
+    const place = resume.current
+    if (!v || !place) return
+    resume.current = null
+    v.currentTime = place.time
+    if (place.play) v.play().catch(() => undefined)
+  }
+
+  // The saved profile wins: keep this browser's memory (the backup) in step with it
+  useEffect(() => {
+    if (saverPref !== null) localStorage.setItem('dataSaver', saverPref ? '1' : '0')
+  }, [saverPref])
+
+  // Escape closes the quality menu
+  useEffect(() => {
+    if (!menu) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [menu])
+
+  // How big is the video file we would download? (asked with a tiny HEAD request; no size shown when the server does not say)
+  const size = sizeOf?.url === videoSrc ? sizeOf.bytes : null
+  useEffect(() => {
+    if (!videoSrc) return
+    let stopped = false
+    fetch(videoSrc, { method: 'HEAD' })
+      .then((response) => {
+        const bytes = Number(response.headers.get('content-length'))
+        if (!stopped && response.ok && bytes > 0) setSizeOf({ url: videoSrc, bytes })
+      })
+      .catch(() => undefined)
+    return () => {
+      stopped = true
+    }
+  }, [videoSrc])
+
+  // A slow or limited connection: suggest the data saver once (never switch without asking)
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
+  const slow = Boolean(connection?.saveData) || ['2g', '3g'].includes(connection?.effectiveType ?? '')
+  const showTip = hasLow && slow && quality === 'normal' && !tipSeen
+
+  // Closes the tip for good (and switches when the learner said yes)
+  function answerTip(switchNow: boolean) {
+    localStorage.setItem('dataSaverTip', '1')
+    setTipSeen(true)
+    if (switchNow) chooseQuality('low')
+  }
+
   // A new lesson starts at the top of the page
   useEffect(() => {
     window.scrollTo({ top: 0 })
@@ -342,13 +425,13 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
   // Fetches the MP4 and saves it on the learner's device (needs CORS on the R2 bucket)
   async function download() {
     setProblem('')
-    setNote('Downloading the video...')
+    setNote(size ? `Downloading ${formatSize(size)}...` : 'Downloading the video...')
     try {
-      const response = await fetch(lesson.video_url)
+      const response = await fetch(videoSrc)
       if (!response.ok) throw new Error('bad answer')
       const link = document.createElement('a')
       link.href = URL.createObjectURL(await response.blob())
-      link.download = `${lesson.title.replace(/[^a-z0-9]+/gi, '-')}.mp4`
+      link.download = `${lesson.title.replace(/[^a-z0-9]+/gi, '-')}${videoSrc === lesson.video_url_low ? '-360p' : ''}.mp4`
       link.click()
       URL.revokeObjectURL(link.href)
       setNote('Saved to your device.')
@@ -450,8 +533,17 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
         </ol>
       </section>
 
+      {showTip && (
+        <div role="status" className="flex flex-col gap-3 rounded-2xl bg-accent-tint p-4 text-accent-text sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-[15px] font-semibold">Slow or limited data? Switch to Data saver.</p>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => answerTip(true)} className="btn-orange min-h-11 w-auto px-4 text-[15px]">Switch to Data saver</button>
+            <button type="button" onClick={() => answerTip(false)} className="btn-outline min-h-11 w-auto px-4 text-[15px]">Not now</button>
+          </div>
+        </div>
+      )}
       {hasVideo ? (
-        <video ref={video} controls playsInline preload="metadata" controlsList="nodownload" src={lesson.video_url} onEnded={() => setEnded(true)} className="aspect-video w-full rounded-3xl bg-ink" />
+        <video ref={video} controls playsInline preload="metadata" controlsList="nodownload" src={videoSrc} onLoadedMetadata={restorePlace} onEnded={() => setEnded(true)} className="aspect-video w-full rounded-3xl bg-ink" />
       ) : (
         <div className="flex aspect-video flex-col items-center justify-center gap-3 rounded-3xl bg-ink text-white">
           <span className="flex size-16 items-center justify-center rounded-full bg-accent text-accent-ink"><Icon d={icons.play} size={26} fill /></span>
@@ -459,11 +551,22 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
         </div>
       )}
 
-      <div className="-mt-2 grid grid-cols-4 gap-2" role="group" aria-label="Video tools">
+      <div className={`relative -mt-2 grid gap-2 ${hasLow ? 'grid-cols-3 sm:grid-cols-5' : 'grid-cols-4'}`} role="group" aria-label="Video tools">
         <Tool label="Back 10s" onClick={() => skip(-10)} disabled={!hasVideo} path="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5" />
         <Tool label="Forward 10s" onClick={() => skip(10)} disabled={!hasVideo} path="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5" />
-        <Tool label="Download" onClick={download} disabled={!hasVideo} path="M12 3v12m0 0-4-4m4 4 4-4M4 21h16" />
+        {hasLow && <Tool label="Quality" sub={quality === 'low' ? '360p' : '720p'} onClick={() => setMenu(!menu)} expanded={menu} path="M4 6h16M4 12h16M4 18h16M9 4v4M15 10v4M8 16v4" />}
+        <Tool label="Download" sub={size ? formatSize(size) : undefined} onClick={download} disabled={!hasVideo} path="M12 3v12m0 0-4-4m4 4 4-4M4 21h16" />
         <Tool label="Share" onClick={share} path="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13" />
+        {menu && (
+          <div role="menu" aria-label="Video quality" className="absolute top-full right-0 left-0 z-10 mt-2 flex flex-col gap-1 rounded-2xl border-2 border-line-dark bg-white p-2 shadow-xl sm:left-auto sm:w-72">
+            {([['normal', 'Normal (720p)', 'Best picture'], ['low', 'Data saver (360p)', 'Uses much less data']] as const).map(([key, name, hint]) => (
+              <button key={key} type="button" role="menuitemradio" aria-checked={quality === key} onClick={() => chooseQuality(key)} className={`flex min-h-12 items-center gap-3 rounded-xl px-3 text-left ${quality === key ? 'bg-pale' : 'hover:bg-pale'}`}>
+                <span className={`flex size-5 shrink-0 items-center justify-center rounded-full border-2 ${quality === key ? 'border-brand' : 'border-line-dark'}`}>{quality === key && <span className="size-2.5 rounded-full bg-brand" />}</span>
+                <span><span className="block text-[15px] font-semibold">{name}</span><span className="block text-xs text-muted">{hint}</span></span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <p role="status" className="-mt-4 min-h-5 text-center text-sm text-muted">{note}</p>
 
@@ -558,6 +661,8 @@ function LessonPage({ id }: { id: number }) {
   const [freshId, setFreshId] = useState<number | null>(null)
   const [celebration, setCelebration] = useState<{ kind: 'module' | 'course'; module: string; thenCourse: boolean } | null>(null)
 
+  const { data: me } = useGet('/api/me')
+  const saver = Boolean(me?.data_saver)
   const outline: Row | undefined = data?.outline
   const ready = data !== null && data.id === id
   const nextId: number | null = ready ? data.next_id : null
@@ -573,10 +678,11 @@ function LessonPage({ id }: { id: number }) {
     if (previousId && previousState !== 'locked') prefetch(`/api/chapters/${previousId}`)
     if (nextId && nextState !== 'locked') {
       load(`/api/chapters/${nextId}`).then((next) => {
-        if (stopped || !next.video_url) return
+        const url = saver && next.video_url_low ? next.video_url_low : next.video_url
+        if (stopped || !url) return
         preview = document.createElement('video')
         preview.preload = 'metadata'
-        preview.src = next.video_url
+        preview.src = url
       }, () => undefined)
     }
     return () => {
@@ -586,7 +692,7 @@ function LessonPage({ id }: { id: number }) {
         preview.load()
       }
     }
-  }, [nextId, previousId, nextState, previousState])
+  }, [nextId, previousId, nextState, previousState, saver])
 
   // While the outline sheet is open on a phone: Escape closes it and the page behind does not scroll
   useEffect(() => {

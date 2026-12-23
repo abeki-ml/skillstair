@@ -628,3 +628,67 @@ def test_project_reviews():
     assert admin.put(f"/api/admin/reviews/{mine[0]['id']}", json={"score": 101}).status_code == 400
     assert admin.put(f"/api/admin/reviews/{mine[0]['id']}", json={"score": 75}).json()["status"] == "reviewed"
     logout()
+
+
+# ---------- Data saver and captions ----------
+
+
+# The data saver choice is saved in the profile (off by default), and study hours are checked
+def test_data_saver_is_saved_in_the_profile():
+    nia = login_as("nia")
+    assert nia.get("/api/me").json()["data_saver"] is False
+    assert nia.put("/api/me", json={"data_saver": True}).json()["data_saver"] is True
+    assert nia.get("/api/me").json()["data_saver"] is True
+    assert nia.put("/api/me", json={"portfolio_public": True}).json()["data_saver"] is True  # other changes keep it
+    assert nia.put("/api/me", json={"hours_per_week": 500}).status_code == 400
+    assert nia.put("/api/me", json={"goal": "Get a data job", "hours_per_week": 6}).json()["hours_per_week"] == 6
+    logout()
+
+
+# A lesson sends its optional 360p video and caption file only when content.json has them (empty otherwise)
+def test_lesson_sends_low_video_and_captions():
+    ids = prepare_chapters()
+    with SessionLocal() as db:
+        db.get(Chapter, ids[0]).video_url_low = "https://example.com/video-360.mp4"
+        db.get(Chapter, ids[0]).captions_url = "https://example.com/video.vtt"
+        db.commit()
+    zed = login_as("zed", admin=True)
+    one = zed.get(f"/api/chapters/{ids[0]}").json()
+    assert one["video_url_low"].endswith("360.mp4") and one["captions_url"].endswith(".vtt")
+    two = zed.get(f"/api/chapters/{ids[1]}").json()
+    assert two["video_url_low"] == "" and two["captions_url"] == ""
+    logout()
+
+
+# Seeding reads the optional lesson fields (and a lesson without them still seeds)
+def test_seed_reads_optional_video_fields(monkeypatch, tmp_path):
+    import json
+    import seed as seed_module
+    content = json.loads((seed_module.Path(seed_module.__file__).parent / "content.json").read_text(encoding="utf-8"))
+    lesson = content["tracks"][-1]["modules"][0]["lessons"][0]
+    lesson["video_url_low"] = "https://example.com/low.mp4"
+    lesson["captions_url"] = "https://example.com/c.vtt"
+    (tmp_path / "content.json").write_text(json.dumps(content), encoding="utf-8")
+    monkeypatch.setattr(seed_module, "__file__", str(tmp_path / "seed.py"))
+    seed_module.seed()
+    with SessionLocal() as db:
+        chapter = db.query(Chapter).filter_by(code=lesson["id"]).one()
+        assert chapter.video_url_low == "https://example.com/low.mp4" and chapter.captions_url == "https://example.com/c.vtt"
+    monkeypatch.undo()
+    seed()  # put the real content back (the new fields go back to empty)
+    with SessionLocal() as db:
+        assert db.query(Chapter).filter_by(code=lesson["id"]).one().video_url_low == ""
+
+
+# Two requests from a brand-new learner at the same moment must not break (the second one finds the profile the first made)
+def test_first_login_race_is_safe():
+    import main
+    with SessionLocal() as first, SessionLocal() as second:
+        main.current_user({"sub": "racer"}, first)
+        real_get = second.get
+        seen = []
+        def blind_once(model, key):
+            seen.append(key)
+            return None if len(seen) == 1 else real_get(model, key)
+        second.get = blind_once
+        assert main.current_user({"sub": "racer"}, second).id == "racer"

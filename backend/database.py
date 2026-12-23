@@ -79,6 +79,9 @@ class Profile(Base):
     track_id: Mapped[str | None] = mapped_column(ForeignKey("tracks.id"))
     is_admin: Mapped[bool] = mapped_column(default=False)
     portfolio_public: Mapped[bool] = mapped_column(default=False)
+    data_saver: Mapped[bool] = mapped_column(default=False)  # watch the smaller 360p video when there is one
+    goal: Mapped[str] = mapped_column(default="")  # what the learner wants to reach (optional)
+    hours_per_week: Mapped[int | None]  # study time the learner can give (optional)
 
 
 # id is the slug from content.json. rules = the certificate rules (percent).
@@ -107,6 +110,8 @@ class Chapter(Base):
     duration_min: Mapped[int | None]
     practice_task: Mapped[str] = mapped_column(default="")
     transcript: Mapped[str] = mapped_column(default="")
+    video_url_low: Mapped[str] = mapped_column(default="")  # the 360p "data saver" video (optional)
+    captions_url: Mapped[str] = mapped_column(default="")  # the WebVTT (.vtt) caption file (optional)
 
 
 # chapter_id is empty for the track's final quiz questions
@@ -201,6 +206,8 @@ class Opportunity(Base):
     flyer_url: Mapped[str] = mapped_column(default="")
     how_checked: Mapped[str]
     status: Mapped[str] = mapped_column(default="draft")
+    event_date: Mapped[date | None]  # events only: the day it happens
+    event_time: Mapped[str] = mapped_column(default="")  # events only: for example "10:00 am"
     created_at: Mapped[datetime] = mapped_column(default=now)
 
 
@@ -221,13 +228,24 @@ class Certificate(Base):
     issued_at: Mapped[datetime] = mapped_column(default=now)
 
 
-# Makes every table that does not exist yet, adds the lesson transcript column to an older chapters table,
+# Columns added after the first version. create_tables adds any that an older database is missing (safe: it only adds, never deletes).
+NEW_COLUMNS = {
+    "chapters": {"transcript": "TEXT NOT NULL DEFAULT ''", "video_url_low": "TEXT NOT NULL DEFAULT ''", "captions_url": "TEXT NOT NULL DEFAULT ''"},
+    "profiles": {"data_saver": "BOOLEAN NOT NULL DEFAULT FALSE", "goal": "TEXT NOT NULL DEFAULT ''", "hours_per_week": "INTEGER"},
+    "opportunities": {"event_date": "DATE", "event_time": "TEXT NOT NULL DEFAULT ''"},
+}
+
+
+# Makes every table that does not exist yet, adds the newer columns to older tables,
 # and adds the speed-up indexes to older tables (create_all only makes indexes for new tables)
 def create_tables():
     Base.metadata.create_all(engine)
     for table in Base.metadata.tables.values():
         for index in table.indexes:
             index.create(engine, checkfirst=True)
-    if "transcript" not in [column["name"] for column in inspect(engine).get_columns("chapters")]:
-        with engine.begin() as connection:
-            connection.execute(text("ALTER TABLE chapters ADD COLUMN transcript TEXT NOT NULL DEFAULT ''"))
+    for table, columns in NEW_COLUMNS.items():
+        have = [column["name"] for column in inspect(engine).get_columns(table)]
+        for name, definition in columns.items():
+            if name not in have:
+                with engine.begin() as connection:
+                    connection.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {definition}"))

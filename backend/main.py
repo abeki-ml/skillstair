@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from pydantic import BaseModel
 from sqlalchemy import or_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from database import Certificate, Chapter, ChapterProgress, ChatMessage, Opportunity, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, SavedOpportunity, Track, clear_static, create_tables, get_db, now, settings, static
@@ -63,7 +64,12 @@ def current_user(claims: dict = Depends(read_token), db: Session = Depends(get_d
         name = (claims.get("user_metadata") or {}).get("full_name", "")
         profile = Profile(id=claims["sub"], full_name=name)
         db.add(profile)
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError:
+            # Another request from the same new learner made the profile a moment ago: use that one
+            db.rollback()
+            profile = db.get(Profile, claims["sub"])
     return profile
 
 
@@ -97,6 +103,9 @@ def list_tracks(db: Session = Depends(get_db)):
 class ProfileIn(BaseModel):
     full_name: str | None = None
     portfolio_public: bool | None = None
+    data_saver: bool | None = None
+    goal: str | None = None
+    hours_per_week: int | None = None  # 0 clears it
 
 
 class TrackIn(BaseModel):
@@ -105,7 +114,8 @@ class TrackIn(BaseModel):
 
 # The profile as the website needs it
 def profile_json(user: Profile):
-    return {"id": user.id, "full_name": user.full_name, "track_id": user.track_id, "is_admin": user.is_admin, "portfolio_public": user.portfolio_public}
+    return {"id": user.id, "full_name": user.full_name, "track_id": user.track_id, "is_admin": user.is_admin, "portfolio_public": user.portfolio_public,
+            "data_saver": user.data_saver, "goal": user.goal, "hours_per_week": user.hours_per_week}
 
 
 # Who am I?
@@ -114,13 +124,21 @@ def get_me(user: Profile = Depends(current_user)):
     return profile_json(user)
 
 
-# Change my name or turn my public portfolio on or off
+# Change my name, my settings (data saver, goal, study hours) or turn my public portfolio on or off
 @app.put("/api/me")
 def update_me(body: ProfileIn, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     if body.full_name is not None:
         user.full_name = body.full_name.strip()[:100]
     if body.portfolio_public is not None:
         user.portfolio_public = body.portfolio_public
+    if body.data_saver is not None:
+        user.data_saver = body.data_saver
+    if body.goal is not None:
+        user.goal = body.goal.strip()[:300]
+    if body.hours_per_week is not None:
+        if not 0 <= body.hours_per_week <= 168:
+            raise HTTPException(400, "Study hours per week must be between 0 and 168.")
+        user.hours_per_week = body.hours_per_week or None
     db.commit()
     return profile_json(user)
 
@@ -331,7 +349,7 @@ def get_chapter(chapter_id: int, user: Profile = Depends(current_user), db: Sess
     after = [c for c in chapters if c.position == chapter.position + 1]
     before = [c for c in chapters if c.position == chapter.position - 1]
     return {"id": chapter.id, "title": chapter.title, "course": get_track(db, chapter.track_id).title, "module": chapter.module, "position": chapter.position, "total": len(chapters),
-            "video_url": chapter.video_url, "duration_min": chapter.duration_min, "practice_task": chapter.practice_task, "transcript": chapter.transcript,
+            "video_url": chapter.video_url, "video_url_low": chapter.video_url_low, "captions_url": chapter.captions_url, "duration_min": chapter.duration_min, "practice_task": chapter.practice_task, "transcript": chapter.transcript,
             "done": chapter.id in done, "questions": questions, "quiz": quiz, "next_id": after[0].id if after else None,
             "previous_id": before[0].id if before else None, "outline": outline_of(db, chapters, done, open_ids_of(user, chapters, done))}
 

@@ -1,6 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { hot, signOut, useGet, warmUp, type Row } from '../api'
+import { changeAll, hot, send, signOut, useGet, warmUp, type Row } from '../api'
 
 const days = ['M', 'T', 'W', 'T', 'F']
 const flame = 'M12 2c1 3 4 5 4 9a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-8z'
@@ -10,6 +10,60 @@ function greeting() {
   const hour = new Date().getHours()
   if (hour < 12) return 'Good morning'
   return hour < 18 ? 'Good afternoon' : 'Good evening'
+}
+
+// Settings: data saver switch, learning goal and study hours (the Guide uses the last two to give better advice)
+function Settings({ me }: { me: Row }) {
+  const [problem, setProblem] = useState('')
+  const [saved, setSaved] = useState('')
+  const [goal, setGoal] = useState<string>(me.goal ?? '')
+
+  // Saves one setting at once on screen, and in the profile (undone if it fails)
+  async function save(change: Row, message: string) {
+    const before = { data_saver: me.data_saver, goal: me.goal, hours_per_week: me.hours_per_week }
+    setProblem('')
+    setSaved('')
+    changeAll('/api/me', (data) => ({ ...data, ...change }))
+    if ('data_saver' in change) localStorage.setItem('dataSaver', change.data_saver ? '1' : '0')
+    try {
+      await send('PUT', '/api/me', change)
+      setSaved(message)
+    } catch (err) {
+      changeAll('/api/me', (data) => ({ ...data, ...before }))
+      setProblem((err as Error).message)
+    }
+  }
+
+  return (
+    <section className="card flex flex-col gap-4" aria-labelledby="settings-title">
+      <h2 id="settings-title" className="font-heading text-lg font-bold">Settings</h2>
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <p id="saver-label" className="text-base font-semibold">Data saver</p>
+          <p className="text-sm text-muted">Watch lessons in 360p to use less data (when a lesson has that video).</p>
+        </div>
+        <button type="button" role="switch" aria-checked={me.data_saver} aria-labelledby="saver-label" onClick={() => save({ data_saver: !me.data_saver }, me.data_saver ? 'Data saver is off.' : 'Data saver is on.')} className={`relative h-8 w-14 shrink-0 rounded-full border-2 ${me.data_saver ? 'border-brand bg-brand' : 'border-line-dark bg-soft'}`}>
+          <span className={`absolute top-0.5 left-0.5 size-6 rounded-full bg-white shadow transition-transform ${me.data_saver ? 'translate-x-6' : ''}`} />
+          <span className="sr-only">{me.data_saver ? 'On' : 'Off'}</span>
+        </button>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
+        <div>
+          <label htmlFor="goal" className="text-[15px] font-semibold">Your goal (optional)</label>
+          <input id="goal" value={goal} maxLength={300} onChange={(e) => setGoal(e.target.value)} onBlur={() => goal.trim() !== (me.goal ?? '') && save({ goal }, 'Goal saved.')} placeholder="For example: get my first data job" className="input mt-1" />
+        </div>
+        <div>
+          <label htmlFor="hours" className="text-[15px] font-semibold">Hours per week</label>
+          <select id="hours" value={me.hours_per_week ?? 0} onChange={(e) => save({ hours_per_week: Number(e.target.value) }, 'Study time saved.')} className="input mt-1">
+            <option value={0}>Not set</option>
+            {[2, 4, 6, 8, 10, 15, 20].map((h) => <option key={h} value={h}>{h} hours</option>)}
+          </select>
+        </div>
+      </div>
+      {saved && <p role="status" className="text-sm font-semibold text-brand">{saved}</p>}
+      {problem && <p role="alert" className="rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent-text">{problem}</p>}
+    </section>
+  )
 }
 
 // Home: next lesson, week, portfolio and matched opportunities
@@ -138,6 +192,7 @@ export default function Home() {
           ))}
         </div>
       </section>
+      <Settings me={me} />
       <div className="flex justify-center gap-6 lg:hidden">
         {me.is_admin && <Link to="/admin" className="link">Admin</Link>}
         <button type="button" onClick={leave} className="link">Sign out</button>

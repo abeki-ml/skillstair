@@ -37,7 +37,7 @@ def seed():
                     chapter = upsert(db, Chapter, {"code": lesson["id"]}, {
                         "track_id": t["slug"], "module": module["title"], "position": position, "title": lesson["title"],
                         "video_url": lesson["video_url"], "duration_min": lesson["duration_min"], "practice_task": lesson["practice_task"],
-                        "transcript": lesson.get("transcript", "")})
+                        "transcript": lesson.get("transcript", ""), "video_url_low": lesson.get("video_url_low", ""), "captions_url": lesson.get("captions_url", "")})
                     save_quiz(db, t["slug"], chapter.id, lesson["quiz"])
 
             for p in t.get("projects", []):

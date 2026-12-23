@@ -227,7 +227,7 @@ function demoChapter(path: string) {
 }
 
 const demo: Record<string, unknown> = {
-  '/api/me': { id: 'demo', full_name: 'Aisha Bello', track_id: 'machine-learning', is_admin: true, portfolio_public: false },
+  '/api/me': { id: 'demo', full_name: 'Aisha Bello', track_id: 'machine-learning', is_admin: true, portfolio_public: false, data_saver: false, goal: '', hours_per_week: null },
   '/api/tracks': [
     { id: 'machine-learning', title: 'Machine Learning', status: 'active', level: 'Beginner (a little Python helps)', device: 'Laptop recommended; a phone is fine for videos', summary: 'Learn to build models that make predictions from data, from your first dataset to a model running in an app.' },
     { id: 'digital-marketing-ai', title: 'Digital Marketing with AI', status: 'coming_soon' },
