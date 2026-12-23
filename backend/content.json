@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "tracks": [
     {
       "slug": "machine-learning",
@@ -22,8 +22,8 @@
               "order": 1,
               "id": "ml-m1-l1",
               "title": "What is machine learning?",
-              "status": "script_ready",
-              "video_url": "",
+              "status": "ready",
+              "video_url": "https://pub-fdd45229d12546569884603664257108.r2.dev/ml-m1-l1.mp4",
               "duration_min": 5,
               "practice_task": "Write down 3 apps or services you use that might use machine learning. For ONE of them, write: (1) what data it learns from, and (2) what it predicts. Example: a keyboard app learns from words people type, and predicts your next word.",
               "quiz": [

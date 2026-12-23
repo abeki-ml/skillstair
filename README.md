@@ -1,1 +1,84 @@
 # Skillstair
+
+Learn one digital skill, build 3 real portfolio projects with an AI coach, and find real, checked opportunities.
+Frontend: React + TypeScript + Vite + Tailwind. Backend: FastAPI. Database, login and image storage: Supabase. AI: Groq. Lesson videos: MP4 files on Cloudflare R2.
+
+## Run it on your computer
+
+You need two terminals.
+
+**1. Backend** (folder `backend/`)
+```
+python3 -m venv venv
+./venv/bin/pip install -r requirements.txt
+cp .env.example .env        # then fill in the values (see "Settings")
+./venv/bin/python seed.py   # loads content.json into the database. Run it again after you edit content.json
+./venv/bin/uvicorn main:app --reload --port 8000
+```
+Check it: open http://localhost:8000/api/health. You should see `{"status":"ok"}`.
+
+**2. Frontend** (folder `frontend/`)
+```
+npm install
+cp .env.example .env.local  # then fill in the values
+npm run dev
+```
+Open the link it prints (http://localhost:5173).
+
+**Tests, lint and build**
+```
+cd backend && ./venv/bin/python -m pytest      # tests (no real keys or AI calls needed)
+cd frontend && npm run lint && npm run build
+```
+
+## Lesson content
+
+All lessons, quizzes, projects and video links live in `backend/content.json`. Edit it, then run `./venv/bin/python seed.py` again.
+Videos are MP4 files on Cloudflare R2: paste each public MP4 link into the lesson's `video_url`. A lesson with an empty `video_url` shows "Video coming soon" and cannot be marked done.
+
+## Settings (where each one goes)
+
+| Setting | Local | Live | Where to find it |
+|---|---|---|---|
+| `DATABASE_URL` | backend/.env | Render | Supabase > Project Settings > Database > Connection string (Session pooler) |
+| `SUPABASE_URL` | backend/.env | Render | Supabase > Project Settings > API > Project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | backend/.env | Render | Supabase > Project Settings > API > service_role (secret) |
+| `FLYER_BUCKET` | backend/.env | Render (`flyers`) | Supabase > Storage: a public bucket named `flyers` |
+| `GROQ_API_KEY`, `GROQ_MODEL`, `GROQ_FALLBACK_MODEL` | backend/.env | Render | console.groq.com |
+| `AI_LIMIT_PER_HOUR` | backend/.env | Render (`20`) | your choice |
+| `FRONTEND_URL` | backend/.env (`http://localhost:5173`) | Render (your Vercel address) | CORS allows only this address |
+| `VITE_SUPABASE_URL` | frontend/.env.local | Vercel | same as `SUPABASE_URL` |
+| `VITE_SUPABASE_ANON_KEY` | frontend/.env.local | Vercel | Supabase > Project Settings > API > anon key |
+| `VITE_API_URL` | frontend/.env.local | not needed | backend address for local work |
+
+Never commit `.env` files or share these keys.
+
+## Supabase setup
+
+1. Authentication > Sign In / Providers: turn on **Email**.
+2. Authentication > URL Configuration > Redirect URLs: add `http://localhost:5173/**` and, later, `https://YOUR-VERCEL-ADDRESS/**`.
+3. Storage: create a **public** bucket named `flyers`.
+4. Make yourself admin (after you signed up once and opened the app). In the SQL editor run:
+   `update profiles set is_admin = true where id = (select id from auth.users where email = 'YOUR EMAIL');`
+
+## Put it live (you do these steps)
+
+1. Push the code to GitHub (`git push`).
+2. **Render**: New > Blueprint, pick the repo (it reads `render.yaml`). Fill in the secret settings in the dashboard. Copy the live address (like `https://skillstair-api.onrender.com`).
+3. In `frontend/vercel.json`, replace `REPLACE-WITH-YOUR-RENDER-ADDRESS` with your Render address, then commit and push.
+4. **Vercel**: New Project, pick the repo, set Root Directory to `frontend`, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, deploy.
+5. Back in Render, set `FRONTEND_URL` to your Vercel address (no slash at the end).
+6. Supabase > Redirect URLs: add your Vercel address with `/**`.
+7. Seed the live database once: run `./venv/bin/python seed.py` on your computer with `DATABASE_URL` pointing to the same Supabase project (it is the same database).
+
+## Test the live app on a phone
+
+- [ ] Open the Vercel address on your phone. The Welcome screen shows.
+- [ ] `https://YOUR-RENDER-ADDRESS/api/health` shows `{"status":"ok"}` (the first call can take a minute on the free plan).
+- [ ] Sign up, choose Machine Learning, and land on Home.
+- [ ] Open a lesson with a video: it plays, you cannot skip ahead, and "Mark chapter done" turns on at the end.
+- [ ] Ask the Project Coach and the Guide a question.
+- [ ] As admin: add an opportunity with a flyer, publish it, and see it as a learner.
+- [ ] "Apply on official page" opens the official link.
+- [ ] Turn on your public portfolio and open the link in a private browser tab.
+- [ ] Try the demo from the Welcome screen (nothing saves).

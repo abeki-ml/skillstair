@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: skillstair-api
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: FLYER_BUCKET
+        value: flyers
+      - key: AI_LIMIT_PER_HOUR
+        value: "20"
+      # Secret values: fill these in the Render dashboard (never in this file)
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        sync: false
+      - key: GROQ_FALLBACK_MODEL
+        sync: false
+      - key: FRONTEND_URL
+        sync: false

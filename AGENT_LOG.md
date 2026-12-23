@@ -61,3 +61,10 @@
 - Fixed a bug found by the tests: a missing "marking" was stored as JSON null, so the capstone lookup matched every project (database.py now stores a real empty value).
 - Screens: final quiz inside Learn (/learn/quiz), Certificate (progress, get certificate, print to PDF, /verify/ID page), Portfolio (private by default, public switch, CV by print to PDF), Admin "Project reviews" tab.
 - Tests: certificate refused until every rule is met, then issued and verifiable; private portfolio cannot be opened by others; reviews are admin-only.
+
+## Stage 9: launch preparation (nothing pushed or deployed)
+- render.yaml: backend service, health check /api/health, secret settings left for the Render dashboard.
+- frontend/vercel.json: /api/* goes to the Render backend, everything else to index.html. The Render address is a placeholder to replace.
+- api.ts: on the live site the frontend calls /api (forwarded by vercel.json); locally it uses VITE_API_URL.
+- README.md: run locally, every setting and where it goes, Supabase setup, live steps, phone checklist.
+- Final run: 25 backend tests pass, lint clean, build ok.

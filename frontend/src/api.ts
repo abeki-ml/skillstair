@@ -6,7 +6,8 @@ import { demoData } from './sampleData'
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Row = Record<string, any>
 
-const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
+// Live site: /api is forwarded to the backend by vercel.json. Local work: VITE_API_URL.
+const API = import.meta.env.PROD ? '' : (import.meta.env.VITE_API_URL ?? 'http://localhost:8000')
 const supabase = createClient(import.meta.env.VITE_SUPABASE_URL || 'http://localhost', import.meta.env.VITE_SUPABASE_ANON_KEY || 'missing')
 
 // ---------- Demo mode (sample data, nothing is saved) ----------
