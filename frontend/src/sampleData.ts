@@ -208,7 +208,7 @@ function demoChapter(path: string) {
   const questions = (real?.quiz ?? []).map((q, i) => ({ id: i + 1, question: q.question, options: q.options, chosen: null, correct_index: null, explanation: null }))
   return {
     id: chapter.id, title: chapter.title, module: chapter.module, position: chapter.id, total: chapters.length, video_url: '',
-    duration_min: real?.duration ?? null, practice_task: real?.practice ?? '', done: chapter.id <= doneCount, questions, next_id: chapter.id + 1,
+    duration_min: real?.duration ?? null, practice_task: real?.practice ?? '', done: chapter.id <= doneCount, questions, quiz: { need: Math.ceil((questions.length * 2) / 3), right: null, total: questions.length }, next_id: chapter.id + 1,
   }
 }
 

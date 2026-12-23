@@ -9,7 +9,7 @@ from datetime import date, timedelta  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import inspect  # noqa: E402
 
-from database import Chapter, ChapterProgress, Profile, Project, ProjectProgress, QuizQuestion, SessionLocal, Track, create_tables, engine, get_db  # noqa: E402
+from database import Chapter, ChapterProgress, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, SessionLocal, Track, create_tables, engine, get_db  # noqa: E402
 from fastapi import Depends  # noqa: E402
 from main import app, current_user  # noqa: E402
 from seed import seed  # noqa: E402
@@ -102,12 +102,24 @@ def prepare_chapters():
         return [c.id for c in first]
 
 
+# The answers for a chapter's quick check: every right, or the first `wrong` of them wrong
+def answers_for(chapter_id, wrong=0):
+    with SessionLocal() as db:
+        questions = db.query(QuizQuestion).filter_by(chapter_id=chapter_id).order_by(QuizQuestion.position).all()
+        return {q.id: (q.correct + 1) % len(q.options) if i < wrong else q.correct for i, q in enumerate(questions)}
+
+
+# Passes the quick check of one chapter (the learner must already be allowed to open it)
+def pass_quiz(client, chapter_id):
+    return client.post(f"/api/chapters/{chapter_id}/quiz", json={"answers": answers_for(chapter_id)}).json()
+
+
 # Progress is saved per user
 def test_progress_is_per_user():
     one, two, _ = prepare_chapters()
     alice = login_as("alice")
     alice.put("/api/me/track", json={"track_id": "machine-learning"})
-    assert alice.post(f"/api/chapters/{one}/done").json()["next_id"] == two
+    assert pass_quiz(alice, one)["next_id"] == two
     assert alice.get("/api/learn").json()["done"] == 1
     bob = login_as("bob")
     bob.put("/api/me/track", json={"track_id": "machine-learning"})
@@ -115,15 +127,15 @@ def test_progress_is_per_user():
     logout()
 
 
-# Learners go in order, a chapter without video cannot be finished, admins can open anything
+# Learners go in order, a chapter without a quick check needs a video, admins can open anything
 def test_order_and_video_rules():
     one, two, three = prepare_chapters()
     carol = login_as("carol")
     carol.put("/api/me/track", json={"track_id": "machine-learning"})
     assert carol.get(f"/api/chapters/{two}").status_code == 403
     assert carol.post(f"/api/chapters/{two}/done").status_code == 403
-    carol.post(f"/api/chapters/{one}/done")
-    carol.post(f"/api/chapters/{two}/done")
+    pass_quiz(carol, one)
+    pass_quiz(carol, two)
     assert carol.post(f"/api/chapters/{three}/done").status_code == 400
     dan = login_as("dan", admin=True)
     dan.put("/api/me/track", json={"track_id": "machine-learning"})
@@ -131,17 +143,54 @@ def test_order_and_video_rules():
     logout()
 
 
-# A quick-check answer is saved, and the right answer is shown only after answering
-def test_quick_check_answers():
-    one, _, _ = prepare_chapters()
+# The next lesson stays locked until the quick check is passed (2 of 3), and "done" cannot be used to skip it
+def test_next_lesson_locked_until_quiz_passed():
+    one, two, _ = prepare_chapters()
     erin = login_as("erin")
     erin.put("/api/me/track", json={"track_id": "machine-learning"})
-    question = erin.get(f"/api/chapters/{one}").json()["questions"][0]
-    assert question["chosen"] is None and question["correct_index"] is None
-    result = erin.post(f"/api/chapters/{one}/answer", json={"question_id": question["id"], "chosen": 0}).json()
-    assert result["correct"] is True
-    assert erin.get(f"/api/chapters/{one}").json()["questions"][0]["chosen"] == 0
-    assert erin.post(f"/api/chapters/{one}/answer", json={"question_id": question["id"], "chosen": 9}).status_code == 400
+    first = erin.get(f"/api/chapters/{one}").json()
+    assert first["quiz"]["need"] == 2 and first["quiz"]["right"] is None
+    assert first["questions"][0]["correct_index"] is None
+    assert erin.get(f"/api/chapters/{two}").status_code == 403
+    assert erin.post(f"/api/chapters/{one}/done").status_code == 400
+    result = erin.post(f"/api/chapters/{one}/quiz", json={"answers": answers_for(one, wrong=2)}).json()
+    assert result["passed"] is False and result["quiz"]["right"] == 1
+    assert erin.get(f"/api/chapters/{two}").status_code == 403
+    assert erin.post(f"/api/chapters/{one}/quiz", json={"answers": {}}).status_code == 400
+    assert erin.get(f"/api/chapters/{two}").status_code == 403
+    logout()
+
+
+# 2 of 3 passes, the pass is saved, and the next lesson opens
+def test_passing_unlocks_next_lesson():
+    one, two, _ = prepare_chapters()
+    finn = login_as("finn")
+    finn.put("/api/me/track", json={"track_id": "machine-learning"})
+    result = finn.post(f"/api/chapters/{one}/quiz", json={"answers": answers_for(one, wrong=1)}).json()
+    assert result["passed"] is True and result["quiz"]["right"] == 2
+    assert result["questions"][0]["explanation"] and result["questions"][0]["correct_index"] is not None
+    assert finn.get(f"/api/chapters/{two}").status_code == 200
+    with SessionLocal() as db:
+        assert db.query(ChapterProgress).filter_by(user_id="finn", chapter_id=one).count() == 1
+    again = finn.get(f"/api/chapters/{one}").json()
+    assert again["done"] is True and again["quiz"]["right"] == 2
+    logout()
+
+
+# A learner can retake the quick check as often as they like, and a later bad try does not undo a pass
+def test_unlimited_retakes():
+    one, two, _ = prepare_chapters()
+    gina = login_as("gina")
+    gina.put("/api/me/track", json={"track_id": "machine-learning"})
+    for _ in range(4):
+        assert gina.post(f"/api/chapters/{one}/quiz", json={"answers": answers_for(one, wrong=3)}).json()["passed"] is False
+    assert gina.get(f"/api/chapters/{two}").status_code == 403
+    assert pass_quiz(gina, one)["passed"] is True
+    assert gina.post(f"/api/chapters/{one}/quiz", json={"answers": answers_for(one, wrong=3)}).json()["passed"] is False
+    assert gina.get(f"/api/chapters/{two}").status_code == 200
+    with SessionLocal() as db:
+        assert db.query(QuizAttempt).filter_by(user_id="gina", chapter_id=one).count() == 1
+        assert db.query(ChapterProgress).filter_by(user_id="gina", chapter_id=one).count() == 1
     logout()
 
 

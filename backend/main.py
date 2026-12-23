@@ -136,9 +136,8 @@ def choose_track(body: TrackIn, user: Profile = Depends(current_user), db: Sessi
 # ---------- Learning ----------
 
 
-class AnswerIn(BaseModel):
-    question_id: int
-    chosen: int
+class QuizIn(BaseModel):
+    answers: dict[int, int]  # question id -> the option the learner picked
 
 
 # The learner's chapters in order, the ids they finished, and which ones they may open
@@ -212,52 +211,72 @@ def open_chapter(db: Session, user: Profile, chapter_id: int):
     if not chapter:
         raise HTTPException(404, "We could not find that chapter.")
     if chapter.id not in open_ids:
-        raise HTTPException(403, "Finish the chapter before this one first.")
+        raise HTTPException(403, "Pass the quick check of the lesson before this one first. Then this lesson opens.")
     return chapter, chapters, done
 
 
-# One chapter: video, practice task and quick check (answers are shown only after you answer)
+# The quick check pass mark: 2 right out of 3 (for any number of questions, two thirds rounded up)
+def pass_mark(total: int):
+    return ceil(total * 2 / 3)
+
+
+# The questions of one chapter, with the learner's last answers (the right answers show only after an attempt)
+def quiz_for(db: Session, user: Profile, chapter: Chapter):
+    attempt = db.query(QuizAttempt).filter_by(user_id=user.id, chapter_id=chapter.id).first()
+    saved = attempt.answers if attempt else {}
+    questions = db.query(QuizQuestion).filter_by(chapter_id=chapter.id).order_by(QuizQuestion.position).all()
+    tried = bool(questions) and all(str(q.id) in saved for q in questions)
+    review = [{"id": q.id, "question": q.question, "options": q.options, "chosen": saved.get(str(q.id)) if tried else None,
+               "correct_index": q.correct if tried else None, "explanation": q.explanation if tried else None} for q in questions]
+    right = sum(q.correct == saved[str(q.id)] for q in questions) if tried else None
+    return review, {"need": pass_mark(len(questions)), "right": right, "total": len(questions)}
+
+
+# One chapter: video, quick check (with the last result) and practice task
 @app.get("/api/chapters/{chapter_id}")
 def get_chapter(chapter_id: int, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     chapter, chapters, done = open_chapter(db, user, chapter_id)
-    attempt = db.query(QuizAttempt).filter_by(user_id=user.id, chapter_id=chapter.id).first()
-    saved = attempt.answers if attempt else {}
-    questions = []
-    for q in db.query(QuizQuestion).filter_by(chapter_id=chapter.id).order_by(QuizQuestion.position):
-        chosen = saved.get(str(q.id))
-        questions.append({"id": q.id, "question": q.question, "options": q.options, "chosen": chosen,
-                          "correct_index": q.correct if chosen is not None else None, "explanation": q.explanation if chosen is not None else None})
+    questions, quiz = quiz_for(db, user, chapter)
     after = [c for c in chapters if c.position == chapter.position + 1]
     return {"id": chapter.id, "title": chapter.title, "module": chapter.module, "position": chapter.position, "total": len(chapters),
             "video_url": chapter.video_url, "duration_min": chapter.duration_min, "practice_task": chapter.practice_task,
-            "done": chapter.id in done, "questions": questions, "next_id": after[0].id if after else None}
+            "done": chapter.id in done, "questions": questions, "quiz": quiz, "next_id": after[0].id if after else None}
 
 
-# Saves one quick-check answer and says if it was right
-@app.post("/api/chapters/{chapter_id}/answer")
-def answer(chapter_id: int, body: AnswerIn, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
-    chapter, _, _ = open_chapter(db, user, chapter_id)
-    question = db.get(QuizQuestion, body.question_id)
-    if not question or question.chapter_id != chapter.id or not 0 <= body.chosen < len(question.options):
-        raise HTTPException(400, "That answer does not match this question.")
+# Marks the whole quick check. Retakes are unlimited. Passing is saved, and that opens the next lesson.
+@app.post("/api/chapters/{chapter_id}/quiz")
+def submit_quiz(chapter_id: int, body: QuizIn, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    chapter, chapters, done = open_chapter(db, user, chapter_id)
+    questions = db.query(QuizQuestion).filter_by(chapter_id=chapter.id).all()
+    if not questions:
+        raise HTTPException(400, "This lesson has no quick check.")
+    if {q.id for q in questions} != set(body.answers) or any(not 0 <= body.answers[q.id] < len(q.options) for q in questions):
+        raise HTTPException(400, "Please answer every question.")
+    right = sum(q.correct == body.answers[q.id] for q in questions)
     attempt = db.query(QuizAttempt).filter_by(user_id=user.id, chapter_id=chapter.id).first()
     if not attempt:
         attempt = QuizAttempt(user_id=user.id, track_id=chapter.track_id, chapter_id=chapter.id, answers={})
         db.add(attempt)
-    attempt.answers = {**attempt.answers, str(question.id): body.chosen}
-    right = sum(db.get(QuizQuestion, int(qid)).correct == pick for qid, pick in attempt.answers.items())
-    attempt.score = round(right / db.query(QuizQuestion).filter_by(chapter_id=chapter.id).count() * 100)
+    attempt.answers = {str(qid): chosen for qid, chosen in body.answers.items()}
+    attempt.score = round(right / len(questions) * 100)
+    passed = right >= pass_mark(len(questions))
+    if passed and chapter.id not in done:
+        db.add(ChapterProgress(user_id=user.id, chapter_id=chapter.id))
     db.commit()
-    return {"correct": body.chosen == question.correct, "correct_index": question.correct, "explanation": question.explanation}
+    review, quiz = quiz_for(db, user, chapter)
+    after = [c for c in chapters if c.position == chapter.position + 1]
+    return {"passed": passed, "quiz": quiz, "questions": review, "next_id": after[0].id if after else None}
 
 
-# Marks the chapter done (only when the lesson has a video)
+# Marks a chapter without a quick check as done (it needs a video). Chapters with a quick check are finished by passing it.
 @app.post("/api/chapters/{chapter_id}/done")
 def mark_done(chapter_id: int, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     chapter, chapters, done = open_chapter(db, user, chapter_id)
-    if not chapter.video_url:
-        raise HTTPException(400, "The video for this lesson is coming soon.")
     if chapter.id not in done:
+        if db.query(QuizQuestion).filter_by(chapter_id=chapter.id).count():
+            raise HTTPException(400, "Pass the quick check to finish this lesson.")
+        if not chapter.video_url:
+            raise HTTPException(400, "The video for this lesson is coming soon.")
         db.add(ChapterProgress(user_id=user.id, chapter_id=chapter.id))
         db.commit()
     after = [c for c in chapters if c.position == chapter.position + 1]

@@ -61,6 +61,29 @@ Never commit `.env` files or share these keys.
 4. Make yourself admin (after you signed up once and opened the app). In the SQL editor run:
    `update profiles set is_admin = true where id = (select id from auth.users where email = 'YOUR EMAIL');`
 
+## Cloudflare R2 settings for lesson videos
+
+Playing a video needs only a **public** bucket (turn on the public `r2.dev` address, or connect your own domain). The **Download** button needs CORS too:
+
+1. Cloudflare dashboard > R2 > your bucket > **Settings** > **CORS Policy** > **Add CORS policy**.
+2. Paste this (put your real Vercel address in; keep the localhost line while you test):
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://YOUR-VERCEL-ADDRESS", "http://localhost:5173"],
+    "AllowedMethods": ["GET", "HEAD"],
+    "AllowedHeaders": ["*"],
+    "ExposeHeaders": ["Content-Length", "Content-Range", "Accept-Ranges"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+3. Save, then paste each public MP4 link into `video_url` in `backend/content.json` and run `./venv/bin/python seed.py` again.
+
+If Download says "We could not download the video", the CORS policy is the first thing to check (the origin must match exactly: no slash at the end).
+
 ## Put it live (you do these steps)
 
 1. Push the code to GitHub (`git push`).
@@ -76,7 +99,7 @@ Never commit `.env` files or share these keys.
 - [ ] Open the Vercel address on your phone. The Welcome screen shows.
 - [ ] `https://YOUR-RENDER-ADDRESS/api/health` shows `{"status":"ok"}` (the first call can take a minute on the free plan).
 - [ ] Sign up, choose Machine Learning, and land on Home.
-- [ ] Open a lesson with a video: it plays, you cannot skip ahead, and "Mark chapter done" turns on at the end.
+- [ ] Open a lesson with a video: it plays, the skip, download and share buttons work, the quick check appears when the video ends, and passing it (2 of 3) opens the next lesson.
 - [ ] Ask the Project Coach and the Guide a question.
 - [ ] As admin: add an opportunity with a flyer, publish it, and see it as a learner.
 - [ ] "Apply on official page" opens the official link.

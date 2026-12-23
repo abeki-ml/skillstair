@@ -2,43 +2,99 @@ import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { send, useGet, type Row } from '../api'
 
-// Lesson: video, practice task and quick check
+// Lesson: video, quick check (2 of 3 to pass) and practice task. The key restarts the page for every lesson.
 export default function Lesson() {
   const { id } = useParams()
+  return <LessonPage key={id} id={id} />
+}
+
+// A small outline button with an icon, used under the video
+function Tool({ label, onClick, disabled, path }: { label: string; onClick: () => void; disabled?: boolean; path: string }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} className="flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-line bg-white text-xs font-semibold hover:bg-pale disabled:opacity-50">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path} /></svg>
+      {label}
+    </button>
+  )
+}
+
+// The lesson page itself
+function LessonPage({ id }: { id?: string }) {
   const navigate = useNavigate()
   const { data: lesson, error, reload } = useGet(`/api/chapters/${id}`)
+  const video = useRef<HTMLVideoElement>(null)
   const [ended, setEnded] = useState(false)
+  const [answers, setAnswers] = useState<Record<number, number>>({})
+  const [retry, setRetry] = useState(false)
   const [problem, setProblem] = useState('')
-  const watched = useRef(0)
+  const [note, setNote] = useState('')
 
-  if (error) return <div className="mx-auto max-w-2xl p-5"><p role="alert" className="card text-accent-text">{error}</p><Link to="/learn" className="link">Back to the path</Link></div>
+  if (error) return <div className="page-narrow p-5"><p role="alert" className="card text-accent-text">{error}</p><Link to="/learn" className="link">Back to the path</Link></div>
   if (!lesson) return <p className="p-5 text-muted">Loading...</p>
 
-  const finished = ended || lesson.done
   const hasVideo = Boolean(lesson.video_url)
+  const questions: Row[] = lesson.questions
+  const hasQuiz = questions.length > 0
+  const { need, right, total } = lesson.quiz
+  const attempted = right !== null
+  const reviewing = attempted && !retry
+  const unlocked = !hasVideo || ended || lesson.done || attempted
+  const passed = hasQuiz && lesson.done
 
-  // Remembers how far the learner has watched
-  function onTime(e: React.SyntheticEvent<HTMLVideoElement>) {
-    if (!e.currentTarget.seeking) watched.current = Math.max(watched.current, e.currentTarget.currentTime)
+  // Jumps the video forward or back by some seconds
+  function skip(seconds: number) {
+    if (video.current) video.current.currentTime = Math.max(0, video.current.currentTime + seconds)
   }
 
-  // Sends the learner back if they jump ahead in the video
-  function onSeek(e: React.SyntheticEvent<HTMLVideoElement>) {
-    if (e.currentTarget.currentTime > watched.current + 1) e.currentTarget.currentTime = watched.current
+  // Fetches the MP4 and saves it on the learner's device (needs CORS on the R2 bucket)
+  async function download() {
+    setProblem('')
+    setNote('Downloading the video...')
+    try {
+      const response = await fetch(lesson?.video_url)
+      if (!response.ok) throw new Error('bad answer')
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(await response.blob())
+      link.download = `${lesson?.title.replace(/[^a-z0-9]+/gi, '-')}.mp4`
+      link.click()
+      URL.revokeObjectURL(link.href)
+      setNote('Saved to your device.')
+    } catch {
+      setNote('')
+      setProblem('We could not download the video. Check your internet and try again.')
+    }
   }
 
-  // Saves one quick-check answer, then reloads the lesson to show the result
-  async function answer(questionId: number, chosen: number) {
+  // Opens the phone share menu, or copies the lesson link on a laptop
+  async function share() {
+    setProblem('')
+    if (navigator.share) {
+      await navigator.share({ title: lesson?.title, url: window.location.href }).catch(() => undefined)
+    } else {
+      await navigator.clipboard?.writeText(window.location.href)
+      setNote('Link copied. Paste it to share this lesson.')
+    }
+  }
+
+  // Sends all answers to be marked, then loads the result
+  async function check() {
     try {
       setProblem('')
-      await send('POST', `/api/chapters/${id}/answer`, { question_id: questionId, chosen })
+      await send('POST', `/api/chapters/${id}/quiz`, { answers })
+      setRetry(false)
       reload()
     } catch (err) {
       setProblem((err as Error).message)
     }
   }
 
-  // Marks the chapter done
+  // Clears the answers for another try (nothing is shuffled)
+  function tryAgain() {
+    setAnswers({})
+    setRetry(true)
+  }
+
+  // Marks a chapter without a quick check as done
   async function markDone() {
     try {
       setProblem('')
@@ -49,17 +105,29 @@ export default function Lesson() {
     }
   }
 
+  // The one main button at the bottom: what to do next, and a hint
+  let action = { label: 'Next lesson', disabled: false, run: () => navigate(lesson.next_id ? `/lesson/${lesson.next_id}` : '/learn'), hint: '' }
+  if (hasQuiz && !reviewing && !passed) {
+    action = { label: 'Check my answers', disabled: !unlocked || Object.keys(answers).length < total, run: check, hint: unlocked ? `Get ${need} of ${total} right to unlock the next lesson.` : 'Watch the video to the end. The quick check appears when it ends.' }
+  } else if (hasQuiz && !reviewing) {
+    action = { ...action, label: 'Check my answers', disabled: Object.keys(answers).length < total, run: check }
+  } else if (hasQuiz && !passed) {
+    action = { label: 'Try again', disabled: false, run: tryAgain, hint: `You got ${right} of ${total}. You need ${need} to unlock the next lesson.` }
+  } else if (!hasQuiz && !lesson.done) {
+    action = { label: 'Mark chapter done', disabled: !(hasVideo && ended), run: markDone, hint: hasVideo ? 'Watch the video to the end to mark this chapter done.' : 'This chapter can be marked done when its video is ready.' }
+  }
+
   return (
-    <div className="mx-auto flex min-h-screen max-w-2xl flex-col gap-4 px-5 pt-4 pb-40">
+    <div className="mx-auto flex min-h-screen w-full max-w-3xl flex-col gap-4 px-5 pt-4 pb-44 lg:gap-6 lg:pt-8">
       <div className="flex items-center gap-1">
-        <Link to="/learn" aria-label="Back" className="-ml-2.5 flex size-11 items-center justify-center">
+        <Link to="/learn" aria-label="Back to the path" className="-ml-2.5 flex size-11 items-center justify-center">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
         </Link>
         <span className="text-[15px] font-semibold text-muted">{lesson.module} · Chapter {lesson.position} of {lesson.total}</span>
       </div>
 
       {hasVideo ? (
-        <video controls playsInline controlsList="nodownload" src={lesson.video_url} onTimeUpdate={onTime} onSeeking={onSeek} onEnded={() => setEnded(true)} className="aspect-video w-full rounded-3xl bg-ink" />
+        <video ref={video} controls playsInline preload="metadata" controlsList="nodownload" src={lesson.video_url} onEnded={() => setEnded(true)} className="aspect-video w-full rounded-3xl bg-ink" />
       ) : (
         <div className="flex aspect-video flex-col items-center justify-center gap-3 rounded-3xl bg-ink text-white">
           <span className="flex size-16 items-center justify-center rounded-full bg-accent text-accent-ink">
@@ -69,58 +137,66 @@ export default function Lesson() {
         </div>
       )}
 
+      <div className="grid grid-cols-4 gap-2" role="group" aria-label="Video tools">
+        <Tool label="Back 10s" onClick={() => skip(-10)} disabled={!hasVideo} path="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5" />
+        <Tool label="Forward 10s" onClick={() => skip(10)} disabled={!hasVideo} path="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5" />
+        <Tool label="Download" onClick={download} disabled={!hasVideo} path="M12 3v12m0 0-4-4m4 4 4-4M4 21h16" />
+        <Tool label="Share" onClick={share} path="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13" />
+      </div>
+      <p role="status" className="-mt-2 min-h-5 text-center text-sm text-muted lg:-mt-4">{note}</p>
+
       <div>
         <h1 className="heading">{lesson.title}</h1>
         {lesson.duration_min && <p className="mt-1 text-base text-muted">{lesson.duration_min} min video</p>}
       </div>
 
-      {(finished || !hasVideo) && lesson.practice_task && (
-        <section className="card flex flex-col gap-3 p-5">
-          <p className="eyebrow">Practice</p>
-          <p className="text-base">{lesson.practice_task}</p>
+      {hasQuiz && !unlocked && <p className="rounded-2xl bg-pale p-4 text-base text-muted">The quick check appears here when the video ends.</p>}
+
+      {hasQuiz && unlocked && (
+        <section className="card flex flex-col gap-5 lg:p-6" aria-label="Quick check">
+          <div>
+            <p className="eyebrow">Quick check</p>
+            <p className="text-sm text-muted">{questions.length} questions. Get {need} right to pass. You can try again as many times as you like.</p>
+          </div>
+          {reviewing && (
+            <p role="status" className={`rounded-xl p-4 text-lg font-semibold ${passed ? 'bg-sky text-brand' : 'bg-accent-tint text-accent-text'}`}>
+              You got {right} of {total}. {passed ? 'You passed! The next lesson is open.' : `You need ${need} to pass. Read the answers and try again.`}
+            </p>
+          )}
+          {questions.map((q, n) => (
+            <fieldset key={q.id} className="flex flex-col gap-2.5">
+              <legend className="mb-1 text-lg leading-snug font-semibold">{n + 1}. {q.question}</legend>
+              {q.options.map((option: string, i: number) => {
+                const picked = reviewing ? q.chosen === i : answers[q.id] === i
+                const style = !reviewing ? 'option' : i === q.correct_index ? 'flex min-h-12 items-center gap-3 rounded-xl border-2 border-brand bg-pale px-4 py-2 text-base' : picked ? 'flex min-h-12 items-center gap-3 rounded-xl border-2 border-accent bg-accent-tint px-4 py-2 text-base' : 'flex min-h-12 items-center gap-3 rounded-xl border-2 border-line bg-white px-4 py-2 text-base opacity-70'
+                return (
+                  <label key={option} className={style}>
+                    <input type="radio" name={`q${q.id}`} checked={picked} disabled={reviewing} onChange={() => setAnswers({ ...answers, [q.id]: i })} className="size-5 shrink-0 accent-brand" />
+                    <span className="flex-1">{option}</span>
+                    {reviewing && i === q.correct_index && <span className="text-sm font-semibold text-brand">✓ Right answer</span>}
+                    {reviewing && picked && i !== q.correct_index && <span className="text-sm font-semibold text-accent-text">✗ Your answer</span>}
+                  </label>
+                )
+              })}
+              {reviewing && <p className="text-sm text-muted"><b className="text-ink">{q.chosen === q.correct_index ? 'Right. ' : 'Not quite. '}</b>{q.explanation}</p>}
+            </fieldset>
+          ))}
+          {reviewing && passed && <button type="button" onClick={tryAgain} className="link self-start text-sm">Try the quick check again</button>}
         </section>
       )}
 
-      {(finished || !hasVideo) && lesson.questions.length > 0 && (
-        <section className="card flex flex-col gap-5 p-5">
-          <p className="text-xs font-semibold tracking-widest text-muted uppercase">Quick check</p>
-          {lesson.questions.map((q: Row) => (
-            <div key={q.id} className="flex flex-col gap-3">
-              <p className="text-lg leading-snug font-semibold">{q.question}</p>
-              <div role="radiogroup" aria-label={q.question} className="flex flex-col gap-2.5">
-                {q.options.map((option: string, i: number) => {
-                  const answered = q.chosen !== null
-                  const style = !answered ? 'm-px border border-line bg-white' : i === q.correct_index ? 'border-2 border-brand bg-pale font-semibold' : i === q.chosen ? 'border-2 border-accent bg-accent-tint' : 'm-px border border-line bg-white opacity-70'
-                  return (
-                    <button key={option} type="button" role="radio" aria-checked={q.chosen === i} disabled={answered} onClick={() => answer(q.id, i)} className={`flex min-h-12 items-center gap-3.5 rounded-xl px-3.5 py-2 text-left text-base ${style}`}>
-                      <span className={`flex size-5.5 shrink-0 items-center justify-center rounded-full border-2 ${q.chosen === i ? 'border-brand' : 'border-muted'}`}>
-                        {q.chosen === i && <span className="size-2.5 rounded-full bg-brand" />}
-                      </span>
-                      {option}
-                    </button>
-                  )
-                })}
-              </div>
-              {q.chosen !== null && (
-                <p role="status" className={`rounded-xl p-3 text-sm font-semibold ${q.chosen === q.correct_index ? 'bg-sky text-brand' : 'bg-accent-tint text-accent-text'}`}>
-                  {q.chosen === q.correct_index ? 'Right. ' : 'Not quite. '}{q.explanation}
-                </p>
-              )}
-            </div>
-          ))}
+      {unlocked && lesson.practice_task && (
+        <section className="card flex flex-col gap-3 lg:p-6">
+          <p className="eyebrow">Practice</p>
+          <p className="text-base">{lesson.practice_task}</p>
         </section>
       )}
       {problem && <p role="alert" className="rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent-text">{problem}</p>}
 
       <div className="fixed inset-x-0 bottom-0 border-t border-line bg-white px-5 pt-3 pb-5">
-        <div className="mx-auto max-w-2xl">
-          {!finished && <p className="mb-2 text-center text-sm text-muted">{hasVideo ? 'Watch the video to the end to mark this chapter done' : 'This chapter can be marked done when its video is ready'}</p>}
-          <div className="flex gap-3">
-            <button type="button" disabled={!finished || !hasVideo || lesson.done} onClick={markDone} className="btn-blue h-13 flex-1">{lesson.done ? 'Chapter done ✓' : 'Mark chapter done'}</button>
-            <button type="button" aria-label="Next chapter" disabled={!lesson.done} onClick={() => navigate(lesson.next_id ? `/lesson/${lesson.next_id}` : '/learn')} className="flex size-13 items-center justify-center rounded-2xl border border-line-dark bg-white disabled:opacity-50">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
-            </button>
-          </div>
+        <div className="mx-auto max-w-3xl">
+          {action.hint && <p className="mb-2 text-center text-sm text-muted">{action.hint}</p>}
+          <button type="button" disabled={action.disabled} onClick={action.run} className={`${action.label === 'Next lesson' ? 'btn-orange' : 'btn-blue'} h-13`}>{action.label}</button>
         </div>
       </div>
     </div>

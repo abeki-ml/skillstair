@@ -16,7 +16,7 @@ Example: a learner opens the Learn tab.
 3. `main.py` receives it. It checks the token and finds the learner. It reads the lessons and progress from the database (tables in `database.py`) and sends back JSON.
 4. `api.ts` hands the JSON to the screen, and the screen shows it.
 
-Saving works the same way in the other direction. For example, "Mark chapter done" goes screen, then `api.ts`, then `main.py`, then the database.
+Saving works the same way in the other direction. For example, "Check my answers" in a lesson goes screen, then `api.ts`, then `main.py`, then the database.
 
 **Demo mode:** `api.ts` never calls the backend. It answers from `sampleData.ts`, and anything that would save data shows a friendly message instead.
 
@@ -41,7 +41,7 @@ Screens (`screens/`):
 | `ChooseTrack.tsx` | Pick your track. Only Machine Learning is open. The rest say "Coming soon". |
 | `Home.tsx` | Your next step, streak, week, project progress and matched opportunities. |
 | `Learn.tsx` | The learning path (modules and chapters). Also the final quiz at `/learn/quiz`. |
-| `Lesson.tsx` | One chapter: video player, practice task, quick check, "Mark chapter done". |
+| `Lesson.tsx` | One chapter: video with skip, download and share buttons; the quick check (2 of 3 to pass, unlimited retakes) appears when the video ends; the practice task is under it. |
 | `Build.tsx` | Your 3 projects and which are locked. |
 | `Project.tsx` | One project: brief, milestones, and the AI Project Coach chat. |
 | `Opportunities.tsx` | The list of checked opportunities, with search and filters. |
@@ -55,7 +55,7 @@ Screens (`screens/`):
 
 | File | What it does |
 |---|---|
-| `main.py` | All API routes. Checks the login token on every private route. Applies the rules: chapters in order (admins can open any), video watched before done, project unlocks, certificate marks. |
+| `main.py` | All API routes. Checks the login token on every private route. Applies the rules: chapters in order (admins can open any), the next lesson opens only after the quick check is passed (checked here, not just on screen), project unlocks, certificate marks. |
 | `database.py` | Reads settings from `.env`, connects to the database, and defines the tables. |
 | `ai.py` | Talks to Groq for the Project Coach and the Guide. Applies the hourly limit. The Guide only answers from our database. |
 | `content.json` | All lesson content: tracks, modules, chapters, video links, practice tasks, quizzes, projects. **Faridat edits this file.** |
