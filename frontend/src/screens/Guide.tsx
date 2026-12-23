@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { m, useReducedMotion } from 'motion/react'
 import { Send, X } from 'lucide-react'
 import { askGuide, changeAll, hot, useGet, type Row } from '../api'
+import { Steppy } from '../components/Steppy'
 
 // The four starter questions. "code" opens the box with a template, because the Guide needs the code to help.
 const chips = [
@@ -74,16 +75,16 @@ function OpportunityCard({ o }: { o: Row }) {
   )
 }
 
-// Three dots that bounce while the Guide is getting ready to answer
+// Three dots that bounce while Steppy is getting ready to answer
 function Typing() {
   return (
-    <div role="status" aria-label="Skillstair is typing" className="flex w-fit items-center gap-1.5 rounded-3xl border border-line bg-card px-4 py-4 shadow-sm shadow-night/5">
+    <div role="status" aria-label="Steppy is typing" className="flex w-fit items-center gap-1.5 rounded-3xl border border-line bg-card px-4 py-4 shadow-sm shadow-night/5">
       {[0, 1, 2].map((i) => <span key={i} className="size-2.5 animate-bounce rounded-full bg-muted" style={{ animationDelay: `${i * 0.15}s` }} />)}
     </div>
   )
 }
 
-// The chat itself (used on the Guide screen and in the "Ask Skillstair" panel).
+// The chat itself (used on the Guide screen and in the "Ask Steppy" panel).
 // lessonId = the lesson that is open on screen (the Guide then knows what the learner is looking at).
 function GuideChat({ variant, lessonId }: { variant: 'page' | 'panel'; lessonId: number | null }) {
   const { data: history, error } = useGet('/api/guide')
@@ -105,7 +106,7 @@ function GuideChat({ variant, lessonId }: { variant: 'page' | 'panel'; lessonId:
   if (error) return <p role="alert" className="card text-accent-text">{error}</p>
   if (!history || !me) return <div className="flex flex-col gap-3 p-1" role="status" aria-label="Loading"><div className="h-16 w-3/4 rounded-3xl skeleton" /><div className="h-24 rounded-3xl skeleton" /></div>
   const firstName = (me.full_name ?? '').split(' ')[0] || 'there'
-  const greeting = `Hi ${firstName}! I'm Skillstair. I can explain lessons, help with your code, suggest where to start, and find grants, internships and tech events from our own list. What do you need?`
+  const greeting = `Hi ${firstName}! I'm Steppy. I can explain lessons, help with your code, suggest where to start, and find grants, internships and tech events from our own list. What do you need?`
   const shown = new Set((history as Row[]).map((h) => h.mine))
   const messages: Row[] = [{ role: 'assistant', content: greeting }, ...(history as Row[])]
 
@@ -134,22 +135,33 @@ function GuideChat({ variant, lessonId }: { variant: 'page' | 'panel'; lessonId:
     box.current?.focus()
   }
 
-  const bubble = (role: string) => `max-w-[92%] rounded-3xl px-4 py-3.5 text-base leading-snug ${role === 'user' ? 'self-end bg-brand text-white' : 'self-start border border-line bg-card shadow-sm shadow-night/5'}`
+  const bubble = (role: string) => `max-w-[92%] rounded-3xl px-4 py-3.5 text-base leading-snug ${role === 'user' ? 'self-end bg-brand text-white' : 'min-w-0 max-w-full border border-line bg-card shadow-sm shadow-night/5'}`
+
+  // A message from Steppy: his face stands next to the bubble (he is thinking while an answer is being written)
+  const fromSteppy = (key: string | number, thinking: boolean, body: React.ReactNode) => (
+    <div key={key} className="flex max-w-[96%] items-end gap-2 self-start">
+      <Steppy mood={thinking ? 'think' : 'avatar'} size={thinking ? 52 : 36} still={!thinking} decorative className="mb-1" />
+      {body}
+    </div>
+  )
 
   return (
     <div className={variant === 'panel' ? 'flex min-h-0 flex-1 flex-col' : 'flex flex-1 flex-col gap-4'}>
       <div className={`flex flex-col gap-3.5 ${variant === 'panel' ? 'flex-1 overflow-y-auto px-4 py-3' : 'flex-1'}`} aria-live="polite" aria-label="Conversation">
-        {messages.map((m: Row, i: number) => (
-          <div key={i} className={bubble(m.role)}>
-            <MessageText text={m.content} />
-            {m.cards?.map((o: Row) => <OpportunityCard key={o.id} o={o} />)}
-            {m.cards?.length > 0 && <p className="mt-3 text-sm text-muted">These come from our own checked list. I never make up opportunities.</p>}
-          </div>
-        ))}
+        {messages.map((m: Row, i: number) => {
+          const body = (
+            <div className={bubble(m.role)}>
+              <MessageText text={m.content} />
+              {m.cards?.map((o: Row) => <OpportunityCard key={o.id} o={o} />)}
+              {m.cards?.length > 0 && <p className="mt-3 text-sm text-muted">These come from our own checked list. I never make up opportunities.</p>}
+            </div>
+          )
+          return m.role === 'user' ? <div key={i} className="flex flex-col">{body}</div> : fromSteppy(i, false, body)
+        })}
         {pending && !shown.has(pending.id) && (
           <>
             <div className={bubble('user')}><MessageText text={pending.question} /></div>
-            {pending.text ? <div className={bubble('assistant')}><MessageText text={pending.text} /></div> : <Typing />}
+            {fromSteppy('pending', true, pending.text ? <div className={bubble('assistant')}><MessageText text={pending.text} /></div> : <Typing />)}
           </>
         )}
         <div ref={end} className={variant === 'page' ? 'scroll-mb-56' : ''} />
@@ -163,7 +175,7 @@ function GuideChat({ variant, lessonId }: { variant: 'page' | 'panel'; lessonId:
           ))}
         </div>
         <form onSubmit={(e) => { e.preventDefault(); ask(text) }} className="flex items-end gap-2.5">
-          <label htmlFor={`ask-${variant}`} className="sr-only">Ask Skillstair</label>
+          <label htmlFor={`ask-${variant}`} className="sr-only">Ask Steppy</label>
           <textarea ref={box} id={`ask-${variant}`} value={text} rows={text.includes('\n') ? 4 : 1} maxLength={6000} onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(text) } }}
             placeholder="Ask about a lesson, your code, or opportunities..." className="input max-h-48 min-h-13 flex-1 resize-none rounded-2xl" />
@@ -176,7 +188,7 @@ function GuideChat({ variant, lessonId }: { variant: 'page' | 'panel'; lessonId:
   )
 }
 
-// The floating "Ask Skillstair" panel (opened by the button in App.tsx)
+// The floating "Ask Steppy" panel (opened by the button in App.tsx)
 export function GuidePanel({ onClose, lessonId }: { onClose: () => void; lessonId: number | null }) {
   // Escape closes it
   useEffect(() => {
@@ -188,13 +200,16 @@ export function GuidePanel({ onClose, lessonId }: { onClose: () => void; lessonI
   return (
     <>
       <m.div className="fixed inset-0 z-40 bg-night/50 lg:hidden" onClick={onClose} aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} />
-      <m.div role="dialog" aria-label="Ask Skillstair" className="fixed inset-x-0 bottom-0 z-50 flex h-[88dvh] flex-col rounded-t-3xl bg-card shadow-xl lg:inset-x-auto lg:right-6 lg:bottom-6 lg:h-170 lg:max-h-[calc(100dvh-3rem)] lg:w-110 lg:rounded-3xl lg:border lg:border-line" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: 'easeOut' }}>
-        <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2">
-          <div>
-            <p className="font-heading text-lg font-extrabold">Ask Skillstair</p>
-            <p className="text-xs text-muted">{lessonId ? 'I can see the lesson you have open.' : 'Lessons, code, where to start, opportunities'}</p>
+      <m.div role="dialog" aria-label="Ask Steppy" className="fixed inset-x-0 bottom-0 z-50 flex h-[88dvh] flex-col rounded-t-3xl bg-card shadow-xl lg:inset-x-auto lg:right-6 lg:bottom-6 lg:h-170 lg:max-h-[calc(100dvh-3rem)] lg:w-110 lg:rounded-3xl lg:border lg:border-line" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: 'easeOut' }}>
+        <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+          <div className="flex items-center gap-3">
+            <Steppy mood="avatar" size={48} decorative />
+            <div>
+              <p className="font-heading text-lg font-extrabold">Ask Steppy</p>
+              <p className="text-xs text-muted">{lessonId ? 'I can see the lesson you have open.' : 'Lessons, code, where to start, opportunities'}</p>
+            </div>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close Ask Skillstair" className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-pale">
+          <button type="button" onClick={onClose} aria-label="Close Ask Steppy" className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-pale">
             <X size={22} aria-hidden="true" />
           </button>
         </div>
@@ -208,10 +223,13 @@ export function GuidePanel({ onClose, lessonId }: { onClose: () => void; lessonI
 export default function Guide() {
   return (
     <div className="page-narrow flex-1 -mb-20 lg:-mb-16">
-      <div>
-        <p className="eyebrow">Ask Skillstair</p>
-        <h1 className="heading">Guide</h1>
-        <p className="mt-1 text-base text-muted">Your helper for lessons, code, where to start and real opportunities.</p>
+      <div className="flex items-center gap-4">
+        <Steppy mood="avatar" size={56} decorative />
+        <div>
+          <p className="eyebrow">Ask Steppy</p>
+          <h1 className="heading">Guide</h1>
+          <p className="mt-1 text-base text-muted">Your helper for lessons, code, where to start and real opportunities.</p>
+        </div>
       </div>
       <GuideChat variant="page" lessonId={null} />
     </div>

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ChevronLeft } from 'lucide-react'
 import { resetPassword, setNewPassword, signIn, signUp, startDemo } from '../api'
+import { SteppySays } from '../components/Steppy'
 
 // Sign up, sign in, reset password, or set a new password (after the reset email)
 export default function SignUp() {
@@ -66,6 +67,8 @@ export default function SignUp() {
         </svg>
         <span className="w-16" />
       </div>
+
+      {(mode === 'up' || mode === 'in') && <SteppySays mood="wave" size={88}>Hi! I'm Steppy. Let's climb to your dream job, one step at a time.</SteppySays>}
 
       <div>
         <h1 className="heading">{titles[mode]}</h1>

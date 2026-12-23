@@ -4,6 +4,7 @@ import { Captions, Check, ChevronLeft, Clock, Download, Lock, Play, Minus, Plus,
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { XP_PER_LESSON, XP_PER_MODULE, changeAll, hot, load, prefetch, restore, send, snapshot, useGet, type Row } from '../api'
 import { CountUp, ModuleStairs } from './Learn'
+import { Steppy } from '../components/Steppy'
 
 // Lesson page: the course outline on the left, the lesson on the right.
 // The page frame (outline, bars) stays on screen while you move between lessons. Only the lesson area is swapped.
@@ -143,13 +144,14 @@ function Celebration({ kind, module, level, onClose, onPath }: { kind: 'module' 
         <m.div role="dialog" aria-modal="true" aria-labelledby="celebration-title" className="fixed inset-0 z-50 overflow-y-auto bg-brand text-white" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
           <div className="stair-pattern mx-auto flex min-h-full max-w-md flex-col items-center justify-center gap-3 p-6 text-center">
             <div className="flex items-center justify-center gap-4">
-              <m.img src="/illustrations/level-up.svg" alt="" width="190" height="130" className="h-28 w-auto" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.1 }} />
+              <m.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.1 }}><Steppy mood="climb" size={140} label="Steppy climbing the stairs" /></m.div>
               <Badge size={84} />
             </div>
+            <p className="rounded-2xl bg-card px-4 py-2 font-semibold text-ink shadow-sm shadow-night/20">Module done! You climbed a step.</p>
             <p className="text-xs font-semibold tracking-widest text-onblue uppercase">Level up</p>
             <h2 id="celebration-title" className="font-heading text-4xl leading-tight font-extrabold">You climbed to Step {level.step}!</h2>
             <p className="text-lg text-onblue">You finished “{module}”.</p>
-            <div className="mt-1 w-full max-w-xs"><ModuleStairs modules={level.modules} height={110} from={level.from} /></div>
+            <div className="mt-1 w-full max-w-xs"><ModuleStairs modules={level.modules} height={150} from={level.from} /></div>
             <p className="rounded-full bg-accent px-6 py-2 font-heading text-2xl font-extrabold text-accent-ink">+<CountUp value={level.xp} start={0} /> XP</p>
             <p className="text-sm text-onblue">{XP_PER_LESSON} XP for each lesson, and {XP_PER_MODULE} XP for finishing the module.</p>
             {shared && <p role="status" className="text-sm font-semibold">{shared}</p>}
@@ -347,7 +349,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
   const [misses, setMisses] = useState(0)
   const [checked, setChecked] = useState(false)
   const [busy, setBusy] = useState('')
-  const banner = useRef<HTMLParagraphElement>(null)
+  const banner = useRef<HTMLDivElement>(null)
   const calm = useReducedMotion()
   const lessonId = lesson.id as number
 
@@ -655,6 +657,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
 
       {hasQuiz && !unlocked && <p className="rounded-2xl bg-pale p-4 text-base text-muted">The knowledge check opens here when the video ends.</p>}
 
+      {hasQuiz && passed && checked && !calm && <Confetti key={misses} count={36} />}
       {hasQuiz && unlocked && (
         <section className="card flex flex-col gap-5 lg:p-6" aria-label="Knowledge check">
           <div>
@@ -662,10 +665,16 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
             <p className="text-sm text-muted">{questions.length} questions. Get {need} right to pass. You can try again as many times as you like.</p>
           </div>
           {reviewing && (
-            <p ref={banner} key={passed ? 'passed' : misses} role="status" className={`flex items-center gap-3 rounded-xl p-4 text-lg font-semibold ${passed ? 'bg-sky text-link' : `${checked ? 'shake ' : ''}bg-accent-tint text-accent-text`}`}>
-              {passed && <Padlock size={28} />}
-              <span>You got {right} of {total}. {passed ? 'You passed! The next lesson is open.' : `Not yet, you need ${need} to pass. Read the answers, then try again. You can do it!`}</span>
-            </p>
+            <div ref={banner} key={passed ? 'passed' : misses} role="status" className={`flex items-center gap-3 rounded-xl p-4 ${passed ? 'bg-sky text-link' : `${checked ? 'shake ' : ''}bg-accent-tint text-accent-text`}`}>
+              <Steppy mood={passed ? 'celebrate' : 'encourage'} size={88} decorative />
+              <div className="flex flex-col gap-1 text-lg font-semibold">
+                <span className="flex items-center gap-2">
+                  {passed && <Padlock size={28} />}
+                  <span>You got {right} of {total}. {passed ? 'You passed! The next lesson is open.' : `Not yet, you need ${need} to pass. Read the answers, then try again.`}</span>
+                </span>
+                {!passed && <span className="font-heading text-xl font-extrabold">So close! Try again, you've got this.</span>}
+              </div>
+            </div>
           )}
           {questions.map((q, n) => (
             <fieldset key={q.id} className="flex flex-col gap-2.5">

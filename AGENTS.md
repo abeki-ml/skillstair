@@ -24,6 +24,7 @@ frontend/src/
                     sidebar on laptop)
   index.css         colours and fonts
   sampleData.ts     sample data (used for demo mode)
+  components/Steppy.tsx  the ONE component that draws Steppy, the mascot (and his speech bubble), made from the SVGs in design/steppy/ (added in the "Steppy" job)
   api.ts            all calls to the backend + Supabase login
   screens/  Welcome.tsx, SignUp.tsx, ChooseTrack.tsx, Home.tsx,
             Learn.tsx, Lesson.tsx, Build.tsx, Project.tsx,

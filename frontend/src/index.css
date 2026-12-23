@@ -216,6 +216,21 @@ body {
   .hop {
     animation: hop 0.55s ease-out;
   }
+  /* Steppy: a gentle bob, a hop when his mood changes, and the eyes that close for a blink (the blink is switched by Steppy.tsx) */
+  .steppy-bob {
+    animation: steppy-bob 3s ease-in-out infinite;
+  }
+  .steppy-hop {
+    animation: steppy-hop 0.5s ease-out;
+  }
+  .steppy-blink {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform 0.07s;
+  }
+  .steppy-blink.closed {
+    transform: scaleY(0.1);
+  }
   /* A light shine sweeps once across the element */
   .shine {
     position: relative;
@@ -281,6 +296,13 @@ body {
 }
 @keyframes hop {
   40% { transform: translateY(-18px); }
+}
+@keyframes steppy-bob {
+  50% { transform: translateY(-4%); }
+}
+@keyframes steppy-hop {
+  35% { transform: translateY(-14%) scaleY(1.05); }
+  65% { transform: translateY(0) scaleY(0.95); }
 }
 @keyframes shine {
   0% { opacity: 0; transform: translateX(-100%); }

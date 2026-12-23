@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import { m, useReducedMotion } from 'motion/react'
 import { Award, Check, ChevronLeft, ClipboardCheck, Layers, Lock, Play, type LucideIcon } from 'lucide-react'
 import { hot, send, useGet, type Row } from '../api'
-import { StairBlock } from './Welcome'
+import { StairMascot } from './Welcome'
 
 // ---------- Shared "climb" pieces (the Home page and the level-up screen use them too) ----------
 
@@ -36,9 +36,10 @@ export function CountUp({ value, start }: { value: number; start?: number }) {
 }
 
 // The staircase: one step for each module. Finished steps are orange, the current step glows, the next ones are grey.
-// The orange block stands on the current step. If "from" is a lower step, the block starts there and hops up to the current one.
+// Steppy stands on the current step. If "from" is a lower step, he starts there and hops up to the current one.
 export function ModuleStairs({ modules, height = 120, from, remember }: { modules: Row[]; height?: number; from?: number; remember?: string }) {
   const count = modules.length
+  const head = 62 // room above the top step for Steppy
   const current = Math.max(modules.findIndex((mod) => mod.status !== 'done'), 0)
   const standing = modules.every((mod) => mod.status === 'done') ? count - 1 : current
   // Where the block was when the learner last looked at this staircase (a finished module makes it hop from there)
@@ -51,12 +52,12 @@ export function ModuleStairs({ modules, height = 120, from, remember }: { module
     return () => cancelAnimationFrame(frame)
   }, [standing, remember])
   if (count === 0) return null
-  const stepHeight = (i: number) => Math.round((height - 28) * (0.35 + (0.65 * i) / Math.max(count - 1, 1)))
+  const stepHeight = (i: number) => Math.round((height - head) * (0.35 + (0.65 * i) / Math.max(count - 1, 1)))
   const move = calm ? 'none' : 'transform 0.55s cubic-bezier(0.3, 1.4, 0.5, 1)'
   const done = modules.filter((mod) => mod.status === 'done').length
   return (
     <div className="relative" style={{ height }} role="img" aria-label={`${done} of ${count} steps climbed`}>
-      <div className="absolute inset-x-0 bottom-0 flex items-end gap-1" style={{ height: height - 28 + 4 }}>
+      <div className="absolute inset-x-0 bottom-0 flex items-end gap-1" style={{ height: height - head + 4 }}>
         {modules.map((mod, i) => (
           <div key={i} className={`relative flex flex-1 items-start justify-center rounded-t-lg pt-1.5 font-heading text-sm font-bold ${mod.status === 'done' ? 'bg-accent text-accent-ink' : mod.status === 'current' || i === standing ? 'step-glow bg-accent-tint text-accent-text ring-2 ring-accent' : 'bg-soft text-muted'}`} style={{ height: stepHeight(i) }}>
             {i + 1}
@@ -64,8 +65,8 @@ export function ModuleStairs({ modules, height = 120, from, remember }: { module
         ))}
       </div>
       <div className="absolute bottom-0 left-0 flex justify-center" style={{ width: `${100 / count}%`, transform: `translateX(${at * 100}%)`, transition: move }}>
-        <div style={{ transform: `translateY(${-stepHeight(at) - 3}px)`, transition: move }}>
-          <div key={at} className={at !== start && !calm ? 'hop' : ''}><StairBlock /></div>
+        <div style={{ transform: `translateY(${-stepHeight(at) + 2}px)`, transition: move }}>
+          <div key={at} className={at !== start && !calm ? 'hop' : ''}><StairMascot /></div>
         </div>
       </div>
     </div>
@@ -138,7 +139,7 @@ function Path() {
         <div className="h-2.5 overflow-hidden rounded-full bg-soft" role="progressbar" aria-valuenow={data.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Chapters finished">
           <div className="fill h-full rounded-full bg-brand" style={{ width: `${data.percent}%` }} />
         </div>
-        <ModuleStairs modules={data.steps.filter((step: Row) => step.kind === 'module')} height={130} remember={data.track.id} />
+        <ModuleStairs modules={data.steps.filter((step: Row) => step.kind === 'module')} height={170} remember={data.track.id} />
         {data.next && <Link to={`/lesson/${data.next.id}`} {...hot(`/lesson/${data.next.id}`)} className="btn-orange">Continue chapter {data.next.position}</Link>}
         <Link to="/track" {...hot('/track')} className="link text-sm">Change track</Link>
       </section>

@@ -306,6 +306,7 @@ def learn(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
         "needed": ceil(len(chapters) * track.rules.get("chapters_done_percent", 80) / 100),
         "percent": percent_of(len(done), len(chapters)),
         "streak": streak_of(days),
+        "studied_today": date.today() in days,
         "week": [monday + timedelta(days=i) in days for i in range(5)],
         "next": {"id": nxt.id, "title": nxt.title, "module": nxt.module, "position": nxt.position} if nxt else None,
         "steps": steps,
@@ -674,7 +675,7 @@ async def admin_flyer(opportunity_id: int, request: Request, admin: Profile = De
     return admin_json(o)
 
 
-# ---------- The AI Guide ("Ask Skillstair") ----------
+# ---------- The AI Guide ("Ask Steppy") ----------
 
 CONTEXT_LIMIT = 6000  # characters of facts sent with every message (keeps us inside Groq's limits)
 

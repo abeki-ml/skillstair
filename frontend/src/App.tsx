@@ -3,6 +3,7 @@ import { BookOpen, Briefcase, House, Layers, MessageCircle } from 'lucide-react'
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { endDemo, hot, isDemo, setScreenLoader, signOut, useGet, useLoggedIn } from './api'
 import Welcome from './screens/Welcome'
+import { Steppy } from './components/Steppy'
 
 // Every other screen is loaded in its own piece, only when it is needed.
 // The pieces are also fetched early (when the page is quiet, and when a link is hovered), so a click never waits for code.
@@ -65,7 +66,7 @@ const tabs = [
   { to: '/learn', label: 'Learn', tab: 'Learn', icon: BookOpen },
   { to: '/build', label: 'Build', tab: 'Build', icon: Layers },
   { to: '/opportunities', label: 'Opportunities', tab: 'Jobs', icon: Briefcase },
-  { to: '/guide', label: 'Guide', tab: 'Guide', icon: MessageCircle },
+  { to: '/guide', label: 'Ask Steppy', tab: 'Steppy', icon: MessageCircle },
 ]
 
 // Screens that have no sidebar and no tab bar
@@ -75,7 +76,7 @@ const bareScreens = ['/', '/signup', '/track', '/admin']
 // (sidebar, top bar, tab bar) with one scrolling area marked data-scroll in the middle.
 const pageScroll = (path: string) => ['/', '/signup', '/track'].includes(path) || path.startsWith('/portfolio/') || path.startsWith('/verify/')
 
-// Screens where the Ask Skillstair button is not shown (the Guide screen is the same helper already)
+// Screens where the Ask Steppy button is not shown (the Guide screen is the same helper already)
 const hideAsk = ['/', '/signup', '/track', '/admin', '/guide', '/portfolio', '/verify']
 
 // Screens anyone can open without logging in
@@ -154,8 +155,8 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
   )
 }
 
-// The floating "Ask Skillstair" button and the chat panel it opens (on every screen where a learner is working)
-function AskSkillstair({ pathname }: { pathname: string }) {
+// The floating "Ask Steppy" button and the chat panel it opens (on every screen where a learner is working)
+function AskSteppy({ pathname }: { pathname: string }) {
   // The panel is open only on the screen where it was opened, so going elsewhere closes it
   const [openOn, setOpenOn] = useState('')
   const open = openOn === pathname
@@ -168,8 +169,8 @@ function AskSkillstair({ pathname }: { pathname: string }) {
       {!open && (
         <button type="button" onClick={() => setOpen(true)} onPointerEnter={() => GuidePanel.start().catch(() => undefined)}
           className={`fixed right-4 z-30 flex min-h-12 items-center gap-2 rounded-full border-b-4 border-black/25 bg-accent px-5 font-semibold text-accent-ink shadow-lg hover:brightness-95 lg:right-6 ${onLesson ? 'bottom-[calc(9.5rem+env(safe-area-inset-bottom))] lg:bottom-32' : 'bottom-[calc(6rem+env(safe-area-inset-bottom))] lg:bottom-6'}`}>
-          <MessageCircle size={20} aria-hidden="true" />
-          Ask Skillstair
+          <Steppy mood="avatar" size={32} decorative still />
+          Ask Steppy
         </button>
       )}
       {open && (
@@ -277,7 +278,7 @@ export default function App() {
           <button type="button" onClick={createAccount} className="min-h-11 font-semibold underline">Create account</button>
         </div>
       )}
-      {(loggedIn || isDemo()) && !hideAsk.some((p) => pathname === p || pathname.startsWith(p + '/')) && <AskSkillstair pathname={pathname} />}
+      {(loggedIn || isDemo()) && !hideAsk.some((p) => pathname === p || pathname.startsWith(p + '/')) && <AskSteppy pathname={pathname} />}
       <div className={framed ? 'min-h-0 flex-1 print:block' : 'contents'}>
         {bare ? pages : <Layout showTabs={tabs.some((t) => t.to === pathname)}>{pages}</Layout>}
       </div>

@@ -164,7 +164,7 @@ export async function send(method: string, path: string, body?: unknown) {
   return result
 }
 
-// Asks the Guide (Ask Skillstair) and shows the answer while it is being written: onText gets each new piece.
+// Asks the Guide (Ask Steppy) and shows the answer while it is being written: onText gets each new piece.
 // Returns the cards of the opportunities the answer names (they come from our database).
 export async function askGuide(message: string, lessonId: number | null, onText: (piece: string) => void): Promise<{ reply: string; cards: Row[] }> {
   if (isDemo()) throw new Error('This is a demo, so the Guide is switched off. Create an account to ask it anything.')

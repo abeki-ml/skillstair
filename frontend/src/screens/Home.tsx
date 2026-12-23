@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { Flame, MessageCircle, Moon, Play, Smartphone, Sun, Zap } from 'lucide-react'
+import { Flame, Moon, Play, Smartphone, Sun, Zap } from 'lucide-react'
 import { changeAll, getTheme, hot, send, setTheme, signOut, useGet, warmUp, xpOf, type Row, type Theme } from '../api'
 import { CountUp, ModuleStairs } from './Learn'
+import { Steppy, SteppySays } from '../components/Steppy'
 
 const days = ['M', 'T', 'W', 'T', 'F']
 
@@ -15,11 +16,11 @@ function Tally({ value, name }: { value: number; name: string }) {
   return <CountUp value={value} start={from} />
 }
 
-// A friendly empty state: a picture, a kind line and one helpful button
-function Empty({ picture, text, to, button }: { picture: string; text: string; to: string; button: string }) {
+// A friendly empty state: a sleepy Steppy, a kind line and one helpful button
+function Empty({ text, to, button }: { text: string; to: string; button: string }) {
   return (
     <div className="card flex flex-col items-center gap-3 py-8 text-center">
-      <img src={`/illustrations/${picture}.svg`} alt="" width="240" height="160" loading="lazy" className="h-32 w-auto" />
+      <Steppy mood="sleepy" size={136} />
       <p className="max-w-sm text-base text-muted">{text}</p>
       <Link to={to} {...hot(to)} className="btn-orange w-auto px-6">{button}</Link>
     </div>
@@ -159,6 +160,13 @@ export default function Home() {
         </div>
       </div>
 
+      {learn.streak > 0 && !learn.studied_today && learn.next && (
+        <section className="card rise flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" aria-label="Streak reminder">
+          <SteppySays mood="sleepy" size={88}>Zzz… your streak misses you!</SteppySays>
+          <Link to={`/lesson/${learn.next.id}`} {...hot(`/lesson/${learn.next.id}`)} className="btn-orange sm:w-auto sm:px-6">Do one lesson today</Link>
+        </section>
+      )}
+
       <section className="rise relative overflow-hidden rounded-3xl bg-brand p-5 text-white lg:p-8">
         <svg viewBox="0 0 100 100" aria-hidden="true" className="absolute -right-6 -bottom-6 size-48 opacity-15 lg:right-8 lg:bottom-auto lg:size-64">
           <g fill="#fff">
@@ -200,8 +208,8 @@ export default function Home() {
           </div>
           <Link to="/learn" {...hot('/learn')} className="link">See the path</Link>
         </div>
-        <ModuleStairs modules={stairs} height={150} remember={learn.track.id} />
-        <p className="text-sm text-muted">Each module is one step. Finish a module and the orange block climbs up.</p>
+        <ModuleStairs modules={stairs} height={190} remember={learn.track.id} />
+        <p className="text-sm text-muted">Each module is one step. Finish a module and Steppy climbs up.</p>
       </section>
 
       <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
@@ -230,10 +238,8 @@ export default function Home() {
           </div>
         </section>
         <Link to="/guide" {...hot('/guide')} className="card lift rise flex flex-col gap-3 hover:border-line-dark" style={{ animationDelay: '0.1s' }}>
-          <span className="flex size-10 items-center justify-center rounded-xl bg-sky text-link" aria-hidden="true">
-            <MessageCircle size={20} aria-hidden="true" />
-          </span>
-          <span className="font-heading text-xl font-bold">Ask the Guide</span>
+          <Steppy mood="avatar" size={44} decorative />
+          <span className="font-heading text-xl font-bold">Ask Steppy</span>
           <span className="text-sm text-muted">Not sure what to learn or apply for? Ask.</span>
         </Link>
       </div>
@@ -243,7 +249,7 @@ export default function Home() {
           <h2 className="font-heading text-xl font-bold lg:text-2xl">Matched for you</h2>
           <Link to="/opportunities" {...hot('/opportunities')} className="link">See all</Link>
         </div>
-        {matched.length === 0 && <Empty picture="empty-opportunities" text="Nothing new yet. Check back soon, or keep learning!" to="/learn" button="Continue learning" />}
+        {matched.length === 0 && <Empty text="Nothing new yet. Check back soon, or keep learning!" to="/learn" button="Continue learning" />}
         <div className="grid gap-3 lg:grid-cols-3 lg:gap-4">
           {matched.map((o: Row, n: number) => (
             <Link key={o.id} to={`/opportunities/${o.id}`} {...hot(`/opportunities/${o.id}`)} style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }} className="card lift rise flex items-center gap-3 p-3 hover:border-line-dark lg:items-start lg:p-4">

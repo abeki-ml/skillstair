@@ -170,7 +170,7 @@ function demoLearn() {
   return {
     track: { id: 'machine-learning', title: 'Machine Learning' },
     done: doneCount, total: chapters.length, needed: Math.ceil(chapters.length * 0.8), percent: Math.round((doneCount / chapters.length) * 100),
-    streak: 5, week: [true, true, true, false, false],
+    streak: 5, studied_today: false, week: [true, true, true, false, false],
     next: { id: next.id, title: next.title, module: next.module, position: next.id },
     steps,
   }

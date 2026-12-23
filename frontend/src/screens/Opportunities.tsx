@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { MessageCircle } from 'lucide-react'
 import { hot, useGet, type Row } from '../api'
+import { Steppy } from '../components/Steppy'
 
 const types = ['All', 'Job', 'Internship', 'Grant', 'Event', 'Training']
 
@@ -41,7 +41,7 @@ export default function Opportunities() {
       {!list && !error && <div className="flex flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>}
       {list?.length === 0 && (
         <div className="card flex flex-col items-center gap-3 py-10 text-center">
-          <img src="/illustrations/empty-opportunities.svg" alt="" width="240" height="160" loading="lazy" className="h-36 w-auto" />
+          <Steppy mood="sleepy" size={144} />
           <p className="max-w-sm text-base text-muted">Nothing new yet. Check back soon, or keep learning!</p>
           <Link to="/learn" {...hot('/learn')} className="btn-orange w-auto px-6">Continue learning</Link>
         </div>
@@ -62,8 +62,8 @@ export default function Opportunities() {
       </div>
 
       <Link to="/guide" className="lift flex min-h-14 items-center gap-3 rounded-2xl bg-sky px-4 text-base font-semibold text-link hover:bg-pale">
-        <MessageCircle size={22} aria-hidden="true" />
-        Not sure which fits you? Ask the Guide
+        <Steppy mood="avatar" size={36} decorative still />
+        Not sure which fits you? Ask Steppy
       </Link>
     </div>
   )

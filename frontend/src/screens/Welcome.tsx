@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { Check, Plus } from 'lucide-react'
 import { m, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'motion/react'
 import { startDemo, useGet, type Row } from '../api'
+import { Steppy, SteppySays } from '../components/Steppy'
 
 // The three steps of Skillstair
 const steps = [
@@ -45,9 +46,9 @@ const faqs = [
   { q: 'Can I try it first?', a: 'Yes. The demo shows the whole app with sample data. Nothing is saved in demo mode.' },
 ]
 
-// The small orange block from the Skillstair logo. This is the one place to swap in the mascot later: every staircase uses it.
-export function StairBlock({ size = 18 }: { size?: number }) {
-  return <span aria-hidden="true" className="block rounded-[5px] bg-accent shadow-sm shadow-night/30" style={{ width: size, height: size }} />
+// The little Steppy who stands on a step of a staircase (every staircase uses it: Home, Learn, the level-up screen and the first page)
+export function StairMascot({ className = 'h-10 lg:h-14' }: { className?: string }) {
+  return <Steppy mood="wave" className={className} decorative />
 }
 
 // Slides up and fades in on page load (delay in seconds)
@@ -63,7 +64,7 @@ const blocks = [[16, 64], [40, 64], [64, 64], [40, 40], [64, 40]]
 function BuildingLogo() {
   const origin = { transformBox: 'fill-box' as const, transformOrigin: 'center' }
   return (
-    <svg viewBox="10 10 80 80" className="mx-auto w-60 lg:w-full lg:max-w-md" role="img" aria-label="The Skillstair logo, built from blocks">
+    <svg viewBox="10 10 80 80" className="mx-auto w-44 lg:w-full lg:max-w-xs" role="img" aria-label="The Skillstair logo, built from blocks">
       <m.circle cx="50" cy="50" r="42" fill="#FFFFFF" fillOpacity="0.08" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }} />
       {blocks.map(([x, y], i) => (
         <m.g key={i} style={origin} initial={{ opacity: 0, y: -16, scale: 0.6 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.35, delay: 0.3 + i * 0.14 }}>
@@ -111,7 +112,7 @@ function Section({ id, label, title, tint, children }: { id: string; label: stri
   )
 }
 
-// The scroll story: as you scroll past Learn, Build and Get hired, the orange block climbs the staircase beside them
+// The scroll story: as you scroll past Learn, Build and Get hired, Steppy climbs the staircase beside them
 function ClimbStory() {
   const list = useRef<HTMLOListElement>(null)
   const calm = useReducedMotion()
@@ -125,14 +126,14 @@ function ClimbStory() {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
       <div className="sticky top-16 z-10 -mx-5 bg-card/95 px-5 py-3 backdrop-blur-sm lg:top-28 lg:z-0 lg:mx-0 lg:self-start lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
-        <div className="relative mx-auto h-44 max-w-md lg:h-48" role="img" aria-label="A staircase with three steps: Learn, Build, Get hired">
+        <div className="relative mx-auto h-48 max-w-md lg:h-52" role="img" aria-label="A staircase with three steps: Learn, Build, Get hired">
           <div className="absolute inset-x-0 bottom-0 flex items-end gap-2">
             {steps.map((s, i) => (
               <div key={s.name} className={`flex flex-1 items-start justify-center rounded-t-xl pt-2 font-heading text-sm font-bold transition-colors duration-300 lg:pt-3 lg:text-lg ${i <= now ? 'bg-accent text-accent-ink' : 'bg-soft text-muted'}`} style={{ height: `${44 + i * 42}px` }}>{s.name}</div>
             ))}
           </div>
           <m.div className="absolute bottom-0 left-0 flex justify-center" style={{ width: '33.3333%', x: calm ? '200%' : x }}>
-            <m.div style={{ y: calm ? -84 : y, marginBottom: 48 }}><StairBlock size={22} /></m.div>
+            <m.div style={{ y: calm ? -84 : y, marginBottom: 48 }}><StairMascot className="h-12 lg:h-16" /></m.div>
           </m.div>
         </div>
       </div>
@@ -276,6 +277,9 @@ export default function Welcome() {
             </m.div>
           </div>
           <div className="flex flex-col items-center gap-4">
+            <m.div {...enter(0.5)} className="w-full max-w-md">
+              <SteppySays mood="wave" steppyClass="h-32 lg:h-44" className="gap-4">Hi! I'm Steppy. Let's climb to your dream job, one step at a time.</SteppySays>
+            </m.div>
             <BuildingLogo />
             <m.p {...enter(1.5)} className="font-heading text-xl font-bold text-onblue">Learn · Build · Get hired</m.p>
           </div>

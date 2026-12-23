@@ -130,9 +130,12 @@ def test_progress_is_per_user():
     alice.put("/api/me/track", json={"track_id": "machine-learning"})
     assert pass_quiz(alice, one)["next_id"] == two
     assert alice.get("/api/learn").json()["done"] == 1
+    # She studied today, so Steppy's "your streak misses you" reminder stays hidden. Bob has not studied.
+    assert alice.get("/api/learn").json()["studied_today"] is True
     bob = login_as("bob")
     bob.put("/api/me/track", json={"track_id": "machine-learning"})
     assert bob.get("/api/learn").json()["done"] == 0
+    assert bob.get("/api/learn").json()["studied_today"] is False
     logout()
 
 

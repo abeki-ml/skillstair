@@ -45,6 +45,8 @@ Saving works the same way in the other direction. For example, "Check my answers
 | `api.ts` | Every call to the backend, plus sign up / sign in / sign out with Supabase. Also the demo-mode switch. |
 | `sampleData.ts` | Fake-but-realistic answers for demo mode. |
 
+Steppy (`components/Steppy.tsx`): the ONE file that draws the mascot. `<Steppy mood="wave" size={160} />` (moods: wave, celebrate, encourage, think, climb, sleepy, avatar) and `<SteppySays mood="sleepy">words</SteppySays>` (Steppy with a speech bubble). The pictures are the approved SVGs from `design/steppy/`, kept as text inside the file so they can move: each copy gets its own gradient names, he bobs (3 s), blinks every few seconds and hops when the mood changes. With "reduce motion" nothing moves. Without `size`, give him a height with `className` (for example `h-32 lg:h-48`). The avatar is a round face on a cream circle (good in dark mode). Use `decorative` when the words next to him say it all (hidden from screen readers), otherwise he reads as "Steppy waving" and so on. Where he appears: the first page hero and sign-up (wave), a failed quick check (encourage), a passed one (celebrate with confetti), the level-up screen (climb), every staircase (`StairMascot`), "Ask Steppy" (avatar and think), the empty states and the Home streak reminder (sleepy). The reminder shows when you have a streak, have not studied today (`studied_today` from `/api/learn`) and have a next lesson.
+
 Screens (`screens/`):
 
 | File | What it does |
@@ -59,7 +61,7 @@ Screens (`screens/`):
 | `Project.tsx` | One project: brief, milestones, and the AI Project Coach chat. |
 | `Opportunities.tsx` | The list of checked opportunities, with search and filters. |
 | `OpportunityDetail.tsx` | One opportunity, how we checked it, and save / apply. |
-| `Guide.tsx` | "Ask Skillstair": the chat (full screen and the floating panel), starter chips, code blocks with a Copy button, opportunity cards. `App.tsx` shows the orange floating button. |
+| `Guide.tsx` | "Ask Steppy": the chat (full screen and the floating panel), starter chips, code blocks with a Copy button, opportunity cards. `App.tsx` shows the orange floating "Ask Steppy" button. Steppy's round face is next to his messages and in the header, and he "thinks" while an answer is being written. |
 | `Certificate.tsx` | Your certificate. The same file also shows the public page `/verify/:id`. |
 | `Portfolio.tsx` | Your public portfolio and CV (print to PDF). |
 | `Admin.tsx` | Admin only: add and edit opportunities, upload flyers, score submitted projects. |
@@ -79,7 +81,7 @@ Screens (`screens/`):
 
 ## The "climb" pieces, dark mode and the landing page
 
-- **Shared climb pieces:** `StairBlock` (the orange block, the one place to swap in a mascot later) lives in `screens/Welcome.tsx`. `CountUp` (a number that counts up) and `ModuleStairs` (one step per module; the block hops to the new step) live in `screens/Learn.tsx` and are also used by Home and the level-up screen in `Lesson.tsx`. The block remembers its step on this device (`localStorage` key `stairs:<trackId>`).
+- **Shared climb pieces:** `StairMascot` (the little Steppy who stands on a step) lives in `screens/Welcome.tsx`. `CountUp` (a number that counts up) and `ModuleStairs` (one step per module; the block hops to the new step) live in `screens/Learn.tsx` and are also used by Home and the level-up screen in `Lesson.tsx`. The block remembers its step on this device (`localStorage` key `stairs:<trackId>`).
 - **XP:** worked out from real progress in `xpOf` (`api.ts`): 10 per finished lesson + 50 per finished module. It is never stored.
 - **Dark mode:** colours are names (`bg-card`, `text-link`, `bg-night`...) defined in `index.css`; the `.dark` class on `<html>` swaps their values. `index.html` sets the class before the first paint; `getTheme`/`setTheme` in `api.ts` keep the choice (`localStorage` key `theme`; no choice means follow the phone).
 - **Pictures:** our own SVGs are in `frontend/public/illustrations/`. To use a real unDraw picture, download it by hand and save it with the same file name.
