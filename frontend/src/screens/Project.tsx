@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowRight, Check, ChevronLeft, MessageCircle } from 'lucide-react'
 import { send, useGet, type Row } from '../api'
+import { Steppy } from '../components/Steppy'
 
 // Project: brief, milestones (with your work) and the AI Project Coach
 export default function Project() {
@@ -118,8 +119,8 @@ export default function Project() {
           </div>
           {messages.length === 0 && (
             <div className="flex flex-col items-center gap-2 rounded-xl bg-pale p-4 text-center">
-              <img src="/illustrations/empty-feedback.svg" alt="" width="240" height="160" loading="lazy" className="h-28 w-auto" />
-              <p className="text-[15px] text-muted">No feedback yet. Ask the coach for a hint, or paste your work to get it checked.</p>
+              <Steppy mood="think" size={130} />
+              <p className="text-[15px] text-muted">No feedback yet. Let's think it through together: ask the coach for a hint, or paste your work to get it checked.</p>
               <button type="button" onClick={() => { setText('Can I have a hint for my current milestone?'); document.getElementById('coach')?.focus() }} className="btn-orange w-auto px-6">Ask for a hint</button>
             </div>
           )}

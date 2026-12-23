@@ -171,6 +171,7 @@ function Celebration({ kind, module, level, onClose, onPath }: { kind: 'module' 
       <m.div className="fixed inset-0 z-50 flex items-end justify-center bg-night/55 p-4 sm:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
         <m.div role="dialog" aria-modal="true" aria-labelledby="celebration-title" className="flex w-full max-w-md flex-col items-center gap-3 rounded-3xl bg-card p-6 text-center shadow-xl" initial={{ opacity: 0, y: 40, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.35, ease: 'easeOut' }}>
           <p className="eyebrow">Course complete</p>
+          <m.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.1 }}><Steppy mood="climb" className="h-40 lg:h-52" label="Steppy climbing to the top of the stairs" /></m.div>
           <div className="w-full max-w-xs"><Staircase done={top ? 12 : 0} total={12} height={84} /></div>
           <h2 id="celebration-title" className="font-heading text-2xl leading-tight font-extrabold">You reached the top!</h2>
           <p className="text-base text-muted">{`You climbed every step of ${module}. Your hard work shows. Now go and build.`}</p>

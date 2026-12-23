@@ -4,6 +4,7 @@ import { m, useReducedMotion } from 'motion/react'
 import { Award, Check, ChevronLeft, ClipboardCheck, Layers, Lock, Play, type LucideIcon } from 'lucide-react'
 import { hot, send, useGet, type Row } from '../api'
 import { StairMascot } from './Welcome'
+import { Steppy } from '../components/Steppy'
 
 // ---------- Shared "climb" pieces (the Home page and the level-up screen use them too) ----------
 
@@ -243,11 +244,14 @@ function FinalQuiz() {
       ) : (
         <>
           <p className="text-base text-muted">{quiz.questions.length} questions. You need {quiz.pass_percent}% to pass. You can try again, and your best score counts.{quiz.best !== null && ` Best score so far: ${quiz.best}%.`}</p>
-          {result && (
-            <p role="status" className={`rounded-xl p-4 text-lg font-semibold ${result.score >= quiz.pass_percent ? 'bg-sky text-link' : 'bg-accent-tint text-accent-text'}`}>
-              You scored {result.score}%. {result.score >= quiz.pass_percent ? 'You passed!' : `You need ${quiz.pass_percent}% to pass. Try again.`}
+          {/* Steppy thinks while you answer, then celebrates a pass or cheers you on (one Steppy, so he hops when his mood changes) */}
+          <div role="status" className={`flex items-center gap-3 rounded-xl p-4 text-lg font-semibold ${!result ? 'bg-pale text-ink' : result.score >= quiz.pass_percent ? 'bg-sky text-link' : 'bg-accent-tint text-accent-text'}`}>
+            <Steppy mood={!result ? 'think' : result.score >= quiz.pass_percent ? 'celebrate' : 'encourage'} size={88} decorative />
+            <p>
+              {!result && 'Take your time and think about each answer. You can try again, so no stress.'}
+              {result && `You scored ${result.score}%. ${result.score >= quiz.pass_percent ? 'You passed!' : `You need ${quiz.pass_percent}% to pass. So close! Try again, you've got this.`}`}
             </p>
-          )}
+          </div>
           <form onSubmit={submit} className="flex flex-col gap-4">
             {quiz.questions.map((q: Row, n: number) => {
               const review = result?.review.find((r: Row) => r.id === q.id)

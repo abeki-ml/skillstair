@@ -1,5 +1,6 @@
 import os
 import tempfile
+from pathlib import Path
 
 import pytest
 
@@ -14,7 +15,104 @@ from sqlalchemy import inspect, text  # noqa: E402
 from database import Chapter, ChapterProgress, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, SessionLocal, Track, clear_static, create_tables, engine, get_db  # noqa: E402
 from fastapi import Depends  # noqa: E402
 from main import app, current_user  # noqa: E402
-from seed import seed  # noqa: E402
+from seed import save_quiz, seed as seed_content, upsert  # noqa: E402
+
+
+# A tiny made-up course (3 lessons), used only by these tests. It lives here, not in content.json, so changing the real lessons never breaks the tests.
+SAMPLE_COURSE = {'slug': 'sample-course',
+ 'title': 'Sample course (for testing)',
+ 'status': 'active',
+ 'level': 'Test only',
+ 'device': 'Any device',
+ 'summary': 'One short sample module with 3 lessons, so you can try the lesson page. Not real course content.',
+ 'modules': [{'title': 'Sample module: your first steps',
+              'lessons': [{'order': 1,
+                           'id': 'sample-1',
+                           'title': 'How a Skillstair lesson works',
+                           'video_url': '',
+                           'duration_min': 3,
+                           'practice_task': 'Sample task: write one sentence about what you want to learn first.',
+                           'transcript': 'Sample transcript. A lesson has a short video, a quick check and sometimes a practice task. '
+                                         'Watch the video, take the quick check, and pass it to unlock the next lesson. You can try the '
+                                         'quick check as many times as you like.',
+                           'quiz': [{'question': 'How many answers must you get right to pass a quick check of 3 questions?',
+                                     'options': ['1', '2', '3'],
+                                     'answer': 1,
+                                     'explanation': 'You need 2 of 3. That is enough to unlock the next lesson.'},
+                                    {'question': 'What happens when you pass the quick check?',
+                                     'options': ['The lesson is marked done and the next lesson opens',
+                                                 'Nothing changes',
+                                                 'The course starts again'],
+                                     'answer': 0,
+                                     'explanation': 'Passing saves your progress and opens the next lesson.'},
+                                    {'question': 'Can you try the quick check again if you miss?',
+                                     'options': ['No, only once', 'Yes, as many times as you like', 'Only after one day'],
+                                     'answer': 1,
+                                     'explanation': 'Retakes are unlimited, so you can learn from the answers and try again.'}]},
+                          {'order': 2,
+                           'id': 'sample-2',
+                           'title': 'Locks and your progress',
+                           'video_url': '',
+                           'duration_min': 4,
+                           'practice_task': '',
+                           'transcript': 'Sample transcript. Lessons are done in order. A lesson stays locked, shown with a padlock, until '
+                                         'you pass the one before it. Your progress is saved to your account, so you can leave and come '
+                                         'back to the same place.',
+                           'quiz': [{'question': 'Why is a lesson locked?',
+                                     'options': ['You have not passed the lesson before it yet', 'It is broken', 'It costs money'],
+                                     'answer': 0,
+                                     'explanation': 'Lessons are done in order, so each one opens after the one before it is passed.'},
+                                    {'question': 'Where is your progress saved?',
+                                     'options': ['Only on this phone screen',
+                                                 'On your account, so it is there when you come back',
+                                                 'Nowhere'],
+                                     'answer': 1,
+                                     'explanation': 'Progress is saved to your account. Open the app later and you continue where you '
+                                                    'stopped.'},
+                                    {'question': 'How is the progress percent worked out?',
+                                     'options': ['Lessons done divided by all lessons, times 100', 'Minutes watched', 'Number of logins'],
+                                     'answer': 0,
+                                     'explanation': 'Progress is lessons done divided by the total lessons, times 100, rounded.'}]},
+                          {'order': 3,
+                           'id': 'sample-3',
+                           'title': 'Reach the top of the module',
+                           'video_url': '',
+                           'duration_min': 3,
+                           'practice_task': 'Sample task: tell a friend one thing you learned in this module.',
+                           'transcript': 'Sample transcript. When you finish the last lesson of a module you earn a badge. When you finish '
+                                         'every lesson of the course you reach the top of the stairs.',
+                           'quiz': [{'question': 'What do you earn for finishing every lesson in a module?',
+                                     'options': ['A badge', 'A new phone', 'Nothing'],
+                                     'answer': 0,
+                                     'explanation': 'Each finished module earns a badge you can see in the outline.'},
+                                    {'question': 'What does finishing the whole course mean?',
+                                     'options': ['You reached the top of the stairs', 'You must start again', 'The app closes'],
+                                     'answer': 0,
+                                     'explanation': 'Finishing every lesson means you have climbed all the steps.'},
+                                    {'question': 'What is the best way to learn from a wrong answer?',
+                                     'options': ['Read the explanation, then try again', 'Give up', 'Skip the video'],
+                                     'answer': 0,
+                                     'explanation': 'The explanation shows why the right answer is right, so the next try goes '
+                                                    'better.'}]}]}]}
+
+
+# Loads content.json, then adds the tiny test course
+def seed():
+    seed_content()
+    with SessionLocal() as db:
+        t = SAMPLE_COURSE
+        upsert(db, Track, {"id": t["slug"]}, {"title": t["title"], "status": t["status"], "level": t["level"], "device": t["device"], "summary": t["summary"], "rules": {}})
+        position = 0
+        for module in t["modules"]:
+            for lesson in module["lessons"]:
+                position += 1
+                chapter = upsert(db, Chapter, {"code": lesson["id"]}, {
+                    "track_id": t["slug"], "module": module["title"], "position": position, "title": lesson["title"], "video_url": lesson["video_url"],
+                    "duration_min": lesson["duration_min"], "practice_task": lesson["practice_task"], "transcript": lesson.get("transcript", ""),
+                    "video_url_low": "", "captions_url": ""})
+                save_quiz(db, t["slug"], chapter.id, lesson["quiz"])
+        db.commit()
+    clear_static()
 
 
 # The health route answers {"status": "ok"}
@@ -42,15 +140,21 @@ def test_tables_are_made():
 
 # Seeding loads content.json, and running it twice adds nothing new
 def test_seed_loads_content_once():
+    import json
     seed()
     seed()
+    # What content.json says (so the test keeps working when Faridat adds lessons): the real tracks plus the tiny test course
+    content = json.loads((Path(__file__).parent / "content.json").read_text(encoding="utf-8"))["tracks"]
+    lessons = [lesson for t in content for module in t.get("modules", []) for lesson in module["lessons"]]
+    ml = next(t for t in content if t["slug"] == "machine-learning")
+    sample_lessons = [lesson for module in SAMPLE_COURSE["modules"] for lesson in module["lessons"]]
     with SessionLocal() as db:
-        assert db.query(Track).count() == 6
-        assert db.query(Track).filter_by(status="active").count() == 2
-        assert db.query(Chapter).filter_by(track_id="machine-learning").count() == 41
+        assert db.query(Track).count() == len(content) + 1
+        assert db.query(Track).filter_by(status="active").count() == sum(t["status"] == "active" for t in content) + 1
+        assert db.query(Chapter).filter_by(track_id="machine-learning").count() == sum(len(module["lessons"]) for module in ml["modules"])
         assert db.query(Chapter).filter_by(track_id="sample-course").count() == 3
-        assert db.query(Project).count() == 3
-        assert db.query(QuizQuestion).filter(QuizQuestion.chapter_id.is_not(None)).count() == 15
+        assert db.query(Project).count() == sum(len(t.get("projects", [])) for t in content)
+        assert db.query(QuizQuestion).filter(QuizQuestion.chapter_id.is_not(None)).count() == sum(len(lesson["quiz"]) for lesson in lessons + sample_lessons)
 
 
 # ---------- Stage 3: login and track ----------
@@ -880,7 +984,7 @@ def test_seed_reads_optional_video_fields(monkeypatch, tmp_path):
     import json
     import seed as seed_module
     content = json.loads((seed_module.Path(seed_module.__file__).parent / "content.json").read_text(encoding="utf-8"))
-    lesson = content["tracks"][-1]["modules"][0]["lessons"][0]
+    lesson = next(t for t in content["tracks"] if t["slug"] == "machine-learning")["modules"][0]["lessons"][0]
     lesson["video_url_low"] = "https://example.com/low.mp4"
     lesson["captions_url"] = "https://example.com/c.vtt"
     (tmp_path / "content.json").write_text(json.dumps(content), encoding="utf-8")

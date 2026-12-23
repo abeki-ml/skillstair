@@ -41,9 +41,9 @@ cd frontend && npm run lint && npm run build
 
 - **Dark mode:** Home, then Settings, then "Look": Phone setting (default), Light or Dark. It is kept on that device only, so there is nothing to set up.
 - **"Greet me in Yoruba"** (also in Settings) is kept on the device too.
-- **Pictures:** our own simple pictures are in `frontend/public/illustrations/` (`level-up.svg`, `learner-laptop.svg`, `empty-opportunities.svg`, `empty-progress.svg`, `empty-feedback.svg`). To use a real unDraw picture, download it yourself from undraw.co, pick the orange colour (#F97316), and save it with the same file name. (unDraw's licence does not allow scripts to download them for you.)
+- **Pictures:** our own simple pictures are in `frontend/public/illustrations/` (`learner-laptop.svg` on the first page, and `empty-feedback.svg`, which is not used any more). To use a real unDraw picture, download it yourself from undraw.co, pick the orange colour (#F97316), and save it with the same file name. (unDraw's licence does not allow scripts to download them for you.)
 - **First page:** "Try a question now" shows the first quiz question from `content.json` (Lesson 1, question 1), and "Open right now" shows the newest real opportunities you added in Admin. If you have added none, that strip is simply not shown. Nothing here is invented.
-- **Steppy, the mascot:** he is drawn by ONE file, `frontend/src/components/Steppy.tsx`, from the approved pictures in `design/steppy/`. If you change a picture there, the same change has to be made inside that file (the pictures are kept as text in it). Three of the older pictures in `frontend/public/illustrations/` (`level-up.svg`, `empty-opportunities.svg`, `empty-progress.svg`) are not used any more; they are safe to delete if you want, but I will not delete anything without your say-so.
+- **Steppy, the mascot:** he is drawn by ONE file, `frontend/src/components/Steppy.tsx`, from the approved pictures in `design/steppy/`. If you change a picture there, the same change has to be made inside that file (the pictures are kept as text in it). The pictures of Steppy are the seven SVG files in `design/steppy/` (with `steppy-design-sheet.png` as the reference picture).
 
 ## Lesson content
 
