@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { Flame, Moon, Play, Smartphone, Sun, Zap } from 'lucide-react'
-import { changeAll, hot, send, setTheme, signOut, useGet, useTheme, warmUp, xpOf, type Row } from '../api'
+import { changeAll, hot, isDemo, send, setTheme, signOut, useGet, useTheme, warmUp, xpOf, type Row } from '../api'
 import { CountUp, ModuleStairs } from './Learn'
+import { GoalChoices, HoursChoices } from './ChooseTrack'
 import { Steppy, SteppySays } from '../components/Steppy'
 
 const days = ['M', 'T', 'W', 'T', 'F']
@@ -27,57 +28,62 @@ function Empty({ text, to, button }: { text: string; to: string; button: string 
   )
 }
 
-// Says "Good morning", "Good afternoon" or "Good evening" (or the Yoruba words), by the hour in Lagos (Africa/Lagos), wherever the phone is
-function greeting(yoruba: boolean) {
+// Says "Good morning", "Good afternoon" or "Good evening", by the hour in Lagos (Africa/Lagos), wherever the phone is
+function greeting() {
   const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Africa/Lagos' }).format(new Date()))
-  const part = hour < 12 ? 0 : hour < 17 ? 1 : 2
-  return yoruba ? ['Ẹ káàárọ̀', 'Ẹ kààsán', 'Ẹ kúùrọ̀lẹ́'][part] : ['Good morning', 'Good afternoon', 'Good evening'][part]
+  return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
+}
+
+// A rough guess of the study time for one chapter (watch, quick check, practice), used for the "finish in about N weeks" line.
+// Faridat: change this number when you know the real average.
+const MINUTES_PER_CHAPTER = 30
+
+// "At 4 hours a week you could finish in about 9 weeks" (nothing when the hours are not set or no chapters are left)
+function finishEstimate(chaptersLeft: number, hoursPerWeek: number | null) {
+  if (!hoursPerWeek || chaptersLeft <= 0) return ''
+  const weeks = Math.max(1, Math.ceil((chaptersLeft * MINUTES_PER_CHAPTER) / 60 / hoursPerWeek))
+  return `At ${hoursPerWeek} hours a week, you could finish in about ${weeks} ${weeks === 1 ? 'week' : 'weeks'}.`
 }
 
 // Settings: light or dark look, data saver switch, learning goal and study hours (the Guide uses the last two to give better advice)
-function Settings({ me, yoruba, onYoruba }: { me: Row; yoruba: boolean; onYoruba: (on: boolean) => void }) {
-  const [problem, setProblem] = useState('')
-  const [saved, setSaved] = useState('')
+function Settings({ me }: { me: Row }) {
+  const [toast, setToast] = useState<{ ok: boolean; text: string } | null>(null)
   const [goal, setGoal] = useState<string>(me.goal ?? '')
   const { theme: look } = useTheme()
 
-  // Saves one setting at once on screen, and in the profile (undone if it fails)
-  async function save(change: Row, message: string) {
+  // The "Saved ✓" message goes away after 2 seconds (the "Couldn't save" message after 5)
+  useEffect(() => {
+    if (!toast) return
+    const timer = setTimeout(() => setToast(null), toast.ok ? 2000 : 5000)
+    return () => clearTimeout(timer)
+  }, [toast])
+
+  // Saves one setting at once on screen, and in the profile (undone if it fails), then shows the message
+  async function save(change: Row) {
     const before = { data_saver: me.data_saver, goal: me.goal, hours_per_week: me.hours_per_week }
-    setProblem('')
-    setSaved('')
     changeAll('/api/me', (data) => ({ ...data, ...change }))
     if ('data_saver' in change) localStorage.setItem('dataSaver', change.data_saver ? '1' : '0')
     try {
       await send('PUT', '/api/me', change)
-      setSaved(message)
+      setToast({ ok: true, text: 'Saved ✓' })
     } catch (err) {
       changeAll('/api/me', (data) => ({ ...data, ...before }))
-      setProblem((err as Error).message)
+      if ('data_saver' in change) localStorage.setItem('dataSaver', before.data_saver ? '1' : '0')
+      setToast({ ok: false, text: isDemo() ? (err as Error).message : "Couldn't save, try again" })
     }
   }
 
   return (
-    <section className="card flex flex-col gap-4" aria-labelledby="settings-title">
+    <section id="settings" className="card flex flex-col gap-4" aria-labelledby="settings-title">
       <h2 id="settings-title" className="font-heading text-lg font-bold">Settings</h2>
       <div className="flex items-center justify-between gap-4">
         <div>
           <p id="saver-label" className="text-base font-semibold">Data saver</p>
           <p className="text-sm text-muted">Watch lessons in 360p to use less data (when a lesson has that video).</p>
         </div>
-        <button type="button" role="switch" aria-checked={me.data_saver} aria-labelledby="saver-label" onClick={() => save({ data_saver: !me.data_saver }, me.data_saver ? 'Data saver is off.' : 'Data saver is on.')} className={`relative h-8 w-14 shrink-0 rounded-full border-2 ${me.data_saver ? 'border-brand bg-brand' : 'border-line-dark bg-soft'}`}>
+        <button type="button" role="switch" aria-checked={me.data_saver} aria-labelledby="saver-label" onClick={() => save({ data_saver: !me.data_saver })} className={`relative h-8 w-14 shrink-0 rounded-full border-2 ${me.data_saver ? 'border-brand bg-brand' : 'border-line-dark bg-soft'}`}>
           <span className={`absolute top-0.5 left-0.5 size-6 rounded-full bg-card shadow transition-transform ${me.data_saver ? 'translate-x-6' : ''}`} />
           <span className="sr-only">{me.data_saver ? 'On' : 'Off'}</span>
-        </button>
-      </div>
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <p id="yoruba-label" className="text-base font-semibold">Greet me in Yoruba</p>
-          <p className="text-sm text-muted">Ẹ káàárọ̀, Ẹ kààsán, Ẹ kúùrọ̀lẹ́ instead of Good morning, afternoon, evening.</p>
-        </div>
-        <button type="button" role="switch" aria-checked={yoruba} aria-labelledby="yoruba-label" onClick={() => onYoruba(!yoruba)} className={`relative h-8 w-14 shrink-0 rounded-full border-2 ${yoruba ? 'border-brand bg-brand' : 'border-line-dark bg-soft'}`}>
-          <span className={`absolute top-0.5 left-0.5 size-6 rounded-full bg-white shadow transition-transform ${yoruba ? 'translate-x-6' : ''}`} />
-          <span className="sr-only">{yoruba ? 'On' : 'Off'}</span>
         </button>
       </div>
       <fieldset className="flex flex-col gap-2">
@@ -92,21 +98,21 @@ function Settings({ me, yoruba, onYoruba }: { me: Row; yoruba: boolean; onYoruba
           ))}
         </div>
       </fieldset>
-      <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
-        <div>
-          <label htmlFor="goal" className="text-[15px] font-semibold">Your goal (optional)</label>
-          <input id="goal" value={goal} maxLength={300} onChange={(e) => setGoal(e.target.value)} onBlur={() => goal.trim() !== (me.goal ?? '') && save({ goal }, 'Goal saved.')} placeholder="For example: get my first data job" className="input mt-1" />
+      <fieldset className="flex flex-col gap-2">
+        <legend className="text-base font-semibold">Your goal (optional)</legend>
+        <p className="text-sm text-muted">Steppy uses it to give you better advice. Tap again to clear.</p>
+        <GoalChoices value={goal} onChange={(text, final) => { setGoal(text); if (final && text.trim() !== (me.goal ?? '')) save({ goal: text.trim() }) }} />
+      </fieldset>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="text-base font-semibold">Hours per week</legend>
+        <p className="text-sm text-muted">How long you can study each week. It decides the "finish in about" line on Home. Tap again to clear.</p>
+        <HoursChoices value={me.hours_per_week ?? null} onChange={(hours) => save({ hours_per_week: hours })} />
+      </fieldset>
+      {toast && (
+        <div className="pointer-events-none fixed inset-x-0 top-16 z-50 flex justify-center px-4 lg:top-6">
+          <p role={toast.ok ? 'status' : 'alert'} className={`rise rounded-full border border-white/25 px-5 py-3 text-sm font-semibold shadow-lg ${toast.ok ? 'bg-night text-white' : 'bg-accent-tint text-accent-text'}`}>{toast.text}</p>
         </div>
-        <div>
-          <label htmlFor="hours" className="text-[15px] font-semibold">Hours per week</label>
-          <select id="hours" value={me.hours_per_week ?? 0} onChange={(e) => save({ hours_per_week: Number(e.target.value) }, 'Study time saved.')} className="input mt-1">
-            <option value={0}>Not set</option>
-            {[2, 4, 6, 8, 10, 15, 20].map((h) => <option key={h} value={h}>{h} hours</option>)}
-          </select>
-        </div>
-      </div>
-      {saved && <p role="status" className="text-sm font-semibold text-link">{saved}</p>}
-      {problem && <p role="alert" className="rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent-text">{problem}</p>}
+      )}
     </section>
   )
 }
@@ -128,7 +134,6 @@ function LookPreview({ value }: { value: 'system' | 'light' | 'dark' }) {
 // Home: next lesson, week, portfolio and matched opportunities
 export default function Home() {
   const navigate = useNavigate()
-  const [yoruba, setYoruba] = useState(() => localStorage.getItem('yoruba') === '1')
   // Must stay the first line: one request brings all four answers below (and the next lesson)
   useEffect(() => {
     warmUp()
@@ -145,12 +150,6 @@ export default function Home() {
   const xp = xpOf(learn.done, stairs.filter((mod: Row) => mod.status === 'done').length)
   const nextProject = projects.find((p: Row) => p.status !== 'reviewed')
 
-  // Turns the Yoruba greeting on or off (kept on this device)
-  function chooseYoruba(on: boolean) {
-    localStorage.setItem('yoruba', on ? '1' : '0')
-    setYoruba(on)
-  }
-
   // Signs out and goes to the first screen
   async function leave() {
     await signOut()
@@ -161,7 +160,7 @@ export default function Home() {
   return (
     <div className="page">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <h1 className="font-heading text-[28px] leading-tight font-extrabold tracking-tight lg:text-4xl">{greeting(yoruba)}, {firstName} <span aria-hidden="true">👋</span></h1>
+        <h1 className="font-heading text-[28px] leading-tight font-extrabold tracking-tight lg:text-4xl">{greeting()}, {firstName} <span aria-hidden="true">👋</span></h1>
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-accent-tint px-3.5 text-sm font-semibold text-accent-text">
             <Flame size={18} aria-hidden="true" className="flicker" />
@@ -207,6 +206,9 @@ export default function Home() {
               <span>{learn.percent}%</span>
             </div>
           </div>
+          {learn.next && (finishEstimate(learn.total - learn.done, me.hours_per_week ?? null)
+            ? <p className="text-sm text-onblue">{finishEstimate(learn.total - learn.done, me.hours_per_week ?? null)}</p>
+            : <p className="text-sm text-onblue">Want to know how long it could take? <button type="button" onClick={() => document.getElementById('settings')?.scrollIntoView()} className="inline-flex min-h-11 items-center font-semibold underline">Set your study hours</button>.</p>)}
           <Link to={learn.next ? `/lesson/${learn.next.id}` : '/certificate'} {...hot(learn.next ? `/lesson/${learn.next.id}` : '/certificate')} className="btn-orange lg:w-auto lg:self-start lg:px-8">
             <Play size={16} aria-hidden="true" fill="currentColor" strokeWidth={0} />
             {learn.next ? 'Continue lesson' : 'See your certificate'}
@@ -277,7 +279,7 @@ export default function Home() {
           ))}
         </div>
       </section>
-      <Settings me={me} yoruba={yoruba} onYoruba={chooseYoruba} />
+      <Settings me={me} />
       <div className="flex justify-center gap-6 lg:hidden">
         {me.is_admin && <Link to="/admin" className="link">Admin</Link>}
         <button type="button" onClick={leave} className="link">Sign out</button>
