@@ -35,15 +35,15 @@ export default function Guide() {
   }
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4 pb-32">
+    <div className="page-narrow pb-32">
       <div>
-        <p className="text-[15px] text-muted">Your AI career guide</p>
+        <p className="eyebrow">Your AI career guide</p>
         <h1 className="heading">Guide</h1>
       </div>
 
       <div className="flex flex-col gap-3.5" aria-live="polite">
         {messages.map((m: Row, i: number) => (
-          <div key={i} className={`max-w-[88%] rounded-3xl px-4 py-3.5 text-base leading-snug ${m.role === 'user' ? 'self-end bg-brand text-white' : 'border border-line bg-white'}`}>
+          <div key={i} className={`max-w-[88%] rounded-3xl px-4 py-3.5 text-base leading-snug ${m.role === 'user' ? 'self-end bg-brand text-white' : 'border border-line bg-white shadow-sm shadow-ink/5'}`}>
             <p className="whitespace-pre-wrap">{m.content}</p>
             {m.cards?.map((o: Row) => (
               <div key={o.id} className="mt-3 rounded-2xl border border-line bg-page p-3.5">
@@ -64,15 +64,15 @@ export default function Guide() {
 
       <div className="flex flex-wrap gap-2.5">
         {chips.map((c) => (
-          <button key={c} type="button" onClick={() => ask(c)} disabled={busy} className="min-h-11 rounded-full border border-line-dark bg-white px-3.5 text-[15px] disabled:opacity-50">{c}</button>
+          <button key={c} type="button" onClick={() => ask(c)} disabled={busy} className="min-h-11 rounded-full border-2 border-line-dark bg-white px-4 text-[15px] font-semibold hover:bg-pale disabled:opacity-50">{c}</button>
         ))}
       </div>
 
-      <form onSubmit={(e) => { e.preventDefault(); ask(text) }} className="fixed inset-x-0 bottom-19 border-t border-line bg-page px-4 py-3 lg:bottom-0 lg:left-65">
+      <form onSubmit={(e) => { e.preventDefault(); ask(text) }} className="fixed inset-x-0 bottom-19 border-t border-line bg-white px-4 py-3 lg:bottom-0 lg:left-65">
         <div className="mx-auto flex max-w-2xl gap-3">
           <label htmlFor="ask" className="sr-only">Ask the Guide</label>
           <input id="ask" value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask the Guide..." className="input flex-1 rounded-2xl" />
-          <button type="submit" disabled={busy} aria-label="Send" className="flex size-13 shrink-0 items-center justify-center rounded-2xl bg-brand text-white hover:bg-brand-dark disabled:opacity-50">
+          <button type="submit" disabled={busy} aria-label="Send" className="flex size-13 shrink-0 items-center justify-center rounded-2xl border-b-4 border-black/25 bg-brand text-white hover:bg-brand-dark disabled:opacity-50">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" /></svg>
           </button>
         </div>

@@ -16,7 +16,7 @@ function Logo() {
         </g>
         <rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" />
       </svg>
-      <span className="font-heading text-2xl font-bold tracking-tighter">skillstair</span>
+      <span className="font-heading text-2xl font-extrabold tracking-tighter">skillstair</span>
     </div>
   )
 }
@@ -27,7 +27,7 @@ export default function Certificate() {
   const { data, error, reload } = useGet(id ? `/api/verify/${id}` : '/api/certificate')
   const [problem, setProblem] = useState('')
 
-  if (error) return <div className="mx-auto max-w-xl p-5"><p role="alert" className="card text-accent-text">{error}</p><Link to="/" className="link">Go to Skillstair</Link></div>
+  if (error) return <div className="page-narrow p-5"><p role="alert" className="card text-accent-text">{error}</p><Link to="/" className="link">Go to Skillstair</Link></div>
   if (!data) return <p className="p-5 text-muted">Loading...</p>
   const cert = id ? { id: id.toUpperCase(), date: data.date } : data.certificate
 
@@ -43,23 +43,22 @@ export default function Certificate() {
   }
 
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-4 p-5 lg:p-0">
+    <div className={`page-narrow ${id ? 'p-5 lg:py-12' : ''}`}>
       {!id && (
-        <div className="flex items-center gap-1 print:hidden">
-          <Link to="/build" aria-label="Back" className="-ml-2.5 flex size-11 items-center justify-center">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
-          </Link>
-          <h1 className="font-heading text-2xl font-bold">Your certificate</h1>
+        <div className="print:hidden">
+          <p className="eyebrow">Proof of your work</p>
+          <h1 className="heading">Your certificate</h1>
         </div>
       )}
       {id && <p role="status" className="rounded-xl bg-sky p-3 text-sm font-semibold text-brand print:hidden">This certificate is real. It was checked on the Skillstair verify page.</p>}
 
       {cert && (
-        <section className="overflow-hidden rounded-3xl border border-line bg-white shadow-sm">
-          <div className="flex flex-col gap-3 p-5.5">
+        <section className="overflow-hidden rounded-3xl border-2 border-line-dark bg-white shadow-sm shadow-ink/5">
+          <div className="h-3 bg-brand" />
+          <div className="flex flex-col gap-3 p-6 lg:p-10">
             <Logo />
             <p className="eyebrow mt-3">Certificate of completion</p>
-            <p className="font-heading text-[40px] leading-tight font-bold tracking-tight">{data.name}</p>
+            <p className="font-heading text-4xl leading-tight font-extrabold tracking-tight lg:text-5xl">{data.name}</p>
             <p className="text-lg leading-normal text-muted">has completed the <b className="text-ink">{data.track}</b> track and built 3 portfolio projects.</p>
             <div className="mt-3 flex justify-between text-base text-muted">
               <span>{cert.date}</span>
@@ -72,12 +71,12 @@ export default function Certificate() {
 
       {!id && (
         <>
-          <section className="card p-4.5 print:hidden">
-            <h2 className="mb-3 text-lg font-semibold">How you earn it</h2>
+          <section className="card print:hidden">
+            <h2 className="mb-3 font-heading text-lg font-bold">How you earn it</h2>
             <ul className="flex flex-col gap-3">
               {data.checks.map((c: Row) => (
-                <li key={c.label} className="flex items-center gap-3 text-lg">
-                  <span className={c.value !== null && c.value >= c.need ? 'text-brand' : 'text-line-dark'} aria-hidden="true">{c.value !== null && c.value >= c.need ? '✓' : '○'}</span>
+                <li key={c.label} className="flex items-center gap-3 text-base lg:text-lg">
+                  <span className={`flex size-7 shrink-0 items-center justify-center rounded-full text-sm ${c.value !== null && c.value >= c.need ? 'bg-brand text-white' : 'bg-soft text-muted'}`} aria-hidden="true">{c.value !== null && c.value >= c.need ? '✓' : ''}</span>
                   <span className="flex-1">{c.label}</span>
                   <span className="text-right text-base text-muted">{c.value === null ? 'Not yet' : `${c.value}%`} · {c.need}% needed</span>
                 </li>

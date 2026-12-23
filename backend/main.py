@@ -412,7 +412,7 @@ def get_opportunity(opportunity_id: int, user: Profile = Depends(current_user), 
     o = visible_opportunities(db).filter(Opportunity.id == opportunity_id).first()
     if not o:
         raise HTTPException(404, "We could not find this opportunity. It may have closed.")
-    return opportunity_json(o, user.track_id, saved_ids(db, user))
+    return {**opportunity_json(o, user.track_id, saved_ids(db, user)), "how_checked": o.how_checked}
 
 
 # Save an opportunity for later

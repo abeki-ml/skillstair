@@ -69,7 +69,7 @@ export default function Admin() {
             </g>
             <rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" />
           </svg>
-          <span className="font-heading text-2xl font-bold tracking-tighter">skillstair</span>
+          <span className="font-heading text-2xl font-extrabold tracking-tighter">skillstair</span>
           <span className="rounded-lg bg-ink px-2.5 py-1 text-xs font-semibold text-white">Admin</span>
         </div>
         <nav aria-label="Admin" className="flex flex-col gap-1">
@@ -79,7 +79,8 @@ export default function Admin() {
         </nav>
       </aside>
 
-      <main className="flex-1 px-5 py-6 lg:px-12 lg:py-10">
+      <main className="min-w-0 flex-1 px-5 py-6 lg:px-12 lg:py-10">
+        <div className="mx-auto max-w-4xl">
         <Link to="/home" className="link text-[15px]">← Back to the app</Link>
         {error && <p role="alert" className="card mt-3 text-accent-text">{error}</p>}
         {message && <p role="status" className="mt-3 rounded-xl bg-sky p-3 text-sm font-semibold text-brand">{message}</p>}
@@ -88,13 +89,13 @@ export default function Admin() {
           <>
             <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
               <div>
-                <h1 className="font-heading text-4xl font-bold tracking-tight">Opportunities</h1>
+                <h1 className="heading">Opportunities</h1>
                 <p className="mt-1 text-base text-muted">Only add what you have checked yourself. Learners trust every listing.</p>
               </div>
               <button type="button" onClick={() => { setMessage(''); setForm(emptyForm) }} className="btn-blue w-auto px-6">Add an opportunity</button>
             </div>
             {problem && <p role="alert" className="mt-3 rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent-text">{problem}</p>}
-            <ul className="mt-6 flex max-w-3xl flex-col gap-3">
+            <ul className="mt-6 flex flex-col gap-3">
               {list?.length === 0 && <li className="card text-muted">No opportunities yet. Add the first one.</li>}
               {list?.map((o: Row) => (
                 <li key={o.id} className="card flex flex-wrap items-center justify-between gap-3">
@@ -113,7 +114,7 @@ export default function Admin() {
         ) : (
           <>
             <button type="button" onClick={() => setForm(null)} className="link mt-2 block text-[15px]">← All opportunities</button>
-            <h1 className="mt-2 font-heading text-4xl font-bold tracking-tight">{form.id ? 'Edit an opportunity' : 'Add an opportunity'}</h1>
+            <h1 className="mt-2 heading">{form.id ? 'Edit an opportunity' : 'Add an opportunity'}</h1>
             <p className="mt-1 text-base text-muted">Only add what you have checked yourself. Learners trust every listing.</p>
 
             <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_340px]">
@@ -190,6 +191,7 @@ export default function Admin() {
             </div>
           </>
         )}
+        </div>
       </main>
     </div>
   )
@@ -214,12 +216,12 @@ function Reviews() {
 
   return (
     <>
-      <h1 className="mt-2 font-heading text-4xl font-bold tracking-tight">Project reviews</h1>
+      <h1 className="mt-2 heading">Project reviews</h1>
       <p className="mt-1 text-base text-muted">Read the work, then give a score from 0 to 100. The capstone needs its pass mark for the certificate.</p>
       {(error || problem) && <p role="alert" className="card mt-3 text-accent-text">{error || problem}</p>}
       {!reviews && !error && <p className="mt-4 text-muted">Loading...</p>}
-      {reviews?.length === 0 && <p className="card mt-6 max-w-3xl text-muted">No projects have been sent for review yet.</p>}
-      <ul className="mt-6 flex max-w-3xl flex-col gap-4">
+      {reviews?.length === 0 && <p className="card mt-6 text-muted">No projects have been sent for review yet.</p>}
+      <ul className="mt-6 flex flex-col gap-4">
         {reviews?.map((r: Row) => (
           <li key={r.id} className="card flex flex-col gap-3 p-5">
             <div>

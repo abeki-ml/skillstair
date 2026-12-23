@@ -35,17 +35,26 @@ body {
   .wrap {
     @apply mx-auto w-full max-w-6xl px-5 lg:px-8;
   }
+  .page {
+    @apply mx-auto flex w-full max-w-270 flex-col gap-4 lg:gap-6;
+  }
+  .page-narrow {
+    @apply mx-auto flex w-full max-w-2xl flex-col gap-4 lg:gap-6;
+  }
+  .panel {
+    @apply rounded-3xl bg-pale p-4 lg:p-6;
+  }
   .card {
     @apply rounded-2xl border border-line bg-white p-4 shadow-sm shadow-ink/5 lg:p-5;
   }
   .btn-blue {
-    @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-4 text-base font-semibold bg-brand text-white hover:bg-brand-dark disabled:bg-soft disabled:text-muted;
+    @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-b-4 border-black/25 px-4 text-base font-semibold bg-brand text-white hover:bg-brand-dark active:translate-y-0.5 active:border-b-2 disabled:border-transparent disabled:bg-soft disabled:text-muted;
   }
   .btn-orange {
-    @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-4 text-base font-semibold bg-accent font-bold text-accent-ink hover:brightness-95 disabled:opacity-50;
+    @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-b-4 border-black/20 px-4 text-base font-bold bg-accent text-accent-ink hover:brightness-95 active:translate-y-0.5 active:border-b-2 disabled:opacity-50;
   }
   .btn-outline {
-    @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-4 text-base font-semibold border border-line-dark bg-white text-ink hover:bg-pale;
+    @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-b-4 border-line-dark px-4 text-base font-semibold bg-white text-ink hover:bg-pale active:translate-y-0.5 active:border-b-2;
   }
   .heading {
     @apply font-heading text-[28px] font-extrabold tracking-tight lg:text-[32px];
@@ -55,6 +64,9 @@ body {
   }
   .input {
     @apply h-13 w-full rounded-xl border border-line-dark bg-white px-3.5 text-[15px] text-ink;
+  }
+  .option {
+    @apply flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-2 border-line bg-white px-4 py-2 text-base hover:border-line-dark has-checked:border-brand has-checked:bg-pale;
   }
   .link {
     @apply inline-flex min-h-11 items-center font-semibold text-brand hover:text-brand-dark;

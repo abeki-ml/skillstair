@@ -16,7 +16,16 @@ export default function Learn() {
   return useLocation().pathname === '/learn/quiz' ? <FinalQuiz /> : <Path />
 }
 
-// The learning path, module by module
+// One round icon for a step of the path
+function Dot({ d, circle }: { d: string; circle: string }) {
+  return (
+    <span className={`flex size-10 shrink-0 items-center justify-center rounded-full ${circle}`}>
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+    </span>
+  )
+}
+
+// The learning path: a summary on the left (laptop) and the steps on the right
 function Path() {
   const { data, error } = useGet('/api/learn')
 
@@ -25,61 +34,47 @@ function Path() {
   if (!data.track) return <Navigate to="/track" replace />
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <div className="flex items-end justify-between">
+    <div className="page lg:grid lg:grid-cols-[320px_1fr] lg:items-start">
+      <section className="card flex flex-col gap-4 lg:sticky lg:top-10">
         <div>
-          <p className="text-[15px] text-muted">Your track</p>
+          <p className="eyebrow">Your track</p>
           <h1 className="heading">{data.track.title}</h1>
         </div>
-        <Link to="/track" className="link">Change track</Link>
-      </div>
-
-      <section className="card">
-        <div className="mb-2.5 flex justify-between text-[15px]">
-          <span className="font-semibold">{data.done} of {data.total} chapters</span>
-          <span className="text-muted">{data.needed} for certificate</span>
+        <div>
+          <div className="mb-2 flex justify-between text-[15px]">
+            <span className="font-semibold">{data.done} of {data.total} chapters</span>
+            <span className="text-muted">{data.percent}%</span>
+          </div>
+          <div className="h-2.5 overflow-hidden rounded-full bg-soft" role="progressbar" aria-valuenow={data.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Chapters finished">
+            <div className="h-full rounded-full bg-brand" style={{ width: `${data.percent}%` }} />
+          </div>
+          <p className="mt-2 text-sm text-muted">{data.needed} chapters needed for the certificate</p>
         </div>
-        <div className="h-2 overflow-hidden rounded-full bg-soft" role="progressbar" aria-valuenow={data.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Chapters finished">
-          <div className="h-full rounded-full bg-brand" style={{ width: `${data.percent}%` }} />
-        </div>
+        {data.next && <Link to={`/lesson/${data.next.id}`} className="btn-orange">Continue chapter {data.next.position}</Link>}
+        <Link to="/track" className="link text-sm">Change track</Link>
       </section>
 
-      <ol className="relative flex flex-col gap-3.5">
-        <div className="absolute top-5 bottom-5 left-5 w-0.5 bg-line-dark" aria-hidden="true" />
+      <ol className="flex flex-col gap-3">
         {data.steps.map((step: Row) => step.kind === 'project' ? (
-          <li key={`project-${step.id}`} className="relative flex items-start gap-4">
-            <span className={`flex size-10 shrink-0 items-center justify-center rounded-full ${look.project.circle}`}>
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={look.project.icon} /></svg>
-            </span>
-            <div className="pt-0.5">
-              <h2 className="text-[17px] font-semibold">Project {step.position}: {step.title}</h2>
+          <li key={`project-${step.id}`} className="card flex items-start gap-4">
+            <Dot d={look.project.icon} circle={look.project.circle} />
+            <div>
+              <p className="eyebrow">Project {step.position}</p>
+              <h2 className="font-heading text-lg font-bold">{step.title}</h2>
               <p className="text-[15px] text-muted">{step.unlocked ? (step.status === 'reviewed' ? 'Done' : 'Ready to build') : step.unlock_text}</p>
               {step.unlocked && <Link to={`/project/${step.id}`} className="link text-sm">Open project</Link>}
             </div>
           </li>
         ) : (
-          <li key={step.title} className="relative flex items-start gap-4">
-            {step.status === 'current' ? (
-              <span className="-mx-1.25 flex size-12.5 shrink-0 items-center justify-center self-start rounded-full bg-accent-tint">
-                <span className="flex size-10 items-center justify-center rounded-full bg-accent text-accent-ink">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z" /></svg>
-                </span>
-              </span>
-            ) : (
-              <span className={`flex size-10 shrink-0 items-center justify-center rounded-full ${look[step.status].circle}`}>
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={look[step.status].icon} /></svg>
-              </span>
-            )}
-            <div className={`min-w-0 flex-1 ${step.status === 'current' ? 'rounded-2xl border-2 border-brand bg-white p-4' : 'pt-0.5'}`}>
-              {step.status === 'current' && <p className="text-xs font-semibold tracking-widest text-brand uppercase">In progress</p>}
-              <h2 className={step.status === 'current' ? 'mt-1.5 font-heading text-xl font-bold' : 'text-[17px] font-semibold'}>{step.title}</h2>
+          <li key={step.title} className={`card flex items-start gap-4 ${step.status === 'current' ? 'border-2 border-brand' : ''}`}>
+            {step.status === 'current' ? <Dot d="M7 4v16l13-8z" circle="bg-accent text-accent-ink" /> : <Dot d={look[step.status].icon} circle={look[step.status].circle} />}
+            <div className="min-w-0 flex-1">
+              {step.status === 'current' && <p className="eyebrow text-brand">In progress</p>}
+              <h2 className="font-heading text-lg font-bold">{step.title}</h2>
               <p className="text-[15px] text-muted">
                 {step.status === 'current' && data.next ? `Chapter ${data.next.position} · ${data.next.title}` : `${step.done} of ${step.total} chapters${step.status === 'done' ? ' · Completed' : ''}`}
               </p>
-              {step.status === 'current' && data.next && (
-                <Link to={`/lesson/${data.next.id}`} className="mt-3.5 inline-flex min-h-11 items-center rounded-xl bg-brand px-5 font-semibold text-white hover:bg-brand-dark">Continue</Link>
-              )}
-              <details className="mt-1">
+              <details>
                 <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand">See chapters</summary>
                 <ul className="flex flex-col">
                   {step.chapters.map((c: Row) => (
@@ -98,21 +93,17 @@ function Path() {
             </div>
           </li>
         ))}
-        <li className="relative flex items-start gap-4">
-          <span className={`flex size-10 shrink-0 items-center justify-center rounded-full ${look.quiz.circle}`}>
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={look.quiz.icon} /></svg>
-          </span>
-          <div className="pt-0.5">
-            <h2 className="text-[17px] font-semibold">Final quiz</h2>
+        <li className="card flex items-start gap-4">
+          <Dot d={look.quiz.icon} circle={look.quiz.circle} />
+          <div>
+            <h2 className="font-heading text-lg font-bold">Final quiz</h2>
             <Link to="/learn/quiz" className="link text-sm">Take the final quiz</Link>
           </div>
         </li>
-        <li className="relative flex items-start gap-4">
-          <span className={`flex size-10 shrink-0 items-center justify-center rounded-full ${look.certificate.circle}`}>
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={look.certificate.icon} /></svg>
-          </span>
-          <div className="pt-0.5">
-            <h2 className="text-[17px] font-semibold">Certificate</h2>
+        <li className="card flex items-start gap-4">
+          <Dot d={look.certificate.icon} circle={look.certificate.circle} />
+          <div>
+            <h2 className="font-heading text-lg font-bold">Certificate</h2>
             <p className="text-[15px] text-muted">Your chapters, final quiz and capstone</p>
             <Link to="/certificate" className="link text-sm">See your progress</Link>
           </div>
@@ -151,9 +142,12 @@ function FinalQuiz() {
   }
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4 pb-8">
-      <Link to="/learn" className="link">← Back to the path</Link>
-      <h1 className="heading">Final quiz</h1>
+    <div className="page-narrow pb-8">
+      <Link to="/learn" className="link self-start">← Back to the path</Link>
+      <div>
+        <p className="eyebrow">Learn</p>
+        <h1 className="heading">Final quiz</h1>
+      </div>
       {quiz.questions.length === 0 ? (
         <p className="card text-muted">The final quiz is coming soon.</p>
       ) : (
@@ -171,7 +165,7 @@ function FinalQuiz() {
                 <fieldset key={q.id} className="card flex flex-col gap-2.5 p-5">
                   <legend className="text-lg leading-snug font-semibold">{n + 1}. {q.question}</legend>
                   {q.options.map((option: string, i: number) => (
-                    <label key={option} className={`flex min-h-12 items-center gap-3 rounded-xl border px-3.5 py-2 text-base ${review && i === review.correct_index ? 'border-2 border-brand bg-pale' : 'border-line'}`}>
+                    <label key={option} className={`option ${review && i === review.correct_index ? 'border-brand bg-pale' : ''}`}>
                       <input type="radio" name={`q${q.id}`} checked={answers[q.id] === i} disabled={Boolean(result)} onChange={() => setAnswers({ ...answers, [q.id]: i })} className="size-5 accent-brand" />
                       {option}
                     </label>

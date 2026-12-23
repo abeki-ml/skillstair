@@ -35,10 +35,11 @@ export default function ChooseTrack() {
             <path d="m15 18-6-6 6-6" />
           </svg>
         </button>
-        <span className="text-[13px] font-semibold text-muted">Step 1 of 2</span>
+        <span className="font-heading text-xl font-extrabold tracking-tighter">skillstair</span>
       </div>
 
       <div>
+        <p className="eyebrow">Step 1 of 2</p>
         <h1 className="heading">Choose your track</h1>
         <p className="mt-1.5 text-[15px] leading-normal text-muted">You learn one track at a time. You can change it later.</p>
       </div>
@@ -48,7 +49,7 @@ export default function ChooseTrack() {
           const on = t.id === chosen?.id
           const soon = t.status !== 'active'
           return (
-            <button key={t.id} type="button" disabled={soon} aria-pressed={on} onClick={() => setPicked(t.id)} className={`flex w-full items-center gap-3.5 rounded-2xl px-4 py-3.5 text-left ${on ? 'border-2 border-brand bg-pale' : 'm-px border border-line bg-white'} ${soon ? 'opacity-70' : ''}`}>
+            <button key={t.id} type="button" disabled={soon} aria-pressed={on} onClick={() => setPicked(t.id)} className={`flex w-full items-center gap-3.5 rounded-2xl px-4 py-3.5 text-left ${on ? 'border-2 border-brand bg-pale' : 'border-2 border-line bg-white hover:border-line-dark'} ${soon ? 'opacity-70' : ''}`}>
               <span className={`flex size-5.5 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-brand' : 'border-line-dark'}`}>
                 {on && <span className="size-2.5 rounded-full bg-brand" />}
               </span>

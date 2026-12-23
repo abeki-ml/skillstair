@@ -24,15 +24,17 @@ export default function Portfolio() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl pb-10">
-      <div className="h-24 rounded-3xl bg-brand print:hidden" />
-      <div className="flex flex-col gap-3.5 px-5">
-        <div className="-mt-12 flex size-20 items-center justify-center rounded-full border-4 border-white bg-sky text-3xl font-bold text-brand print:mt-0" aria-hidden="true">{page.name.slice(0, 2).toUpperCase()}</div>
-        <div>
-          <h1 className="heading text-[32px]">{page.name}</h1>
-          <p className="mt-1 text-lg text-muted">{page.track} learner</p>
-        </div>
-        {page.certificate_id && <span className="self-start rounded-full bg-accent-tint px-3.5 py-2 text-base font-semibold text-accent-text">Skillstair certified · ID {page.certificate_id}</span>}
+    <div className={`mx-auto grid w-full max-w-270 gap-4 lg:grid-cols-[340px_1fr] lg:items-start lg:gap-6 ${id ? 'p-5 lg:py-12' : ''}`}>
+      <div className="flex flex-col gap-4 lg:sticky lg:top-10 lg:gap-6">
+        <section className="card flex flex-col items-start gap-3">
+          <div className="flex size-20 items-center justify-center rounded-full bg-sky font-heading text-3xl font-extrabold text-brand" aria-hidden="true">{page.name.slice(0, 2).toUpperCase()}</div>
+          <div>
+            <h1 className="heading">{page.name}</h1>
+            <p className="mt-1 text-lg text-muted">{page.track} learner</p>
+          </div>
+          {page.certificate_id && <span className="rounded-full bg-accent-tint px-3.5 py-2 text-base font-semibold text-accent-text">Skillstair certified · ID {page.certificate_id}</span>}
+          <button type="button" onClick={() => window.print()} className="btn-blue mt-1 print:hidden">Download CV</button>
+        </section>
 
         {!id && (
           <section className="card flex flex-col gap-2 print:hidden">
@@ -42,28 +44,34 @@ export default function Portfolio() {
             <button type="button" onClick={toggle} className="btn-outline min-h-11">{page.public ? 'Make it private' : 'Turn on public link'}</button>
           </section>
         )}
-        <button type="button" onClick={() => window.print()} className="btn-blue min-h-12 print:hidden">Download CV</button>
+      </div>
 
-        <h2 className="mt-2 font-heading text-lg font-bold">Skills</h2>
-        {page.skills.length === 0 ? <p className="text-muted">Skills appear here when you finish a whole module.</p> : (
-          <ul className="flex flex-wrap gap-2.5">
-            {page.skills.map((s: string) => <li key={s} className="rounded-full border border-line bg-white px-4 py-2 text-base">{s}</li>)}
-          </ul>
-        )}
+      <div className="flex flex-col gap-4 lg:gap-6">
+        <section className="flex flex-col gap-3">
+          <h2 className="font-heading text-xl font-bold">Skills</h2>
+          {page.skills.length === 0 ? <p className="text-muted">Skills appear here when you finish a whole module.</p> : (
+            <ul className="flex flex-wrap gap-2.5">
+              {page.skills.map((s: string) => <li key={s} className="rounded-full border border-line bg-white px-4 py-2 text-base">{s}</li>)}
+            </ul>
+          )}
+        </section>
 
-        <h2 className="mt-2 font-heading text-lg font-bold">Projects</h2>
-        {page.projects.length === 0 ? <p className="text-muted">Finished and reviewed projects appear here.</p> : (
-          <ul className="flex flex-col gap-3">
-            {page.projects.map((p: Row) => (
-              <li key={p.title} className="card rounded-[18px]">
-                <p className="text-lg font-semibold">{p.title}{p.capstone && ' · Capstone'}</p>
-                <p className="mt-1 text-base text-muted">{p.brief}</p>
-                {p.submission && <p className="mt-2 text-sm break-words">Work: {p.submission}</p>}
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="mt-3 text-center text-[15px] text-muted">Portfolio made with Skillstair</p>
+        <section className="flex flex-col gap-3">
+          <h2 className="font-heading text-xl font-bold">Projects</h2>
+          {page.projects.length === 0 ? <p className="text-muted">Finished and reviewed projects appear here.</p> : (
+            <ul className="flex flex-col gap-3">
+              {page.projects.map((p: Row) => (
+                <li key={p.title} className="card">
+                  <p className="eyebrow">{p.capstone ? 'Capstone project' : 'Project'}</p>
+                  <p className="font-heading text-lg font-bold">{p.title}</p>
+                  <p className="mt-1 text-base text-muted">{p.brief}</p>
+                  {p.submission && <p className="mt-2 text-sm break-words">Work: {p.submission}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <p className="text-center text-[15px] text-muted">Portfolio made with Skillstair</p>
       </div>
     </div>
   )
