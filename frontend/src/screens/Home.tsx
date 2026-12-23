@@ -1,6 +1,5 @@
 import { Link, Navigate } from 'react-router-dom'
 import { useGet, type Row } from '../api'
-import { opportunities } from '../sampleData'
 
 const days = ['M', 'T', 'W', 'T', 'F']
 const flame = 'M12 2c1 3 4 5 4 9a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-8z'
@@ -17,9 +16,10 @@ export default function Home() {
   const { data: learn, error } = useGet('/api/learn')
   const { data: me } = useGet('/api/me')
   const { data: projects } = useGet('/api/projects')
+  const { data: matched } = useGet('/api/opportunities?limit=3')
 
   if (error) return <p role="alert" className="card text-accent-text">{error}</p>
-  if (!learn || !me || !projects) return <p className="text-muted">Loading...</p>
+  if (!learn || !me || !projects || !matched) return <p className="text-muted">Loading...</p>
   if (!learn.track) return <Navigate to="/track" replace />
   const nextProject = projects.find((p: Row) => p.status !== 'reviewed')
   const firstName = me.full_name.split(' ')[0] || 'there'
@@ -106,13 +106,14 @@ export default function Home() {
             <h2 className="font-heading text-[19px] font-bold lg:text-[22px]">Matched for you</h2>
             <Link to="/opportunities" className="link">See all</Link>
           </div>
-          {opportunities.map((o, i) => (
+          {matched.length === 0 && <p className="card text-muted">New opportunities will show here soon.</p>}
+          {matched.map((o: Row, i: number) => (
             <Link key={o.id} to={`/opportunities/${o.id}`} className={`items-center gap-3 rounded-[14px] border border-line bg-white p-3 lg:items-start lg:gap-3.5 lg:rounded-2xl lg:p-3.5 ${i === 2 ? 'hidden lg:flex' : 'flex'}`}>
-              <div className={`flex size-11 shrink-0 items-center justify-center rounded-xl text-[11px] lg:size-16 ${o.color}`}>Flyer</div>
+              {o.flyer_url ? <img src={o.flyer_url} alt="" className="size-11 shrink-0 rounded-xl object-cover lg:size-16" /> : <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent-tint text-[11px] text-accent-text lg:size-16">Flyer</div>}
               <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-semibold tracking-widest text-accent-text uppercase">{o.type} · {o.place}</p>
+                <p className="text-[11px] font-semibold tracking-widest text-accent-text uppercase">{o.type}{o.location && ` · ${o.location}`}</p>
                 <p className="text-[15px] font-semibold">{o.title}</p>
-                <p className="text-[13px] text-muted">{o.deadline ? `Closes ${o.deadline}` : o.note}</p>
+                <p className="text-[13px] text-muted">{o.deadline_text ? `Closes ${o.deadline_text}` : o.organisation}</p>
               </div>
             </Link>
           ))}

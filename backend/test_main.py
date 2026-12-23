@@ -5,6 +5,7 @@ import tempfile
 os.environ["DATABASE_URL"] = f"sqlite:///{tempfile.mkdtemp()}/test.db"
 os.environ["SUPABASE_URL"] = "https://example.supabase.co"
 
+from datetime import date, timedelta  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import inspect  # noqa: E402
 
@@ -215,4 +216,79 @@ def test_coach_when_ai_is_down(monkeypatch):
     pid = karl.get("/api/projects").json()[0]["id"]
     response = karl.post(f"/api/projects/{pid}/coach", json={"message": "hi"})
     assert response.status_code == 503 and "busy" in response.json()["detail"]
+    logout()
+
+
+# ---------- Stage 6: opportunities and admin ----------
+
+
+# A valid opportunity form (change fields with extra)
+def form(**extra):
+    return {"title": "Sample job", "organisation": "Sample company", "type": "Job", "location": "Remote, Nigeria", "deadline": None,
+            "official_link": "https://example.com/job", "track_id": None, "description": "", "how_checked": "Opened the link", "status": "published", **extra}
+
+
+# Non-admins get 403 on every admin route
+def test_admin_routes_need_admin():
+    learner = login_as("lena")
+    assert learner.get("/api/admin/opportunities").status_code == 403
+    assert learner.post("/api/admin/opportunities", json=form()).status_code == 403
+    assert learner.put("/api/admin/opportunities/1/flyer", content=b"x", headers={"content-type": "image/png"}).status_code == 403
+    logout()
+
+
+# The form needs a check note, an https link and a known type
+def test_admin_form_rules():
+    admin = login_as("boss", admin=True)
+    assert admin.post("/api/admin/opportunities", json=form(how_checked="  ")).status_code == 400
+    assert admin.post("/api/admin/opportunities", json=form(official_link="http://example.com")).status_code == 400
+    assert admin.post("/api/admin/opportunities", json=form(type="Party")).status_code == 400
+    assert admin.post("/api/admin/opportunities", json=form()).status_code == 200
+    logout()
+
+
+# Learners see published ones only, expired ones are hidden, and their track comes first
+def test_learner_sees_the_right_opportunities():
+    seed()
+    admin = login_as("boss2", admin=True)
+    past = (date.today() - timedelta(days=1)).isoformat()
+    soon = (date.today() + timedelta(days=3)).isoformat()
+    later = (date.today() + timedelta(days=30)).isoformat()
+    admin.post("/api/admin/opportunities", json=form(title="Draft one", status="draft"))
+    admin.post("/api/admin/opportunities", json=form(title="Expired one", deadline=past))
+    admin.post("/api/admin/opportunities", json=form(title="Later general", deadline=later))
+    admin.post("/api/admin/opportunities", json=form(title="Sooner general", deadline=soon))
+    admin.post("/api/admin/opportunities", json=form(title="My track", deadline=later, track_id="machine-learning"))
+    learner = login_as("mia")
+    learner.put("/api/me/track", json={"track_id": "machine-learning"})
+    titles = [o["title"] for o in learner.get("/api/opportunities").json() if o["title"] != "Sample job"]
+    assert titles == ["My track", "Sooner general", "Later general"]
+    assert [o["title"] for o in learner.get("/api/opportunities?closing_soon=true").json()] == ["Sooner general"]
+    assert learner.get("/api/opportunities?search=later").json()[0]["title"] == "Later general"
+    logout()
+
+
+# Saving and unsaving, and a draft cannot be opened by a learner
+def test_save_and_drafts():
+    admin = login_as("boss3", admin=True)
+    draft = admin.post("/api/admin/opportunities", json=form(status="draft")).json()["id"]
+    live = admin.post("/api/admin/opportunities", json=form()).json()["id"]
+    learner = login_as("noah")
+    assert learner.get(f"/api/opportunities/{draft}").status_code == 404
+    assert learner.post(f"/api/opportunities/{live}/save").json() == {"saved": True}
+    assert learner.get(f"/api/opportunities/{live}").json()["saved"] is True
+    assert learner.delete(f"/api/opportunities/{live}/save").json() == {"saved": False}
+    logout()
+
+
+# The flyer goes to Supabase Storage (mocked) and its address is saved
+def test_flyer_upload(monkeypatch):
+    import main
+    monkeypatch.setattr(main.settings, "supabase_service_role_key", "secret")
+    monkeypatch.setattr(main.httpx, "post", lambda *a, **k: type("R", (), {"raise_for_status": lambda self: None})())
+    admin = login_as("boss4", admin=True)
+    oid = admin.post("/api/admin/opportunities", json=form()).json()["id"]
+    assert admin.put(f"/api/admin/opportunities/{oid}/flyer", content=b"x", headers={"content-type": "text/plain"}).status_code == 400
+    result = admin.put(f"/api/admin/opportunities/{oid}/flyer", content=b"image-bytes", headers={"content-type": "image/png"}).json()
+    assert "/object/public/flyers/flyer-" in result["flyer_url"]
     logout()

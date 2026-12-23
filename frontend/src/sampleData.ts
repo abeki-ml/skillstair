@@ -287,6 +287,13 @@ function demoProject(path: string) {
   return { ...summary, brief: p.brief, suggested_data: p.suggested_data, marking: p.marking, milestones, current: Math.min(summary.steps_done, 5), messages: [] }
 }
 
+// Three clearly fake opportunities, so the demo shows how listings look (not real ones)
+const demoOpportunities = [
+  { id: 1, title: 'Sample job (demo)', organisation: 'Sample company', type: 'Job', location: 'Remote, Nigeria' },
+  { id: 2, title: 'Sample internship (demo)', organisation: 'Sample company', type: 'Internship', location: 'Remote' },
+  { id: 3, title: 'Sample event (demo)', organisation: 'Sample organiser', type: 'Event', location: 'Ilorin' },
+].map((o) => ({ ...o, deadline: null, deadline_text: '', official_link: '', description: 'This is a sample listing for the demo. Real listings are checked by the Skillstair team.', flyer_url: '', track_id: 'machine-learning', matches_track: true, saved: false }))
+
 // One lesson, as the backend would send it (no video in the demo)
 function demoChapter(path: string) {
   const chapter = chapters.find((c) => c.id === Number(path.split('?')[0].split('/')[3])) ?? chapters[0]
@@ -308,6 +315,8 @@ const demo: Record<string, unknown> = {
     { id: 'ai-engineering', title: 'AI Engineering', status: 'coming_soon' },
   ],
   '/api/learn': demoLearn,
+  '/api/opportunities': demoOpportunities,
+  '/api/opportunities/:id': (path: string) => demoOpportunities[Number(path.split('/')[3]) - 1] ?? demoOpportunities[0],
   '/api/projects': demoProjects,
   '/api/projects/:id': demoProject,
   '/api/chapters/:id': demoChapter,

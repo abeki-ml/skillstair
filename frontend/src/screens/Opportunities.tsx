@@ -1,20 +1,19 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { opportunities } from '../sampleData'
+import { useGet, type Row } from '../api'
 
-const filters = [
-  { label: 'All', match: '' },
-  { label: 'Jobs', match: 'job' },
-  { label: 'Internships', match: 'internship' },
-  { label: 'Events', match: 'event' },
-  { label: 'Scholarships', match: 'scholarship' },
-]
+const types = ['All', 'Job', 'Internship', 'Event', 'Scholarship', 'Training']
 
-// Opportunities: search, filter by type, open one
+// Opportunities: search, filter, open one
 export default function Opportunities() {
   const [search, setSearch] = useState('')
-  const [match, setMatch] = useState('')
-  const shown = opportunities.filter((o) => o.type.toLowerCase().includes(match) && `${o.title} ${o.org}`.toLowerCase().includes(search.toLowerCase()))
+  const [type, setType] = useState('')
+  const [remote, setRemote] = useState(false)
+  const [soon, setSoon] = useState(false)
+  const query = new URLSearchParams({ search, type, remote: String(remote), closing_soon: String(soon) })
+  const { data: list, error } = useGet(`/api/opportunities?${query}`)
+
+  const chip = (on: boolean) => `min-h-11 shrink-0 rounded-full border px-5 text-base font-semibold ${on ? 'border-ink bg-ink text-white' : 'border-line-dark bg-white'}`
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
@@ -28,21 +27,25 @@ export default function Opportunities() {
         <input id="search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search jobs, internships, events" className="input rounded-2xl" />
       </div>
 
-      <div className="-mx-5 flex gap-2.5 overflow-x-auto px-5 pb-1 lg:mx-0 lg:px-0" role="group" aria-label="Filter by type">
-        {filters.map((f) => (
-          <button key={f.label} type="button" aria-pressed={match === f.match} onClick={() => setMatch(f.match)} className={`min-h-11 shrink-0 rounded-full border px-5 text-base font-semibold ${match === f.match ? 'border-ink bg-ink text-white' : 'border-line-dark bg-white'}`}>{f.label}</button>
+      <div className="-mx-5 flex gap-2.5 overflow-x-auto px-5 pb-1 lg:mx-0 lg:px-0" role="group" aria-label="Filters">
+        {types.map((t) => (
+          <button key={t} type="button" aria-pressed={type === (t === 'All' ? '' : t)} onClick={() => setType(t === 'All' ? '' : t)} className={chip(type === (t === 'All' ? '' : t))}>{t === 'All' ? t : `${t}s`}</button>
         ))}
+        <button type="button" aria-pressed={remote} onClick={() => setRemote(!remote)} className={chip(remote)}>Remote</button>
+        <button type="button" aria-pressed={soon} onClick={() => setSoon(!soon)} className={chip(soon)}>Closing soon</button>
       </div>
 
-      {shown.length === 0 && <p className="card text-muted">No opportunities match your search.</p>}
-      {shown.map((o) => (
+      {error && <p role="alert" className="card text-accent-text">{error}</p>}
+      {!list && !error && <p className="text-muted">Loading...</p>}
+      {list?.length === 0 && <p className="card text-muted">No opportunities match yet. Check back soon.</p>}
+      {list?.map((o: Row) => (
         <Link key={o.id} to={`/opportunities/${o.id}`} className="flex gap-3.5 rounded-[20px] border border-line bg-white p-3.5">
-          <div className={`flex size-16 shrink-0 items-center justify-center rounded-2xl text-[13px] ${o.color}`}>Flyer</div>
+          {o.flyer_url ? <img src={o.flyer_url} alt="" className="size-16 shrink-0 rounded-2xl object-cover" /> : <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-accent-tint text-[13px] text-accent-text">Flyer</div>}
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold tracking-widest text-accent-text uppercase">{o.type} · {o.place}</p>
+            <p className="text-xs font-semibold tracking-widest text-accent-text uppercase">{o.type}{o.location && ` · ${o.location}`}</p>
             <p className="text-lg leading-snug font-semibold">{o.title}</p>
-            <p className="text-[15px] text-muted">{o.org}</p>
-            <p className={`text-base font-semibold ${o.deadline ? 'text-[#C2410C]' : 'font-normal text-muted'}`}>{o.deadline ? `Closes ${o.deadline}` : '[Deadline]'}</p>
+            <p className="text-[15px] text-muted">{o.organisation}</p>
+            <p className={`text-base ${o.deadline_text ? 'font-semibold text-[#C2410C]' : 'text-muted'}`}>{o.deadline_text ? `Closes ${o.deadline_text}` : 'No deadline'}</p>
           </div>
         </Link>
       ))}

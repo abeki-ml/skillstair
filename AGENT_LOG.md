@@ -42,3 +42,10 @@
 - backend/main.py: GET /api/projects, GET /api/projects/{id}, PUT .../milestones/{n} (in order; last one = send for review), POST .../coach. Projects unlock after the chapter in content.json (admins open all). Projects also appear in the learning path.
 - Build and Project screens use real data: brief, suggested data, milestones, capstone marking, coach chat (kept per project). Home portfolio card is real.
 - Tests (AI mocked, no real Groq calls): unlock, milestones in order and per user, coach + limit, friendly error when the AI is down.
+
+## Stage 6: opportunities and the Admin page
+- backend/main.py: learner routes (list with search, type, remote, closing soon; one; save/unsave). Only published and not-expired ones show. Your track comes first, then the closest deadline.
+- Admin routes (403 for non-admins): list all, add, edit (also publish/unpublish), flyer upload to Supabase Storage (plain image body, no extra library). "How you checked it" is required, the link must start with https://.
+- Screens: Opportunities, Opportunity details ("Apply on official page" opens the official link), Home "Matched for you", Admin (list + form with live preview).
+- Demo mode shows 3 clearly fake sample listings (no real organisations).
+- Tests: non-admin 403, form rules, drafts hidden, expired hidden, matching order, save/unsave, flyer upload (Storage mocked).

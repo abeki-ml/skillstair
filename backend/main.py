@@ -2,14 +2,16 @@ from contextlib import asynccontextmanager
 from datetime import date, timedelta
 from math import ceil
 
-import jwt
 import ai
+import httpx
+import jwt
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
-from database import Chapter, ChapterProgress, ChatMessage, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, Track, create_tables, get_db, settings
+from database import Chapter, ChapterProgress, ChatMessage, Opportunity, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, SavedOpportunity, Track, create_tables, get_db, now, settings
 
 
 # Runs once when the server starts: make sure the tables exist
@@ -350,3 +352,164 @@ def ask_coach(project_id: int, body: MessageIn, user: Profile = Depends(current_
     if not text or len(text) > 6000:
         raise HTTPException(400, "Write a message (up to 6000 characters).")
     return {"reply": ai.coach(db, user, project, db.get(Track, user.track_id).title, detail["current"], text)}
+
+
+# ---------- Opportunities ----------
+
+TYPES = ["Job", "Internship", "Event", "Scholarship", "Training"]
+
+
+class OpportunityIn(BaseModel):
+    title: str
+    organisation: str
+    type: str
+    location: str = ""
+    deadline: date | None = None
+    official_link: str
+    track_id: str | None = None
+    description: str = ""
+    how_checked: str
+    status: str = "draft"
+
+
+# An opportunity as the website needs it
+def opportunity_json(o: Opportunity, track_id: str | None, saved: set):
+    return {"id": o.id, "title": o.title, "organisation": o.organisation, "type": o.type, "location": o.location,
+            "deadline": o.deadline.isoformat() if o.deadline else None, "deadline_text": f"{o.deadline.day} {o.deadline:%b}" if o.deadline else "",
+            "official_link": o.official_link, "description": o.description, "flyer_url": o.flyer_url, "track_id": o.track_id,
+            "matches_track": o.track_id is not None and o.track_id == track_id, "saved": o.id in saved}
+
+
+# Published opportunities that have not passed their deadline
+def visible_opportunities(db: Session):
+    return db.query(Opportunity).filter(Opportunity.status == "published", or_(Opportunity.deadline.is_(None), Opportunity.deadline >= date.today()))
+
+
+# The ids of the opportunities this learner saved
+def saved_ids(db: Session, user: Profile):
+    return {r.opportunity_id for r in db.query(SavedOpportunity).filter_by(user_id=user.id)}
+
+
+# Opportunities for learners: search and filters. Your track comes first, then the closest deadline.
+@app.get("/api/opportunities")
+def list_opportunities(search: str = "", type: str = "", remote: bool = False, closing_soon: bool = False, limit: int = 100,
+                       user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    found = visible_opportunities(db).all()
+    word = search.strip().lower()
+    found = [o for o in found if (not word or word in f"{o.title} {o.organisation} {o.description}".lower())
+             and (not type or o.type.lower() == type.lower())
+             and (not remote or "remote" in o.location.lower())
+             and (not closing_soon or (o.deadline and o.deadline <= date.today() + timedelta(days=14)))]
+    found.sort(key=lambda o: (o.track_id != user.track_id, o.deadline is None, o.deadline or date.max))
+    saved = saved_ids(db, user)
+    return [opportunity_json(o, user.track_id, saved) for o in found[:limit]]
+
+
+# One opportunity
+@app.get("/api/opportunities/{opportunity_id}")
+def get_opportunity(opportunity_id: int, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    o = visible_opportunities(db).filter(Opportunity.id == opportunity_id).first()
+    if not o:
+        raise HTTPException(404, "We could not find this opportunity. It may have closed.")
+    return opportunity_json(o, user.track_id, saved_ids(db, user))
+
+
+# Save an opportunity for later
+@app.post("/api/opportunities/{opportunity_id}/save")
+def save_opportunity(opportunity_id: int, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    get_opportunity(opportunity_id, user, db)
+    if opportunity_id not in saved_ids(db, user):
+        db.add(SavedOpportunity(user_id=user.id, opportunity_id=opportunity_id))
+        db.commit()
+    return {"saved": True}
+
+
+# Remove it from saved
+@app.delete("/api/opportunities/{opportunity_id}/save")
+def unsave_opportunity(opportunity_id: int, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    db.query(SavedOpportunity).filter_by(user_id=user.id, opportunity_id=opportunity_id).delete()
+    db.commit()
+    return {"saved": False}
+
+
+# ---------- Admin: opportunities ----------
+
+
+# Stops a bad form before it reaches the database
+def check_opportunity(body: OpportunityIn, db: Session):
+    if not body.title.strip() or not body.organisation.strip():
+        raise HTTPException(400, "Please fill in the title and the organisation.")
+    if body.type not in TYPES:
+        raise HTTPException(400, "Choose a type from the list.")
+    if not body.official_link.startswith("https://"):
+        raise HTTPException(400, "The official link must start with https://")
+    if not body.how_checked.strip():
+        raise HTTPException(400, "Please write how you checked this opportunity.")
+    if body.status not in ("draft", "published"):
+        raise HTTPException(400, "The status must be draft or published.")
+    if body.track_id and not db.get(Track, body.track_id):
+        raise HTTPException(400, "Choose a track from the list.")
+
+
+# Copies the form fields onto an opportunity row
+def fill_opportunity(o: Opportunity, body: OpportunityIn):
+    for field in ("title", "organisation", "type", "location", "deadline", "official_link", "description", "how_checked", "status"):
+        setattr(o, field, getattr(body, field))
+    o.track_id = body.track_id or None
+
+
+# An opportunity with the admin-only fields too
+def admin_json(o: Opportunity):
+    return {**opportunity_json(o, None, set()), "how_checked": o.how_checked, "status": o.status}
+
+
+# All opportunities, drafts too
+@app.get("/api/admin/opportunities")
+def admin_list(admin: Profile = Depends(admin_user), db: Session = Depends(get_db)):
+    return [admin_json(o) for o in db.query(Opportunity).order_by(Opportunity.id.desc())]
+
+
+# Add an opportunity
+@app.post("/api/admin/opportunities")
+def admin_add(body: OpportunityIn, admin: Profile = Depends(admin_user), db: Session = Depends(get_db)):
+    check_opportunity(body, db)
+    o = Opportunity()
+    fill_opportunity(o, body)
+    db.add(o)
+    db.commit()
+    return admin_json(o)
+
+
+# Change an opportunity (also used to publish and unpublish)
+@app.put("/api/admin/opportunities/{opportunity_id}")
+def admin_edit(opportunity_id: int, body: OpportunityIn, admin: Profile = Depends(admin_user), db: Session = Depends(get_db)):
+    o = db.get(Opportunity, opportunity_id)
+    if not o:
+        raise HTTPException(404, "We could not find this opportunity.")
+    check_opportunity(body, db)
+    fill_opportunity(o, body)
+    db.commit()
+    return admin_json(o)
+
+
+# Upload the flyer picture (the image itself is the request body) to Supabase Storage
+@app.put("/api/admin/opportunities/{opportunity_id}/flyer")
+async def admin_flyer(opportunity_id: int, request: Request, admin: Profile = Depends(admin_user), db: Session = Depends(get_db)):
+    o = db.get(Opportunity, opportunity_id)
+    kind = request.headers.get("content-type", "")
+    image = await request.body()
+    if not o:
+        raise HTTPException(404, "We could not find this opportunity.")
+    if kind not in ("image/jpeg", "image/png", "image/webp") or not image or len(image) > 5_000_000:
+        raise HTTPException(400, "Please upload a JPG, PNG or WebP picture under 5 MB.")
+    if not settings.supabase_service_role_key:
+        raise HTTPException(503, "Picture upload is not set up yet.")
+    name = f"flyer-{o.id}-{int(now().timestamp())}.{kind.split('/')[1]}"
+    headers = {"Authorization": f"Bearer {settings.supabase_service_role_key}", "Content-Type": kind, "x-upsert": "true"}
+    try:
+        httpx.post(f"{settings.supabase_url}/storage/v1/object/{settings.flyer_bucket}/{name}", headers=headers, content=image, timeout=30).raise_for_status()
+    except httpx.HTTPError:
+        raise HTTPException(503, "We could not upload the picture. Please try again.")
+    o.flyer_url = f"{settings.supabase_url}/storage/v1/object/public/{settings.flyer_bucket}/{name}"
+    db.commit()
+    return admin_json(o)
