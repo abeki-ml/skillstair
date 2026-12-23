@@ -288,3 +288,9 @@ Allowed by Faridat for this job: the library `lucide-react` and the folder `fron
 - **Dark mode fix:** the block pattern on the certificate was too strong in dark mode; made fainter.
 - **Backend:** two new routes and two tests (53 tests pass).
 - **Checked** (`part5.mjs`, 45 checks, 1280px and 390px, light and dark): real question text, wrong and right answers, only GETs, the strip shows open listings and not the expired one, moves and pauses, no copy for screen readers, reduce motion, hidden when empty, certificate label and tilt, no sideways overflow, no console errors.
+
+### Final check of the "catchy and memorable" job
+- Backend: 53 tests pass. Frontend: lint and build clean after every part.
+- Browser tests on the built app (390px and 1280px; light and dark where it applies): layout 278/278, data saver (partA) 37/37, captions (partB) 19/19, Ask Skillstair (partC) 51/51, proof 26/26, Part 1 24/24 (light and dark), Part 2 25/25 (light and dark), Part 4 42/42, Part 5 44/44. All-screens screenshots in light and dark: no overflow, no console errors.
+- A "pass" in the tests of earlier parts needed a fresh test database each time (the test backend keeps state between runs); that is a test-setup detail, not an app problem.
+- Not testable here: vibration needs a real phone; real unDraw pictures need to be downloaded by hand (licence).

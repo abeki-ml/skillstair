@@ -37,6 +37,14 @@ cd frontend && npm run lint && npm run build
 - The database has indexes on the columns the backend filters by. A new index is added to an older database by the backend when it starts (safe, additive).
 - Database connection settings (pool size, pooler-friendly mode) are in `database.py`. They use no secrets.
 
+## Look and feel (staircase, dark mode, pictures)
+
+- **Dark mode:** Home, then Settings, then "Look": Phone setting (default), Light or Dark. It is kept on that device only, so there is nothing to set up.
+- **"Greet me in Yoruba"** (also in Settings) is kept on the device too.
+- **Pictures:** our own simple pictures are in `frontend/public/illustrations/` (`level-up.svg`, `learner-laptop.svg`, `empty-opportunities.svg`, `empty-progress.svg`, `empty-feedback.svg`). To use a real unDraw picture, download it yourself from undraw.co, pick the orange colour (#F97316), and save it with the same file name. (unDraw's licence does not allow scripts to download them for you.)
+- **First page:** "Try a question now" shows the first quiz question from `content.json` (Lesson 1, question 1), and "Open right now" shows the newest real opportunities you added in Admin. If you have added none, that strip is simply not shown. Nothing here is invented.
+- **Mascot:** when your mascot is ready, replace `StairBlock` in `frontend/src/screens/Welcome.tsx`. It is used for the climbing block on the first page, Home, the track page and the level-up screen.
+
 ## Lesson content
 
 All lessons, quizzes, projects and video links live in `backend/content.json`. Edit it, then run `./venv/bin/python seed.py` again.
