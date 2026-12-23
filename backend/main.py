@@ -915,6 +915,27 @@ def verify_certificate(certificate_id: str, db: Session = Depends(get_db)):
     return {"valid": True, "name": db.get(Profile, cert.user_id).full_name, "track": db.get(Track, cert.track_id).title, "date": cert.issued_at.date().isoformat()}
 
 
+# ---------- Public (no login): used by the first page ----------
+
+
+# One real quick-check question (the first question of lesson 1 of the first open track), so a visitor can try it before signing up. Nothing is saved.
+@app.get("/api/public/sample-question")
+def sample_question(db: Session = Depends(get_db)):
+    chapter = db.query(Chapter).join(Track, Track.id == Chapter.track_id).filter(Track.status == "active").order_by(Track.id, Chapter.position).first()
+    question = chapter and db.query(QuizQuestion).filter_by(chapter_id=chapter.id).order_by(QuizQuestion.position).first()
+    if not question:
+        raise HTTPException(404, "There is no sample question yet.")
+    return {"lesson": chapter.title, "track": db.get(Track, chapter.track_id).title, "question": question.question, "options": question.options,
+            "correct": question.correct, "explanation": question.explanation}
+
+
+# The latest real opportunities (at most 8): published, not expired. Only the title, kind and dates, never the private notes.
+@app.get("/api/public/opportunities")
+def public_opportunities(db: Session = Depends(get_db)):
+    found = visible_opportunities(db).order_by(Opportunity.created_at.desc(), Opportunity.id.desc()).limit(8).all()
+    return [{k: v for k, v in opportunity_json(o, None, set()).items() if k in ("id", "title", "type", "organisation", "deadline_text", "event_text")} for o in found]
+
+
 # What a portfolio shows: name, track, skills (finished modules), reviewed projects, certificate
 def portfolio_of(db: Session, user: Profile):
     chapters, done, _ = chapter_state(db, user)

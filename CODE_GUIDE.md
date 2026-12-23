@@ -77,6 +77,14 @@ Screens (`screens/`):
 | `requirements.txt` | The Python libraries. |
 | `.env.example` | The names of the settings you need, with no real values. |
 
+## The "climb" pieces, dark mode and the landing page
+
+- **Shared climb pieces:** `StairBlock` (the orange block, the one place to swap in a mascot later) lives in `screens/Welcome.tsx`. `CountUp` (a number that counts up) and `ModuleStairs` (one step per module; the block hops to the new step) live in `screens/Learn.tsx` and are also used by Home and the level-up screen in `Lesson.tsx`. The block remembers its step on this device (`localStorage` key `stairs:<trackId>`).
+- **XP:** worked out from real progress in `xpOf` (`api.ts`): 10 per finished lesson + 50 per finished module. It is never stored.
+- **Dark mode:** colours are names (`bg-card`, `text-link`, `bg-night`...) defined in `index.css`; the `.dark` class on `<html>` swaps their values. `index.html` sets the class before the first paint; `getTheme`/`setTheme` in `api.ts` keep the choice (`localStorage` key `theme`; no choice means follow the phone).
+- **Pictures:** our own SVGs are in `frontend/public/illustrations/`. To use a real unDraw picture, download it by hand and save it with the same file name.
+- **Landing page, public data:** two routes need no login: `GET /api/public/sample-question` (the first quiz question of the first track's first lesson, with its answer and explanation) and `GET /api/public/opportunities` (the latest 8 open opportunities, only title, type, organisation and dates). `Welcome.tsx` shows them in "Try a question now" (nothing is saved) and the "Open right now" strip (hidden when there are none). The sample certificate is a picture made of text, clearly labelled "Sample".
+
 ## Other files
 
 - `AGENT_LOG.md`: a log of every step.

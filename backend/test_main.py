@@ -955,3 +955,35 @@ def test_caption_tool_checks_its_input(tmp_path, capsys, monkeypatch):
     monkeypatch.setattr(tool, "transcribe", lambda v: ([], ""))
     monkeypatch.setattr("sys.argv", ["make_captions.py", str(video), "--force"])
     assert tool.main() == 1 and (tmp_path / "a.vtt").read_text() == "old"
+
+
+# The first page can show one real question without a login
+def test_public_sample_question():
+    seed()
+    logout()
+    data = TestClient(app).get("/api/public/sample-question").json()
+    assert data["lesson"] == "What is machine learning?"
+    assert data["question"].startswith("What is the main difference between machine learning")
+    assert len(data["options"]) == 3 and data["correct"] == 0 and data["explanation"]
+
+
+# The first page strip lists only real, open opportunities (newest first, at most 8), and nothing private
+def test_public_opportunities_strip():
+    seed()
+    hide_all_opportunities()
+    logout()
+    assert TestClient(app).get("/api/public/opportunities").json() == []  # nothing real: the section hides
+    admin = login_as("boss9", admin=True)
+    past = (date.today() - timedelta(days=1)).isoformat()
+    soon = (date.today() + timedelta(days=9)).isoformat()
+    admin.post("/api/admin/opportunities", json=form(title="Gone", deadline=past))
+    admin.post("/api/admin/opportunities", json=form(title="Hidden draft", status="draft"))
+    for n in range(9):
+        admin.post("/api/admin/opportunities", json=form(title=f"Real {n}", deadline=soon))
+    logout()
+    result = TestClient(app).get("/api/public/opportunities")
+    assert result.status_code == 200
+    rows = result.json()
+    assert len(rows) == 8 and rows[0]["title"] == "Real 8"
+    assert "Gone" not in str(rows) and "Hidden draft" not in str(rows)
+    assert set(rows[0]) == {"id", "title", "type", "organisation", "deadline_text", "event_text"}

@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useRef, useState } from 'react'
 import { Check, Plus } from 'lucide-react'
 import { m, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'motion/react'
-import { startDemo } from '../api'
+import { startDemo, useGet, type Row } from '../api'
 
 // The three steps of Skillstair
 const steps = [
@@ -149,6 +149,93 @@ function ClimbStory() {
   )
 }
 
+// Makes a card lean a little toward the mouse. Only on a laptop with a mouse, and never with "reduce motion".
+function lean() {
+  const allowed = () => window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1024px) and (prefers-reduced-motion: no-preference)').matches
+  return {
+    onPointerMove(e: React.PointerEvent<HTMLElement>) {
+      if (e.pointerType !== 'mouse' || !allowed()) return
+      const box = e.currentTarget.getBoundingClientRect()
+      const x = (e.clientX - box.left) / box.width - 0.5
+      const y = (e.clientY - box.top) / box.height - 0.5
+      e.currentTarget.style.transform = `perspective(800px) rotateX(${(-y * 6).toFixed(2)}deg) rotateY(${(x * 6).toFixed(2)}deg)`
+    },
+    onPointerLeave(e: React.PointerEvent<HTMLElement>) {
+      e.currentTarget.style.transform = ''
+    },
+  }
+}
+
+// "Try a question now": one real question from lesson 1. Visitors answer without an account. Nothing is sent or saved.
+function TryQuestion() {
+  const { data: q } = useGet('/api/public/sample-question')
+  const [picked, setPicked] = useState<number | null>(null)
+  const [checked, setChecked] = useState(false)
+  if (!q) return null
+  const right = checked && picked === q.correct
+
+  return (
+    <Section id="try" label="Try it now" title="Try a question now">
+      <div className="grid items-center gap-8 lg:grid-cols-[1fr_1.2fr] lg:gap-16">
+        <img src="/illustrations/learner-laptop.svg" alt="" width="320" height="240" loading="lazy" className="mx-auto hidden w-full max-w-sm lg:block" />
+        <form onSubmit={(e) => { e.preventDefault(); if (picked !== null) setChecked(true) }} className="card flex flex-col gap-4 lg:p-6">
+          <fieldset className="flex flex-col gap-3" disabled={checked}>
+            <legend className="mb-1 text-xs font-semibold tracking-widest text-accent-text uppercase">From lesson 1: {q.lesson}</legend>
+            <p className="font-heading text-xl leading-snug font-bold">{q.question}</p>
+            {q.options.map((option: string, i: number) => (
+              <label key={i} className={`option ${checked && i === q.correct ? 'border-brand bg-pale' : ''}`}>
+                <input type="radio" name="try" value={i} checked={picked === i} onChange={() => setPicked(i)} className="size-5 shrink-0 accent-brand" />
+                <span>{option}</span>
+              </label>
+            ))}
+          </fieldset>
+          {!checked && <button type="submit" disabled={picked === null} className="btn-blue">Check my answer</button>}
+          {checked && (
+            <div role="status" className="flex flex-col gap-3">
+              <p className={`flex items-center gap-2 rounded-xl p-3 text-base font-semibold ${right ? 'bg-sky text-link' : 'bg-accent-tint text-accent-text'}`}>
+                {right ? <Check size={20} aria-hidden="true" /> : null}{right ? 'Right!' : `Not quite. The right answer is: ${q.options[q.correct]}`}
+              </p>
+              <p className="leading-relaxed text-muted">{q.explanation}</p>
+              <Link to="/signup" className="btn-orange">Start learning free</Link>
+              <button type="button" onClick={() => { setPicked(null); setChecked(false) }} className="link self-start">Try again</button>
+            </div>
+          )}
+        </form>
+      </div>
+    </Section>
+  )
+}
+
+// A slowly moving row of the latest real opportunities from our database. With none, the whole strip is hidden.
+function OpportunityStrip() {
+  const { data } = useGet('/api/public/opportunities')
+  if (!data || data.length === 0) return null
+  const moving = data.length >= 4
+  // One card: kind, title and the date
+  const card = (o: Row, hidden: boolean) => (
+    <li key={`${hidden ? 'copy' : 'real'}-${o.id}`} className={`w-64 shrink-0 ${hidden ? 'motion-reduce:hidden' : ''}`} aria-hidden={hidden || undefined}>
+      <Link to="/signup" tabIndex={hidden ? -1 : undefined} className="card lift flex h-full flex-col gap-1 hover:border-line-dark">
+        <span className="text-[11px] font-semibold tracking-widest text-accent-text uppercase">{o.type}</span>
+        <span className="font-heading text-lg leading-snug font-bold">{o.title}</span>
+        <span className="text-sm text-muted">{o.organisation}</span>
+        <span className="text-sm font-semibold text-accent-text">{o.event_text || (o.deadline_text ? `Closes ${o.deadline_text}` : 'No deadline')}</span>
+      </Link>
+    </li>
+  )
+  return (
+    <div className="flex flex-col gap-3" aria-label="Latest opportunities">
+      <h3 className="font-heading text-xl font-bold">Open right now</h3>
+      <div className="-mx-5 overflow-hidden px-5 motion-reduce:overflow-x-auto lg:mx-0 lg:px-0">
+        <ul className={`flex w-max gap-4 pr-4 ${moving ? 'marquee' : ''}`}>
+          {data.map((o: Row) => card(o, false))}
+          {moving && data.map((o: Row) => card(o, true))}
+        </ul>
+      </div>
+      <p className="text-sm text-muted">Real listings, added by a person. Create a free account to read the details and the official link.</p>
+    </div>
+  )
+}
+
 // The first page: what Skillstair is, how it works, and where to start
 export default function Welcome() {
   const navigate = useNavigate()
@@ -195,6 +282,8 @@ export default function Welcome() {
         </div>
       </section>
 
+      <TryQuestion />
+
       <Section id="how" label="How it works" title="Three steps from beginner to hireable">
         <ClimbStory />
       </Section>
@@ -202,10 +291,12 @@ export default function Welcome() {
       <Section id="tracks" label="Tracks" title="Choose one skill and go deep" tint>
         <ul className="grid gap-4 lg:grid-cols-4 lg:gap-6">
           {tracks.map((t, i) => (
-            <m.li key={t.name} {...reveal(i)} className={`card flex flex-col gap-2 lg:p-6 ${t.open ? 'border-2 border-brand lg:col-span-4' : ''}`}>
-              <span className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${t.open ? 'bg-accent text-accent-ink' : 'bg-soft text-muted'}`}>{t.open ? 'Open now' : 'Coming soon'}</span>
-              <h3 className="font-heading text-xl font-bold lg:text-2xl">{t.name}</h3>
-              {t.text && <p className="max-w-2xl leading-relaxed text-muted">{t.text}</p>}
+            <m.li key={t.name} {...reveal(i)} className={t.open ? 'lg:col-span-4' : ''}>
+              <div {...lean()} className={`tilt card flex h-full flex-col gap-2 lg:p-6 ${t.open ? 'border-2 border-brand' : ''}`}>
+                <span className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${t.open ? 'bg-accent text-accent-ink' : 'bg-soft text-muted'}`}>{t.open ? 'Open now' : 'Coming soon'}</span>
+                <h3 className="font-heading text-xl font-bold lg:text-2xl">{t.name}</h3>
+                {t.text && <p className="max-w-2xl leading-relaxed text-muted">{t.text}</p>}
+              </div>
             </m.li>
           ))}
         </ul>
@@ -230,13 +321,16 @@ export default function Welcome() {
             <p className="max-w-xl text-lg leading-relaxed text-muted">When you finish the chapters, pass the final quiz and pass the capstone project, you earn a Skillstair certificate. It has its own ID, so an employer can check that it is real.</p>
             <p className="max-w-xl leading-relaxed text-muted">You also get a public portfolio page and a CV, ready to print or save as a PDF. You choose when your portfolio goes public.</p>
           </div>
-          <m.div {...reveal(1)} className="shine rounded-3xl border border-line-dark bg-card p-8 text-center shadow-sm shadow-night/5" role="img" aria-label="Example of a certificate with a name and an ID">
-            <p className="eyebrow">Certificate of completion</p>
-            <p className="mt-6 text-sm text-muted">Awarded to</p>
-            <p className="font-heading text-3xl font-extrabold">Your name</p>
-            <p className="mt-2 text-muted">Machine Learning</p>
-            <p className="mt-6 inline-block rounded-lg bg-accent-tint px-3 py-1.5 text-sm font-semibold text-accent-text">ID: SKL-XXXXXXXX</p>
-          </m.div>
+          <div {...lean()} className="tilt">
+            <m.div {...reveal(1)} className="shine stair-pattern-light relative rounded-3xl border border-line-dark bg-card p-8 text-center shadow-sm shadow-night/5" role="img" aria-label="Sample certificate with a name and an ID">
+              <span className="absolute top-4 right-4 rounded-full bg-accent-tint px-3 py-1 text-xs font-bold tracking-widest text-accent-text uppercase">Sample</span>
+              <p className="eyebrow">Certificate of completion</p>
+              <p className="mt-6 text-sm text-muted">Awarded to</p>
+              <p className="font-heading text-3xl font-extrabold">Your name</p>
+              <p className="mt-2 text-muted">Machine Learning</p>
+              <p className="mt-6 inline-block rounded-lg bg-accent-tint px-3 py-1.5 text-sm font-semibold text-accent-text">ID: SKL-XXXXXXXX</p>
+            </m.div>
+          </div>
         </div>
       </Section>
 
@@ -249,6 +343,7 @@ export default function Welcome() {
             </m.li>
           ))}
         </ul>
+        <OpportunityStrip />
       </Section>
 
       <Section id="faq" label="Questions" title="Good to know before you start" tint>

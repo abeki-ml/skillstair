@@ -279,3 +279,12 @@ Allowed by Faridat for this job: the library `lucide-react` and the folder `fron
 - Home now greets "Good morning, Faridat 👋" (the wave is decoration, hidden from screen readers). The part of the day comes from the hour in **Africa/Lagos** (before 12 morning, 12 to 16:59 afternoon, 17 onward evening), wherever the phone is.
 - Settings: "Greet me in Yoruba" switch (kept on this device): Ẹ káàárọ̀ (morning), Ẹ kààsán (afternoon), Ẹ kúùrọ̀lẹ́ (evening).
 - Checked (`part4.mjs`, 42 checks): all three times of day in English and Yoruba, with the browser clock set so UTC and Lagos disagree; the dark and light switch; following the phone setting; 390px and 1280px, light and dark.
+
+### Part 5: a landing page that converts
+- **Try a question now** (`TryQuestion` in `Welcome.tsx`): shows ONE real question (Lesson 1, first question of the first track) read from our database by `GET /api/public/sample-question`. You pick, press "Check my answer", and see right or not quite, the right answer and the explanation, then "Start learning free" (to sign-up) and "Try again". Nothing is sent or saved (checked: only GET requests). If the backend has no question, the section is not shown.
+- **Live opportunities strip** (`OpportunityStrip`): `GET /api/public/opportunities` gives the latest 8 open (not expired) listings, only title, type, organisation and dates. With 4 or more they scroll slowly (`.marquee`, transform only, 40s) and stop when you point at them or tab into them; with "reduce motion" they do not move and can be scrolled by hand. With none, the whole strip is hidden. Cards go to sign-up (details and the official link need an account).
+- **Certificate preview:** the sample certificate is labelled "Sample" (name "Your name", ID "SKL-XXXXXXXX") and leans toward the mouse on a laptop (same `lean()` as the track cards; never on phones or with "reduce motion").
+- **Landing track cards** also lean toward the mouse.
+- **Dark mode fix:** the block pattern on the certificate was too strong in dark mode; made fainter.
+- **Backend:** two new routes and two tests (53 tests pass).
+- **Checked** (`part5.mjs`, 45 checks, 1280px and 390px, light and dark): real question text, wrong and right answers, only GETs, the strip shows open listings and not the expired one, moves and pauses, no copy for screen readers, reduce motion, hidden when empty, certificate label and tilt, no sideways overflow, no console errors.
