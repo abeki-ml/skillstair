@@ -201,6 +201,19 @@ const demoOpportunities = [
   { id: 3, title: 'Sample event (demo)', organisation: 'Sample organiser', type: 'Event', location: 'Ilorin' },
 ].map((o) => ({ ...o, deadline: null, deadline_text: '', official_link: '', description: 'This is a sample listing for the demo. Real listings are checked by the Skillstair team.', flyer_url: '', track_id: 'machine-learning', matches_track: true, saved: false, how_checked: 'Sample note. Real listings say here how the team checked the opportunity.' }))
 
+// The course outline, as the backend would send it (for the demo's lesson page)
+function demoOutline() {
+  const percent = Math.round((doneCount / chapters.length) * 100)
+  const list = modules.map(([title]) => {
+    const lessons = chapters.filter((c) => c.module === title).map((c) => ({
+      id: c.id, title: c.title, position: c.id, minutes: null, has_quiz: c.id <= 2, state: c.id <= doneCount ? 'done' : c.id === doneCount + 1 ? 'open' : 'locked',
+    }))
+    const done = lessons.filter((l) => l.state === 'done').length
+    return { title, lessons, done, complete: done === lessons.length }
+  })
+  return { done: doneCount, total: chapters.length, percent, modules: list }
+}
+
 // One lesson, as the backend would send it (no video in the demo)
 function demoChapter(path: string) {
   const chapter = chapters.find((c) => c.id === Number(path.split('?')[0].split('/')[3])) ?? chapters[0]
@@ -209,6 +222,7 @@ function demoChapter(path: string) {
   return {
     id: chapter.id, title: chapter.title, module: chapter.module, position: chapter.id, total: chapters.length, video_url: '',
     duration_min: real?.duration ?? null, practice_task: real?.practice ?? '', done: chapter.id <= doneCount, questions, quiz: { need: Math.ceil((questions.length * 2) / 3), right: null, total: questions.length }, next_id: chapter.id + 1,
+    course: 'Machine Learning', transcript: '', previous_id: chapter.id > 1 ? chapter.id - 1 : null, outline: demoOutline(),
   }
 }
 

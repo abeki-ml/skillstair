@@ -41,7 +41,8 @@ backend/
 BUILD_PROMPTS.md (the build plan: read it, never edit it),
 AGENTS.md, AGENT_LOG.md, README.md, CODE_GUIDE.md,
 render.yaml and frontend/vercel.json (Stage 9 only),
-design/ (reference only, never edit)
+design/ (reference only, never edit),
+docs/design-research.md (design research notes)
 
 Never create any other file or folder without asking me first. No extra component, helper or utils files: if a piece repeats, make a small function inside the same file.
 

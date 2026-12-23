@@ -1,7 +1,7 @@
 from datetime import date, datetime, timezone
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy import JSON, ForeignKey, UniqueConstraint, create_engine
+from sqlalchemy import JSON, ForeignKey, UniqueConstraint, create_engine, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 
@@ -76,6 +76,7 @@ class Chapter(Base):
     video_url: Mapped[str] = mapped_column(default="")
     duration_min: Mapped[int | None]
     practice_task: Mapped[str] = mapped_column(default="")
+    transcript: Mapped[str] = mapped_column(default="")
 
 
 # chapter_id is empty for the track's final quiz questions
@@ -187,6 +188,9 @@ class Certificate(Base):
     issued_at: Mapped[datetime] = mapped_column(default=now)
 
 
-# Makes every table that does not exist yet
+# Makes every table that does not exist yet, and adds the lesson transcript column to an older chapters table
 def create_tables():
     Base.metadata.create_all(engine)
+    if "transcript" not in [column["name"] for column in inspect(engine).get_columns("chapters")]:
+        with engine.begin() as connection:
+            connection.execute(text("ALTER TABLE chapters ADD COLUMN transcript TEXT NOT NULL DEFAULT ''"))

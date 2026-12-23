@@ -144,9 +144,39 @@ class QuizIn(BaseModel):
 def chapter_state(db: Session, user: Profile):
     chapters = db.query(Chapter).filter_by(track_id=user.track_id).order_by(Chapter.position).all()
     done = {row.chapter_id for row in db.query(ChapterProgress).filter_by(user_id=user.id)}
-    # Learners go in order. Admins may open every chapter.
-    open_ids = {c.id for i, c in enumerate(chapters) if user.is_admin or i == 0 or chapters[i - 1].id in done}
-    return chapters, done, open_ids
+    return chapters, done, open_ids_of(user, chapters, done)
+
+
+# Learners go in order: a chapter opens when the one before it is done. Admins may open every chapter.
+def open_ids_of(user: Profile, chapters: list, done: set):
+    return {c.id for i, c in enumerate(chapters) if user.is_admin or i == 0 or chapters[i - 1].id in done}
+
+
+# Progress in whole percent: done / total x 100, with .5 rounded up (the same as JavaScript Math.round)
+def percent_of(done: int, total: int):
+    return (done * 200 + total) // (total * 2) if total else 0
+
+
+# The course outline for the lesson page: progress, and the lessons grouped by module with their state (done, open or locked)
+def outline_of(db: Session, chapters: list, done: set, open_ids: set):
+    with_quiz = {row[0] for row in db.query(QuizQuestion.chapter_id).filter(QuizQuestion.chapter_id.isnot(None)).distinct()}
+    mine = done & {c.id for c in chapters}
+    modules = []
+    for c in chapters:
+        if not modules or modules[-1]["title"] != c.module:
+            modules.append({"title": c.module, "lessons": []})
+        state = "done" if c.id in done else "open" if c.id in open_ids else "locked"
+        modules[-1]["lessons"].append({"id": c.id, "title": c.title, "position": c.position, "minutes": c.duration_min, "has_quiz": c.id in with_quiz, "state": state})
+    for module in modules:
+        module["done"] = sum(lesson["state"] == "done" for lesson in module["lessons"])
+        module["complete"] = module["done"] == len(module["lessons"])
+    return {"done": len(mine), "total": len(chapters), "percent": percent_of(len(mine), len(chapters)), "modules": modules}
+
+
+# What a lesson just finished means: did it complete its module, or the whole course? (used for the celebrations)
+def finished_flags(chapters: list, chapter: Chapter, done_now: set):
+    module_ids = {c.id for c in chapters if c.module == chapter.module}
+    return {"module_done": module_ids <= done_now, "module": chapter.module, "course_done": {c.id for c in chapters} <= done_now}
 
 
 # The days the learner finished a chapter
@@ -196,7 +226,7 @@ def learn(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
         "track": {"id": track.id, "title": track.title},
         "done": len(done), "total": len(chapters),
         "needed": ceil(len(chapters) * track.rules.get("chapters_done_percent", 80) / 100),
-        "percent": round(len(done) / len(chapters) * 100) if chapters else 0,
+        "percent": percent_of(len(done), len(chapters)),
         "streak": streak_of(days),
         "week": [monday + timedelta(days=i) in days for i in range(5)],
         "next": {"id": nxt.id, "title": nxt.title, "module": nxt.module, "position": nxt.position} if nxt else None,
@@ -238,9 +268,11 @@ def get_chapter(chapter_id: int, user: Profile = Depends(current_user), db: Sess
     chapter, chapters, done = open_chapter(db, user, chapter_id)
     questions, quiz = quiz_for(db, user, chapter)
     after = [c for c in chapters if c.position == chapter.position + 1]
-    return {"id": chapter.id, "title": chapter.title, "module": chapter.module, "position": chapter.position, "total": len(chapters),
-            "video_url": chapter.video_url, "duration_min": chapter.duration_min, "practice_task": chapter.practice_task,
-            "done": chapter.id in done, "questions": questions, "quiz": quiz, "next_id": after[0].id if after else None}
+    before = [c for c in chapters if c.position == chapter.position - 1]
+    return {"id": chapter.id, "title": chapter.title, "course": db.get(Track, chapter.track_id).title, "module": chapter.module, "position": chapter.position, "total": len(chapters),
+            "video_url": chapter.video_url, "duration_min": chapter.duration_min, "practice_task": chapter.practice_task, "transcript": chapter.transcript,
+            "done": chapter.id in done, "questions": questions, "quiz": quiz, "next_id": after[0].id if after else None,
+            "previous_id": before[0].id if before else None, "outline": outline_of(db, chapters, done, open_ids_of(user, chapters, done))}
 
 
 # Marks the whole quick check. Retakes are unlimited. Passing is saved, and that opens the next lesson.
@@ -260,19 +292,22 @@ def submit_quiz(chapter_id: int, body: QuizIn, user: Profile = Depends(current_u
     attempt.answers = {str(qid): chosen for qid, chosen in body.answers.items()}
     attempt.score = round(right / len(questions) * 100)
     passed = right >= pass_mark(len(questions))
-    if passed and chapter.id not in done:
+    first_pass = passed and chapter.id not in done
+    if first_pass:
         db.add(ChapterProgress(user_id=user.id, chapter_id=chapter.id))
     db.commit()
     review, quiz = quiz_for(db, user, chapter)
     after = [c for c in chapters if c.position == chapter.position + 1]
-    return {"passed": passed, "quiz": quiz, "questions": review, "next_id": after[0].id if after else None}
+    flags = finished_flags(chapters, chapter, done | {chapter.id}) if first_pass else {"module_done": False, "course_done": False}
+    return {"passed": passed, "first_pass": first_pass, "quiz": quiz, "questions": review, "next_id": after[0].id if after else None, **flags}
 
 
 # Marks a chapter without a quick check as done (it needs a video). Chapters with a quick check are finished by passing it.
 @app.post("/api/chapters/{chapter_id}/done")
 def mark_done(chapter_id: int, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     chapter, chapters, done = open_chapter(db, user, chapter_id)
-    if chapter.id not in done:
+    first_time = chapter.id not in done
+    if first_time:
         if db.query(QuizQuestion).filter_by(chapter_id=chapter.id).count():
             raise HTTPException(400, "Pass the quick check to finish this lesson.")
         if not chapter.video_url:
@@ -280,7 +315,8 @@ def mark_done(chapter_id: int, user: Profile = Depends(current_user), db: Sessio
         db.add(ChapterProgress(user_id=user.id, chapter_id=chapter.id))
         db.commit()
     after = [c for c in chapters if c.position == chapter.position + 1]
-    return {"done": True, "next_id": after[0].id if after else None}
+    flags = finished_flags(chapters, chapter, done | {chapter.id}) if first_time else {"module_done": False, "course_done": False}
+    return {"done": True, "first_pass": first_time, "next_id": after[0].id if after else None, **flags}
 
 
 # ---------- Projects and the Project Coach ----------

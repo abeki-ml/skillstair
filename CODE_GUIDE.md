@@ -41,7 +41,7 @@ Screens (`screens/`):
 | `ChooseTrack.tsx` | Pick your track. Only Machine Learning is open. The rest say "Coming soon". |
 | `Home.tsx` | Your next step, streak, week, project progress and matched opportunities. |
 | `Learn.tsx` | The learning path (modules and chapters). Also the final quiz at `/learn/quiz`. |
-| `Lesson.tsx` | One chapter: video with skip, download and share buttons; the quick check (2 of 3 to pass, unlimited retakes) appears when the video ends; the practice task is under it. |
+| `Lesson.tsx` | The lesson page. Laptop: the course outline on the left (own scroll), the lesson on the right, a fixed bottom bar with Previous and Continue. Phone: the outline is a bottom sheet opened by the progress button ("15%"). The lesson shows the title, "How this lesson works", the video (skip, download, share), a transcript, the knowledge check (2 of 3 to pass, unlimited retakes) and the practice task. Continue stays disabled until the lesson is done. Small functions inside: `Outline`, `LessonRow`, `Staircase` (the staircase picture and learner dot), `Tick`, `Padlock`, `Badge`, `Confetti`, `Celebration`. |
 | `Build.tsx` | Your 3 projects and which are locked. |
 | `Project.tsx` | One project: brief, milestones, and the AI Project Coach chat. |
 | `Opportunities.tsx` | The list of checked opportunities, with search and filters. |
@@ -73,3 +73,6 @@ Screens (`screens/`):
 
 ## Motion
 The app uses one animation library, `motion` (Framer Motion). `main.tsx` wraps the app in `LazyMotion` and `MotionConfig reducedMotion="user"`. Screens use `m.div`, `m.li` etc. (never `motion.div`) for things that need timing: the landing logo building itself and scroll reveals in `Welcome.tsx`, the page fade in `App.tsx`, the confetti and padlock in `Lesson.tsx`, and the progress ring in `Learn.tsx`. Simple effects use the CSS classes in `index.css` instead. The lesson page saves the finished lesson's id in `sessionStorage` (`justDone`) so the Learn page can pop its tick.
+
+## The lesson page and its data
+`GET /api/chapters/{id}` sends everything the page needs in one answer: the lesson, its `transcript`, the questions, `previous_id` / `next_id`, the course title and the whole `outline` (modules, each lesson's state `done` / `open` / `locked`, minutes, whether it has a quiz, and the progress percent). The backend decides the states (`outline_of` in `main.py`), and it also refuses to open a locked lesson, so the lock is not only on the screen. Passing a quiz (`POST /quiz`) or pressing Mark complete (`POST /done`) saves a `ChapterProgress` row for that learner in the database and answers with `first_pass`, `module_done` and `course_done`. The page uses these to play the tick, the padlock, the module badge with confetti, and the "you reached the top" moment. The percent is `done / total x 100`, rounded with .5 going up (`percent_of`).

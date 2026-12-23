@@ -7,7 +7,7 @@ os.environ["SUPABASE_URL"] = "https://example.supabase.co"
 
 from datetime import date, timedelta  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
-from sqlalchemy import inspect  # noqa: E402
+from sqlalchemy import inspect, text  # noqa: E402
 
 from database import Chapter, ChapterProgress, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, SessionLocal, Track, create_tables, engine, get_db  # noqa: E402
 from fastapi import Depends  # noqa: E402
@@ -37,11 +37,12 @@ def test_seed_loads_content_once():
     seed()
     seed()
     with SessionLocal() as db:
-        assert db.query(Track).count() == 5
-        assert db.query(Track).filter_by(status="active").count() == 1
-        assert db.query(Chapter).count() == 41
+        assert db.query(Track).count() == 6
+        assert db.query(Track).filter_by(status="active").count() == 2
+        assert db.query(Chapter).filter_by(track_id="machine-learning").count() == 41
+        assert db.query(Chapter).filter_by(track_id="sample-course").count() == 3
         assert db.query(Project).count() == 3
-        assert db.query(QuizQuestion).filter(QuizQuestion.chapter_id.is_not(None)).count() == 6
+        assert db.query(QuizQuestion).filter(QuizQuestion.chapter_id.is_not(None)).count() == 15
 
 
 # ---------- Stage 3: login and track ----------
@@ -95,7 +96,7 @@ def test_choose_track():
 def prepare_chapters():
     seed()
     with SessionLocal() as db:
-        first = db.query(Chapter).order_by(Chapter.position).limit(3).all()
+        first = db.query(Chapter).filter_by(track_id="machine-learning").order_by(Chapter.position).limit(3).all()
         for chapter in first[:2]:
             chapter.video_url = "https://example.com/video.mp4"
         db.commit()
@@ -194,6 +195,84 @@ def test_unlimited_retakes():
     logout()
 
 
+# The ids of the 3 sample lessons, in order
+def sample_ids():
+    seed()
+    with SessionLocal() as db:
+        return [c.id for c in db.query(Chapter).filter_by(track_id="sample-course").order_by(Chapter.position)]
+
+
+# The lesson page gets the outline (modules, lesson states, progress) and the transcript from the database
+def test_outline_and_transcript():
+    one, two, three = sample_ids()
+    hana = login_as("hana")
+    hana.put("/api/me/track", json={"track_id": "sample-course"})
+    lesson = hana.get(f"/api/chapters/{one}").json()
+    assert lesson["course"] == "Sample course (for testing)" and lesson["transcript"].startswith("Sample transcript") and lesson["previous_id"] is None and lesson["next_id"] == two
+    outline = lesson["outline"]
+    assert (outline["done"], outline["total"], outline["percent"]) == (0, 3, 0)
+    assert len(outline["modules"]) == 1 and outline["modules"][0]["complete"] is False
+    assert [l["state"] for l in outline["modules"][0]["lessons"]] == ["open", "locked", "locked"]
+    assert outline["modules"][0]["lessons"][0]["has_quiz"] is True and outline["modules"][0]["lessons"][0]["minutes"] == 3
+    pass_quiz(hana, one)
+    after = hana.get(f"/api/chapters/{two}").json()
+    assert after["previous_id"] == one and (after["outline"]["done"], after["outline"]["percent"]) == (1, 33)
+    assert [l["state"] for l in after["outline"]["modules"][0]["lessons"]] == ["done", "open", "locked"]
+    assert hana.get(f"/api/chapters/{three}").status_code == 403
+    logout()
+
+
+# Progress percent is rounded the same way everywhere (.5 goes up)
+def test_percent_rounding():
+    from main import percent_of
+    assert [percent_of(d, 13) for d in (0, 2, 13)] == [0, 15, 100]
+    assert percent_of(1, 8) == 13 and percent_of(1, 3) == 33 and percent_of(2, 3) == 67 and percent_of(0, 0) == 0
+
+
+# Finishing the last lesson of a module earns the badge flag, finishing the course says so, and repeats do not celebrate again
+def test_module_and_course_done_flags():
+    one, two, three = sample_ids()
+    ivy = login_as("ivy")
+    ivy.put("/api/me/track", json={"track_id": "sample-course"})
+    first = pass_quiz(ivy, one)
+    assert first["first_pass"] is True and first["module_done"] is False and first["course_done"] is False
+    assert pass_quiz(ivy, two)["module_done"] is False
+    last = pass_quiz(ivy, three)
+    assert last["module_done"] is True and last["course_done"] is True and last["module"] == "Sample module: your first steps"
+    again = pass_quiz(ivy, three)
+    assert again["first_pass"] is False and again["module_done"] is False and again["course_done"] is False
+    assert ivy.get(f"/api/chapters/{three}").json()["outline"]["percent"] == 100
+    assert ivy.get("/api/learn").json()["percent"] == 100
+    logout()
+
+
+# A lesson with no quick check but with a video is finished with Mark complete, and that also saves and unlocks
+def test_mark_complete_for_a_lesson_without_a_quiz():
+    one, two, three = sample_ids()
+    with SessionLocal() as db:
+        db.query(QuizQuestion).filter_by(chapter_id=two).delete()
+        db.get(Chapter, two).video_url = "https://example.com/video.mp4"
+        db.commit()
+    jo = login_as("jo")
+    jo.put("/api/me/track", json={"track_id": "sample-course"})
+    pass_quiz(jo, one)
+    result = jo.post(f"/api/chapters/{two}/done").json()
+    assert result["done"] is True and result["first_pass"] is True and result["next_id"] == three
+    assert jo.get(f"/api/chapters/{three}").status_code == 200
+    assert jo.post(f"/api/chapters/{two}/done").json()["first_pass"] is False
+    seed()
+    logout()
+
+
+# An older database without the transcript column gets it added when the tables are made
+def test_old_chapters_table_gets_the_transcript_column():
+    with engine.begin() as connection:
+        connection.execute(text("ALTER TABLE chapters DROP COLUMN transcript"))
+    assert "transcript" not in [c["name"] for c in inspect(engine).get_columns("chapters")]
+    create_tables()
+    assert "transcript" in [c["name"] for c in inspect(engine).get_columns("chapters")]
+
+
 # ---------- Stage 5: projects and the Project Coach ----------
 
 
@@ -204,7 +283,7 @@ def finish_up_to(user_id, code):
         db.merge(Profile(id=user_id, full_name=user_id, track_id="machine-learning"))
         db.flush()
         stop = db.query(Chapter).filter_by(code=code).one().position
-        for chapter in db.query(Chapter).filter(Chapter.position <= stop):
+        for chapter in db.query(Chapter).filter(Chapter.track_id == "machine-learning", Chapter.position <= stop):
             db.add(ChapterProgress(user_id=user_id, chapter_id=chapter.id))
         db.commit()
 
@@ -411,7 +490,7 @@ def add_final_quiz():
 # Gives a learner every chapter and a reviewed capstone, so only the quiz is missing
 def finish_everything(user_id, capstone=80):
     with SessionLocal() as db:
-        last = db.query(Chapter).order_by(Chapter.position.desc()).first().code
+        last = db.query(Chapter).filter_by(track_id="machine-learning").order_by(Chapter.position.desc()).first().code
     finish_up_to(user_id, last)
     with SessionLocal() as db:
         project = db.query(Project).filter(Project.marking.is_not(None)).one()

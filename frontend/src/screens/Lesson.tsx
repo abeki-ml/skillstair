@@ -1,49 +1,245 @@
-import { useRef, useState } from 'react'
-import { m, useReducedMotion } from 'motion/react'
+import { useEffect, useRef, useState } from 'react'
+import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { send, useGet, type Row } from '../api'
 
-// Lesson: video, quick check (2 of 3 to pass) and practice task. The key restarts the page for every lesson.
+// Lesson page: the course outline on the left, the lesson on the right. The key restarts the page for every lesson.
 export default function Lesson() {
   const { id } = useParams()
   return <LessonPage key={id} id={id} />
 }
 
+// Icon paths (24 x 24 grid)
+const icons = {
+  play: 'M8 5v14l11-7z',
+  lock: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z',
+  back: 'm15 18-6-6 6-6',
+  close: 'M18 6 6 18M6 6l12 12',
+  quiz: 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
+  clock: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
+}
+
+// A small line icon
+function Icon({ d, size = 20, fill = false }: { d: string; size?: number; fill?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill={fill ? 'currentColor' : 'none'} stroke={fill ? 'none' : 'currentColor'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  )
+}
+
+// A tick that draws itself (draw = true) or is simply there (draw = false)
+function Tick({ draw, size = 14 }: { draw: boolean; size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <m.path d="M20 6 9 17l-5-5" initial={{ pathLength: draw ? 0 : 1 }} animate={{ pathLength: 1 }} transition={{ duration: 0.4, delay: 0.25 }} />
+    </svg>
+  )
+}
+
+// A padlock that opens: the top part lifts up and swings open
+function Padlock({ size = 20 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+      <rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor" fillOpacity="0.15" />
+      <m.path d="M8 11V7a4 4 0 0 1 8 0v4" style={{ transformBox: 'fill-box', transformOrigin: 'left bottom' }} initial={{ y: 0, rotate: 0 }} animate={{ y: -3, rotate: -28 }} transition={{ type: 'spring', stiffness: 260, damping: 12, delay: 0.3 }} />
+    </svg>
+  )
+}
+
+// Three small steps. The first `lit` steps are blue and the top lit one is orange (used for the three "how it works" points)
+function StairGlyph({ lit }: { lit: number }) {
+  return (
+    <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true" className="shrink-0">
+      {[0, 1, 2].map((i) => (
+        <rect key={i} x={2 + i * 11} y={22 - i * 10} width="10" height={12 + i * 10} rx="3" fill={i + 1 < lit ? '#1E3A8A' : i + 1 === lit ? '#F97316' : '#E8ECF5'} />
+      ))}
+    </svg>
+  )
+}
+
+// The staircase: one step for each lesson, rising to the right. Blue = climbed, orange = the next step. The learner (a white dot) hops up to the newest step.
+function Staircase({ done, total, height = 56, climbed = -1 }: { done: number; total: number; height?: number; climbed?: number }) {
+  const barHeight = (i: number) => (height * (25 + (75 * (i + 1)) / total)) / 100
+  const standing = Math.min(Math.max(done - 1, 0), total - 1)
+  return (
+    <div className="relative" style={{ height: height + 12 }} role="img" aria-label={`${done} of ${total} steps climbed`}>
+      <div className="absolute inset-x-0 bottom-0 flex items-end" style={{ height }}>
+        {Array.from({ length: total }, (_, i) => (
+          <div key={i} className="px-px" style={{ width: `${100 / total}%`, height: barHeight(i) }}>
+            <div className={`h-full rounded-t-sm ${i < done ? 'bg-brand' : i === done ? 'bg-accent' : 'bg-soft'} ${i === climbed ? 'climb' : ''}`} />
+          </div>
+        ))}
+      </div>
+      <div className="absolute bottom-0 left-0 flex justify-center" style={{ width: `${100 / total}%`, transform: `translateX(${standing * 100}%)`, transition: 'transform 0.5s cubic-bezier(0.3, 1.3, 0.5, 1)' }}>
+        <span className="block size-3.5 rounded-full border-2 border-white bg-ink shadow-sm shadow-ink/40" style={{ transform: `translateY(${-barHeight(standing) - 2}px)`, transition: 'transform 0.5s cubic-bezier(0.3, 1.3, 0.5, 1)' }} />
+      </div>
+    </div>
+  )
+}
+
+// The badge for a finished module: the Skillstair blocks, built one by one, with the orange block last
+function Badge({ size = 104 }: { size?: number }) {
+  const origin = { transformBox: 'fill-box' as const, transformOrigin: 'center' }
+  const blocks = [[17, 59], [38, 59], [59, 59], [38, 38], [59, 38]]
+  return (
+    <svg viewBox="0 0 96 96" width={size} height={size} role="img" aria-label="Module badge">
+      <rect x="4" y="4" width="88" height="88" rx="26" fill="#1E3A8A" />
+      <rect x="4" y="4" width="88" height="88" rx="26" fill="none" stroke="#F97316" strokeWidth="3" strokeDasharray="1 7" strokeLinecap="round" opacity="0.7" />
+      {blocks.map(([x, y], i) => (
+        <m.g key={i} style={origin} initial={{ opacity: 0, y: -10, scale: 0.6 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.3, delay: 0.15 + i * 0.1 }}>
+          <rect x={x} y={y} width="18" height="18" rx="5" fill="#FFFFFF" />
+        </m.g>
+      ))}
+      <m.g style={origin} initial={{ opacity: 0, y: -26, scale: 0.6 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 14, delay: 0.75 }}>
+        <rect x="59" y="17" width="18" height="18" rx="5" fill="#F97316" />
+      </m.g>
+    </svg>
+  )
+}
+
 // Colours of the confetti: Skillstair orange, blue and light blue
 const confettiColours = ['#F97316', '#1E3A8A', '#DBE4FF', '#F97316', '#1E3A8A']
 
-// A short confetti burst from the middle of the screen. It cannot be clicked and is hidden from screen readers.
-function Confetti() {
-  const pieces = Array.from({ length: 26 }, (_, i) => {
-    const angle = (i / 26) * Math.PI * 2 + (i % 3) * 0.2
-    const distance = 110 + (i % 5) * 38
+// A short confetti burst from the middle of the screen (more pieces for the whole course). It cannot be clicked and is hidden from screen readers.
+function Confetti({ count }: { count: number }) {
+  const pieces = Array.from({ length: count }, (_, i) => {
+    const angle = (i / count) * Math.PI * 2 + (i % 3) * 0.2
+    const distance = 120 + (i % 5) * 42
     return { x: Math.cos(angle) * distance, y: Math.sin(angle) * distance - 60, spin: (i % 2 ? 1 : -1) * (180 + i * 20), colour: confettiColours[i % confettiColours.length], wide: i % 2 === 0 }
   })
   return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center">
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center">
       {pieces.map((p, i) => (
         <m.span key={i} className={`absolute rounded-sm ${p.wide ? 'h-2 w-3.5' : 'size-2.5'}`} style={{ backgroundColor: p.colour }}
-          initial={{ opacity: 1, x: 0, y: 0, rotate: 0, scale: 1 }} animate={{ opacity: 0, x: p.x, y: p.y + 120, rotate: p.spin, scale: 0.6 }} transition={{ duration: 0.9, ease: 'easeOut' }} />
+          initial={{ opacity: 1, x: 0, y: 0, rotate: 0, scale: 1 }} animate={{ opacity: 0, x: p.x, y: p.y + 130, rotate: p.spin, scale: 0.6 }} transition={{ duration: 0.95, ease: 'easeOut' }} />
       ))}
     </div>
   )
 }
 
-// A padlock that opens: the top part lifts up and swings open
-function Padlock() {
+// The big moment: a badge for a finished module, or "you reached the top" for the whole course
+function Celebration({ kind, module, onClose, onPath }: { kind: 'module' | 'course'; module: string; onClose: () => void; onPath: () => void }) {
+  const calm = useReducedMotion()
+  const close = useRef<HTMLButtonElement>(null)
+  const [top, setTop] = useState(false)
+  const course = kind === 'course'
+
+  useEffect(() => {
+    close.current?.focus()
+    const timer = window.setTimeout(() => setTop(true), 350)
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [onClose])
+
   return (
-    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
-      <rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor" fillOpacity="0.15" />
-      <m.path d="M8 11V7a4 4 0 0 1 8 0v4" style={{ transformBox: 'fill-box', transformOrigin: 'left bottom' }} initial={{ y: 0, rotate: 0 }} animate={{ y: -3, rotate: -28 }} transition={{ type: 'spring', stiffness: 260, damping: 12, delay: 0.35 }} />
-    </svg>
+    <>
+      {!calm && <Confetti count={course ? 64 : 28} />}
+      <m.div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/55 p-4 sm:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+        <m.div role="dialog" aria-modal="true" aria-labelledby="celebration-title" className="flex w-full max-w-md flex-col items-center gap-3 rounded-3xl bg-white p-6 text-center shadow-xl" initial={{ opacity: 0, y: 40, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.35, ease: 'easeOut' }}>
+          <p className="eyebrow">{course ? 'Course complete' : 'Module complete'}</p>
+          {course && <div className="w-full max-w-xs"><Staircase done={top ? 12 : 0} total={12} height={84} /></div>}
+          {!course && <Badge />}
+          <h2 id="celebration-title" className="font-heading text-2xl leading-tight font-extrabold">{course ? 'You reached the top!' : 'You earned a badge!'}</h2>
+          <p className="text-base text-muted">{course ? `You climbed every step of ${module}. Your hard work shows. Now go and build.` : `You finished “${module}”. One more flight of stairs is behind you.`}</p>
+          <div className="mt-2 flex w-full flex-col gap-2 sm:flex-row-reverse">
+            <button ref={close} type="button" onClick={course ? onPath : onClose} className="btn-orange">{course ? 'See my path' : 'Keep climbing'}</button>
+            {course && <button type="button" onClick={onClose} className="btn-outline">Stay here</button>}
+          </div>
+        </m.div>
+      </m.div>
+    </>
+  )
+}
+
+// One lesson in the outline: type icon, title, minutes and status
+function LessonRow({ lesson, current, fresh, justDone, onPick }: { lesson: Row; current: boolean; fresh: boolean; justDone: boolean; onPick: () => void }) {
+  const locked = lesson.state === 'locked'
+  const done = lesson.state === 'done'
+  const box = current ? 'bg-accent text-accent-ink' : done ? 'bg-sky text-brand' : locked ? 'bg-soft text-muted' : 'bg-pale text-brand'
+  const body = (
+    <>
+      {fresh && <m.span aria-hidden="true" className="absolute inset-0 rounded-xl bg-accent-tint" initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ duration: 1.8, delay: 0.5 }} />}
+      <span className={`relative flex size-9 shrink-0 items-center justify-center rounded-xl ${box}`}><Icon d={icons.play} size={16} fill /></span>
+      <span className="relative min-w-0 flex-1">
+        <span className={`block text-[15px] leading-snug ${current ? 'font-bold' : 'font-semibold'}`}>{lesson.title}</span>
+        <span className="block text-xs text-muted">{lesson.minutes ? `${lesson.minutes} min` : 'Coming soon'}{lesson.has_quiz && ' · Quiz'}</span>
+      </span>
+      <span className="relative flex shrink-0 items-center">
+        {done && <span className="flex size-6 items-center justify-center rounded-full bg-brand text-white"><span className="sr-only">Done</span><Tick draw={justDone} size={13} /></span>}
+        {!done && current && <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-accent-ink">Now</span>}
+        {!done && !current && locked && !fresh && <span className="text-muted"><span className="sr-only">Locked</span><Icon d={icons.lock} size={18} /></span>}
+        {!done && !current && fresh && <span className="text-accent-text"><span className="sr-only">Just unlocked</span><Padlock size={20} /></span>}
+        {!done && !current && !locked && !fresh && <span className="text-xs font-semibold text-brand">Open</span>}
+      </span>
+    </>
+  )
+  const style = `relative flex min-h-14 w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left ${current ? 'bg-pale ring-2 ring-brand' : ''}`
+  if (locked) return <div aria-disabled="true" className={`${style} cursor-not-allowed opacity-80`}>{body}</div>
+  return <Link to={`/lesson/${lesson.id}`} onClick={onPick} aria-current={current ? 'page' : undefined} className={`${style} ${current ? '' : 'hover:bg-pale'}`}>{body}</Link>
+}
+
+// The course outline: progress, the staircase, and the lessons grouped by module
+function Outline({ outline, course, currentId, freshId, justDoneId, onPick }: { outline: Row; course: string; currentId: number; freshId: number | null; justDoneId: number | null; onPick: () => void }) {
+  const here = useRef<HTMLDivElement>(null)
+  // Scroll the outline box (not the whole page) so the current lesson is in the middle
+  useEffect(() => {
+    const row = here.current
+    const box = row?.closest('[data-outline-scroll]')
+    if (row && box) box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2 + row.offsetHeight / 2
+  }, [])
+  const climbedIndex = justDoneId === null ? -1 : outline.modules.flatMap((mod: Row) => mod.lessons).findIndex((l: Row) => l.id === justDoneId)
+
+  return (
+    <div className="flex flex-col gap-5 p-4 lg:p-5">
+      <div className="flex flex-col gap-3">
+        <Link to="/learn" className="link -ml-1 hidden self-start text-sm lg:inline-flex"><Icon d={icons.back} size={16} />Back to the path</Link>
+        <div>
+          <p className="eyebrow">Your climb</p>
+          <h2 className="font-heading text-lg leading-snug font-extrabold">{course}</h2>
+        </div>
+        <Staircase done={outline.done} total={outline.total} climbed={climbedIndex} />
+        <div>
+          <div className="mb-1.5 flex items-baseline justify-between text-[15px]">
+            <span className="font-semibold">{outline.done} of {outline.total} lessons done</span>
+            <span className="font-heading font-bold text-brand">{outline.percent}%</span>
+          </div>
+          <div className="h-2.5 overflow-hidden rounded-full bg-soft" role="progressbar" aria-valuenow={outline.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Lessons finished">
+            <div className="h-full origin-left rounded-full bg-brand" style={{ transform: `scaleX(${outline.percent / 100})`, transition: 'transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1)' }} />
+          </div>
+        </div>
+      </div>
+
+      {outline.modules.map((module: Row) => (
+        <section key={module.title} aria-label={module.title} className="flex flex-col gap-1">
+          <div className="flex items-center gap-2 px-1">
+            <h3 className="flex-1 text-xs font-bold tracking-widest text-muted uppercase">{module.title}</h3>
+            {module.complete ? (
+              <span className="flex items-center gap-1 rounded-full bg-accent-tint px-2 py-0.5 text-xs font-bold text-accent-text"><span className="inline-block size-2.5 rounded-sm bg-accent" aria-hidden="true" />Badge earned</span>
+            ) : (
+              <span className="text-xs font-semibold text-muted">{module.done}/{module.lessons.length}</span>
+            )}
+          </div>
+          {module.lessons.map((lesson: Row) => (
+            <div key={lesson.id} ref={lesson.id === currentId ? here : undefined}>
+              <LessonRow lesson={lesson} current={lesson.id === currentId} fresh={lesson.id === freshId} justDone={lesson.id === justDoneId} onPick={onPick} />
+            </div>
+          ))}
+        </section>
+      ))}
+    </div>
   )
 }
 
 // A small outline button with an icon, used under the video
 function Tool({ label, onClick, disabled, path }: { label: string; onClick: () => void; disabled?: boolean; path: string }) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} className="flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-line bg-white text-xs font-semibold hover:bg-pale disabled:opacity-50">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path} /></svg>
+    <button type="button" onClick={onClick} disabled={disabled} className="lift flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-line bg-white text-xs font-semibold hover:bg-pale disabled:opacity-50">
+      <Icon d={path} />
       {label}
     </button>
   )
@@ -59,13 +255,43 @@ function LessonPage({ id }: { id?: string }) {
   const [retry, setRetry] = useState(false)
   const [problem, setProblem] = useState('')
   const [note, setNote] = useState('')
-  const [celebrate, setCelebrate] = useState(false)
   const [misses, setMisses] = useState(0)
+  const [checked, setChecked] = useState(false)
+  const [sheet, setSheet] = useState(false)
+  const [justDoneId, setJustDoneId] = useState<number | null>(null)
+  const [freshId, setFreshId] = useState<number | null>(null)
+  const banner = useRef<HTMLParagraphElement>(null)
   const calm = useReducedMotion()
+  const [celebration, setCelebration] = useState<{ kind: 'module' | 'course'; module: string; thenCourse: boolean } | null>(null)
 
-  if (error) return <div className="page-narrow p-5"><p role="alert" className="card text-accent-text">{error}</p><Link to="/learn" className="link">Back to the path</Link></div>
+  // After the answers are checked, bring the result (and its tick or message) into view
+  useEffect(() => {
+    if (checked && banner.current) banner.current.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' })
+  }, [checked, misses, calm, lesson?.quiz.right, lesson?.done])
+
+  // While the outline sheet is open on a phone: Escape closes it and the page behind does not scroll
+  useEffect(() => {
+    if (!sheet) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setSheet(false)
+    window.addEventListener('keydown', onKey)
+    document.body.style.overflow = 'hidden'
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = ''
+    }
+  }, [sheet])
+
+  if (error) {
+    return (
+      <div className="page-narrow p-5 pt-10">
+        <p role="alert" className="card text-accent-text">{error}</p>
+        <Link to="/learn" className="btn-blue w-auto self-start px-6">Back to the path</Link>
+      </div>
+    )
+  }
   if (!lesson) return <p className="p-5 text-muted">Loading...</p>
 
+  const outline: Row = lesson.outline
   const hasVideo = Boolean(lesson.video_url)
   const questions: Row[] = lesson.questions
   const hasQuiz = questions.length > 0
@@ -74,6 +300,7 @@ function LessonPage({ id }: { id?: string }) {
   const reviewing = attempted && !retry
   const unlocked = !hasVideo || ended || lesson.done || attempted
   const passed = hasQuiz && lesson.done
+  const lessonId = lesson.id as number
 
   // Jumps the video forward or back by some seconds
   function skip(seconds: number) {
@@ -110,19 +337,28 @@ function LessonPage({ id }: { id?: string }) {
     }
   }
 
+  // The lesson was just finished for the first time: tick, stair, unlocked row, and a module or course celebration
+  function finished(result: Row) {
+    sessionStorage.setItem('justDone', String(lessonId))
+    setJustDoneId(lessonId)
+    if (result.next_id) {
+      setFreshId(result.next_id)
+      window.setTimeout(() => setFreshId(null), 3000)
+    }
+    // A finished module gets its badge first. If that was also the last module, the "top of the stairs" moment follows.
+    if (result.module_done) window.setTimeout(() => setCelebration({ kind: 'module', module: result.module, thenCourse: result.course_done }), 1100)
+    else if (result.course_done) window.setTimeout(() => setCelebration({ kind: 'course', module: lesson?.course, thenCourse: false }), 1100)
+  }
+
   // Sends all answers to be marked, then loads the result
   async function check() {
     try {
       setProblem('')
       const result = await send('POST', `/api/chapters/${id}/quiz`, { answers })
       setRetry(false)
-      if (result?.passed) {
-        sessionStorage.setItem('justDone', String(id))
-        setCelebrate(true)
-        window.setTimeout(() => setCelebrate(false), 1500)
-      } else {
-        setMisses(misses + 1)
-      }
+      setChecked(true)
+      if (result?.first_pass) finished(result)
+      if (!result?.passed) setMisses(misses + 1)
       reload()
     } catch (err) {
       setProblem((err as Error).message)
@@ -133,117 +369,212 @@ function LessonPage({ id }: { id?: string }) {
   function tryAgain() {
     setAnswers({})
     setRetry(true)
+    setChecked(false)
   }
 
-  // Marks a chapter without a quick check as done
+  // Marks a lesson without a quick check as done
   async function markDone() {
     try {
       setProblem('')
-      await send('POST', `/api/chapters/${id}/done`)
-      sessionStorage.setItem('justDone', String(id))
+      const result = await send('POST', `/api/chapters/${id}/done`)
+      if (result?.first_pass) finished(result)
       reload()
     } catch (err) {
       setProblem((err as Error).message)
     }
   }
 
-  // The one main button at the bottom: what to do next, and a hint
-  let action = { label: 'Next lesson', disabled: false, run: () => navigate(lesson.next_id ? `/lesson/${lesson.next_id}` : '/learn'), hint: '' }
-  if (hasQuiz && !reviewing && !passed) {
-    action = { label: 'Check my answers', disabled: !unlocked || Object.keys(answers).length < total, run: check, hint: unlocked ? `Get ${need} of ${total} right to unlock the next lesson.` : 'Watch the video to the end. The quick check appears when it ends.' }
-  } else if (hasQuiz && !reviewing) {
-    action = { ...action, label: 'Check my answers', disabled: Object.keys(answers).length < total, run: check }
-  } else if (hasQuiz && !passed) {
-    action = { label: 'Try again', disabled: false, run: tryAgain, hint: `You got ${right} of ${total}. You need ${need} to unlock the next lesson.` }
-  } else if (!hasQuiz && !lesson.done) {
-    action = { label: 'Mark chapter done', disabled: !(hasVideo && ended), run: markDone, hint: hasVideo ? 'Watch the video to the end to mark this chapter done.' : 'This chapter can be marked done when its video is ready.' }
+  // Closes the celebration, and shows the course moment next if the badge was the last one
+  function closeCelebration() {
+    setCelebration(celebration?.thenCourse ? { kind: 'course', module: lesson?.course, thenCourse: false } : null)
   }
 
+  // Goes to the next lesson, or back to the path after the last one
+  function goOn() {
+    navigate(lesson?.next_id ? `/lesson/${lesson.next_id}` : '/learn')
+  }
+
+  const blockedHint = hasQuiz
+    ? `Pass the knowledge check (${need} of ${total} right) to continue.`
+    : hasVideo ? 'Watch the video, then press Mark complete.' : 'This lesson can be finished when its video is ready.'
+  const points = [
+    { title: 'Watch', text: `Watch the video${lesson.duration_min ? ` (about ${lesson.duration_min} min)` : ''}. Go back 10 seconds any time.` },
+    hasQuiz
+      ? { title: 'Check', text: `Get ${need} of ${total} right to pass. Missed? Read the answers and try again, as often as you like.` }
+      : { title: 'Finish', text: 'When the video ends, press Mark complete.' },
+    { title: 'Climb', text: 'Passing saves your progress, climbs one step and opens the next lesson.' },
+  ]
+
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-3xl flex-col gap-4 px-5 pt-4 pb-44 lg:gap-6 lg:pt-8">
-      <div className="flex items-center gap-1">
-        <Link to="/learn" aria-label="Back to the path" className="-ml-2.5 flex size-11 items-center justify-center">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
-        </Link>
-        <span className="text-[15px] font-semibold text-muted">{lesson.module} · Chapter {lesson.position} of {lesson.total}</span>
-      </div>
+    <div className="min-h-screen bg-page lg:flex">
+      <aside data-outline-scroll className="hidden border-r border-line bg-white lg:sticky lg:top-0 lg:block lg:h-screen lg:w-80 lg:shrink-0 lg:overflow-y-auto" aria-label="Course outline">
+        <Outline outline={outline} course={lesson.course} currentId={lessonId} freshId={freshId} justDoneId={justDoneId} onPick={() => undefined} />
+      </aside>
 
-      {hasVideo ? (
-        <video ref={video} controls playsInline preload="metadata" controlsList="nodownload" src={lesson.video_url} onEnded={() => setEnded(true)} className="aspect-video w-full rounded-3xl bg-ink" />
-      ) : (
-        <div className="flex aspect-video flex-col items-center justify-center gap-3 rounded-3xl bg-ink text-white">
-          <span className="flex size-16 items-center justify-center rounded-full bg-accent text-accent-ink">
-            <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
-          </span>
-          <p className="font-semibold">Video coming soon</p>
+      <div className="min-w-0 flex-1">
+        <div className="sticky top-0 z-20 flex items-center gap-1 border-b border-line bg-white/95 px-2 py-1 backdrop-blur-sm lg:hidden">
+          <Link to="/learn" aria-label="Back to the path" className="flex size-11 items-center justify-center"><Icon d={icons.back} size={22} /></Link>
+          <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-muted">Lesson {lesson.position} of {lesson.total}</span>
+          <button type="button" onClick={() => setSheet(true)} aria-haspopup="dialog" aria-expanded={sheet} aria-label={`Course outline, ${outline.percent} percent done`} className="lift flex min-h-11 items-center gap-2 rounded-full border-2 border-line-dark bg-white px-3.5 text-[15px] font-bold text-brand">
+            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="1" y="12" width="5" height="7" rx="1.5" fill="#1E3A8A" /><rect x="7.5" y="7" width="5" height="12" rx="1.5" fill="#1E3A8A" /><rect x="14" y="1" width="5" height="18" rx="1.5" fill="#F97316" /></svg>
+            {outline.percent}%
+          </button>
         </div>
-      )}
 
-      <div className="grid grid-cols-4 gap-2" role="group" aria-label="Video tools">
-        <Tool label="Back 10s" onClick={() => skip(-10)} disabled={!hasVideo} path="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5" />
-        <Tool label="Forward 10s" onClick={() => skip(10)} disabled={!hasVideo} path="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5" />
-        <Tool label="Download" onClick={download} disabled={!hasVideo} path="M12 3v12m0 0-4-4m4 4 4-4M4 21h16" />
-        <Tool label="Share" onClick={share} path="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13" />
-      </div>
-      <p role="status" className="-mt-2 min-h-5 text-center text-sm text-muted lg:-mt-4">{note}</p>
-
-      <div>
-        <h1 className="heading">{lesson.title}</h1>
-        {lesson.duration_min && <p className="mt-1 text-base text-muted">{lesson.duration_min} min video</p>}
-      </div>
-
-      {hasQuiz && !unlocked && <p className="rounded-2xl bg-pale p-4 text-base text-muted">The quick check appears here when the video ends.</p>}
-
-      {hasQuiz && unlocked && (
-        <section className="card flex flex-col gap-5 lg:p-6" aria-label="Quick check">
-          <div>
-            <p className="eyebrow">Quick check</p>
-            <p className="text-sm text-muted">{questions.length} questions. Get {need} right to pass. You can try again as many times as you like.</p>
-          </div>
-          {reviewing && (
-            <p key={passed ? 'passed' : misses} role="status" className={`flex items-center gap-3 rounded-xl p-4 text-lg font-semibold ${passed ? 'bg-sky text-brand' : 'shake bg-accent-tint text-accent-text'}`}>
-              {passed && <Padlock />}
-              <span>You got {right} of {total}. {passed ? 'You passed! The next lesson is open.' : `Not yet, you need ${need} to pass. Read the answers, then try again. You can do it!`}</span>
+        <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pt-5 pb-48 lg:px-8 lg:pt-10">
+          <header className="flex flex-col gap-2">
+            <p className="eyebrow">{lesson.module} · Lesson {lesson.position} of {lesson.total}</p>
+            <h1 className="heading">{lesson.title}</h1>
+            <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px] text-muted">
+              <span className="flex items-center gap-1.5"><Icon d={icons.clock} size={16} />{lesson.duration_min ? `${lesson.duration_min} min` : 'Video coming soon'}</span>
+              {hasQuiz && <span className="flex items-center gap-1.5"><Icon d={icons.quiz} size={16} />Knowledge check</span>}
+              {lesson.done && <span className="flex items-center gap-1.5 font-semibold text-brand"><Tick draw={justDoneId === lessonId} size={16} />Done</span>}
             </p>
+          </header>
+
+          <section aria-labelledby="how-it-works">
+            <h2 id="how-it-works" className="mb-3 text-xs font-bold tracking-widest text-muted uppercase">How this lesson works</h2>
+            <ol className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white shadow-sm shadow-ink/5 sm:grid sm:grid-cols-3 sm:gap-3 sm:divide-y-0 sm:overflow-visible sm:border-0 sm:bg-transparent sm:shadow-none">
+              {points.map((p, i) => (
+                <li key={p.title} className="flex items-center gap-3 p-3 sm:flex-col sm:items-start sm:gap-2 sm:rounded-2xl sm:border sm:border-line sm:bg-white sm:p-4 sm:shadow-sm sm:shadow-ink/5">
+                  <StairGlyph lit={i + 1} />
+                  <div>
+                    <p className="font-heading text-base font-bold">{i + 1}. {p.title}</p>
+                    <p className="mt-0.5 text-[15px] leading-snug text-muted">{p.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          {hasVideo ? (
+            <video ref={video} controls playsInline preload="metadata" controlsList="nodownload" src={lesson.video_url} onEnded={() => setEnded(true)} className="aspect-video w-full rounded-3xl bg-ink" />
+          ) : (
+            <div className="flex aspect-video flex-col items-center justify-center gap-3 rounded-3xl bg-ink text-white">
+              <span className="flex size-16 items-center justify-center rounded-full bg-accent text-accent-ink"><Icon d={icons.play} size={26} fill /></span>
+              <p className="font-semibold">Video coming soon</p>
+            </div>
           )}
-          {questions.map((q, n) => (
-            <fieldset key={q.id} className="flex flex-col gap-2.5">
-              <legend className="mb-1 text-lg leading-snug font-semibold">{n + 1}. {q.question}</legend>
-              {q.options.map((option: string, i: number) => {
-                const picked = reviewing ? q.chosen === i : answers[q.id] === i
-                const style = !reviewing ? 'option' : i === q.correct_index ? 'flex min-h-12 items-center gap-3 rounded-xl border-2 border-brand bg-pale px-4 py-2 text-base' : picked ? 'flex min-h-12 items-center gap-3 rounded-xl border-2 border-accent bg-accent-tint px-4 py-2 text-base' : 'flex min-h-12 items-center gap-3 rounded-xl border-2 border-line bg-white px-4 py-2 text-base opacity-70'
-                return (
-                  <label key={option} className={style}>
-                    <input type="radio" name={`q${q.id}`} checked={picked} disabled={reviewing} onChange={() => setAnswers({ ...answers, [q.id]: i })} className="size-5 shrink-0 accent-brand" />
-                    <span className="flex-1">{option}</span>
-                    {reviewing && i === q.correct_index && <span className="text-sm font-semibold text-brand">✓ Right answer</span>}
-                    {reviewing && picked && i !== q.correct_index && <span className="text-sm font-semibold text-accent-text">✗ Your answer</span>}
-                  </label>
-                )
-              })}
-              {reviewing && <p className="text-sm text-muted"><b className="text-ink">{q.chosen === q.correct_index ? 'Right. ' : 'Not quite. '}</b>{q.explanation}</p>}
-            </fieldset>
-          ))}
-          {reviewing && passed && <button type="button" onClick={tryAgain} className="link self-start text-sm">Try the quick check again</button>}
-        </section>
-      )}
 
-      {unlocked && lesson.practice_task && (
-        <section className="card flex flex-col gap-3 lg:p-6">
-          <p className="eyebrow">Practice</p>
-          <p className="text-base">{lesson.practice_task}</p>
-        </section>
-      )}
-      {problem && <p role="alert" className="rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent-text">{problem}</p>}
+          <div className="-mt-2 grid grid-cols-4 gap-2" role="group" aria-label="Video tools">
+            <Tool label="Back 10s" onClick={() => skip(-10)} disabled={!hasVideo} path="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5" />
+            <Tool label="Forward 10s" onClick={() => skip(10)} disabled={!hasVideo} path="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5" />
+            <Tool label="Download" onClick={download} disabled={!hasVideo} path="M12 3v12m0 0-4-4m4 4 4-4M4 21h16" />
+            <Tool label="Share" onClick={share} path="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13" />
+          </div>
+          <p role="status" className="-mt-4 min-h-5 text-center text-sm text-muted">{note}</p>
 
-      {celebrate && !calm && <Confetti />}
+          <details className="card group p-0 lg:p-0">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 font-heading text-base font-bold lg:px-5">
+              Transcript
+              <span className="text-xl text-brand group-open:hidden" aria-hidden="true">+</span>
+              <span className="hidden text-xl text-brand group-open:inline" aria-hidden="true">−</span>
+            </summary>
+            <div className="border-t border-line px-4 py-4 text-base leading-relaxed text-ink lg:px-5">
+              {lesson.transcript ? lesson.transcript : <p className="text-muted">The transcript for this lesson is coming soon.</p>}
+            </div>
+          </details>
 
-      <div className="fixed inset-x-0 bottom-0 border-t border-line bg-white px-5 pt-3 pb-5">
-        <div className="mx-auto max-w-3xl">
-          {action.hint && <p className="mb-2 text-center text-sm text-muted">{action.hint}</p>}
-          <button type="button" disabled={action.disabled} onClick={action.run} className={`${action.label === 'Next lesson' ? 'btn-orange' : 'btn-blue'} h-13`}>{action.label}</button>
+          {hasQuiz && !unlocked && <p className="rounded-2xl bg-pale p-4 text-base text-muted">The knowledge check opens here when the video ends.</p>}
+
+          {hasQuiz && unlocked && (
+            <section className="card flex flex-col gap-5 lg:p-6" aria-label="Knowledge check">
+              <div>
+                <p className="eyebrow">Knowledge check</p>
+                <p className="text-sm text-muted">{questions.length} questions. Get {need} right to pass. You can try again as many times as you like.</p>
+              </div>
+              {reviewing && (
+                <p ref={banner} key={passed ? 'passed' : misses} role="status" className={`flex items-center gap-3 rounded-xl p-4 text-lg font-semibold ${passed ? 'bg-sky text-brand' : `${checked ? 'shake ' : ''}bg-accent-tint text-accent-text`}`}>
+                  {passed && <Padlock size={28} />}
+                  <span>You got {right} of {total}. {passed ? 'You passed! The next lesson is open.' : `Not yet, you need ${need} to pass. Read the answers, then try again. You can do it!`}</span>
+                </p>
+              )}
+              {questions.map((q, n) => (
+                <fieldset key={q.id} className="flex flex-col gap-2.5">
+                  <legend className="mb-1 text-lg leading-snug font-semibold">{n + 1}. {q.question}</legend>
+                  {q.options.map((option: string, i: number) => {
+                    const picked = reviewing ? q.chosen === i : answers[q.id] === i
+                    const base = 'flex min-h-12 items-center gap-3 rounded-xl border-2 px-4 py-2 text-base'
+                    const style = !reviewing ? 'option' : i === q.correct_index ? `${base} border-brand bg-pale ${checked && picked ? 'bounce' : ''}` : picked ? `${base} border-accent bg-accent-tint ${checked ? 'shake' : ''}` : `${base} border-line bg-white opacity-70`
+                    return (
+                      <label key={option} className={style}>
+                        <input type="radio" name={`q${q.id}`} checked={picked} disabled={reviewing} onChange={() => setAnswers({ ...answers, [q.id]: i })} className="size-5 shrink-0 accent-brand" />
+                        <span className="flex-1">
+                          {option}
+                          {reviewing && i === q.correct_index && <span className="block text-sm font-semibold text-brand">✓ Right answer</span>}
+                          {reviewing && picked && i !== q.correct_index && <span className="block text-sm font-semibold text-accent-text">✗ Your answer</span>}
+                        </span>
+                      </label>
+                    )
+                  })}
+                  {reviewing && (
+                    <p className={`rounded-xl p-3 text-sm ${q.chosen === q.correct_index ? 'bg-pale' : 'bg-accent-tint'}`}>
+                      <b>{q.chosen === q.correct_index ? 'Right! ' : `Not quite. The right answer is “${q.options[q.correct_index]}”. `}</b>{q.explanation}
+                    </p>
+                  )}
+                </fieldset>
+              ))}
+              {!reviewing && <button type="button" disabled={Object.keys(answers).length < total} onClick={check} className="btn-blue h-13">Check my answers</button>}
+              {reviewing && !passed && <button type="button" onClick={tryAgain} className="btn-blue h-13">Try again</button>}
+              {reviewing && passed && <button type="button" onClick={tryAgain} className="link self-start text-sm">Try the knowledge check again</button>}
+            </section>
+          )}
+
+          {!hasQuiz && (
+            <section className="card flex flex-col gap-3 lg:p-6">
+              <p className="eyebrow">Finish this lesson</p>
+              {lesson.done ? (
+                <p className="flex items-center gap-2 font-semibold text-brand"><Tick draw={justDoneId === lessonId} size={18} />Lesson complete. The next one is open.</p>
+              ) : (
+                <>
+                  <p className="text-base text-muted">{hasVideo ? 'Watch the video to the end, then mark this lesson complete.' : 'This lesson can be marked complete when its video is ready.'}</p>
+                  <button type="button" disabled={!(hasVideo && ended)} onClick={markDone} className="btn-blue h-13">Mark complete</button>
+                </>
+              )}
+            </section>
+          )}
+
+          {unlocked && lesson.practice_task && (
+            <section className="card flex flex-col gap-3 lg:p-6">
+              <p className="eyebrow">Practice</p>
+              <p className="text-base">{lesson.practice_task}</p>
+            </section>
+          )}
+          {problem && <p role="alert" className="rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent-text">{problem}</p>}
+        </main>
+
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white px-4 pt-3 pb-4 lg:left-80">
+          <div className="mx-auto max-w-3xl lg:px-4">
+            {!lesson.done && <p className="mb-2 text-center text-sm text-muted">{blockedHint}</p>}
+            <div className="flex gap-3">
+              {lesson.previous_id ? (
+                <Link to={`/lesson/${lesson.previous_id}`} className="btn-outline h-13 w-2/5 sm:w-48">Previous</Link>
+              ) : (
+                <button type="button" disabled className="btn-outline h-13 w-2/5 opacity-50 sm:w-48">Previous</button>
+              )}
+              <button type="button" disabled={!lesson.done} onClick={goOn} className="btn-orange h-13 flex-1">{lesson.next_id ? 'Continue' : 'Finish course'}</button>
+            </div>
+          </div>
         </div>
       </div>
+
+      <AnimatePresence>
+        {sheet && (
+          <div key="sheet" className="fixed inset-0 z-40 lg:hidden">
+            <m.div className="absolute inset-0 bg-ink/50" onClick={() => setSheet(false)} aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} />
+            <m.div role="dialog" aria-modal="true" aria-label="Course outline" className="absolute inset-x-0 bottom-0 flex max-h-[85vh] flex-col rounded-t-3xl bg-white shadow-xl" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ duration: 0.3, ease: 'easeOut' }}>
+              <div className="relative flex items-center justify-center border-b border-line px-4 py-3">
+                <span className="h-1 w-10 rounded-full bg-line-dark" aria-hidden="true" />
+                <button type="button" onClick={() => setSheet(false)} aria-label="Close the outline" autoFocus className="absolute right-2 flex size-11 items-center justify-center rounded-full hover:bg-pale"><Icon d={icons.close} size={22} /></button>
+              </div>
+              <div data-outline-scroll className="overflow-y-auto">
+                <Outline outline={outline} course={lesson.course} currentId={lessonId} freshId={freshId} justDoneId={justDoneId} onPick={() => setSheet(false)} />
+              </div>
+            </m.div>
+          </div>
+        )}
+        {celebration && <Celebration key={celebration.kind} kind={celebration.kind} module={celebration.module} onClose={closeCelebration} onPath={() => navigate('/learn')} />}
+      </AnimatePresence>
     </div>
   )
 }
