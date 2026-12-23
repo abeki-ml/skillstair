@@ -36,3 +36,9 @@
 - Home: next step, streak and week from real data (rest comes in later stages).
 - Lessons with no video show their practice task and quick check straight away (nothing to wait for).
 - Tests: progress saved per user, order and video rules, admin opens any chapter, quick-check answers.
+
+## Stage 5: projects and the Project Coach
+- backend/ai.py: Groq via httpx (main model twice, then fallback model), hourly limit per learner, Project Coach rules (hints and questions, never the full solution).
+- backend/main.py: GET /api/projects, GET /api/projects/{id}, PUT .../milestones/{n} (in order; last one = send for review), POST .../coach. Projects unlock after the chapter in content.json (admins open all). Projects also appear in the learning path.
+- Build and Project screens use real data: brief, suggested data, milestones, capstone marking, coach chat (kept per project). Home portfolio card is real.
+- Tests (AI mocked, no real Groq calls): unlock, milestones in order and per user, coach + limit, friendly error when the AI is down.

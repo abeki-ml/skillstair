@@ -3,12 +3,13 @@ from datetime import date, timedelta
 from math import ceil
 
 import jwt
+import ai
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from database import Chapter, ChapterProgress, Profile, QuizAttempt, QuizQuestion, Track, create_tables, get_db, settings
+from database import Chapter, ChapterProgress, ChatMessage, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, Track, create_tables, get_db, settings
 
 
 # Runs once when the server starts: make sure the tables exist
@@ -179,7 +180,12 @@ def learn(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
             steps.append({"kind": "module", "title": c.module, "chapters": []})
         steps[-1]["chapters"].append(
             {"id": c.id, "title": c.title, "position": c.position, "done": c.id in done, "open": c.id in open_ids, "duration_min": c.duration_min})
-    for step in steps:
+    # Each project sits after the module that holds its unlock chapter
+    for project in db.query(Project).filter_by(track_id=user.track_id).order_by(Project.position):
+        code_module = next((c.module for c in chapters if c.code == project.unlock_after), None)
+        at = max((i for i, st in enumerate(steps) if st["title"] == code_module), default=len(steps) - 1)
+        steps.insert(at + 1, {"kind": "project", **project_summary(db, user, project, chapters, done)})
+    for step in [st for st in steps if st["kind"] == "module"]:
         step["done"] = sum(c["done"] for c in step["chapters"])
         step["total"] = len(step["chapters"])
         step["status"] = "done" if step["done"] == step["total"] else "current" if nxt and any(c["id"] == nxt.id for c in step["chapters"]) else "locked"
@@ -253,3 +259,94 @@ def mark_done(chapter_id: int, user: Profile = Depends(current_user), db: Sessio
         db.commit()
     after = [c for c in chapters if c.position == chapter.position + 1]
     return {"done": True, "next_id": after[0].id if after else None}
+
+
+# ---------- Projects and the Project Coach ----------
+
+
+class SubmissionIn(BaseModel):
+    submission: str
+
+
+class MessageIn(BaseModel):
+    message: str
+
+
+# Short facts about one project for this learner: status, steps done, score, unlock note
+def project_summary(db: Session, user: Profile, project: Project, chapters: list, done: set):
+    rows = {r.milestone: r for r in db.query(ProjectProgress).filter_by(user_id=user.id, project_id=project.id)}
+    last = rows.get(len(project.milestones) - 1)
+    unlock = next((c for c in chapters if c.code == project.unlock_after), None)
+    unlocked = user.is_admin or (unlock is not None and unlock.id in done)
+    status = last.status if last and last.status in ("submitted", "reviewed") else "progress" if rows else "open" if unlocked else "locked"
+    return {"id": project.id, "position": project.position, "title": project.title, "status": status, "steps_done": len(rows),
+            "steps_total": len(project.milestones), "score": last.score if last else None, "pass_percent": project.pass_percent,
+            "capstone": project.marking is not None, "unlocked": unlocked, "unlock_text": f"Unlocks after chapter {unlock.position}" if unlock else ""}
+
+
+# Finds a project of the learner's track
+def find_project(db: Session, user: Profile, project_id: int):
+    project = db.get(Project, project_id)
+    if not project or project.track_id != user.track_id:
+        raise HTTPException(404, "We could not find that project.")
+    return project
+
+
+# The 3 projects of the learner's track
+@app.get("/api/projects")
+def list_projects(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    chapters, done, _ = chapter_state(db, user)
+    projects = db.query(Project).filter_by(track_id=user.track_id).order_by(Project.position).all()
+    return [project_summary(db, user, p, chapters, done) for p in projects]
+
+
+# One project: brief, milestones with the learner's work, marking and the coach chat
+@app.get("/api/projects/{project_id}")
+def get_project(project_id: int, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    project = find_project(db, user, project_id)
+    chapters, done, _ = chapter_state(db, user)
+    summary = project_summary(db, user, project, chapters, done)
+    if not summary["unlocked"]:
+        raise HTTPException(403, summary["unlock_text"] or "This project is locked.")
+    rows = {r.milestone: r for r in db.query(ProjectProgress).filter_by(user_id=user.id, project_id=project.id)}
+    milestones = [{"title": m, "status": rows[i].status if i in rows else "todo", "submission": rows[i].submission if i in rows else ""} for i, m in enumerate(project.milestones)]
+    messages = db.query(ChatMessage).filter_by(user_id=user.id, kind="coach", project_id=project.id).order_by(ChatMessage.id).all()
+    return {**summary, "brief": project.brief, "suggested_data": project.suggested_data, "marking": project.marking, "milestones": milestones,
+            "current": next((i for i, m in enumerate(milestones) if m["status"] == "todo"), len(milestones) - 1),
+            "messages": [{"role": m.role, "content": m.content} for m in messages]}
+
+
+# Saves the learner's work (text or a link) for one milestone. The last milestone sends it for review.
+@app.put("/api/projects/{project_id}/milestones/{number}")
+def save_milestone(project_id: int, number: int, body: SubmissionIn, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    project = find_project(db, user, project_id)
+    get_project(project_id, user, db)
+    text = body.submission.strip()
+    rows = {r.milestone: r for r in db.query(ProjectProgress).filter_by(user_id=user.id, project_id=project.id)}
+    if not 0 <= number < len(project.milestones):
+        raise HTTPException(404, "We could not find that milestone.")
+    if number > 0 and (number - 1) not in rows:
+        raise HTTPException(400, "Finish the milestone before this one first.")
+    if not text or len(text) > 5000:
+        raise HTTPException(400, "Write a short note or paste a link (up to 5000 characters).")
+    row = rows.get(number)
+    if row and row.status == "reviewed":
+        raise HTTPException(400, "This milestone was already reviewed, so it cannot be changed.")
+    if not row:
+        row = ProjectProgress(user_id=user.id, project_id=project.id, milestone=number)
+        db.add(row)
+    row.submission = text
+    row.status = "submitted" if number == len(project.milestones) - 1 else "done"
+    db.commit()
+    return get_project(project_id, user, db)
+
+
+# The Project Coach answers a message about the current milestone
+@app.post("/api/projects/{project_id}/coach")
+def ask_coach(project_id: int, body: MessageIn, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    project = find_project(db, user, project_id)
+    detail = get_project(project_id, user, db)
+    text = body.message.strip()
+    if not text or len(text) > 6000:
+        raise HTTPException(400, "Write a message (up to 6000 characters).")
+    return {"reply": ai.coach(db, user, project, db.get(Track, user.track_id).title, detail["current"], text)}

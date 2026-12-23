@@ -1,45 +1,55 @@
 import { Link } from 'react-router-dom'
-import { project, projects, user } from '../sampleData'
+import { useGet, type Row } from '../api'
 
 // Build: the 3 portfolio projects, CV and public portfolio
 export default function Build() {
-  const ready = projects.filter((p) => p.status === 'done').length
-  const stepPercent = Math.round((project.current / project.milestones.length) * 100)
-  const bars = ['bg-[#FB923C]', 'bg-accent', 'bg-[#26365E]']
+  const { data: projects, error } = useGet('/api/projects')
+  const { data: me } = useGet('/api/me')
+
+  if (error) return <p role="alert" className="card text-accent-text">{error}</p>
+  if (!projects || !me) return <p className="text-muted">Loading...</p>
+  const ready = projects.filter((p: Row) => p.status === 'reviewed').length
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <div>
-        <p className="text-[15px] text-muted">Your portfolio for {user.role} roles</p>
+        <p className="text-[15px] text-muted">Your portfolio</p>
         <h1 className="heading">Build</h1>
       </div>
 
       <section className="rounded-[20px] bg-ink px-4.5 py-5 text-white">
         <div className="flex items-baseline justify-between">
           <span className="text-[15px] text-sky">Portfolio ready</span>
-          <span className="font-heading text-[26px] font-bold">{ready} <span className="text-lg text-sky">of 3</span></span>
+          <span className="font-heading text-[26px] font-bold">{ready} <span className="text-lg text-sky">of {projects.length}</span></span>
         </div>
         <div className="mt-3 grid grid-cols-3 gap-1.5">
-          {bars.map((c) => <div key={c} className={`h-1.5 rounded-full ${c}`} />)}
+          {projects.map((p: Row) => <div key={p.id} className={`h-1.5 rounded-full ${p.status === 'reviewed' ? 'bg-accent' : 'bg-[#26365E]'}`} />)}
         </div>
       </section>
 
-      {projects.map((p) => (
-        <section key={p.title} className={`rounded-[20px] p-4.5 ${p.status === 'progress' ? 'border-2 border-brand bg-white' : p.status === 'locked' ? 'border border-dashed border-line-dark bg-pale' : 'border border-line bg-white'}`}>
+      {projects.map((p: Row) => (
+        <section key={p.id} className={`rounded-[20px] p-4.5 ${p.unlocked && p.status !== 'reviewed' ? 'border-2 border-brand bg-white' : p.status === 'locked' ? 'border border-dashed border-line-dark bg-pale' : 'border border-line bg-white'}`}>
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold tracking-widest text-muted uppercase">{p.level}</p>
-            {p.status === 'done' && <span className="rounded-full bg-sky px-3 py-1 text-sm font-semibold text-brand">✓ Done</span>}
-            {p.status === 'progress' && <span className="rounded-full bg-accent-tint px-3 py-1 text-sm font-semibold text-accent-text">In progress</span>}
+            <p className="text-xs font-semibold tracking-widest text-muted uppercase">Project {p.position}{p.capstone && ' · Capstone'}</p>
+            {p.status === 'reviewed' && <span className="rounded-full bg-sky px-3 py-1 text-sm font-semibold text-brand">✓ Done</span>}
+            {p.status === 'submitted' && <span className="rounded-full bg-accent-tint px-3 py-1 text-sm font-semibold text-accent-text">Waiting for review</span>}
+            {(p.status === 'progress' || p.status === 'open') && <span className="rounded-full bg-accent-tint px-3 py-1 text-sm font-semibold text-accent-text">{p.status === 'open' ? 'Ready to start' : 'In progress'}</span>}
             {p.status === 'locked' && <span className="text-sm font-semibold text-muted">🔒 Locked</span>}
           </div>
           <h2 className="mt-1.5 font-heading text-[22px] font-bold">{p.title}</h2>
-          <p className="mt-1 text-base text-muted">{p.status === 'progress' ? `Milestone ${project.current + 1} of ${project.milestones.length} · ${project.milestones[project.current - 1]}` : p.note}</p>
-          {p.status === 'progress' && (
+          <p className="mt-1 text-base text-muted">
+            {p.status === 'locked' ? p.unlock_text : p.status === 'reviewed' ? `Reviewed${p.score !== null ? ` · Score ${p.score}%` : ''}` : `Milestone ${p.steps_done} of ${p.steps_total} done`}
+          </p>
+          {p.unlocked && (
             <>
-              <div className="mt-3.5 h-1.5 overflow-hidden rounded-full bg-soft">
-                <div className="h-full rounded-full bg-brand" style={{ width: `${stepPercent}%` }} />
-              </div>
-              <Link to="/project" className="btn-blue mt-3.5 min-h-11">Continue with Project Coach</Link>
+              {p.status !== 'reviewed' && (
+                <div className="mt-3.5 h-1.5 overflow-hidden rounded-full bg-soft">
+                  <div className="h-full rounded-full bg-brand" style={{ width: `${(p.steps_done / p.steps_total) * 100}%` }} />
+                </div>
+              )}
+              <Link to={`/project/${p.id}`} className={`${p.status === 'reviewed' ? 'btn-outline' : 'btn-blue'} mt-3.5 min-h-11`}>
+                {p.status === 'reviewed' ? 'Open project' : p.status === 'open' ? 'Start with Project Coach' : 'Continue with Project Coach'}
+              </Link>
             </>
           )}
         </section>
@@ -58,10 +68,9 @@ export default function Build() {
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>
           </span>
           <span className="font-heading text-lg font-bold">Public portfolio</span>
-          <span className="text-[15px] text-muted">Private · Turn on</span>
+          <span className="text-[15px] text-muted">{me.portfolio_public ? 'Public' : 'Private · Turn on'}</span>
         </Link>
       </div>
-      <Link to="/certificate" className="link self-start">See your certificate progress</Link>
     </div>
   )
 }

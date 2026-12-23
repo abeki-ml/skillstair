@@ -3,6 +3,7 @@ import { useGet, type Row } from '../api'
 
 // How each step looks: icon and circle colours
 const look: Record<string, { icon: string; circle: string }> = {
+  project: { icon: 'm12 2 10 5-10 5L2 7zM2 17l10 5 10-5M2 12l10 5 10-5', circle: 'bg-accent-tint text-accent-text' },
   done: { icon: 'M20 6 9 17l-5-5', circle: 'bg-brand text-white' },
   locked: { icon: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z', circle: 'bg-soft text-muted' },
   certificate: { icon: 'M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.2 14 7 22l5-3 5 3-1.2-8', circle: 'bg-soft text-muted' },
@@ -38,7 +39,18 @@ export default function Learn() {
 
       <ol className="relative flex flex-col gap-3.5">
         <div className="absolute top-5 bottom-5 left-5 w-0.5 bg-line-dark" aria-hidden="true" />
-        {data.steps.map((step: Row) => (
+        {data.steps.map((step: Row) => step.kind === 'project' ? (
+          <li key={`project-${step.id}`} className="relative flex items-start gap-4">
+            <span className={`flex size-10 shrink-0 items-center justify-center rounded-full ${look.project.circle}`}>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={look.project.icon} /></svg>
+            </span>
+            <div className="pt-0.5">
+              <h2 className="text-[17px] font-semibold">Project {step.position}: {step.title}</h2>
+              <p className="text-[15px] text-muted">{step.unlocked ? (step.status === 'reviewed' ? 'Done' : 'Ready to build') : step.unlock_text}</p>
+              {step.unlocked && <Link to={`/project/${step.id}`} className="link text-sm">Open project</Link>}
+            </div>
+          </li>
+        ) : (
           <li key={step.title} className="relative flex items-start gap-4">
             {step.status === 'current' ? (
               <span className="-mx-1.25 flex size-12.5 shrink-0 items-center justify-center self-start rounded-full bg-accent-tint">

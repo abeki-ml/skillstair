@@ -1,6 +1,6 @@
 import { Link, Navigate } from 'react-router-dom'
-import { useGet } from '../api'
-import { opportunities, projects, user } from '../sampleData'
+import { useGet, type Row } from '../api'
+import { opportunities } from '../sampleData'
 
 const days = ['M', 'T', 'W', 'T', 'F']
 const flame = 'M12 2c1 3 4 5 4 9a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-8z'
@@ -16,11 +16,12 @@ function greeting() {
 export default function Home() {
   const { data: learn, error } = useGet('/api/learn')
   const { data: me } = useGet('/api/me')
-  const nextProject = projects.find((p) => p.status === 'progress')
+  const { data: projects } = useGet('/api/projects')
 
   if (error) return <p role="alert" className="card text-accent-text">{error}</p>
-  if (!learn || !me) return <p className="text-muted">Loading...</p>
+  if (!learn || !me || !projects) return <p className="text-muted">Loading...</p>
   if (!learn.track) return <Navigate to="/track" replace />
+  const nextProject = projects.find((p: Row) => p.status !== 'reviewed')
   const firstName = me.full_name.split(' ')[0] || 'there'
 
   return (
@@ -87,15 +88,13 @@ export default function Home() {
               </div>
             </section>
             <section className="card flex flex-col gap-2.5">
-              <p className="eyebrow text-muted">Portfolio · {user.role}</p>
-              <p className="font-heading text-[19px] font-bold">{projects.filter((p) => p.status === 'done').length} of 3 projects ready</p>
+              <p className="eyebrow text-muted">Portfolio</p>
+              <p className="font-heading text-[19px] font-bold">{projects.filter((p: Row) => p.status === 'reviewed').length} of {projects.length} projects ready</p>
               <div className="grid grid-cols-3 gap-1.5">
-                <div className="h-1.5 rounded-full bg-brand" />
-                <div className="h-1.5 rounded-full bg-accent" />
-                <div className="h-1.5 rounded-full bg-soft" />
+                {projects.map((p: Row) => <div key={p.id} className={`h-1.5 rounded-full ${p.status === 'reviewed' ? 'bg-brand' : p.status === 'locked' ? 'bg-soft' : 'bg-accent'}`} />)}
               </div>
               <div className="flex items-center justify-between">
-                <p className="text-sm text-muted">Next: {nextProject?.title}</p>
+                <p className="text-sm text-muted">{nextProject ? `Next: ${nextProject.title}` : 'All projects done'}</p>
                 <Link to="/build" className="link">Open</Link>
               </div>
             </section>
