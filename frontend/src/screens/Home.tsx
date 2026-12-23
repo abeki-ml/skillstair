@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { Flame, Moon, Play, Smartphone, Sun, Zap } from 'lucide-react'
-import { changeAll, getTheme, hot, send, setTheme, signOut, useGet, warmUp, xpOf, type Row, type Theme } from '../api'
+import { changeAll, hot, send, setTheme, signOut, useGet, useTheme, warmUp, xpOf, type Row } from '../api'
 import { CountUp, ModuleStairs } from './Learn'
 import { Steppy, SteppySays } from '../components/Steppy'
 
@@ -39,7 +39,7 @@ function Settings({ me, yoruba, onYoruba }: { me: Row; yoruba: boolean; onYoruba
   const [problem, setProblem] = useState('')
   const [saved, setSaved] = useState('')
   const [goal, setGoal] = useState<string>(me.goal ?? '')
-  const [look, setLook] = useState<Theme>(getTheme())
+  const { theme: look } = useTheme()
 
   // Saves one setting at once on screen, and in the profile (undone if it fails)
   async function save(change: Row, message: string) {
@@ -85,8 +85,9 @@ function Settings({ me, yoruba, onYoruba }: { me: Row; yoruba: boolean; onYoruba
         <p className="text-sm text-muted">Light, dark, or follow your phone (the default).</p>
         <div className="mt-1 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Light or dark">
           {([['system', 'Phone setting', Smartphone], ['light', 'Light', Sun], ['dark', 'Dark', Moon]] as const).map(([value, name, Glyph]) => (
-            <button key={value} type="button" role="radio" aria-checked={look === value} onClick={() => { setLook(value); setTheme(value) }} className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl border-2 px-1 py-1.5 text-center text-[13px] font-semibold sm:flex-row sm:gap-2 sm:text-[15px] ${look === value ? 'border-brand bg-pale text-link' : 'border-line bg-card text-ink hover:bg-pale'}`}>
-              <Glyph size={20} aria-hidden="true" />{name}
+            <button key={value} type="button" role="radio" aria-checked={look === value} onClick={() => setTheme(value)} className={`flex min-h-12 flex-col items-stretch justify-start gap-2 rounded-xl border-2 p-2 text-center text-[13px] font-semibold ${look === value ? 'border-brand bg-pale text-link' : 'border-line bg-card text-ink hover:bg-pale'}`}>
+              <LookPreview value={value} />
+              <span className="flex flex-col items-center gap-0.5 sm:flex-row sm:justify-center sm:gap-1.5 sm:text-[15px]"><Glyph size={18} aria-hidden="true" />{name}</span>
             </button>
           ))}
         </div>
@@ -107,6 +108,20 @@ function Settings({ me, yoruba, onYoruba }: { me: Row; yoruba: boolean; onYoruba
       {saved && <p role="status" className="text-sm font-semibold text-link">{saved}</p>}
       {problem && <p role="alert" className="rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent-text">{problem}</p>}
     </section>
+  )
+}
+
+// A tiny picture of how a look will appear: a light card, a dark card, or one split half and half.
+// The colours are written out here (not tokens) because each picture must always show its own look.
+function LookPreview({ value }: { value: 'system' | 'light' | 'dark' }) {
+  const light = '#F8FAFF'
+  const dark = '#0B1220'
+  const background = value === 'light' ? light : value === 'dark' ? dark : `linear-gradient(135deg, ${light} 50%, ${dark} 50%)`
+  return (
+    <span aria-hidden="true" className="flex h-9 w-full flex-col justify-end gap-1 rounded-lg border border-line-dark p-1.5" style={{ background }}>
+      <span className="h-1.5 w-2/3 rounded-full" style={{ background: value === 'dark' ? '#93C5FD' : '#1E3A8A' }} />
+      <span className="h-1.5 w-1/2 rounded-full bg-accent" />
+    </span>
   )
 }
 
@@ -156,7 +171,6 @@ export default function Home() {
             <Zap size={18} aria-hidden="true" />
             <span><Tally value={xp} name={`xp:${me.id}`} /> XP</span>
           </div>
-          <div className="flex size-10 items-center justify-center rounded-full bg-sky text-sm font-semibold text-link lg:hidden" aria-label="Profile">{firstName.slice(0, 2).toUpperCase()}</div>
         </div>
       </div>
 

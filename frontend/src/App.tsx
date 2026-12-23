@@ -1,8 +1,8 @@
 import { Suspense, use, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react'
-import { BookOpen, Briefcase, House, Layers, MessageCircle } from 'lucide-react'
+import { BookOpen, Briefcase, Check, ChevronUp, House, Layers, LogOut, MessageCircle, Moon, Smartphone, Sun, type LucideIcon } from 'lucide-react'
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
-import { endDemo, hot, isDemo, setScreenLoader, signOut, useGet, useLoggedIn } from './api'
-import Welcome from './screens/Welcome'
+import { endDemo, hot, isDemo, setScreenLoader, setTheme, signOut, useGet, useLoggedIn, useTheme, type Theme } from './api'
+import Welcome, { ThemeToggle } from './screens/Welcome'
 import { Steppy } from './components/Steppy'
 
 // Every other screen is loaded in its own piece, only when it is needed.
@@ -101,6 +101,78 @@ function Logo() {
   )
 }
 
+// The three looks, for the menu
+const looks: { value: Theme; name: string; icon: LucideIcon }[] = [
+  { value: 'system', name: 'Phone setting', icon: Smartphone },
+  { value: 'light', name: 'Light', icon: Sun },
+  { value: 'dark', name: 'Dark', icon: Moon },
+]
+
+// The profile button and its menu: "Appearance" (Phone setting, Light or Dark) and Sign out.
+// On a laptop (placement "up") it sits at the bottom of the sidebar and shows the name; on a phone it is a round button in the top bar.
+function ProfileMenu({ name, onLeave, placement }: { name: string; onLeave: () => void; placement: 'up' | 'down' }) {
+  const { theme } = useTheme()
+  const [open, setOpen] = useState(false)
+  const wrap = useRef<HTMLDivElement>(null)
+  const button = useRef<HTMLButtonElement>(null)
+
+  // While the menu is open: the first choice is focused, Escape or a tap outside closes it
+  useEffect(() => {
+    if (!open) return
+    wrap.current?.querySelector<HTMLElement>('[role^="menuitem"]')?.focus()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false)
+        button.current?.focus()
+      }
+    }
+    const onPointer = (e: PointerEvent) => !wrap.current?.contains(e.target as Node) && setOpen(false)
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onPointer)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onPointer)
+    }
+  }, [open])
+
+  // Up and Down arrows move between the choices
+  function arrows(e: React.KeyboardEvent) {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+    e.preventDefault()
+    const items = [...(wrap.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? [])]
+    const at = items.indexOf(document.activeElement as HTMLElement)
+    items[(at + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus()
+  }
+
+  const row = 'flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] font-semibold hover:bg-pale focus-visible:bg-pale'
+  return (
+    <div ref={wrap} className="relative min-w-0">
+      <button ref={button} type="button" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label={`Profile menu${name ? `, ${name}` : ''}`} className="flex min-h-11 items-center gap-2.5 rounded-full pr-1 hover:bg-pale lg:rounded-xl lg:pr-2">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sky text-[13px] font-semibold text-link">{name.slice(0, 2).toUpperCase() || '?'}</span>
+        <span className="hidden min-w-0 flex-1 truncate text-sm font-semibold lg:block">{name || 'Learner'}</span>
+        <ChevronUp size={16} aria-hidden="true" className={`hidden text-muted lg:block ${open ? '' : 'rotate-180'}`} />
+      </button>
+      {open && (
+        <div role="menu" aria-label="Profile" onKeyDown={arrows} className={`absolute z-40 w-60 rounded-2xl border border-line-dark bg-card p-2 shadow-lg shadow-night/15 ${placement === 'up' ? 'bottom-full left-0 mb-2' : 'top-full right-0 mt-2'}`}>
+          <p className="px-3 pt-1 pb-1 text-xs font-semibold tracking-widest text-muted uppercase">Appearance</p>
+          {looks.map(({ value, name: label, icon: Glyph }) => (
+            <button key={value} type="button" role="menuitemradio" aria-checked={theme === value} onClick={() => { setTheme(value); setOpen(false) }} className={row}>
+              <Glyph size={18} aria-hidden="true" />
+              <span className="flex-1">{label}</span>
+              {theme === value && <Check size={18} aria-hidden="true" className="text-link" />}
+            </button>
+          ))}
+          <div className="my-1.5 h-px bg-line" role="separator" />
+          <button type="button" role="menuitem" onClick={() => { setOpen(false); onLeave() }} className={row}>
+            <LogOut size={18} aria-hidden="true" />
+            {isDemo() ? 'Leave the demo' : 'Sign out'}
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 // Sidebar (laptop) and tab bar (phone) around a screen
 function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: boolean }) {
   const navigate = useNavigate()
@@ -127,15 +199,22 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
           {me?.is_admin && <Link to="/admin" {...hot('/admin')} className="flex min-h-12 items-center gap-3 rounded-xl px-3.5 text-[15px] font-semibold text-muted hover:bg-pale">Admin</Link>}
         </nav>
         <div className="mt-auto flex flex-col gap-2 p-2">
-          <div className="flex items-center gap-2.5">
-            <div className="flex size-9 items-center justify-center rounded-full bg-sky text-[13px] font-semibold text-link">{name.slice(0, 2).toUpperCase()}</div>
-            <p className="text-sm font-semibold">{name || 'Learner'}</p>
+          <div className="flex items-center justify-between gap-1">
+            <ProfileMenu name={name} onLeave={leave} placement="up" />
+            <ThemeToggle tip="above" />
           </div>
           <button type="button" onClick={leave} className="link text-sm">{isDemo() ? 'Leave the demo' : 'Sign out'}</button>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col print:block">
+        <header className="flex shrink-0 items-center justify-between border-b border-line bg-card px-4 py-1 lg:hidden print:hidden">
+          <Link to="/home" {...hot('/home')} aria-label="Skillstair home"><Logo /></Link>
+          <div className="flex items-center gap-1">
+            <ThemeToggle />
+            <ProfileMenu name={name} onLeave={leave} placement="down" />
+          </div>
+        </header>
         <main data-scroll className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-6 pb-24 lg:px-12 lg:pt-10 lg:pb-20 print:overflow-visible">
           <div className="mx-auto flex min-h-full max-w-270 flex-col">{children}</div>
         </main>

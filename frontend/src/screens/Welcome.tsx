@@ -1,8 +1,8 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { useRef, useState } from 'react'
-import { Check, Plus } from 'lucide-react'
+import { Check, Moon, Plus, Sun } from 'lucide-react'
 import { m, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'motion/react'
-import { startDemo, useGet, type Row } from '../api'
+import { setTheme, startDemo, useGet, useTheme, type Row } from '../api'
 import { Steppy, SteppySays } from '../components/Steppy'
 
 // The three steps of Skillstair
@@ -49,6 +49,26 @@ const faqs = [
 // The little Steppy who stands on a step of a staircase (every staircase uses it: Home, Learn, the level-up screen and the first page)
 export function StairMascot({ className = 'h-10 lg:h-14' }: { className?: string }) {
   return <Steppy mood="wave" className={className} decorative />
+}
+
+// The sun or moon button: one tap flips between light and dark (a moon while the page is light, a sun while it is dark).
+// It saves exactly what you picked, so it never goes back to "follow the phone" by itself. The tooltip shows on a laptop only.
+export function ThemeToggle({ tip = 'below', className = '' }: { tip?: 'above' | 'below'; className?: string }) {
+  const { dark } = useTheme()
+  const Glyph = dark ? Sun : Moon
+  // The icon turns into place after a change (not when the page first opens)
+  const [seen, setSeen] = useState(dark)
+  const [turns, setTurns] = useState(0)
+  if (seen !== dark) {
+    setSeen(dark)
+    setTurns(turns + 1)
+  }
+  return (
+    <button type="button" onClick={() => setTheme(dark ? 'light' : 'dark')} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} className={`group relative flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-pale hover:text-link ${className}`}>
+      <Glyph key={turns} size={22} aria-hidden="true" className={turns > 0 ? 'theme-icon' : ''} />
+      <span aria-hidden="true" className={`pointer-events-none absolute right-0 z-30 hidden rounded-lg bg-night px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 lg:block ${tip === 'above' ? 'bottom-full mb-1.5' : 'top-full mt-1.5'}`}>{dark ? 'Light mode' : 'Dark mode'}</span>
+    </button>
+  )
 }
 
 // Slides up and fades in on page load (delay in seconds)
@@ -258,7 +278,8 @@ export default function Welcome() {
             <a href="#projects" className="flex min-h-11 items-center hover:text-link">Projects</a>
             <a href="#faq" className="flex min-h-11 items-center hover:text-link">FAQ</a>
           </nav>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
+            <ThemeToggle />
             <Link to="/signup" className="link px-3 text-[15px]">Sign in</Link>
             <Link to="/signup" className="btn-orange h-11 min-h-11 w-auto px-5 text-[15px]">Get started</Link>
           </div>

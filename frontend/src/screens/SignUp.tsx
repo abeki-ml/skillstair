@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ChevronLeft } from 'lucide-react'
 import { resetPassword, setNewPassword, signIn, signUp, startDemo } from '../api'
 import { SteppySays } from '../components/Steppy'
+import { ThemeToggle } from './Welcome'
 
 // Sign up, sign in, reset password, or set a new password (after the reset email)
 export default function SignUp() {
@@ -65,7 +66,7 @@ export default function SignUp() {
           </g>
           <rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" />
         </svg>
-        <span className="w-16" />
+        <div className="flex w-16 justify-end"><ThemeToggle /></div>
       </div>
 
       {(mode === 'up' || mode === 'in') && <SteppySays mood="wave" size={88}>Hi! I'm Steppy. Let's climb to your dream job, one step at a time.</SteppySays>}

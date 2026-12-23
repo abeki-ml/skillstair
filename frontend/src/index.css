@@ -26,7 +26,11 @@
   --font-sans: 'Inter', Arial, sans-serif;
 }
 
-/* Dark mode: the class "dark" is put on <html> (by index.html and Home settings). Only the colour names change, so every screen follows. */
+/* Dark mode: the class "dark" is put on <html> (by index.html and the switch). Only the colour names change, so every screen follows.
+   color-scheme makes the scrollbars, form fields and the page's own background match. */
+:root {
+  color-scheme: light;
+}
 @custom-variant dark (&:where(.dark, .dark *));
 :root.dark {
   color-scheme: dark;
@@ -216,6 +220,10 @@ body {
   .hop {
     animation: hop 0.55s ease-out;
   }
+  /* The sun or moon turns into place when the look changes */
+  .theme-icon {
+    animation: theme-turn 0.4s ease-out;
+  }
   /* Steppy: a gentle bob, a hop when his mood changes, and the eyes that close for a blink (the blink is switched by Steppy.tsx) */
   .steppy-bob {
     animation: steppy-bob 3s ease-in-out infinite;
@@ -297,6 +305,9 @@ body {
 @keyframes hop {
   40% { transform: translateY(-18px); }
 }
+@keyframes theme-turn {
+  from { transform: rotate(-90deg) scale(0.5); opacity: 0; }
+}
 @keyframes steppy-bob {
   50% { transform: translateY(-4%); }
 }
@@ -308,6 +319,12 @@ body {
   0% { opacity: 0; transform: translateX(-100%); }
   30% { opacity: 1; }
   100% { opacity: 0; transform: translateX(300%); }
+}
+
+/* Switching light and dark fades the whole page (the browser cross-fades the old and new picture: opacity only) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.3s;
 }
 
 /* People who asked their device for less motion get everything with no movement */

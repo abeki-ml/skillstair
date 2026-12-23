@@ -19,27 +19,61 @@ export const xpOf = (lessonsDone: number, modulesDone: number) => lessonsDone * 
 
 export type Theme = 'system' | 'light' | 'dark'
 
-// The saved choice: "light", "dark", or "system" (follow the phone's own setting, the default)
+// The saved choice: "light", "dark", or "system" (follow the phone's own setting, the default until the learner picks one)
 export function getTheme(): Theme {
   const saved = localStorage.getItem('theme')
   return saved === 'light' || saved === 'dark' ? saved : 'system'
 }
 
-// Puts the class "dark" on the page when the choice (or the phone's setting, for "system") says dark
-function applyTheme() {
-  const dark = getTheme() === 'dark' || (getTheme() === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
-  document.documentElement.classList.toggle('dark', dark)
+// Is the page dark right now? (the class "dark" on the page says so)
+export const isDark = () => document.documentElement.classList.contains('dark')
+
+// Everything that shows the look (the switch, the menu, the settings card) hears about a change here
+const themeListeners = new Set<() => void>()
+function themeChanged() {
+  themeListeners.forEach((listen) => listen())
 }
 
-// Saves a new choice and shows it at once
+// Puts the class "dark" on the page when the choice (or the phone's setting, for "system") says dark.
+// It also tells the browser, so scrollbars and form fields match. With fade, the page cross-fades (only where the browser can, and never with "reduce motion").
+function applyTheme(fade = false) {
+  const dark = getTheme() === 'dark' || (getTheme() === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+  // Makes the change itself
+  function change() {
+    document.documentElement.classList.toggle('dark', dark)
+    document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', dark ? 'dark' : 'light')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0b1220' : '#F8FAFF')
+    themeChanged()
+  }
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (fade && !calm && dark !== isDark() && 'startViewTransition' in document) document.startViewTransition(change)
+  else change()
+}
+
+// Saves a new choice on this device and shows it at once. Only "system" (chosen in the Settings card or the profile menu) goes back to following the phone.
 export function setTheme(theme: Theme) {
   if (theme === 'system') localStorage.removeItem('theme')
   else localStorage.setItem('theme', theme)
-  applyTheme()
+  applyTheme(true)
 }
 
-// If the phone switches between light and dark while the app is open (and the choice is "system"), follow it
-window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme)
+// Lets a screen hear about a change of look
+function subscribeToTheme(listen: () => void) {
+  themeListeners.add(listen)
+  return () => void themeListeners.delete(listen)
+}
+
+// Lets a screen show the current choice and whether the page is dark now, and update when either changes
+export function useTheme() {
+  const subscribe = subscribeToTheme
+  return { theme: useSyncExternalStore(subscribe, getTheme), dark: useSyncExternalStore(subscribe, isDark) }
+}
+
+// If the phone switches between light and dark while the app is open, follow it, but only when the choice is "system".
+// A choice of light or dark is never changed by the phone.
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme())
+// A change made in another tab of the app shows here too
+window.addEventListener('storage', (e) => e.key === 'theme' && applyTheme())
 
 // ---------- Demo mode (sample data, nothing is saved) ----------
 

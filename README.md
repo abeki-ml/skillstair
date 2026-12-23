@@ -39,7 +39,7 @@ cd frontend && npm run lint && npm run build
 
 ## Look and feel (staircase, dark mode, pictures)
 
-- **Dark mode:** Home, then Settings, then "Look": Phone setting (default), Light or Dark. It is kept on that device only, so there is nothing to set up.
+- **Dark mode:** a sun/moon button is always on screen: in the top bar on a phone, bottom of the sidebar on a laptop (and in the Admin and lesson screens, the landing page, sign-up and choose-a-track). One tap flips to the opposite of what you see. Your profile menu (the round initials button) has "Appearance" with Phone setting, Light and Dark, and Home, then Settings, then "Look" has the same three buttons with small pictures. By default the app follows your phone. Once you tap Light or Dark it stays that way, even if the phone changes; "Phone setting" (in the menu or in Settings) is the only way back to following the phone. The choice is kept on that device only, so there is nothing to set up.
 - **"Greet me in Yoruba"** (also in Settings) is kept on the device too.
 - **Pictures:** our own simple pictures are in `frontend/public/illustrations/` (`learner-laptop.svg` on the first page, and `empty-feedback.svg`, which is not used any more). To use a real unDraw picture, download it yourself from undraw.co, pick the orange colour (#F97316), and save it with the same file name. (unDraw's licence does not allow scripts to download them for you.)
 - **First page:** "Try a question now" shows the first quiz question from `content.json` (Lesson 1, question 1), and "Open right now" shows the newest real opportunities you added in Admin. If you have added none, that strip is simply not shown. Nothing here is invented.

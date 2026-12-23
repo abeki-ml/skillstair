@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronLeft } from 'lucide-react'
 import { isDemo, send, useGet } from '../api'
+import { ThemeToggle } from './Welcome'
 
 // Makes a card lean a little toward the mouse. Only on a laptop with a mouse, and never with "reduce motion".
 function lean() {
@@ -51,7 +52,10 @@ export default function ChooseTrack() {
         <button type="button" onClick={() => navigate(-1)} aria-label="Back" className="-ml-2.5 flex size-11 items-center justify-center">
           <ChevronLeft size={22} aria-hidden="true" />
         </button>
-        <span className="font-heading text-xl font-extrabold tracking-tighter">skillstair</span>
+        <span className="flex items-center gap-1">
+          <span className="font-heading text-xl font-extrabold tracking-tighter">skillstair</span>
+          <ThemeToggle />
+        </span>
       </div>
 
       <div>

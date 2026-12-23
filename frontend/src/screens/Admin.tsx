@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { ChevronLeft } from 'lucide-react'
 import { send, useGet, type Row } from '../api'
+import { ThemeToggle } from './Welcome'
 
 const types = ['Grant', 'Internship', 'Job', 'Training', 'Event']
 const emptyForm = { title: '', organisation: '', type: 'Job', location: '', event_date: '', event_time: '', deadline: '', official_link: '', track_id: '', description: '', how_checked: '' }
@@ -72,6 +73,7 @@ export default function Admin() {
           </svg>
           <span className="font-heading text-2xl font-extrabold tracking-tighter">skillstair</span>
           <span className="rounded-lg bg-night px-2.5 py-1 text-xs font-semibold text-white">Admin</span>
+          <ThemeToggle className="ml-auto" />
         </div>
         <nav aria-label="Admin" className="flex gap-1 lg:flex-col">
           {[['opportunities', 'Opportunities'], ['reviews', 'Project reviews']].map(([key, name]) => (

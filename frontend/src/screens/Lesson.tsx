@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { XP_PER_LESSON, XP_PER_MODULE, changeAll, hot, load, prefetch, restore, send, snapshot, useGet, type Row } from '../api'
 import { CountUp, ModuleStairs } from './Learn'
 import { Steppy } from '../components/Steppy'
+import { ThemeToggle } from './Welcome'
 
 // Lesson page: the course outline on the left, the lesson on the right.
 // The page frame (outline, bars) stays on screen while you move between lessons. Only the lesson area is swapped.
@@ -229,7 +230,10 @@ function Outline({ outline, course, currentId, freshId, justDoneId, onPick }: { 
   return (
     <div className="flex flex-col gap-5 p-4 lg:p-5">
       <div className="flex flex-col gap-3">
-        <Link to="/learn" className="link -ml-1 hidden self-start text-sm lg:inline-flex"><ChevronLeft size={16} aria-hidden="true" />Back to the path</Link>
+        <div className="hidden items-center justify-between lg:flex">
+          <Link to="/learn" className="link -ml-1 self-start text-sm"><ChevronLeft size={16} aria-hidden="true" />Back to the path</Link>
+          <ThemeToggle />
+        </div>
         <div>
           <p className="eyebrow">Your climb</p>
           <h2 className="font-heading text-lg leading-snug font-extrabold">{course}</h2>
@@ -846,6 +850,7 @@ function LessonPage({ id }: { id: number }) {
         <div className="flex shrink-0 items-center gap-1 border-b border-line bg-card px-2 py-1 lg:hidden">
           <Link to="/learn" aria-label="Back to the path" className="flex size-11 items-center justify-center"><ChevronLeft size={22} aria-hidden="true" /></Link>
           <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-muted">{ready ? `Lesson ${data.position} of ${data.total}` : 'Lesson'}</span>
+          <ThemeToggle />
           {outline && (
             <button type="button" onClick={() => setSheet(true)} aria-haspopup="dialog" aria-expanded={sheet} aria-label={`Course outline, ${outline.percent} percent done`} className="lift flex min-h-11 items-center gap-2 rounded-full border-2 border-line-dark bg-card px-3.5 text-[15px] font-bold text-link">
               <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="1" y="12" width="5" height="7" rx="1.5" className="fill-link" /><rect x="7.5" y="7" width="5" height="12" rx="1.5" className="fill-link" /><rect x="14" y="1" width="5" height="18" rx="1.5" fill="#F97316" /></svg>
