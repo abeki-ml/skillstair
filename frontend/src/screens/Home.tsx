@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { changeAll, hot, send, signOut, useGet, warmUp, type Row } from '../api'
+import { ModuleStairs } from './Learn'
 
 const days = ['M', 'T', 'W', 'T', 'F']
 const flame = 'M12 2c1 3 4 5 4 9a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-8z'
@@ -43,7 +44,7 @@ function Settings({ me }: { me: Row }) {
           <p className="text-sm text-muted">Watch lessons in 360p to use less data (when a lesson has that video).</p>
         </div>
         <button type="button" role="switch" aria-checked={me.data_saver} aria-labelledby="saver-label" onClick={() => save({ data_saver: !me.data_saver }, me.data_saver ? 'Data saver is off.' : 'Data saver is on.')} className={`relative h-8 w-14 shrink-0 rounded-full border-2 ${me.data_saver ? 'border-brand bg-brand' : 'border-line-dark bg-soft'}`}>
-          <span className={`absolute top-0.5 left-0.5 size-6 rounded-full bg-white shadow transition-transform ${me.data_saver ? 'translate-x-6' : ''}`} />
+          <span className={`absolute top-0.5 left-0.5 size-6 rounded-full bg-card shadow transition-transform ${me.data_saver ? 'translate-x-6' : ''}`} />
           <span className="sr-only">{me.data_saver ? 'On' : 'Off'}</span>
         </button>
       </div>
@@ -60,7 +61,7 @@ function Settings({ me }: { me: Row }) {
           </select>
         </div>
       </div>
-      {saved && <p role="status" className="text-sm font-semibold text-brand">{saved}</p>}
+      {saved && <p role="status" className="text-sm font-semibold text-link">{saved}</p>}
       {problem && <p role="alert" className="rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent-text">{problem}</p>}
     </section>
   )
@@ -81,6 +82,7 @@ export default function Home() {
   if (error) return <p role="alert" className="card text-accent-text">{error}</p>
   if (!learn || !me || !projects || !matched) return <div className="flex animate-pulse flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /></div>
   if (!learn.track) return <Navigate to="/track" replace />
+  const stairs: Row[] = learn.steps.filter((step: Row) => step.kind === 'module')
   const nextProject = projects.find((p: Row) => p.status !== 'reviewed')
 
   // Signs out and goes to the first screen
@@ -102,11 +104,11 @@ export default function Home() {
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="wobble"><path d={flame} /></svg>
             {learn.streak}-day streak
           </div>
-          <div className="flex size-10 items-center justify-center rounded-full bg-sky text-sm font-semibold text-brand lg:hidden" aria-label="Profile">{firstName.slice(0, 2).toUpperCase()}</div>
+          <div className="flex size-10 items-center justify-center rounded-full bg-sky text-sm font-semibold text-link lg:hidden" aria-label="Profile">{firstName.slice(0, 2).toUpperCase()}</div>
         </div>
       </div>
 
-      <section className="rise relative overflow-hidden rounded-3xl bg-brand p-5 text-page lg:p-8">
+      <section className="rise relative overflow-hidden rounded-3xl bg-brand p-5 text-white lg:p-8">
         <svg viewBox="0 0 100 100" aria-hidden="true" className="absolute -right-6 -bottom-6 size-48 opacity-15 lg:right-8 lg:bottom-auto lg:size-64">
           <g fill="#fff">
             <rect x="16" y="64" width="20" height="20" rx="5" />
@@ -119,15 +121,15 @@ export default function Home() {
         </svg>
         <div className="relative flex max-w-xl flex-col gap-4">
           <div>
-            <p className="text-xs font-semibold tracking-widest text-sky uppercase">Your next step</p>
+            <p className="text-xs font-semibold tracking-widest text-onblue uppercase">Your next step</p>
             <h2 className="mt-2 mb-1 font-heading text-2xl leading-tight font-extrabold lg:text-3xl">{learn.next ? learn.next.title : 'All chapters done'}</h2>
-            <p className="text-[15px] text-sky">{learn.track.title}{learn.next && ` · Chapter ${learn.next.position} of ${learn.total}`}</p>
+            <p className="text-[15px] text-onblue">{learn.track.title}{learn.next && ` · Chapter ${learn.next.position} of ${learn.total}`}</p>
           </div>
           <div>
             <div className="h-2.5 overflow-hidden rounded-full bg-white/20">
               <div className="fill h-full rounded-full bg-accent" style={{ width: `${learn.percent}%` }} />
             </div>
-            <div className="mt-2 flex justify-between text-sm text-sky">
+            <div className="mt-2 flex justify-between text-sm text-onblue">
               <span>{learn.done} of {learn.total} chapters</span>
               <span>{learn.percent}%</span>
             </div>
@@ -139,6 +141,18 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="card rise flex flex-col gap-3" aria-label="Your staircase">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <p className="eyebrow">Your staircase</p>
+            <p className="font-heading text-xl font-bold">Step {Math.min(stairs.filter((mod: Row) => mod.status === 'done').length + 1, stairs.length)} of {stairs.length}</p>
+          </div>
+          <Link to="/learn" {...hot('/learn')} className="link">See the path</Link>
+        </div>
+        <ModuleStairs modules={stairs} height={150} remember={learn.track.id} />
+        <p className="text-sm text-muted">Each module is one step. Finish a module and the orange block climbs up.</p>
+      </section>
+
       <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
         <section className="card rise flex flex-col gap-3" style={{ animationDelay: '0.04s' }}>
           <div>
@@ -147,7 +161,7 @@ export default function Home() {
           </div>
           <div className="flex gap-2" aria-label="Days studied this week">
             {days.map((d, i) => (
-              <span key={i} className={`flex size-8 items-center justify-center rounded-full text-xs font-semibold ${learn.week[i] ? 'bg-brand text-page' : 'bg-soft text-muted'}`}>{d}</span>
+              <span key={i} className={`flex size-8 items-center justify-center rounded-full text-xs font-semibold ${learn.week[i] ? 'bg-brand text-white' : 'bg-soft text-muted'}`}>{d}</span>
             ))}
           </div>
         </section>
@@ -165,7 +179,7 @@ export default function Home() {
           </div>
         </section>
         <Link to="/guide" {...hot('/guide')} className="card lift rise flex flex-col gap-3 hover:border-line-dark" style={{ animationDelay: '0.1s' }}>
-          <span className="flex size-10 items-center justify-center rounded-xl bg-sky text-brand" aria-hidden="true">
+          <span className="flex size-10 items-center justify-center rounded-xl bg-sky text-link" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6.2A8 8 0 1 1 21 12z" /></svg>
           </span>
           <span className="font-heading text-xl font-bold">Ask the Guide</span>

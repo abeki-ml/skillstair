@@ -10,6 +10,11 @@ export type Row = Record<string, any>
 const API = import.meta.env.PROD ? '' : (import.meta.env.VITE_API_URL ?? 'http://localhost:8000')
 const supabase = createClient(import.meta.env.VITE_SUPABASE_URL || 'http://localhost', import.meta.env.VITE_SUPABASE_ANON_KEY || 'missing')
 
+// XP rules: 10 XP for each finished lesson and a 50 XP bonus for each finished module. XP is worked out from real progress, never stored.
+export const XP_PER_LESSON = 10
+export const XP_PER_MODULE = 50
+export const xpOf = (lessonsDone: number, modulesDone: number) => lessonsDone * XP_PER_LESSON + modulesDone * XP_PER_MODULE
+
 // ---------- Demo mode (sample data, nothing is saved) ----------
 
 export const isDemo = () => sessionStorage.getItem('demo') === '1'

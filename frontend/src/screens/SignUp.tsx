@@ -47,9 +47,9 @@ export default function SignUp() {
 
   return (
     <div className="flex min-h-screen items-center justify-center sm:p-8">
-      <div className="flex w-full flex-col gap-4 px-5 py-4 sm:max-w-md sm:rounded-3xl sm:border sm:border-line sm:bg-white sm:px-8 sm:py-6 sm:shadow-sm sm:shadow-ink/5">
+      <div className="flex w-full flex-col gap-4 px-5 py-4 sm:max-w-md sm:rounded-3xl sm:border sm:border-line sm:bg-card sm:px-8 sm:py-6 sm:shadow-sm sm:shadow-night/5">
       <div className="flex items-center justify-between">
-        <Link to="/" className="-ml-2.5 flex min-h-11 items-center gap-1 px-2.5 text-sm font-semibold text-muted hover:text-brand">
+        <Link to="/" className="-ml-2.5 flex min-h-11 items-center gap-1 px-2.5 text-sm font-semibold text-muted hover:text-link">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="m15 18-6-6 6-6" />
           </svg>
@@ -76,7 +76,7 @@ export default function SignUp() {
       {(mode === 'up' || mode === 'in') && (
         <div className="grid grid-cols-2 rounded-2xl bg-soft p-1">
           {['up', 'in'].map((m) => (
-            <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} className={`h-11 rounded-[10px] text-[15px] font-semibold ${mode === m ? 'bg-white shadow-sm' : 'text-muted'}`}>
+            <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} className={`h-11 rounded-[10px] text-[15px] font-semibold ${mode === m ? 'bg-card shadow-sm' : 'text-muted'}`}>
               {m === 'up' ? 'Sign up' : 'Sign in'}
             </button>
           ))}
@@ -104,7 +104,7 @@ export default function SignUp() {
           </div>
         )}
         {error && <p role="alert" className="rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent-text">{error}</p>}
-        {info && <p role="status" className="rounded-xl bg-sky p-3 text-sm font-semibold text-brand">{info}</p>}
+        {info && <p role="status" className="rounded-xl bg-sky p-3 text-sm font-semibold text-link">{info}</p>}
         <button type="submit" disabled={busy} className="btn-blue h-13">
           {busy ? 'Please wait...' : { up: 'Create account', in: 'Sign in', reset: 'Send reset link', new: 'Save new password' }[mode]}
         </button>
@@ -112,9 +112,9 @@ export default function SignUp() {
 
       <p className="text-center text-sm text-muted">
         {mode === 'reset' ? (
-          <button type="button" onClick={() => setMode('in')} className="min-h-11 font-semibold text-brand">Back to sign in</button>
+          <button type="button" onClick={() => setMode('in')} className="min-h-11 font-semibold text-link">Back to sign in</button>
         ) : (
-          <>Forgot your password? <button type="button" onClick={() => setMode('reset')} className="min-h-11 font-semibold text-brand">Reset it</button></>
+          <>Forgot your password? <button type="button" onClick={() => setMode('reset')} className="min-h-11 font-semibold text-link">Reset it</button></>
         )}
       </p>
       <div className="flex items-center gap-3 text-[13px] text-muted">

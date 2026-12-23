@@ -13,7 +13,7 @@ export default function Opportunities() {
   const query = new URLSearchParams({ search, type, remote: String(remote), closing_soon: String(soon) })
   const { data: list, error } = useGet(`/api/opportunities?${query}`)
 
-  const chip = (on: boolean) => `min-h-11 shrink-0 rounded-full border-2 px-5 text-base font-semibold ${on ? 'border-ink bg-ink text-white' : 'border-line-dark bg-white'}`
+  const chip = (on: boolean) => `min-h-11 shrink-0 rounded-full border-2 px-5 text-base font-semibold ${on ? 'border-brand bg-brand text-white' : 'border-line-dark bg-card'}`
 
   return (
     <div className="page">
@@ -48,13 +48,13 @@ export default function Opportunities() {
             <p className="text-lg leading-snug font-semibold">{o.title}</p>
             <p className="text-[15px] text-muted">{o.organisation}</p>
             {o.event_text && <p className="text-base font-semibold">{o.event_text}</p>}
-            <p className={`text-base ${o.deadline_text ? 'font-semibold text-[#C2410C]' : 'text-muted'}`}>{o.deadline_text ? `Closes ${o.deadline_text}` : 'No deadline'}</p>
+            <p className={`text-base ${o.deadline_text ? 'font-semibold text-accent-text' : 'text-muted'}`}>{o.deadline_text ? `Closes ${o.deadline_text}` : 'No deadline'}</p>
           </div>
         </Link>
       ))}
       </div>
 
-      <Link to="/guide" className="lift flex min-h-14 items-center gap-3 rounded-2xl bg-sky px-4 text-base font-semibold text-brand hover:bg-pale">
+      <Link to="/guide" className="lift flex min-h-14 items-center gap-3 rounded-2xl bg-sky px-4 text-base font-semibold text-link hover:bg-pale">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6.2A8 8 0 1 1 21 12z" /></svg>
         Not sure which fits you? Ask the Guide
       </Link>

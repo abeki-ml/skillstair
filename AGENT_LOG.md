@@ -247,3 +247,14 @@ Targets: click response under 100 ms (met: first change 1 to 20 ms); lesson swit
 - **A trap found:** a hidden `sr-only` label made the whole document scroll even though the area scrolled. Fixed with `relative` on the scrolling areas.
 - **Checked** (`layout.mjs`, 278 checks): at 1280 x 800, 1280 x 420, 390 x 844 and 390 x 420, on Home, Learn, Build, Project, Opportunities, one opportunity, Guide, Certificate, a lesson, Admin and Admin reviews: scrolled to the bottom, the sidebar, header and bottom bar did not move, the page itself did not scroll, no sideways overflow, nothing hidden behind a bar. Scroll place is kept on Back and on tab switches. Regression: Part A 37, Part B 19, Part C 51, speed 26, lesson page 51, all screens without problems.
 - **Not checked:** a real phone with a notch (the safe-area spaces are 0 in the test browser).
+
+## Catchy and memorable job
+Allowed by Faridat for this job: the library `lucide-react` and the folder `frontend/public/illustrations/` (both added to AGENTS.md). No mascot was made; the orange block is ONE component, `StairBlock` in `Welcome.tsx` (the "mascot slot": change it there and every staircase follows).
+
+### Part 1: the staircase
+- **Prep (no visible change):** colours were renamed so dark mode can work later: `bg-white` is now `bg-card`, the dark surface `bg-ink` is `bg-night`, link text `text-brand` is `text-link`, light text on blue `text-sky` is `text-onblue`.
+- **`ModuleStairs`** (in `Learn.tsx`, also used by Home and the level-up screen): one step per module. Finished steps are orange, the current step glows (opacity pulse), the next ones are grey. The orange block stands on the current step. It remembers where it stood (`localStorage`, `stairs:<track>`), so after a module is finished the block hops from the old step to the new one the next time Home or Learn opens. Home has a "Your staircase" card; the track page (Learn) has it under the progress bar.
+- **XP rule** (worked out from real progress, nothing stored or invented): 10 XP per finished lesson, 50 XP bonus per finished module (`xpOf` in `api.ts`).
+- **Level-up screen** (`Lesson.tsx`, `Celebration`): when a module is finished, a full-screen "You climbed to Step N!" with the module name, the badge, the staircase (the block hops), "+XP" counting up, confetti in brand colours, "Share" (phone share menu, or copies the link) and "Continue". The "You reached the top" course screen is unchanged.
+- **Landing scroll story** (`Welcome.tsx`, `ClimbStory`): as you scroll past Learn, Build and Get hired the orange block climbs a three-step staircase beside them. With "reduce motion" the block simply stands on the top step.
+- **Illustrations:** see the unDraw notes below.

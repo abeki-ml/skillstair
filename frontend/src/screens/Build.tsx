@@ -17,22 +17,22 @@ export default function Build() {
         <h1 className="heading">Build</h1>
       </div>
 
-      <section className="rounded-[20px] bg-ink px-4.5 py-5 text-white">
+      <section className="rounded-[20px] bg-night px-4.5 py-5 text-white">
         <div className="flex items-baseline justify-between">
-          <span className="text-[15px] text-sky">Portfolio ready</span>
-          <span className="font-heading text-[26px] font-bold">{ready} <span className="text-lg text-sky">of {projects.length}</span></span>
+          <span className="text-[15px] text-onblue">Portfolio ready</span>
+          <span className="font-heading text-[26px] font-bold">{ready} <span className="text-lg text-onblue">of {projects.length}</span></span>
         </div>
         <div className="mt-3 grid grid-cols-3 gap-1.5">
-          {projects.map((p: Row) => <div key={p.id} className={`fill h-1.5 rounded-full ${p.status === 'reviewed' ? 'bg-accent' : 'bg-[#26365E]'}`} />)}
+          {projects.map((p: Row) => <div key={p.id} className={`fill h-1.5 rounded-full ${p.status === 'reviewed' ? 'bg-accent' : 'bg-white/20'}`} />)}
         </div>
       </section>
 
       <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
       {projects.map((p: Row, n: number) => (
-        <section key={p.id} style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }} className={`rise flex flex-col rounded-[20px] p-4.5 ${p.unlocked && p.status !== 'reviewed' ? 'border-2 border-brand bg-white' : p.status === 'locked' ? 'border border-dashed border-line-dark bg-pale' : 'border border-line bg-white'}`}>
+        <section key={p.id} style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }} className={`rise flex flex-col rounded-[20px] p-4.5 ${p.unlocked && p.status !== 'reviewed' ? 'border-2 border-brand bg-card' : p.status === 'locked' ? 'border border-dashed border-line-dark bg-pale' : 'border border-line bg-card'}`}>
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-semibold tracking-widest text-muted uppercase">Project {p.position}{p.capstone && ' · Capstone'}</p>
-            {p.status === 'reviewed' && <span className="rounded-full bg-sky px-3 py-1 text-sm font-semibold text-brand">✓ Done</span>}
+            {p.status === 'reviewed' && <span className="rounded-full bg-sky px-3 py-1 text-sm font-semibold text-link">✓ Done</span>}
             {p.status === 'submitted' && <span className="rounded-full bg-accent-tint px-3 py-1 text-sm font-semibold text-accent-text">Waiting for review</span>}
             {(p.status === 'progress' || p.status === 'open') && <span className="rounded-full bg-accent-tint px-3 py-1 text-sm font-semibold text-accent-text">{p.status === 'open' ? 'Ready to start' : 'In progress'}</span>}
             {p.status === 'locked' && <span className="text-sm font-semibold text-muted">🔒 Locked</span>}
@@ -66,7 +66,7 @@ export default function Build() {
           <span className="text-[15px] text-muted">Built from your work</span>
         </Link>
         <Link to="/portfolio" className="card lift flex flex-col gap-2 rounded-[20px] p-4">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-sky text-brand" aria-hidden="true">
+          <span className="flex size-8 items-center justify-center rounded-lg bg-sky text-link" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>
           </span>
           <span className="font-heading text-lg font-bold">Public portfolio</span>

@@ -27,7 +27,7 @@ export default function Portfolio() {
     <div className={`mx-auto grid w-full max-w-270 gap-4 lg:grid-cols-[340px_1fr] lg:items-start lg:gap-6 ${id ? 'p-5 lg:py-12' : ''}`}>
       <div className="flex flex-col gap-4 lg:sticky lg:top-10 lg:gap-6">
         <section className="card flex flex-col items-start gap-3">
-          <div className="flex size-20 items-center justify-center rounded-full bg-sky font-heading text-3xl font-extrabold text-brand" aria-hidden="true">{page.name.slice(0, 2).toUpperCase()}</div>
+          <div className="flex size-20 items-center justify-center rounded-full bg-sky font-heading text-3xl font-extrabold text-link" aria-hidden="true">{page.name.slice(0, 2).toUpperCase()}</div>
           <div>
             <h1 className="heading">{page.name}</h1>
             <p className="mt-1 text-lg text-muted">{page.track} learner</p>
@@ -51,7 +51,7 @@ export default function Portfolio() {
           <h2 className="font-heading text-xl font-bold">Skills</h2>
           {page.skills.length === 0 ? <p className="text-muted">Skills appear here when you finish a whole module.</p> : (
             <ul className="flex flex-wrap gap-2.5">
-              {page.skills.map((s: string) => <li key={s} className="rounded-full border border-line bg-white px-4 py-2 text-base">{s}</li>)}
+              {page.skills.map((s: string) => <li key={s} className="rounded-full border border-line bg-card px-4 py-2 text-base">{s}</li>)}
             </ul>
           )}
         </section>

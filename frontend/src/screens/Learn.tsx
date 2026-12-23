@@ -1,7 +1,75 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
-import { m } from 'motion/react'
+import { m, useReducedMotion } from 'motion/react'
 import { hot, send, useGet, type Row } from '../api'
+import { StairBlock } from './Welcome'
+
+// ---------- Shared "climb" pieces (the Home page and the level-up screen use them too) ----------
+
+// A number that counts up (or down) smoothly to its new value. With "reduce motion" it just shows the number.
+export function CountUp({ value, start }: { value: number; start?: number }) {
+  const calm = useReducedMotion()
+  const [shown, setShown] = useState(start ?? value)
+  const from = useRef(start ?? value)
+  useEffect(() => {
+    const start = from.current
+    if (calm || start === value) {
+      from.current = value
+      setShown(value)
+      return
+    }
+    const began = performance.now()
+    let frame = 0
+    // Moves the number a little each frame, slowing down at the end (about 0.8 seconds in all)
+    function tick(now: number) {
+      const t = Math.min((now - began) / 800, 1)
+      const next = Math.round(start + (value - start) * (1 - (1 - t) * (1 - t)))
+      from.current = next
+      setShown(next)
+      if (t < 1) frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [value, calm])
+  return <span>{shown}</span>
+}
+
+// The staircase: one step for each module. Finished steps are orange, the current step glows, the next ones are grey.
+// The orange block stands on the current step. If "from" is a lower step, the block starts there and hops up to the current one.
+export function ModuleStairs({ modules, height = 120, from, remember }: { modules: Row[]; height?: number; from?: number; remember?: string }) {
+  const count = modules.length
+  const current = Math.max(modules.findIndex((mod) => mod.status !== 'done'), 0)
+  const standing = modules.every((mod) => mod.status === 'done') ? count - 1 : current
+  // Where the block was when the learner last looked at this staircase (a finished module makes it hop from there)
+  const [start] = useState(() => from ?? (remember ? Number(localStorage.getItem(`stairs:${remember}`) ?? standing) : standing))
+  const [at, setAt] = useState(Math.min(start, count - 1))
+  const calm = useReducedMotion()
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setAt(standing))
+    if (remember) localStorage.setItem(`stairs:${remember}`, String(standing))
+    return () => cancelAnimationFrame(frame)
+  }, [standing, remember])
+  if (count === 0) return null
+  const stepHeight = (i: number) => Math.round((height - 28) * (0.35 + (0.65 * i) / Math.max(count - 1, 1)))
+  const move = calm ? 'none' : 'transform 0.55s cubic-bezier(0.3, 1.4, 0.5, 1)'
+  const done = modules.filter((mod) => mod.status === 'done').length
+  return (
+    <div className="relative" style={{ height }} role="img" aria-label={`${done} of ${count} steps climbed`}>
+      <div className="absolute inset-x-0 bottom-0 flex items-end gap-1" style={{ height: height - 28 + 4 }}>
+        {modules.map((mod, i) => (
+          <div key={i} className={`relative flex flex-1 items-start justify-center rounded-t-lg pt-1.5 font-heading text-sm font-bold ${mod.status === 'done' ? 'bg-accent text-accent-ink' : mod.status === 'current' || i === standing ? 'step-glow bg-accent-tint text-accent-text ring-2 ring-accent' : 'bg-soft text-muted'}`} style={{ height: stepHeight(i) }}>
+            {i + 1}
+          </div>
+        ))}
+      </div>
+      <div className="absolute bottom-0 left-0 flex justify-center" style={{ width: `${100 / count}%`, transform: `translateX(${at * 100}%)`, transition: move }}>
+        <div style={{ transform: `translateY(${-stepHeight(at) - 3}px)`, transition: move }}>
+          <div key={at} className={at !== start && !calm ? 'hop' : ''}><StairBlock /></div>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 // How each step looks: icon and circle colours
 const look: Record<string, { icon: string; circle: string }> = {
@@ -69,6 +137,7 @@ function Path() {
         <div className="h-2.5 overflow-hidden rounded-full bg-soft" role="progressbar" aria-valuenow={data.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Chapters finished">
           <div className="fill h-full rounded-full bg-brand" style={{ width: `${data.percent}%` }} />
         </div>
+        <ModuleStairs modules={data.steps.filter((step: Row) => step.kind === 'module')} height={130} remember={data.track.id} />
         {data.next && <Link to={`/lesson/${data.next.id}`} {...hot(`/lesson/${data.next.id}`)} className="btn-orange">Continue chapter {data.next.position}</Link>}
         <Link to="/track" {...hot('/track')} className="link text-sm">Change track</Link>
       </section>
@@ -88,19 +157,19 @@ function Path() {
           <li key={step.title} className={`card rise flex items-start gap-4 ${step.status === 'current' ? 'border-2 border-brand' : ''}`} style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }}>
             {step.status === 'current' ? <Dot d="M7 4v16l13-8z" circle="bg-accent text-accent-ink" /> : <Dot d={look[step.status].icon} circle={look[step.status].circle} />}
             <div className="min-w-0 flex-1">
-              {step.status === 'current' && <p className="eyebrow text-brand">In progress</p>}
+              {step.status === 'current' && <p className="eyebrow text-link">In progress</p>}
               <h2 className="font-heading text-lg font-bold">{step.title}</h2>
               <p className="text-[15px] text-muted">
                 {step.status === 'current' && data.next ? `Chapter ${data.next.position} · ${data.next.title}` : `${step.done} of ${step.total} chapters${step.status === 'done' ? ' · Completed' : ''}`}
               </p>
               <details open={step.chapters.some((c: Row) => String(c.id) === justDone)}>
-                <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand">See chapters</summary>
+                <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-link">See chapters</summary>
                 <ul className="flex flex-col">
                   {step.chapters.map((c: Row) => (
                     <li key={c.id}>
                       {c.open ? (
-                        <Link to={`/lesson/${c.id}`} {...hot(`/lesson/${c.id}`)} className="flex min-h-11 items-center gap-2 text-[15px] hover:text-brand">
-                          <span className={`w-5 text-brand ${String(c.id) === justDone ? 'pop' : ''}`}>{c.done ? '✓' : ''}</span>{c.position}. {c.title}
+                        <Link to={`/lesson/${c.id}`} {...hot(`/lesson/${c.id}`)} className="flex min-h-11 items-center gap-2 text-[15px] hover:text-link">
+                          <span className={`w-5 text-link ${String(c.id) === justDone ? 'pop' : ''}`}>{c.done ? '✓' : ''}</span>{c.position}. {c.title}
                         </Link>
                       ) : (
                         <span className="flex min-h-11 items-center gap-2 text-[15px] text-muted"><span className="w-5">🔒</span>{c.position}. {c.title}</span>
@@ -173,7 +242,7 @@ function FinalQuiz() {
         <>
           <p className="text-base text-muted">{quiz.questions.length} questions. You need {quiz.pass_percent}% to pass. You can try again, and your best score counts.{quiz.best !== null && ` Best score so far: ${quiz.best}%.`}</p>
           {result && (
-            <p role="status" className={`rounded-xl p-4 text-lg font-semibold ${result.score >= quiz.pass_percent ? 'bg-sky text-brand' : 'bg-accent-tint text-accent-text'}`}>
+            <p role="status" className={`rounded-xl p-4 text-lg font-semibold ${result.score >= quiz.pass_percent ? 'bg-sky text-link' : 'bg-accent-tint text-accent-text'}`}>
               You scored {result.score}%. {result.score >= quiz.pass_percent ? 'You passed!' : `You need ${quiz.pass_percent}% to pass. Try again.`}
             </p>
           )}

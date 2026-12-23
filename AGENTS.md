@@ -11,12 +11,13 @@ AI: Groq (model names and keys go in backend/.env, never in code)
 
 Approved libraries ONLY:
 
-Frontend: react-router-dom, tailwindcss, @tailwindcss/vite, @supabase/supabase-js, motion (Framer Motion, MIT licence; for animations only, everything else uses CSS/Tailwind)
+Frontend: react-router-dom, tailwindcss, @tailwindcss/vite, @supabase/supabase-js, motion (Framer Motion, MIT licence; for animations only, everything else uses CSS/Tailwind), lucide-react (icons, ISC licence; added at Faridat's request in the "catchy and memorable" job)
 Backend: fastapi, uvicorn, sqlalchemy, psycopg, pydantic-settings, pyjwt[crypto], httpx, pytest Ask me before adding any other library.
 Files (keep it small)
 
 Only these files may exist, plus the setup files Vite creates (package.json, vite.config.ts, tsconfig files, index.html, public/):
 
+frontend/public/illustrations/   our SVG pictures for the landing page, empty states and the level-up screen (added in the "catchy and memorable" job)
 frontend/src/
   main.tsx          app starts here (Vite creates it)
   App.tsx           routes + layout (bottom tab bar on phone,

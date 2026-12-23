@@ -49,7 +49,7 @@ export default function ChooseTrack() {
           const on = t.id === chosen?.id
           const soon = t.status !== 'active'
           return (
-            <button key={t.id} type="button" disabled={soon} aria-pressed={on} onClick={() => setPicked(t.id)} style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }} className={`rise lift flex w-full items-center gap-3.5 rounded-2xl px-4 py-3.5 text-left ${on ? 'border-2 border-brand bg-pale' : 'border-2 border-line bg-white hover:border-line-dark'} ${soon ? 'opacity-70' : ''}`}>
+            <button key={t.id} type="button" disabled={soon} aria-pressed={on} onClick={() => setPicked(t.id)} style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }} className={`rise lift flex w-full items-center gap-3.5 rounded-2xl px-4 py-3.5 text-left ${on ? 'border-2 border-brand bg-pale' : 'border-2 border-line bg-card hover:border-line-dark'} ${soon ? 'opacity-70' : ''}`}>
               <span className={`flex size-5.5 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-brand' : 'border-line-dark'}`}>
                 {on && <span className="size-2.5 rounded-full bg-brand" />}
               </span>
@@ -70,7 +70,7 @@ export default function ChooseTrack() {
       </div>
       {error && <p role="alert" className="rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent-text">{error}</p>}
 
-      <div className="fixed inset-x-0 bottom-0 border-t border-line bg-white px-5 pt-3.5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <div className="fixed inset-x-0 bottom-0 border-t border-line bg-card px-5 pt-3.5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <div className="mx-auto max-w-2xl">
           <button type="button" onClick={start} disabled={busy || !chosen} className="btn-blue h-13">Start {chosen?.title}</button>
         </div>

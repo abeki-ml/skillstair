@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 150" role="img" aria-label="A learner celebrating on top of a staircase">
+  <title>A learner celebrating on top of a staircase</title>
+  <!-- confetti -->
+  <g opacity="0.95">
+    <rect x="22" y="24" width="9" height="6" rx="1.5" fill="#F97316" transform="rotate(-20 26 27)"/>
+    <rect x="58" y="10" width="7" height="7" rx="1.5" fill="#DBE4FF"/>
+    <rect x="160" y="14" width="9" height="6" rx="1.5" fill="#F97316" transform="rotate(25 164 17)"/>
+    <rect x="196" y="38" width="7" height="7" rx="1.5" fill="#DBE4FF"/>
+    <circle cx="40" cy="60" r="3.5" fill="#FDBA74"/>
+    <circle cx="186" cy="72" r="3.5" fill="#FDBA74"/>
+    <circle cx="124" cy="8" r="3" fill="#FFFFFF"/>
+  </g>
+  <!-- the staircase -->
+  <rect x="24" y="112" width="52" height="34" rx="6" fill="#FDBA74"/>
+  <rect x="84" y="94" width="52" height="52" rx="6" fill="#FB923C"/>
+  <rect x="144" y="74" width="52" height="72" rx="6" fill="#F97316"/>
+  <!-- the learner on the top step -->
+  <g>
+    <!-- legs -->
+    <rect x="160" y="50" width="9" height="24" rx="4.5" fill="#172554"/>
+    <rect x="171" y="50" width="9" height="24" rx="4.5" fill="#172554"/>
+    <!-- body -->
+    <rect x="155" y="22" width="30" height="34" rx="11" fill="#FFFFFF"/>
+    <!-- arms up -->
+    <path d="M158 30 C146 24 144 14 146 8" fill="none" stroke="#8D5524" stroke-width="7" stroke-linecap="round"/>
+    <path d="M182 30 C194 24 196 14 194 8" fill="none" stroke="#8D5524" stroke-width="7" stroke-linecap="round"/>
+    <!-- head and hair -->
+    <circle cx="170" cy="12" r="12" fill="#8D5524"/>
+    <path d="M158 11 C158 0 182 0 182 11 C178 6 162 6 158 11 Z" fill="#2B1B12"/>
+    <circle cx="165.500" cy="13" r="1.400" fill="#2B1B12"/>
+    <circle cx="174.500" cy="13" r="1.400" fill="#2B1B12"/>
+    <path d="M165 18 Q170 22 175 18" fill="none" stroke="#2B1B12" stroke-width="1.600" stroke-linecap="round"/>
+  </g>
+</svg>

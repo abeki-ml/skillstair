@@ -122,11 +122,11 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
 
   return (
     <div className="flex h-full print:block print:h-auto">
-      <aside className="hidden w-65 shrink-0 flex-col gap-7 overflow-y-auto border-r border-line bg-white p-4 py-6 lg:flex print:hidden">
+      <aside className="hidden w-65 shrink-0 flex-col gap-7 overflow-y-auto border-r border-line bg-card p-4 py-6 lg:flex print:hidden">
         <Logo />
         <nav aria-label="Main" className="flex flex-col gap-1">
           {tabs.map((t) => (
-            <NavLink key={t.to} to={t.to} {...hot(t.to)} className={({ isActive }) => `flex min-h-12 items-center gap-3 rounded-xl px-3.5 text-[15px] font-semibold ${isActive ? 'bg-pale text-brand' : 'text-muted hover:bg-pale'}`}>
+            <NavLink key={t.to} to={t.to} {...hot(t.to)} className={({ isActive }) => `flex min-h-12 items-center gap-3 rounded-xl px-3.5 text-[15px] font-semibold ${isActive ? 'bg-pale text-link' : 'text-muted hover:bg-pale'}`}>
               <Icon d={t.icon} size={20} />
               {t.label}
             </NavLink>
@@ -135,7 +135,7 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
         </nav>
         <div className="mt-auto flex flex-col gap-2 p-2">
           <div className="flex items-center gap-2.5">
-            <div className="flex size-9 items-center justify-center rounded-full bg-sky text-[13px] font-semibold text-brand">{name.slice(0, 2).toUpperCase()}</div>
+            <div className="flex size-9 items-center justify-center rounded-full bg-sky text-[13px] font-semibold text-link">{name.slice(0, 2).toUpperCase()}</div>
             <p className="text-sm font-semibold">{name || 'Learner'}</p>
           </div>
           <button type="button" onClick={leave} className="link text-sm">{isDemo() ? 'Leave the demo' : 'Sign out'}</button>
@@ -148,9 +148,9 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
         </main>
 
         {showTabs && (
-          <nav aria-label="Main" className="grid min-h-19 shrink-0 grid-cols-5 border-t border-line bg-white pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden print:hidden">
+          <nav aria-label="Main" className="grid min-h-19 shrink-0 grid-cols-5 border-t border-line bg-card pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden print:hidden">
             {tabs.map((t) => (
-              <NavLink key={t.to} to={t.to} {...hot(t.to)} className={({ isActive }) => `flex flex-col items-center justify-center gap-1 text-[11px] font-semibold ${isActive ? 'text-brand' : 'text-muted'}`}>
+              <NavLink key={t.to} to={t.to} {...hot(t.to)} className={({ isActive }) => `flex flex-col items-center justify-center gap-1 text-[11px] font-semibold ${isActive ? 'text-link' : 'text-muted'}`}>
                 <Icon d={t.icon} size={22} />
                 {t.tab}
               </NavLink>
@@ -280,7 +280,7 @@ export default function App() {
   return (
     <div className={framed ? 'flex h-dvh flex-col pt-[env(safe-area-inset-top)] print:block print:h-auto print:pt-0' : ''}>
       {isDemo() && (
-        <div className={`${framed ? 'shrink-0' : 'sticky top-0 z-10'} flex min-h-11 print:hidden items-center justify-between gap-3 bg-ink px-4 text-sm text-white`}>
+        <div className={`${framed ? 'shrink-0' : 'sticky top-0 z-10'} flex min-h-11 print:hidden items-center justify-between gap-3 bg-night px-4 text-sm text-white`}>
           <span><b className="rounded bg-accent px-1.5 py-0.5 text-xs text-accent-ink">Demo</b> Sample data. Nothing is saved.</span>
           <button type="button" onClick={createAccount} className="min-h-11 font-semibold underline">Create account</button>
         </div>

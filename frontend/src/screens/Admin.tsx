@@ -57,7 +57,7 @@ export default function Admin() {
 
   return (
     <div className="flex h-full flex-col lg:flex-row print:block print:h-auto">
-      <aside className="flex shrink-0 flex-col gap-2 overflow-y-auto border-b border-line bg-white p-3 lg:w-64 lg:gap-7 lg:border-r lg:border-b-0 lg:p-4 lg:py-6">
+      <aside className="flex shrink-0 flex-col gap-2 overflow-y-auto border-b border-line bg-card p-3 lg:w-64 lg:gap-7 lg:border-r lg:border-b-0 lg:p-4 lg:py-6">
         <div className="flex items-center gap-2.5 px-2">
           <svg viewBox="0 0 100 100" width="30" height="30" role="img" aria-label="Skillstair logo">
             <g fill="#1E3A8A">
@@ -70,11 +70,11 @@ export default function Admin() {
             <rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" />
           </svg>
           <span className="font-heading text-2xl font-extrabold tracking-tighter">skillstair</span>
-          <span className="rounded-lg bg-ink px-2.5 py-1 text-xs font-semibold text-white">Admin</span>
+          <span className="rounded-lg bg-night px-2.5 py-1 text-xs font-semibold text-white">Admin</span>
         </div>
         <nav aria-label="Admin" className="flex gap-1 lg:flex-col">
           {[['opportunities', 'Opportunities'], ['reviews', 'Project reviews']].map(([key, name]) => (
-            <button key={key} type="button" onClick={() => { setForm(null); setTab(key) }} aria-current={tab === key ? 'page' : undefined} className={`flex min-h-12 items-center rounded-xl px-3.5 font-semibold ${tab === key ? 'bg-pale text-brand' : 'text-muted hover:bg-pale'}`}>{name}</button>
+            <button key={key} type="button" onClick={() => { setForm(null); setTab(key) }} aria-current={tab === key ? 'page' : undefined} className={`flex min-h-12 items-center rounded-xl px-3.5 font-semibold ${tab === key ? 'bg-pale text-link' : 'text-muted hover:bg-pale'}`}>{name}</button>
           ))}
         </nav>
       </aside>
@@ -83,7 +83,7 @@ export default function Admin() {
         <div className="mx-auto max-w-4xl">
         <Link to="/home" className="link text-[15px]">← Back to the app</Link>
         {error && <p role="alert" className="card mt-3 text-accent-text">{error}</p>}
-        {message && <p role="status" className="mt-3 rounded-xl bg-sky p-3 text-sm font-semibold text-brand">{message}</p>}
+        {message && <p role="status" className="mt-3 rounded-xl bg-sky p-3 text-sm font-semibold text-link">{message}</p>}
 
         {tab === 'reviews' ? <Reviews /> : !form ? (
           <>
@@ -187,7 +187,7 @@ export default function Admin() {
 
               <aside className="flex flex-col gap-4">
                 <p className="text-xs font-semibold tracking-widest text-muted uppercase">Preview: what learners see</p>
-                <div className="flex gap-3.5 rounded-2xl border border-line bg-white p-3.5">
+                <div className="flex gap-3.5 rounded-2xl border border-line bg-card p-3.5">
                   <div className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-accent-tint text-[11px] text-accent-text">Flyer</div>
                   <div className="min-w-0">
                     <p className="text-[11px] font-semibold tracking-widest text-accent-text uppercase">{preview.type} · {preview.location || 'Location'}</p>
@@ -198,7 +198,7 @@ export default function Admin() {
                 </div>
                 <div className="rounded-2xl bg-accent-tint p-4">
                   <p className="text-lg font-semibold text-accent-text">Before you publish</p>
-                  <p className="mt-1 text-[15px] leading-normal text-accent-ink">Open the official link. Check the deadline. Never post a job that asks learners to pay.</p>
+                  <p className="mt-1 text-[15px] leading-normal text-accent-text">Open the official link. Check the deadline. Never post a job that asks learners to pay.</p>
                 </div>
               </aside>
             </div>

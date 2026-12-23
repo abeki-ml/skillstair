@@ -4,6 +4,12 @@
 @theme {
   --color-brand: #1e3a8a;
   --color-brand-dark: #172554;
+  /* Colours that change in dark mode (see the .dark block below) */
+  --color-card: #ffffff;
+  --color-night: #0b1533;
+  --color-link: #1e3a8a;
+  --color-link-dark: #172554;
+  --color-onblue: #dbe4ff;
   --color-accent: #f97316;
   --color-accent-ink: #431407;
   --color-accent-tint: #ffedd5;
@@ -18,6 +24,27 @@
   --color-pale: #eef2ff;
   --font-heading: 'Plus Jakarta Sans', Arial, sans-serif;
   --font-sans: 'Inter', Arial, sans-serif;
+}
+
+/* Dark mode: the class "dark" is put on <html> (by index.html and Home settings). Only the colour names change, so every screen follows. */
+@custom-variant dark (&:where(.dark, .dark *));
+:root.dark {
+  color-scheme: dark;
+  --color-page: #0b1220;
+  --color-card: #131d33;
+  --color-ink: #eaf0ff;
+  --color-muted: #aab5d1;
+  --color-line: #27334f;
+  --color-line-dark: #3d4d73;
+  --color-soft: #1c2742;
+  --color-sky: #22305a;
+  --color-pale: #18233f;
+  --color-brand: #3556c7;
+  --color-brand-dark: #2a46a8;
+  --color-link: #a5bdff;
+  --color-link-dark: #cddaff;
+  --color-accent-tint: #3a2414;
+  --color-accent-text: #fdba74;
 }
 
 html {
@@ -45,7 +72,7 @@ body {
     @apply rounded-3xl bg-pale p-4 lg:p-6;
   }
   .card {
-    @apply rounded-2xl border border-line bg-white p-4 shadow-sm shadow-ink/5 lg:p-5;
+    @apply rounded-2xl border border-line bg-card p-4 shadow-sm shadow-night/5 lg:p-5;
   }
   .btn-blue {
     @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-b-4 border-black/25 px-4 text-base font-semibold bg-brand text-white hover:bg-brand-dark active:border-b-2 disabled:border-transparent disabled:bg-soft disabled:text-muted;
@@ -54,7 +81,7 @@ body {
     @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-b-4 border-black/20 px-4 text-base font-bold bg-accent text-accent-ink hover:brightness-95 active:border-b-2 disabled:opacity-50;
   }
   .btn-outline {
-    @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-b-4 border-line-dark px-4 text-base font-semibold bg-white text-ink hover:bg-pale active:border-b-2;
+    @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-b-4 border-line-dark px-4 text-base font-semibold bg-card text-ink hover:bg-pale active:border-b-2;
   }
   .heading {
     @apply font-heading text-[28px] leading-tight font-extrabold tracking-tight lg:text-[32px];
@@ -63,13 +90,13 @@ body {
     @apply text-xs font-semibold tracking-widest text-accent-text uppercase;
   }
   .input {
-    @apply h-13 w-full rounded-xl border border-line-dark bg-white px-3.5 text-[15px] text-ink;
+    @apply h-13 w-full rounded-xl border border-line-dark bg-card px-3.5 text-[15px] text-ink;
   }
   .option {
-    @apply flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-2 border-line bg-white px-4 py-2 text-base hover:border-line-dark has-checked:border-brand has-checked:bg-pale;
+    @apply flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-2 border-line bg-card px-4 py-2 text-base hover:border-line-dark has-checked:border-brand has-checked:bg-pale;
   }
   .link {
-    @apply inline-flex min-h-11 items-center font-semibold text-brand hover:text-brand-dark;
+    @apply inline-flex min-h-11 items-center font-semibold text-link hover:text-link-dark;
   }
 
   /* Motion: gentle lift on hover, and a glow that fades in (opacity only) */
@@ -127,6 +154,30 @@ body {
     transform-origin: bottom;
     animation: climb 0.5s ease-out both;
   }
+  /* A very faint pattern of the logo's blocks (for the landing hero, the level-up screen and the certificate) */
+  .stair-pattern {
+    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 100 100'><g fill='%23ffffff' fill-opacity='0.05'><rect x='16' y='64' width='20' height='20' rx='5'/><rect x='40' y='64' width='20' height='20' rx='5'/><rect x='64' y='64' width='20' height='20' rx='5'/><rect x='40' y='40' width='20' height='20' rx='5'/><rect x='64' y='40' width='20' height='20' rx='5'/></g><rect x='64' y='16' width='20' height='20' rx='5' fill='%23F97316' fill-opacity='0.05'/></svg>");
+  }
+  .stair-pattern-light {
+    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 100 100'><g fill='%231e3a8a' fill-opacity='0.05'><rect x='16' y='64' width='20' height='20' rx='5'/><rect x='40' y='64' width='20' height='20' rx='5'/><rect x='64' y='64' width='20' height='20' rx='5'/><rect x='40' y='40' width='20' height='20' rx='5'/><rect x='64' y='40' width='20' height='20' rx='5'/></g><rect x='64' y='16' width='20' height='20' rx='5' fill='%23F97316' fill-opacity='0.05'/></svg>");
+  }
+  :root.dark .stair-pattern-light {
+    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 100 100'><g fill='%23ffffff' fill-opacity='0.05'><rect x='16' y='64' width='20' height='20' rx='5'/><rect x='40' y='64' width='20' height='20' rx='5'/><rect x='64' y='64' width='20' height='20' rx='5'/><rect x='40' y='40' width='20' height='20' rx='5'/><rect x='64' y='40' width='20' height='20' rx='5'/></g><rect x='64' y='16' width='20' height='20' rx='5' fill='%23F97316' fill-opacity='0.05'/></svg>");
+  }
+
+  /* The current step of the staircase glows (opacity only), and the block hops while it climbs */
+  .step-glow::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow: 0 0 16px 4px rgb(249 115 22 / 0.65);
+    animation: glow 1.8s ease-in-out infinite alternate;
+  }
+  .hop {
+    animation: hop 0.55s ease-out;
+  }
   /* A light shine sweeps once across the element */
   .shine {
     position: relative;
@@ -173,6 +224,13 @@ body {
 @keyframes wobble {
   25% { transform: rotate(-14deg); }
   75% { transform: rotate(14deg); }
+}
+@keyframes glow {
+  from { opacity: 0.25; }
+  to { opacity: 1; }
+}
+@keyframes hop {
+  40% { transform: translateY(-18px); }
 }
 @keyframes shine {
   0% { opacity: 0; transform: translateX(-100%); }

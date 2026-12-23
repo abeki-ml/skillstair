@@ -40,7 +40,7 @@ export default function OpportunityDetail() {
   return (
     <div className="page pb-24 lg:pb-0">
       <div className="flex items-center justify-between">
-        <Link to="/opportunities" className="-ml-2.5 flex min-h-11 items-center gap-1 px-2.5 text-[15px] font-semibold text-muted hover:text-brand">
+        <Link to="/opportunities" className="-ml-2.5 flex min-h-11 items-center gap-1 px-2.5 text-[15px] font-semibold text-muted hover:text-link">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
           All opportunities
         </Link>
@@ -70,7 +70,7 @@ export default function OpportunityDetail() {
           </dl>
 
           <section className="card flex gap-3.5">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sky text-brand" aria-hidden="true">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sky text-link" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
             </span>
             <div>
@@ -81,8 +81,8 @@ export default function OpportunityDetail() {
           </section>
           {problem && <p role="alert" className="rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent-text">{problem}</p>}
 
-          <div className="fixed inset-x-0 bottom-0 flex gap-3 border-t border-line bg-white px-5 pt-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:p-0">
-            <button type="button" aria-pressed={isSaved} aria-label={isSaved ? 'Remove from saved' : 'Save'} onClick={toggleSave} className={`flex size-13 shrink-0 items-center justify-center rounded-2xl border-2 border-b-4 border-line-dark ${isSaved ? 'bg-pale text-brand' : 'bg-white'}`}>
+          <div className="fixed inset-x-0 bottom-0 flex gap-3 border-t border-line bg-card px-5 pt-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:p-0">
+            <button type="button" aria-pressed={isSaved} aria-label={isSaved ? 'Remove from saved' : 'Save'} onClick={toggleSave} className={`flex size-13 shrink-0 items-center justify-center rounded-2xl border-2 border-b-4 border-line-dark ${isSaved ? 'bg-pale text-link' : 'bg-card'}`}>
               <svg viewBox="0 0 24 24" width="22" height="22" fill={isSaved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg>
             </button>
             {o.official_link ? (

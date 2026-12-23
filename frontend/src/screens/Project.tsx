@@ -90,8 +90,8 @@ export default function Project() {
                 <button type="submit" className="btn-blue">{project.current === project.steps_total - 1 ? 'Submit for review' : 'Save milestone'}</button>
               </form>
             )}
-            {project.status === 'submitted' && <p role="status" className="mt-4 rounded-xl bg-sky p-3 text-sm font-semibold text-brand">Sent for review. We will mark it soon.</p>}
-            {reviewed && <p role="status" className="mt-4 rounded-xl bg-sky p-3 text-sm font-semibold text-brand">Reviewed{project.score !== null ? `: ${project.score}%` : ''}.</p>}
+            {project.status === 'submitted' && <p role="status" className="mt-4 rounded-xl bg-sky p-3 text-sm font-semibold text-link">Sent for review. We will mark it soon.</p>}
+            {reviewed && <p role="status" className="mt-4 rounded-xl bg-sky p-3 text-sm font-semibold text-link">Reviewed{project.score !== null ? `: ${project.score}%` : ''}.</p>}
           </section>
 
           {project.marking && (
@@ -107,7 +107,7 @@ export default function Project() {
 
         <section className="card flex flex-col gap-3 lg:sticky lg:top-10">
           <div className="flex items-center gap-2.5">
-            <span className="flex size-10 items-center justify-center rounded-full bg-sky text-brand" aria-hidden="true">
+            <span className="flex size-10 items-center justify-center rounded-full bg-sky text-link" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6.2A8 8 0 1 1 21 12z" /></svg>
             </span>
             <div>

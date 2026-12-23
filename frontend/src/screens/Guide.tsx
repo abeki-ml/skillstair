@@ -28,7 +28,7 @@ function CodeBlock({ code }: { code: string }) {
   }
 
   return (
-    <div className="my-2 overflow-hidden rounded-2xl bg-ink text-white">
+    <div className="my-2 overflow-hidden rounded-2xl bg-night text-white">
       <div className="flex items-center justify-between gap-2 border-b border-white/15 pl-4">
         <span className="text-xs font-semibold tracking-widest uppercase">{named ? first.trim() : 'Code'}</span>
         <button type="button" onClick={copy} className="min-h-11 px-4 text-sm font-semibold hover:bg-white/10">
@@ -76,7 +76,7 @@ function OpportunityCard({ o }: { o: Row }) {
 // Three dots that bounce while the Guide is getting ready to answer
 function Typing() {
   return (
-    <div role="status" aria-label="Skillstair is typing" className="flex w-fit items-center gap-1.5 rounded-3xl border border-line bg-white px-4 py-4 shadow-sm shadow-ink/5">
+    <div role="status" aria-label="Skillstair is typing" className="flex w-fit items-center gap-1.5 rounded-3xl border border-line bg-card px-4 py-4 shadow-sm shadow-night/5">
       {[0, 1, 2].map((i) => <span key={i} className="size-2.5 animate-bounce rounded-full bg-muted" style={{ animationDelay: `${i * 0.15}s` }} />)}
     </div>
   )
@@ -133,7 +133,7 @@ function GuideChat({ variant, lessonId }: { variant: 'page' | 'panel'; lessonId:
     box.current?.focus()
   }
 
-  const bubble = (role: string) => `max-w-[92%] rounded-3xl px-4 py-3.5 text-base leading-snug ${role === 'user' ? 'self-end bg-brand text-white' : 'self-start border border-line bg-white shadow-sm shadow-ink/5'}`
+  const bubble = (role: string) => `max-w-[92%] rounded-3xl px-4 py-3.5 text-base leading-snug ${role === 'user' ? 'self-end bg-brand text-white' : 'self-start border border-line bg-card shadow-sm shadow-night/5'}`
 
   return (
     <div className={variant === 'panel' ? 'flex min-h-0 flex-1 flex-col' : 'flex flex-1 flex-col gap-4'}>
@@ -154,11 +154,11 @@ function GuideChat({ variant, lessonId }: { variant: 'page' | 'panel'; lessonId:
         <div ref={end} className={variant === 'page' ? 'scroll-mb-56' : ''} />
       </div>
 
-      <div className={variant === 'panel' ? 'border-t border-line p-3' : 'sticky -bottom-21 z-10 flex flex-col gap-3 rounded-3xl border border-line bg-white/95 p-3 shadow-lg backdrop-blur-sm lg:-bottom-16'}>
+      <div className={variant === 'panel' ? 'border-t border-line p-3' : 'sticky -bottom-21 z-10 flex flex-col gap-3 rounded-3xl border border-line bg-card/95 p-3 shadow-lg backdrop-blur-sm lg:-bottom-16'}>
         {problem && <p role="alert" className="mb-2 rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent-text">{problem}</p>}
         <div className="mb-2.5 flex gap-2 overflow-x-auto pb-1 lg:flex-wrap lg:overflow-visible" role="group" aria-label="Starter questions">
           {chips.map((c) => (
-            <button key={c.text} type="button" onClick={() => pick(c)} disabled={busy} className="min-h-11 shrink-0 rounded-full border-2 border-line-dark bg-white px-4 text-[15px] font-semibold hover:bg-pale disabled:opacity-50">{c.text}</button>
+            <button key={c.text} type="button" onClick={() => pick(c)} disabled={busy} className="min-h-11 shrink-0 rounded-full border-2 border-line-dark bg-card px-4 text-[15px] font-semibold hover:bg-pale disabled:opacity-50">{c.text}</button>
           ))}
         </div>
         <form onSubmit={(e) => { e.preventDefault(); ask(text) }} className="flex items-end gap-2.5">
@@ -186,8 +186,8 @@ export function GuidePanel({ onClose, lessonId }: { onClose: () => void; lessonI
 
   return (
     <>
-      <m.div className="fixed inset-0 z-40 bg-ink/50 lg:hidden" onClick={onClose} aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} />
-      <m.div role="dialog" aria-label="Ask Skillstair" className="fixed inset-x-0 bottom-0 z-50 flex h-[88dvh] flex-col rounded-t-3xl bg-white shadow-xl lg:inset-x-auto lg:right-6 lg:bottom-6 lg:h-170 lg:max-h-[calc(100dvh-3rem)] lg:w-110 lg:rounded-3xl lg:border lg:border-line" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: 'easeOut' }}>
+      <m.div className="fixed inset-0 z-40 bg-night/50 lg:hidden" onClick={onClose} aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} />
+      <m.div role="dialog" aria-label="Ask Skillstair" className="fixed inset-x-0 bottom-0 z-50 flex h-[88dvh] flex-col rounded-t-3xl bg-card shadow-xl lg:inset-x-auto lg:right-6 lg:bottom-6 lg:h-170 lg:max-h-[calc(100dvh-3rem)] lg:w-110 lg:rounded-3xl lg:border lg:border-line" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: 'easeOut' }}>
         <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2">
           <div>
             <p className="font-heading text-lg font-extrabold">Ask Skillstair</p>

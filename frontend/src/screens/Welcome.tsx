@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { m } from 'motion/react'
+import { useRef, useState } from 'react'
+import { m, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'motion/react'
 import { startDemo } from '../api'
 
 // The three steps of Skillstair
@@ -42,6 +43,11 @@ const faqs = [
   { q: 'Are the opportunities real?', a: 'Every opportunity is added by a person, with a note on how it was checked. We never invent opportunities, deadlines or links.' },
   { q: 'Can I try it first?', a: 'Yes. The demo shows the whole app with sample data. Nothing is saved in demo mode.' },
 ]
+
+// The small orange block from the Skillstair logo. This is the one place to swap in the mascot later: every staircase uses it.
+export function StairBlock({ size = 18 }: { size?: number }) {
+  return <span aria-hidden="true" className="block rounded-[5px] bg-accent shadow-sm shadow-night/30" style={{ width: size, height: size }} />
+}
 
 // Slides up and fades in on page load (delay in seconds)
 const enter = (delay: number) => ({ initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.5, delay } })
@@ -92,7 +98,7 @@ function Logo({ light }: { light?: boolean }) {
 // One section of the page: a small label, a title, then the content
 function Section({ id, label, title, tint, children }: { id: string; label: string; title: string; tint?: boolean; children: React.ReactNode }) {
   return (
-    <section id={id} className={`scroll-mt-16 py-16 lg:py-24 ${tint ? 'bg-pale' : 'bg-white'}`}>
+    <section id={id} className={`scroll-mt-16 py-16 lg:py-24 ${tint ? 'bg-pale' : 'bg-card'}`}>
       <div className="wrap flex flex-col gap-8 lg:gap-12">
         <m.div {...reveal()} className="flex max-w-2xl flex-col gap-2">
           <p className="eyebrow">{label}</p>
@@ -101,6 +107,44 @@ function Section({ id, label, title, tint, children }: { id: string; label: stri
         {children}
       </div>
     </section>
+  )
+}
+
+// The scroll story: as you scroll past Learn, Build and Get hired, the orange block climbs the staircase beside them
+function ClimbStory() {
+  const list = useRef<HTMLOListElement>(null)
+  const calm = useReducedMotion()
+  const [active, setActive] = useState(0)
+  const { scrollYProgress } = useScroll({ target: list, offset: ['start 70%', 'end 50%'] })
+  const x = useTransform(scrollYProgress, [0, 0.5, 1], ['0%', '100%', '200%'])
+  const y = useTransform(scrollYProgress, [0, 0.5, 1], [0, -42, -84])
+  useMotionValueEvent(scrollYProgress, 'change', (v) => setActive(v < 0.3 ? 0 : v < 0.75 ? 1 : 2))
+  const now = calm ? 2 : active
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
+      <div className="sticky top-16 z-10 -mx-5 bg-card/95 px-5 py-3 backdrop-blur-sm lg:top-28 lg:z-0 lg:mx-0 lg:self-start lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+        <div className="relative mx-auto h-44 max-w-md lg:h-48" role="img" aria-label="A staircase with three steps: Learn, Build, Get hired">
+          <div className="absolute inset-x-0 bottom-0 flex items-end gap-2">
+            {steps.map((s, i) => (
+              <div key={s.name} className={`flex flex-1 items-start justify-center rounded-t-xl pt-2 font-heading text-sm font-bold transition-colors duration-300 lg:pt-3 lg:text-lg ${i <= now ? 'bg-accent text-accent-ink' : 'bg-soft text-muted'}`} style={{ height: `${44 + i * 42}px` }}>{s.name}</div>
+            ))}
+          </div>
+          <m.div className="absolute bottom-0 left-0 flex justify-center" style={{ width: '33.3333%', x: calm ? '200%' : x }}>
+            <m.div style={{ y: calm ? -84 : y, marginBottom: 48 }}><StairBlock size={22} /></m.div>
+          </m.div>
+        </div>
+      </div>
+      <ol ref={list} className="flex flex-col gap-10 lg:gap-24 lg:py-16">
+        {steps.map((s, i) => (
+          <li key={s.name} className={`card flex flex-col gap-3 transition-opacity duration-300 lg:p-6 ${i === now || calm ? 'opacity-100' : 'opacity-50'}`}>
+            <span className="flex size-10 items-center justify-center rounded-xl bg-brand font-heading text-lg font-bold text-white">{i + 1}</span>
+            <h3 className="font-heading text-2xl font-bold">{s.name}</h3>
+            <p className="leading-relaxed text-muted">{s.text}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
   )
 }
 
@@ -116,14 +160,14 @@ export default function Welcome() {
 
   return (
     <div>
-      <header className="sticky top-0 z-20 pt-[env(safe-area-inset-top)] border-b border-line bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-20 pt-[env(safe-area-inset-top)] border-b border-line bg-card/95 backdrop-blur">
         <div className="wrap flex h-16 items-center justify-between gap-4">
           <Link to="/" aria-label="Skillstair home"><Logo /></Link>
           <nav aria-label="Page sections" className="hidden items-center gap-6 text-[15px] font-semibold text-muted lg:flex">
-            <a href="#how" className="flex min-h-11 items-center hover:text-brand">How it works</a>
-            <a href="#tracks" className="flex min-h-11 items-center hover:text-brand">Tracks</a>
-            <a href="#projects" className="flex min-h-11 items-center hover:text-brand">Projects</a>
-            <a href="#faq" className="flex min-h-11 items-center hover:text-brand">FAQ</a>
+            <a href="#how" className="flex min-h-11 items-center hover:text-link">How it works</a>
+            <a href="#tracks" className="flex min-h-11 items-center hover:text-link">Tracks</a>
+            <a href="#projects" className="flex min-h-11 items-center hover:text-link">Projects</a>
+            <a href="#faq" className="flex min-h-11 items-center hover:text-link">FAQ</a>
           </nav>
           <div className="flex items-center gap-2">
             <Link to="/signup" className="link px-3 text-[15px]">Sign in</Link>
@@ -135,9 +179,9 @@ export default function Welcome() {
       <section className="bg-brand text-white">
         <div className="wrap grid items-center gap-12 py-16 lg:grid-cols-2 lg:gap-16 lg:py-24">
           <div className="flex flex-col gap-6">
-            <m.p {...enter(0.05)} className="text-xs font-semibold tracking-widest text-sky uppercase">Free to start · Works on your phone</m.p>
+            <m.p {...enter(0.05)} className="text-xs font-semibold tracking-widest text-onblue uppercase">Free to start · Works on your phone</m.p>
             <m.h1 {...enter(0.15)} className="font-heading text-[40px] leading-[1.08] font-extrabold tracking-tight lg:text-6xl">Learn one digital skill. Build real projects. Get hired.</m.h1>
-            <m.p {...enter(0.25)} className="max-w-xl text-lg leading-relaxed text-sky">Skillstair is a learning app for young people in Nigeria. Pick one track, learn step by step, build 3 portfolio projects with an AI coach, and find opportunities that a person has checked.</m.p>
+            <m.p {...enter(0.25)} className="max-w-xl text-lg leading-relaxed text-onblue">Skillstair is a learning app for young people in Nigeria. Pick one track, learn step by step, build 3 portfolio projects with an AI coach, and find opportunities that a person has checked.</m.p>
             <m.div {...enter(0.35)} className="flex flex-col gap-3 sm:flex-row">
               <Link to="/signup" className="btn-orange h-14 sm:w-auto sm:px-8">Get started</Link>
               <button type="button" onClick={tryDemo} className="flex min-h-14 items-center justify-center rounded-2xl border border-white/40 px-6 font-semibold text-white hover:bg-white/10">Try the demo, no sign-up</button>
@@ -145,21 +189,13 @@ export default function Welcome() {
           </div>
           <div className="flex flex-col items-center gap-4">
             <BuildingLogo />
-            <m.p {...enter(1.5)} className="font-heading text-xl font-bold text-sky">Learn · Build · Get hired</m.p>
+            <m.p {...enter(1.5)} className="font-heading text-xl font-bold text-onblue">Learn · Build · Get hired</m.p>
           </div>
         </div>
       </section>
 
       <Section id="how" label="How it works" title="Three steps from beginner to hireable">
-        <ol className="grid gap-4 lg:grid-cols-3 lg:gap-6">
-          {steps.map((s, i) => (
-            <m.li key={s.name} {...reveal(i)} className="card lift flex flex-col gap-3 lg:p-6">
-              <span className="flex size-10 items-center justify-center rounded-xl bg-brand font-heading text-lg font-bold text-white">{i + 1}</span>
-              <h3 className="font-heading text-2xl font-bold">{s.name}</h3>
-              <p className="leading-relaxed text-muted">{s.text}</p>
-            </m.li>
-          ))}
-        </ol>
+        <ClimbStory />
       </Section>
 
       <Section id="tracks" label="Tracks" title="Choose one skill and go deep" tint>
@@ -193,7 +229,7 @@ export default function Welcome() {
             <p className="max-w-xl text-lg leading-relaxed text-muted">When you finish the chapters, pass the final quiz and pass the capstone project, you earn a Skillstair certificate. It has its own ID, so an employer can check that it is real.</p>
             <p className="max-w-xl leading-relaxed text-muted">You also get a public portfolio page and a CV, ready to print or save as a PDF. You choose when your portfolio goes public.</p>
           </div>
-          <m.div {...reveal(1)} className="shine rounded-3xl border border-line-dark bg-white p-8 text-center shadow-sm shadow-ink/5" role="img" aria-label="Example of a certificate with a name and an ID">
+          <m.div {...reveal(1)} className="shine rounded-3xl border border-line-dark bg-card p-8 text-center shadow-sm shadow-night/5" role="img" aria-label="Example of a certificate with a name and an ID">
             <p className="eyebrow">Certificate of completion</p>
             <p className="mt-6 text-sm text-muted">Awarded to</p>
             <p className="font-heading text-3xl font-extrabold">Your name</p>
@@ -217,10 +253,10 @@ export default function Welcome() {
       <Section id="faq" label="Questions" title="Good to know before you start" tint>
         <div className="grid items-start gap-3 lg:grid-cols-2 lg:gap-4">
           {faqs.map((f, i) => (
-            <m.details key={f.q} {...reveal(i % 2)} className="group rounded-2xl border border-line bg-white px-5">
+            <m.details key={f.q} {...reveal(i % 2)} className="group rounded-2xl border border-line bg-card px-5">
               <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 font-semibold">
                 {f.q}
-                <span className="text-xl text-brand group-open:rotate-45" aria-hidden="true">+</span>
+                <span className="text-xl text-link group-open:rotate-45" aria-hidden="true">+</span>
               </summary>
               <p className="pb-4 leading-relaxed text-muted">{f.a}</p>
             </m.details>
@@ -235,7 +271,7 @@ export default function Welcome() {
         </m.div>
       </section>
 
-      <footer className="bg-ink py-10 text-sm text-sky">
+      <footer className="bg-night py-10 text-sm text-onblue">
         <div className="wrap flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <Logo light />
           <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-1">
