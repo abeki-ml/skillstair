@@ -68,3 +68,9 @@
 - api.ts: on the live site the frontend calls /api (forwarded by vercel.json); locally it uses VITE_API_URL.
 - README.md: run locally, every setting and where it goes, Supabase setup, live steps, phone checklist.
 - Final run: 25 backend tests pass, lint clean, build ok.
+
+## Wrap-up
+- Looked at demo-mode screenshots (welcome, sign up, track, home, learn, lesson, build, project, opportunities, laptop home): they match the design, no JavaScript errors.
+- Wrote CODE_GUIDE.md (short: one section per file, which file runs first, how data flows).
+- backend/.env and frontend/.env.local were not found (never read), so seed.py was NOT run on the real database and /api/health was not checked on a real server.
+- Stopped the dev server I had started.
