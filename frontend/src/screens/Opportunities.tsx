@@ -37,8 +37,14 @@ export default function Opportunities() {
       </div>
 
       {error && <p role="alert" className="card text-accent-text">{error}</p>}
-      {!list && !error && <div className="flex animate-pulse flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /></div>}
-      {list?.length === 0 && <p className="card text-muted">No opportunities match yet. Check back soon.</p>}
+      {!list && !error && <div className="flex flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>}
+      {list?.length === 0 && (
+        <div className="card flex flex-col items-center gap-3 py-10 text-center">
+          <img src="/illustrations/empty-opportunities.svg" alt="" width="240" height="160" loading="lazy" className="h-36 w-auto" />
+          <p className="max-w-sm text-base text-muted">Nothing new yet. Check back soon, or keep learning!</p>
+          <Link to="/learn" {...hot('/learn')} className="btn-orange w-auto px-6">Continue learning</Link>
+        </div>
+      )}
       <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
       {list?.map((o: Row, n: number) => (
         <Link key={o.id} to={`/opportunities/${o.id}`} {...hot(`/opportunities/${o.id}`)} style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }} className="card lift rise flex gap-3.5 p-3.5 hover:border-line-dark">

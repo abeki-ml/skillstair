@@ -102,7 +102,7 @@ function GuideChat({ variant, lessonId }: { variant: 'page' | 'panel'; lessonId:
   }, [count, pending?.text.length, calm, variant])
 
   if (error) return <p role="alert" className="card text-accent-text">{error}</p>
-  if (!history || !me) return <div className="flex animate-pulse flex-col gap-3 p-1" role="status" aria-label="Loading"><div className="h-16 w-3/4 rounded-3xl bg-soft" /><div className="h-24 rounded-3xl bg-soft" /></div>
+  if (!history || !me) return <div className="flex flex-col gap-3 p-1" role="status" aria-label="Loading"><div className="h-16 w-3/4 rounded-3xl skeleton" /><div className="h-24 rounded-3xl skeleton" /></div>
   const firstName = (me.full_name ?? '').split(' ')[0] || 'there'
   const greeting = `Hi ${firstName}! I'm Skillstair. I can explain lessons, help with your code, suggest where to start, and find grants, internships and tech events from our own list. What do you need?`
   const shown = new Set((history as Row[]).map((h) => h.mine))

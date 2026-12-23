@@ -258,3 +258,12 @@ Allowed by Faridat for this job: the library `lucide-react` and the folder `fron
 - **Level-up screen** (`Lesson.tsx`, `Celebration`): when a module is finished, a full-screen "You climbed to Step N!" with the module name, the badge, the staircase (the block hops), "+XP" counting up, confetti in brand colours, "Share" (phone share menu, or copies the link) and "Continue". The "You reached the top" course screen is unchanged.
 - **Landing scroll story** (`Welcome.tsx`, `ClimbStory`): as you scroll past Learn, Build and Get hired the orange block climbs a three-step staircase beside them. With "reduce motion" the block simply stands on the top step.
 - **Illustrations:** see the unDraw notes below.
+
+### Part 2: moments of delight
+- **Phone buzz:** a passed quick check calls `navigator.vibrate(50)` once, only where the phone supports it and never with "reduce motion" (`buzz` in `Lesson.tsx`).
+- **Counting numbers:** `CountUp` (in `Learn.tsx`) counts smoothly; Home's streak and a new XP chip use `Tally`, which counts from the last number this device saw (kept in `localStorage`, key `seen:...`) to the real one, so a finished lesson shows its XP climbing the next time Home opens. With "reduce motion" the number just appears.
+- **Flame:** the Lucide flame on Home flickers (`.flicker`, transform and opacity only).
+- **Tilt:** track cards on the choose-a-track screen lean toward the mouse (laptop with a mouse only; never on phones or with "reduce motion").
+- **Shimmer:** every loading placeholder now uses `.skeleton` (a light sweep, transform only; quieter in dark mode).
+- **Friendly empty states** (picture + kind line + one button): no opportunities (Opportunities and Home), no progress yet (your portfolio), no feedback yet (Project Coach: "Ask for a hint" fills the box).
+- **Checked:** `part2.mjs` (25 checks, 1280px and 390px).

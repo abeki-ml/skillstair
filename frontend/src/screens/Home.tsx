@@ -1,10 +1,30 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { changeAll, hot, send, signOut, useGet, warmUp, type Row } from '../api'
-import { ModuleStairs } from './Learn'
+import { Flame, Zap } from 'lucide-react'
+import { changeAll, hot, send, signOut, useGet, warmUp, xpOf, type Row } from '../api'
+import { CountUp, ModuleStairs } from './Learn'
 
 const days = ['M', 'T', 'W', 'T', 'F']
-const flame = 'M12 2c1 3 4 5 4 9a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-8z'
+
+// A number that counts up from the last value this device saw (kept on the device) to the real one
+function Tally({ value, name }: { value: number; name: string }) {
+  const [from] = useState(() => Number(localStorage.getItem(`seen:${name}`) ?? value))
+  useEffect(() => {
+    localStorage.setItem(`seen:${name}`, String(value))
+  }, [value, name])
+  return <CountUp value={value} start={from} />
+}
+
+// A friendly empty state: a picture, a kind line and one helpful button
+function Empty({ picture, text, to, button }: { picture: string; text: string; to: string; button: string }) {
+  return (
+    <div className="card flex flex-col items-center gap-3 py-8 text-center">
+      <img src={`/illustrations/${picture}.svg`} alt="" width="240" height="160" loading="lazy" className="h-32 w-auto" />
+      <p className="max-w-sm text-base text-muted">{text}</p>
+      <Link to={to} {...hot(to)} className="btn-orange w-auto px-6">{button}</Link>
+    </div>
+  )
+}
 
 // Says "Good morning", "Good afternoon" or "Good evening"
 function greeting() {
@@ -80,9 +100,10 @@ export default function Home() {
   const { data: matched } = useGet('/api/opportunities?limit=3')
 
   if (error) return <p role="alert" className="card text-accent-text">{error}</p>
-  if (!learn || !me || !projects || !matched) return <div className="flex animate-pulse flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /></div>
+  if (!learn || !me || !projects || !matched) return <div className="flex flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
   if (!learn.track) return <Navigate to="/track" replace />
   const stairs: Row[] = learn.steps.filter((step: Row) => step.kind === 'module')
+  const xp = xpOf(learn.done, stairs.filter((mod: Row) => mod.status === 'done').length)
   const nextProject = projects.find((p: Row) => p.status !== 'reviewed')
 
   // Signs out and goes to the first screen
@@ -101,8 +122,12 @@ export default function Home() {
         </div>
         <div className="flex items-center gap-2.5">
           <div className="flex h-9 items-center gap-1.5 rounded-full bg-accent-tint px-3.5 text-sm font-semibold text-accent-text">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="wobble"><path d={flame} /></svg>
-            {learn.streak}-day streak
+            <Flame size={18} aria-hidden="true" className="flicker" />
+            <span><Tally value={learn.streak} name={`streak:${me.id}`} />-day streak</span>
+          </div>
+          <div className="flex h-9 items-center gap-1.5 rounded-full bg-pale px-3.5 text-sm font-semibold text-link">
+            <Zap size={18} aria-hidden="true" />
+            <span><Tally value={xp} name={`xp:${me.id}`} /> XP</span>
           </div>
           <div className="flex size-10 items-center justify-center rounded-full bg-sky text-sm font-semibold text-link lg:hidden" aria-label="Profile">{firstName.slice(0, 2).toUpperCase()}</div>
         </div>
@@ -192,7 +217,7 @@ export default function Home() {
           <h2 className="font-heading text-xl font-bold lg:text-2xl">Matched for you</h2>
           <Link to="/opportunities" {...hot('/opportunities')} className="link">See all</Link>
         </div>
-        {matched.length === 0 && <p className="card text-muted">New opportunities will show here soon.</p>}
+        {matched.length === 0 && <Empty picture="empty-opportunities" text="Nothing new yet. Check back soon, or keep learning!" to="/learn" button="Continue learning" />}
         <div className="grid gap-3 lg:grid-cols-3 lg:gap-4">
           {matched.map((o: Row, n: number) => (
             <Link key={o.id} to={`/opportunities/${o.id}`} {...hot(`/opportunities/${o.id}`)} style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }} className="card lift rise flex items-center gap-3 p-3 hover:border-line-dark lg:items-start lg:p-4">

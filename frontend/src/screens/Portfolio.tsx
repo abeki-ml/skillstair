@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { send, useGet, type Row } from '../api'
 
 // Portfolio + CV. /portfolio is mine (with the public switch). /portfolio/ID is the public page.
@@ -47,6 +47,13 @@ export default function Portfolio() {
       </div>
 
       <div className="flex flex-col gap-4 lg:gap-6">
+        {!id && page.skills.length === 0 && page.projects.length === 0 && (
+          <div className="card flex flex-col items-center gap-3 py-8 text-center print:hidden">
+            <img src="/illustrations/empty-progress.svg" alt="" width="240" height="160" loading="lazy" className="h-32 w-auto" />
+            <p className="max-w-sm text-base text-muted">Your portfolio is waiting for its first step. Finish a module and your first skill appears here.</p>
+            <Link to="/learn" className="btn-orange w-auto px-6">Continue learning</Link>
+          </div>
+        )}
         <section className="flex flex-col gap-3">
           <h2 className="font-heading text-xl font-bold">Skills</h2>
           {page.skills.length === 0 ? <p className="text-muted">Skills appear here when you finish a whole module.</p> : (

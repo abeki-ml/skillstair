@@ -117,7 +117,7 @@ function Path() {
   }, [])
 
   if (error) return <p role="alert" className="card text-accent-text">{error}</p>
-  if (!data) return <div className="flex animate-pulse flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /></div>
+  if (!data) return <div className="flex flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
   if (!data.track) return <Navigate to="/track" replace />
 
   return (
@@ -209,7 +209,7 @@ function FinalQuiz() {
   const [problem, setProblem] = useState('')
 
   if (error) return <p role="alert" className="card text-accent-text">{error}</p>
-  if (!quiz) return <div className="flex animate-pulse flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /></div>
+  if (!quiz) return <div className="flex flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
 
   // Sends the answers to be marked
   async function submit(e: React.FormEvent) {

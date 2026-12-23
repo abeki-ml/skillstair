@@ -2,6 +2,23 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { isDemo, send, useGet } from '../api'
 
+// Makes a card lean a little toward the mouse. Only on a laptop with a mouse, and never with "reduce motion".
+function lean() {
+  const allowed = () => window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1024px) and (prefers-reduced-motion: no-preference)').matches
+  return {
+    onPointerMove(e: React.PointerEvent<HTMLElement>) {
+      if (e.pointerType !== 'mouse' || !allowed()) return
+      const box = e.currentTarget.getBoundingClientRect()
+      const x = (e.clientX - box.left) / box.width - 0.5
+      const y = (e.clientY - box.top) / box.height - 0.5
+      e.currentTarget.style.transform = `perspective(800px) rotateX(${(-y * 5).toFixed(2)}deg) rotateY(${(x * 5).toFixed(2)}deg)`
+    },
+    onPointerLeave(e: React.PointerEvent<HTMLElement>) {
+      e.currentTarget.style.transform = ''
+    },
+  }
+}
+
 // Pick one track to learn. Tracks that are not open yet say "Coming soon".
 export default function ChooseTrack() {
   const navigate = useNavigate()
@@ -11,7 +28,7 @@ export default function ChooseTrack() {
   const [busy, setBusy] = useState(false)
 
   if (loadError) return <p role="alert" className="m-5 rounded-xl bg-accent-tint p-4 text-accent-text">{loadError}</p>
-  if (!tracks) return <div className="m-5"><div className="flex animate-pulse flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /></div></div>
+  if (!tracks) return <div className="m-5"><div className="flex flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div></div>
   const open = tracks.filter((t: { status: string }) => t.status === 'active')
   const chosen = tracks.find((t: { id: string }) => t.id === (picked || open[0]?.id))
 
@@ -49,7 +66,7 @@ export default function ChooseTrack() {
           const on = t.id === chosen?.id
           const soon = t.status !== 'active'
           return (
-            <button key={t.id} type="button" disabled={soon} aria-pressed={on} onClick={() => setPicked(t.id)} style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }} className={`rise lift flex w-full items-center gap-3.5 rounded-2xl px-4 py-3.5 text-left ${on ? 'border-2 border-brand bg-pale' : 'border-2 border-line bg-card hover:border-line-dark'} ${soon ? 'opacity-70' : ''}`}>
+            <button key={t.id} type="button" disabled={soon} aria-pressed={on} onClick={() => setPicked(t.id)} {...(soon ? {} : lean())} style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }} className={`tilt rise lift flex w-full items-center gap-3.5 rounded-2xl px-4 py-3.5 text-left ${on ? 'border-2 border-brand bg-pale' : 'border-2 border-line bg-card hover:border-line-dark'} ${soon ? 'opacity-70' : ''}`}>
               <span className={`flex size-5.5 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-brand' : 'border-line-dark'}`}>
                 {on && <span className="size-2.5 rounded-full bg-brand" />}
               </span>

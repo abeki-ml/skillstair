@@ -294,6 +294,11 @@ function Tool({ label, onClick, disabled, path, sub, expanded, pressed }: { labe
   )
 }
 
+// A short phone buzz when the quick check is passed (only on phones that can, and never with "reduce motion")
+function buzz() {
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) navigator.vibrate?.(50)
+}
+
 // A file size in words: "24.3 MB"
 function formatSize(bytes: number) {
   return bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1000))} KB`
@@ -302,14 +307,14 @@ function formatSize(bytes: number) {
 // Grey placeholder boxes, shown only while the very first lesson of a visit is loading
 function LessonSkeleton() {
   return (
-    <div className="flex animate-pulse flex-col gap-6" role="status" aria-label="Loading the lesson">
+    <div className="flex flex-col gap-6" role="status" aria-label="Loading the lesson">
       <div className="flex flex-col gap-3">
-        <div className="h-4 w-48 rounded bg-soft" />
-        <div className="h-9 w-3/4 rounded bg-soft" />
-        <div className="h-4 w-32 rounded bg-soft" />
+        <div className="h-4 w-48 rounded skeleton" />
+        <div className="h-9 w-3/4 rounded skeleton" />
+        <div className="h-4 w-32 rounded skeleton" />
       </div>
-      <div className="aspect-video w-full rounded-3xl bg-soft" />
-      <div className="h-24 rounded-2xl bg-soft" />
+      <div className="aspect-video w-full rounded-3xl skeleton" />
+      <div className="h-24 rounded-2xl skeleton" />
     </div>
   )
 }
@@ -317,10 +322,10 @@ function LessonSkeleton() {
 // Grey placeholder rows for the outline (first load only)
 function OutlineSkeleton() {
   return (
-    <div className="flex animate-pulse flex-col gap-3 p-4 lg:p-5" role="status" aria-label="Loading the course outline">
-      <div className="h-5 w-2/3 rounded bg-soft" />
-      <div className="h-14 rounded bg-soft" />
-      {Array.from({ length: 7 }, (_, i) => <div key={i} className="h-12 rounded-xl bg-soft" />)}
+    <div className="flex flex-col gap-3 p-4 lg:p-5" role="status" aria-label="Loading the course outline">
+      <div className="h-5 w-2/3 rounded skeleton" />
+      <div className="h-14 rounded skeleton" />
+      {Array.from({ length: 7 }, (_, i) => <div key={i} className="h-12 rounded-xl skeleton" />)}
     </div>
   )
 }
@@ -539,7 +544,10 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
     try {
       const result = await send('POST', `/api/chapters/${lessonId}/quiz`, { answers })
       changeAll('/api/chapters/', (c) => (c.id === lessonId ? { ...c, questions: result.questions, quiz: result.quiz } : c))
-      if (result.passed) showFinished(lessonId)
+      if (result.passed) {
+        showFinished(lessonId)
+        buzz()
+      }
       setRetry(false)
       setChecked(true)
       if (result.first_pass) {

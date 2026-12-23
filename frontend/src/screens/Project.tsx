@@ -13,7 +13,7 @@ export default function Project() {
   const [busy, setBusy] = useState(false)
 
   if (error) return <div className="page-narrow"><p role="alert" className="card text-accent-text">{error}</p><Link to="/build" className="link">Back to Build</Link></div>
-  if (!project) return <div className="flex animate-pulse flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /></div>
+  if (!project) return <div className="flex flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
   const messages = [...project.messages, ...chat]
   const reviewed = project.status === 'reviewed'
 
@@ -115,7 +115,13 @@ export default function Project() {
               <p className="text-sm text-muted">Hints and questions, never the full answer</p>
             </div>
           </div>
-          {messages.length === 0 && <p className="rounded-xl bg-pale p-3 text-[15px] text-muted">Ask the coach for a hint, or paste your work to get it checked.</p>}
+          {messages.length === 0 && (
+            <div className="flex flex-col items-center gap-2 rounded-xl bg-pale p-4 text-center">
+              <img src="/illustrations/empty-feedback.svg" alt="" width="240" height="160" loading="lazy" className="h-28 w-auto" />
+              <p className="text-[15px] text-muted">No feedback yet. Ask the coach for a hint, or paste your work to get it checked.</p>
+              <button type="button" onClick={() => { setText('Can I have a hint for my current milestone?'); document.getElementById('coach')?.focus() }} className="btn-orange w-auto px-6">Ask for a hint</button>
+            </div>
+          )}
           <div className="flex max-h-96 flex-col gap-3 overflow-y-auto" aria-live="polite">
             {messages.map((m: Row, i: number) => (
               <p key={i} className={`max-w-[88%] rounded-3xl px-4 py-3 text-base leading-snug whitespace-pre-wrap ${m.role === 'user' ? 'self-end bg-brand text-white' : 'bg-pale'}`}>{m.content}</p>
