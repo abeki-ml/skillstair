@@ -1,7 +1,16 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { startDemo } from '../api'
 
 // First screen: what Skillstair is, and where to start
 export default function Welcome() {
+  const navigate = useNavigate()
+
+  // Opens the app with sample data
+  function tryDemo() {
+    startDemo()
+    navigate('/home')
+  }
+
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col gap-7 px-5 py-6">
       <div className="flex items-center gap-2.5">
@@ -42,7 +51,7 @@ export default function Welcome() {
       <div className="mt-auto flex flex-col gap-2.5">
         <Link to="/signup" className="btn-orange h-13">Get started</Link>
         <Link to="/signup" className="btn-outline">I already have an account</Link>
-        <Link to="/home" className="link justify-center text-sm">Try the demo first, no sign-up</Link>
+        <button type="button" onClick={tryDemo} className="link justify-center text-sm">Try the demo first, no sign-up</button>
       </div>
     </div>
   )

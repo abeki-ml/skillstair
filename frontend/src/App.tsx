@@ -1,5 +1,5 @@
-import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { user } from './sampleData'
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { endDemo, isDemo, signOut, useGet, useLoggedIn } from './api'
 import Welcome from './screens/Welcome'
 import SignUp from './screens/SignUp'
 import ChooseTrack from './screens/ChooseTrack'
@@ -25,7 +25,10 @@ const tabs = [
 ]
 
 // Screens that have no sidebar and no tab bar
-const bareScreens = ['/', '/signup', '/track', '/lesson', '/portfolio', '/admin']
+const bareScreens = ['/', '/signup', '/track', '/admin']
+
+// Screens anyone can open without logging in
+const isPublic = (path: string) => ['/', '/signup'].includes(path) || path.startsWith('/portfolio/') || path.startsWith('/verify/')
 
 // Draws one line icon from an SVG path
 function Icon({ d, size }: { d: string; size: number }) {
@@ -55,29 +58,17 @@ function Logo() {
   )
 }
 
-// Routes + layout: sidebar on laptop, tab bar on phone
-export default function App() {
-  const { pathname } = useLocation()
-  const pages = (
-    <Routes>
-      <Route path="/" element={<Welcome />} />
-      <Route path="/signup" element={<SignUp />} />
-      <Route path="/track" element={<ChooseTrack />} />
-      <Route path="/home" element={<Home />} />
-      <Route path="/learn" element={<Learn />} />
-      <Route path="/lesson" element={<Lesson />} />
-      <Route path="/build" element={<Build />} />
-      <Route path="/project" element={<Project />} />
-      <Route path="/opportunities" element={<Opportunities />} />
-      <Route path="/opportunities/:id" element={<OpportunityDetail />} />
-      <Route path="/guide" element={<Guide />} />
-      <Route path="/certificate" element={<Certificate />} />
-      <Route path="/portfolio" element={<Portfolio />} />
-      <Route path="/admin" element={<Admin />} />
-    </Routes>
-  )
+// Sidebar (laptop) and tab bar (phone) around a screen
+function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: boolean }) {
+  const navigate = useNavigate()
+  const { data: me } = useGet('/api/me')
+  const name: string = me?.full_name || ''
 
-  if (bareScreens.includes(pathname)) return pages
+  // Signs out and goes to the first screen
+  async function leave() {
+    await signOut()
+    navigate('/')
+  }
 
   return (
     <div className="min-h-screen lg:flex">
@@ -90,21 +81,22 @@ export default function App() {
               {t.label}
             </NavLink>
           ))}
+          {me?.is_admin && <Link to="/admin" className="flex min-h-12 items-center gap-3 rounded-xl px-3.5 text-[15px] font-semibold text-muted hover:bg-pale">Admin</Link>}
         </nav>
-        <div className="mt-auto flex items-center gap-2.5 p-2">
-          <div className="flex size-9 items-center justify-center rounded-full bg-sky text-[13px] font-semibold text-brand">{user.initials}</div>
-          <div>
-            <p className="text-sm font-semibold">{user.name}</p>
-            <p className="text-xs text-muted">{user.track}</p>
+        <div className="mt-auto flex flex-col gap-2 p-2">
+          <div className="flex items-center gap-2.5">
+            <div className="flex size-9 items-center justify-center rounded-full bg-sky text-[13px] font-semibold text-brand">{name.slice(0, 2).toUpperCase()}</div>
+            <p className="text-sm font-semibold">{name || 'Learner'}</p>
           </div>
+          <button type="button" onClick={leave} className="link text-sm">{isDemo() ? 'Leave the demo' : 'Sign out'}</button>
         </div>
       </aside>
 
       <main className="min-w-0 flex-1 px-5 pt-6 pb-24 lg:px-12 lg:pt-10 lg:pb-10">
-        <div className="mx-auto max-w-270">{pages}</div>
+        <div className="mx-auto max-w-270">{children}</div>
       </main>
 
-      {tabs.some((t) => t.to === pathname) && (
+      {showTabs && (
         <nav aria-label="Main" className="fixed inset-x-0 bottom-0 grid h-19 grid-cols-5 border-t border-line bg-white pb-2 lg:hidden">
           {tabs.map((t) => (
             <NavLink key={t.to} to={t.to} className={({ isActive }) => `flex flex-col items-center justify-center gap-1 text-[11px] font-semibold ${isActive ? 'text-brand' : 'text-muted'}`}>
@@ -115,5 +107,54 @@ export default function App() {
         </nav>
       )}
     </div>
+  )
+}
+
+// Routes, and who may see what
+export default function App() {
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const loggedIn = useLoggedIn()
+  const pages = (
+    <Routes>
+      <Route path="/" element={<Welcome />} />
+      <Route path="/signup" element={<SignUp />} />
+      <Route path="/track" element={<ChooseTrack />} />
+      <Route path="/home" element={<Home />} />
+      <Route path="/learn" element={<Learn />} />
+      <Route path="/lesson/:id" element={<Lesson />} />
+      <Route path="/build" element={<Build />} />
+      <Route path="/project/:id" element={<Project />} />
+      <Route path="/opportunities" element={<Opportunities />} />
+      <Route path="/opportunities/:id" element={<OpportunityDetail />} />
+      <Route path="/guide" element={<Guide />} />
+      <Route path="/certificate" element={<Certificate />} />
+      <Route path="/verify/:id" element={<Certificate />} />
+      <Route path="/portfolio" element={<Portfolio />} />
+      <Route path="/portfolio/:id" element={<Portfolio />} />
+      <Route path="/admin" element={<Admin />} />
+    </Routes>
+  )
+
+  if (loggedIn === null) return <p className="p-5 text-muted">Loading...</p>
+  if (!loggedIn && !isDemo() && !isPublic(pathname)) return <Navigate to="/" replace />
+
+  // Leaves demo mode and goes to the sign-up form
+  function createAccount() {
+    endDemo()
+    navigate('/signup')
+  }
+
+  const bare = bareScreens.includes(pathname) || pathname.startsWith('/lesson/') || pathname.startsWith('/portfolio/') || pathname.startsWith('/verify/')
+  return (
+    <>
+      {isDemo() && (
+        <div className="sticky top-0 z-10 flex min-h-11 items-center justify-between gap-3 bg-ink px-4 text-sm text-white">
+          <span><b className="rounded bg-accent px-1.5 py-0.5 text-xs text-accent-ink">Demo</b> Sample data. Nothing is saved.</span>
+          <button type="button" onClick={createAccount} className="min-h-11 font-semibold underline">Create account</button>
+        </div>
+      )}
+      {bare ? pages : <Layout showTabs={tabs.some((t) => t.to === pathname)}>{pages}</Layout>}
+    </>
   )
 }

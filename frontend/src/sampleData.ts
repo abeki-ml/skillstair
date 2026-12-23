@@ -91,3 +91,23 @@ export const certificate = {
 }
 
 export const skills = ['Excel', 'SQL', 'Power BI', 'Python', 'Data cleaning', 'Dashboards']
+
+// ---------- Demo mode: answers shaped like the backend's answers ----------
+
+const demo: Record<string, unknown> = {
+  '/api/me': { id: 'demo', full_name: user.name, track_id: 'machine-learning', is_admin: false, portfolio_public: false },
+  '/api/tracks': [
+    { id: 'machine-learning', title: 'Machine Learning', status: 'active', level: 'Beginner (a little Python helps)', device: 'Laptop recommended; a phone is fine for videos', summary: 'Learn to build models that make predictions from data, from your first dataset to a model running in an app.' },
+    { id: 'digital-marketing-ai', title: 'Digital Marketing with AI', status: 'coming_soon' },
+    { id: 'data-analysis', title: 'Data Analysis', status: 'coming_soon' },
+    { id: 'ai-automation-agents', title: 'AI Automation & Agents', status: 'coming_soon' },
+    { id: 'ai-engineering', title: 'AI Engineering', status: 'coming_soon' },
+  ],
+}
+
+// Finds the demo answer for a backend path (numbers in the path become :id)
+export function demoData(path: string) {
+  const key = path.split('?')[0].replace(/\/\d+/g, '/:id')
+  if (!(key in demo)) throw new Error('This page has no demo yet. Create an account to see it.')
+  return demo[key]
+}

@@ -1,20 +1,40 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { tracks } from '../sampleData'
+import { useNavigate } from 'react-router-dom'
+import { isDemo, send, useGet } from '../api'
 
-// Pick one track to learn
+// Pick one track to learn. Tracks that are not open yet say "Coming soon".
 export default function ChooseTrack() {
-  const [picked, setPicked] = useState('data')
-  const title = tracks.find((t) => t.id === picked)?.title
+  const navigate = useNavigate()
+  const { data: tracks, error: loadError } = useGet('/api/tracks')
+  const [picked, setPicked] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  if (loadError) return <p role="alert" className="m-5 rounded-xl bg-accent-tint p-4 text-accent-text">{loadError}</p>
+  if (!tracks) return <p className="m-5 text-muted">Loading...</p>
+  const open = tracks.filter((t: { status: string }) => t.status === 'active')
+  const chosen = tracks.find((t: { id: string }) => t.id === (picked || open[0]?.id))
+
+  // Saves the track, then goes Home
+  async function start() {
+    setBusy(true)
+    try {
+      if (!isDemo()) await send('PUT', '/api/me/track', { track_id: chosen.id })
+      navigate('/home')
+    } catch (err) {
+      setError((err as Error).message)
+      setBusy(false)
+    }
+  }
 
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col gap-3.5 px-5 pt-4 pb-32">
       <div className="flex items-center justify-between">
-        <Link to="/signup" aria-label="Back" className="-ml-2.5 flex size-11 items-center justify-center">
+        <button type="button" onClick={() => navigate(-1)} aria-label="Back" className="-ml-2.5 flex size-11 items-center justify-center">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="m15 18-6-6 6-6" />
           </svg>
-        </Link>
+        </button>
         <span className="text-[13px] font-semibold text-muted">Step 1 of 2</span>
       </div>
 
@@ -24,26 +44,34 @@ export default function ChooseTrack() {
       </div>
 
       <div role="group" aria-label="Tracks" className="flex flex-col gap-2.5">
-        {tracks.map((t) => {
-          const on = t.id === picked
+        {tracks.map((t: Record<string, string>) => {
+          const on = t.id === chosen?.id
+          const soon = t.status !== 'active'
           return (
-            <button key={t.id} type="button" aria-pressed={on} onClick={() => setPicked(t.id)} className={`flex w-full items-center gap-3.5 rounded-2xl px-4 py-3.5 text-left ${on ? 'border-2 border-brand bg-pale' : 'm-px border border-line bg-white'}`}>
+            <button key={t.id} type="button" disabled={soon} aria-pressed={on} onClick={() => setPicked(t.id)} className={`flex w-full items-center gap-3.5 rounded-2xl px-4 py-3.5 text-left ${on ? 'border-2 border-brand bg-pale' : 'm-px border border-line bg-white'} ${soon ? 'opacity-70' : ''}`}>
               <span className={`flex size-5.5 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-brand' : 'border-line-dark'}`}>
                 {on && <span className="size-2.5 rounded-full bg-brand" />}
               </span>
               <span className="flex flex-col gap-0.5">
                 <span className="text-base font-semibold">{t.title}</span>
-                <span className="text-[13px] text-muted">{t.level} · {t.device}</span>
-                <span className="text-[13px] text-muted">{t.skills}</span>
+                {soon ? (
+                  <span className="text-[13px] font-semibold text-accent-text">Coming soon</span>
+                ) : (
+                  <>
+                    <span className="text-[13px] text-muted">{t.level} · {t.device}</span>
+                    <span className="text-[13px] text-muted">{t.summary}</span>
+                  </>
+                )}
               </span>
             </button>
           )
         })}
       </div>
+      {error && <p role="alert" className="rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent-text">{error}</p>}
 
       <div className="fixed inset-x-0 bottom-0 border-t border-line bg-white px-5 pt-3.5 pb-6">
         <div className="mx-auto max-w-md">
-          <Link to="/home" className="btn-blue h-13">Start {title}</Link>
+          <button type="button" onClick={start} disabled={busy || !chosen} className="btn-blue h-13">Start {chosen?.title}</button>
         </div>
       </div>
     </div>

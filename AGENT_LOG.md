@@ -23,3 +23,9 @@
 - Tracks have status (active / coming_soon). Chapters have a code (lesson id), duration, practice task. Projects have brief, suggested_data, milestones, marking.
 - Certificate rules come from content.json, so the CERT_* lines are gone from .env.example.
 - Tests pass (3). Real database not seeded yet: backend/.env was not found in the project folder (Faridat said "keys done"). Will retry at the end.
+
+## Stage 3: login, demo mode and choosing a track
+- backend/main.py: token check with Supabase JWKS (pyjwt) on every private route, GET/PUT /api/me, PUT /api/me/track (coming-soon tracks refused), GET /api/tracks.
+- frontend/src/api.ts: Supabase sign up/in/out/reset, one call() that sends the token, useGet hook, demo mode (sample data, read-only).
+- SignUp (sign up, sign in, reset, new password), ChooseTrack (saves track), App.tsx (logged-out users go to Welcome, "Demo" banner with Create account button).
+- Tests: no token 401, bad token 401, choosing a track. Other screens still use old sample data until their stages.
