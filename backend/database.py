@@ -17,9 +17,6 @@ class Settings(BaseSettings):
     groq_fallback_model: str = ""
     ai_limit_per_hour: int = 20
     frontend_url: str = "http://localhost:5173"
-    cert_chapters_percent: int = 80
-    cert_quiz_percent: int = 60
-    cert_capstone_percent: int = 70
 
 
 settings = Settings()
@@ -55,24 +52,29 @@ class Profile(Base):
     portfolio_public: Mapped[bool] = mapped_column(default=False)
 
 
+# id is the slug from content.json. rules = the certificate rules (percent).
 class Track(Base):
     __tablename__ = "tracks"
     id: Mapped[str] = mapped_column(primary_key=True)
     title: Mapped[str]
-    level: Mapped[str]
-    device: Mapped[str]
-    skills: Mapped[str]
+    status: Mapped[str] = mapped_column(default="coming_soon")
+    level: Mapped[str] = mapped_column(default="")
+    device: Mapped[str] = mapped_column(default="")
+    summary: Mapped[str] = mapped_column(default="")
+    rules: Mapped[dict] = mapped_column(JSON, default=dict)
 
 
-# position = the chapter number in its track (1, 2, 3...)
+# code is the lesson id in content.json. position = chapter number in the track.
 class Chapter(Base):
     __tablename__ = "chapters"
     id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(unique=True)
     track_id: Mapped[str] = mapped_column(ForeignKey("tracks.id"))
     module: Mapped[str]
     position: Mapped[int]
     title: Mapped[str]
     video_url: Mapped[str] = mapped_column(default="")
+    duration_min: Mapped[int | None]
     practice_task: Mapped[str] = mapped_column(default="")
 
 
@@ -82,6 +84,7 @@ class QuizQuestion(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     track_id: Mapped[str] = mapped_column(ForeignKey("tracks.id"))
     chapter_id: Mapped[int | None] = mapped_column(ForeignKey("chapters.id"))
+    position: Mapped[int]
     question: Mapped[str]
     options: Mapped[list] = mapped_column(JSON)
     correct: Mapped[int]
@@ -109,17 +112,20 @@ class ChapterProgress(Base):
     completed_at: Mapped[datetime] = mapped_column(default=now)
 
 
-# unlock_after = the chapter number that must be done first
+# unlock_after = code of the chapter that must be done first.
+# marking = points for each part (only the capstone has it).
 class Project(Base):
     __tablename__ = "projects"
     id: Mapped[int] = mapped_column(primary_key=True)
     track_id: Mapped[str] = mapped_column(ForeignKey("tracks.id"))
     position: Mapped[int]
-    level: Mapped[str]
     title: Mapped[str]
     brief: Mapped[str] = mapped_column(default="")
-    milestones: Mapped[list] = mapped_column(JSON)
-    unlock_after: Mapped[int] = mapped_column(default=0)
+    suggested_data: Mapped[str] = mapped_column(default="")
+    milestones: Mapped[list] = mapped_column(JSON, default=list)
+    unlock_after: Mapped[str] = mapped_column(default="")
+    pass_percent: Mapped[int | None]
+    marking: Mapped[dict | None] = mapped_column(JSON)
 
 
 # status: done, submitted (waiting for review) or reviewed (score set)

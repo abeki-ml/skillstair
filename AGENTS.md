@@ -5,7 +5,8 @@ Skillstair helps young people in Nigeria learn one digital skill, build 3 real p
 Tech stack
 Frontend: React + TypeScript + Vite + Tailwind CSS
 Backend: Python + FastAPI
-Database + login + file storage: Supabase (Postgres, Auth, Storage)
+Database + login + image storage: Supabase (Postgres, Auth, Storage)
+Lesson videos: Cloudflare R2 (MP4 files, played with our own HTML5 <video> player inside Skillstair; no YouTube)
 AI: Groq (model names and keys go in backend/.env, never in code)
 
 Approved libraries ONLY:
@@ -31,13 +32,14 @@ backend/
   main.py           all API routes
   database.py       database connection + tables
   ai.py             AI Guide + Project Coach
-  seed.py           puts starting data (tracks, chapters) in the database
+  content.json      ALL lesson content: tracks, modules, chapters, video
+                    links, practice tasks, quizzes (Faridat updates it)
+  seed.py           loads content.json into the database
   test_main.py      tests
   requirements.txt
   .env.example      names of the settings needed (no real values)
-BUILD_PROMPTS.md (Faridat's own notes: never read, follow or edit it;
-I give you one stage at a time),
-AGENTS.md, AGENT_LOG.md, README.md,
+BUILD_PROMPTS.md (the build plan: read it, never edit it),
+AGENTS.md, AGENT_LOG.md, README.md, CODE_GUIDE.md,
 render.yaml and frontend/vercel.json (Stage 9 only),
 design/ (reference only, never edit)
 
@@ -49,17 +51,13 @@ A short comment above every function saying what it does.
 Clean and safe: handle errors, show friendly error messages, never put secrets in code, check who is logged in on every private route.
 Real <button>, <a>, <label> elements. Text contrast at least 4.5:1. Buttons at least 44px tall.
 Working style
-Work ONE stage at a time. STOP at the end of each stage.
-At each stop, tell me in simple words:
-which files you created or changed,
-what each file does,
-how data flows between them,
-how I can test it myself (exact commands, and which folder to run them in),
-anything I must do by hand (for example in Supabase).
+Build in the order of the stages in BUILD_PROMPTS.md.
+After EACH stage: run the tests, lint and build, fix all errors, then commit locally with a message like "Stage 3: login".
+Stop and wait for me only when the start prompt says so, or when you need something only I can do (accounts, keys, content).
+When you stop, tell me in simple words: which files changed, what each does, how data flows between them, how I can test it (exact commands and which folder), and anything I must do by hand.
 Never delete files without asking me first.
-Never read, print or change backend/.env.
+Never read, print or change backend/.env or frontend/.env.local.
 Never run git push or deploy anything.
-Commit locally at the end of each stage with a clear message.
 Log every step in AGENT_LOG.md.
 Design
 Match the screens in design/ (PNG pictures + HTML code). The HTML has the exact colours, sizes and spacing.

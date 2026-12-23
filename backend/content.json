@@ -1,0 +1,616 @@
+{
+  "version": 3,
+  "tracks": [
+    {
+      "slug": "machine-learning",
+      "title": "Machine Learning",
+      "status": "active",
+      "level": "Beginner (a little Python helps)",
+      "device": "Laptop recommended; a phone is fine for videos",
+      "summary": "Learn to build models that make predictions from data, from your first dataset to a model running in an app.",
+      "certificate_rules": {
+        "chapters_done_percent": 80,
+        "final_quiz_pass_percent": 60,
+        "capstone_pass_percent": 70
+      },
+      "modules": [
+        {
+          "order": 1,
+          "title": "Getting started",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "ml-m1-l1",
+              "title": "What is machine learning?",
+              "status": "script_ready",
+              "video_url": "",
+              "duration_min": 5,
+              "practice_task": "Write down 3 apps or services you use that might use machine learning. For ONE of them, write: (1) what data it learns from, and (2) what it predicts. Example: a keyboard app learns from words people type, and predicts your next word.",
+              "quiz": [
+                {
+                  "question": "What is the main difference between machine learning and normal programming?",
+                  "options": [
+                    "In machine learning, the computer learns patterns from examples instead of following rules a person wrote",
+                    "Machine learning does not need any data",
+                    "Machine learning is just a faster way to type code"
+                  ],
+                  "answer": 0,
+                  "explanation": "In normal programming a person writes the rules. In machine learning the computer finds the rules (patterns) from many examples."
+                },
+                {
+                  "question": "A model predicts house prices from size, location and number of rooms. What is the label?",
+                  "options": [
+                    "The number of rooms",
+                    "The price of the house",
+                    "The location"
+                  ],
+                  "answer": 1,
+                  "explanation": "The label is the answer we want to predict: the price. Size, location and rooms are the features (the clues)."
+                },
+                {
+                  "question": "What does it mean to train a model?",
+                  "options": [
+                    "Write every rule by hand",
+                    "Delete old data so the model is fast",
+                    "Show it many past examples so it can learn patterns"
+                  ],
+                  "answer": 2,
+                  "explanation": "Training is like a student practising past questions: the model studies examples with answers, then uses what it learned on new ones."
+                }
+              ]
+            },
+            {
+              "order": 2,
+              "id": "ml-m1-l2",
+              "title": "Where ML is used around us",
+              "status": "script_ready",
+              "video_url": "",
+              "duration_min": 5,
+              "practice_task": "Pick one business near you (a shop, school, clinic, farm or transport business). Write one prediction machine learning could help it make, what data it would learn from, and how the prediction would help the business.",
+              "quiz": [
+                {
+                  "question": "Your bank app warns you that a payment looks unusual. What is machine learning most likely doing?",
+                  "options": [
+                    "Spotting a payment that does not match your usual pattern",
+                    "Deleting your account",
+                    "Increasing your account balance"
+                  ],
+                  "answer": 0,
+                  "explanation": "Fraud alerts learn what your normal payments look like and flag ones that look very different."
+                },
+                {
+                  "question": "An online shop shows you items similar to what you viewed before. This is called a:",
+                  "options": [
+                    "Password",
+                    "Recommendation",
+                    "Receipt"
+                  ],
+                  "answer": 1,
+                  "explanation": "Recommendation systems learn from what you and similar people viewed or bought, and suggest items you may like."
+                },
+                {
+                  "question": "A farmer takes a photo of a sick leaf and an app names the disease. What did the model learn from?",
+                  "options": [
+                    "The farmer's phone number",
+                    "Weather news",
+                    "Many photos of leaves labelled with their disease"
+                  ],
+                  "answer": 2,
+                  "explanation": "The model was trained on many labelled leaf photos, so it can recognise the pattern of each disease in a new photo."
+                }
+              ]
+            },
+            {
+              "order": 3,
+              "id": "ml-m1-l3",
+              "title": "Types of ML: supervised and unsupervised",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "ml-m1-l4",
+              "title": "The ML workflow, from question to model",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 5,
+              "id": "ml-m1-l5",
+              "title": "Setting up: Google Colab, free and in the browser",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        },
+        {
+          "order": 2,
+          "title": "Python and data tools",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "ml-m2-l1",
+              "title": "Python basics you need for ML",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 2,
+              "id": "ml-m2-l2",
+              "title": "NumPy: working with numbers",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 3,
+              "id": "ml-m2-l3",
+              "title": "pandas: loading and exploring data",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "ml-m2-l4",
+              "title": "Cleaning data: missing values and duplicates",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 5,
+              "id": "ml-m2-l5",
+              "title": "Charts with matplotlib",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 6,
+              "id": "ml-m2-l6",
+              "title": "Statistics you need for ML",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 7,
+              "id": "ml-m2-l7",
+              "title": "Exploring a dataset step by step (EDA)",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        },
+        {
+          "order": 3,
+          "title": "Predicting numbers (regression)",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "ml-m3-l1",
+              "title": "What regression is",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 2,
+              "id": "ml-m3-l2",
+              "title": "Train and test split: why we hide some data",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 3,
+              "id": "ml-m3-l3",
+              "title": "Linear regression",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "ml-m3-l4",
+              "title": "Measuring errors: MAE, RMSE, R²",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 5,
+              "id": "ml-m3-l5",
+              "title": "Overfitting and underfitting",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 6,
+              "id": "ml-m3-l6",
+              "title": "Project 1: House price prediction",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        },
+        {
+          "order": 4,
+          "title": "Predicting categories (classification)",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "ml-m4-l1",
+              "title": "What classification is",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 2,
+              "id": "ml-m4-l2",
+              "title": "Logistic regression",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 3,
+              "id": "ml-m4-l3",
+              "title": "Decision trees",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "ml-m4-l4",
+              "title": "Random forests",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 5,
+              "id": "ml-m4-l5",
+              "title": "Measuring results: accuracy, precision, recall, F1",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 6,
+              "id": "ml-m4-l6",
+              "title": "Unbalanced data",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 7,
+              "id": "ml-m4-l7",
+              "title": "Project 2: Customer churn prediction",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        },
+        {
+          "order": 5,
+          "title": "Finding patterns without labels (unsupervised)",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "ml-m5-l1",
+              "title": "What unsupervised learning is",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 2,
+              "id": "ml-m5-l2",
+              "title": "Clustering with k-means",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 3,
+              "id": "ml-m5-l3",
+              "title": "Reducing dimensions with PCA",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "ml-m5-l4",
+              "title": "Finding unusual data (anomaly detection)",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        },
+        {
+          "order": 6,
+          "title": "Better models",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "ml-m6-l1",
+              "title": "Feature engineering",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 2,
+              "id": "ml-m6-l2",
+              "title": "Cross-validation",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 3,
+              "id": "ml-m6-l3",
+              "title": "Tuning a model (hyperparameters)",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "ml-m6-l4",
+              "title": "Gradient boosting",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 5,
+              "id": "ml-m6-l5",
+              "title": "Pipelines: clean, repeatable steps",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 6,
+              "id": "ml-m6-l6",
+              "title": "Capstone: Credit risk prediction",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        },
+        {
+          "order": 7,
+          "title": "From notebook to product",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "ml-m7-l1",
+              "title": "Saving and loading a model",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 2,
+              "id": "ml-m7-l2",
+              "title": "Serving a model with FastAPI",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 3,
+              "id": "ml-m7-l3",
+              "title": "Putting your model online",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "ml-m7-l4",
+              "title": "Responsible ML: bias and fairness",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 5,
+              "id": "ml-m7-l5",
+              "title": "Your portfolio: GitHub and a strong README",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 6,
+              "id": "ml-m7-l6",
+              "title": "Final review, quiz and certificate",
+              "status": "not_ready",
+              "video_url": "",
+              "duration_min": null,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        }
+      ],
+      "projects": [
+        {
+          "order": 1,
+          "title": "House price prediction",
+          "unlocks_after": "ml-m3-l5",
+          "brief": "A property company wants to estimate what a house will sell for from its features (size, rooms, location, age). Build a model that predicts the sale price and explain which features matter most.",
+          "suggested_data": "Kaggle: House Prices - Advanced Regression Techniques (check the licence before use)",
+          "milestones": [
+            "Understand the brief and the data",
+            "Clean the data and explore it (5 findings)",
+            "Build a baseline and a linear regression model",
+            "Improve it (new features, a tree-based model)",
+            "Evaluate with MAE, RMSE and R² and explain the results",
+            "Write the README and submit"
+          ]
+        },
+        {
+          "order": 2,
+          "title": "Customer churn prediction",
+          "unlocks_after": "ml-m4-l6",
+          "brief": "A telecom company is losing customers. Predict which customers are likely to leave (churn) and recommend who the company should contact first, explaining the cost of each type of mistake.",
+          "suggested_data": "Telco Customer Churn sample dataset (IBM, on Kaggle; check the licence before use)",
+          "milestones": [
+            "Understand the brief and the cost of each type of error",
+            "Clean the data and explore churn patterns",
+            "Build a baseline and a logistic regression model",
+            "Try a random forest and handle the unbalanced classes",
+            "Choose a threshold and turn results into a list of customers to contact",
+            "Write the README and submit"
+          ]
+        },
+        {
+          "order": 3,
+          "title": "Credit risk prediction (capstone)",
+          "unlocks_after": "ml-m6-l5",
+          "brief": "A lender wants to estimate how likely an applicant is to fail to repay a loan. Build a well-tested model, check that it treats groups fairly, explain its decisions, and serve it as an API.",
+          "pass_percent": 70,
+          "suggested_data": "Statlog (German Credit Data) from UCI, or Kaggle: Give Me Some Credit (check the licence before use)",
+          "milestones": [
+            "Understand the brief and the possible harm to applicants",
+            "Clean the data and explore it",
+            "Build a pipeline and a baseline model",
+            "Improve it with gradient boosting, tuning and cross-validation",
+            "Check fairness across groups and explain the model's decisions",
+            "Save the model, serve it as an API, write the README and submit"
+          ],
+          "marking": {
+            "Data cleaning and exploration": 20,
+            "Modelling and improvement": 25,
+            "Evaluation (right metrics, fair test)": 20,
+            "Responsible ML (fairness, limits)": 15,
+            "README and communication": 20
+          }
+        }
+      ],
+      "final_quiz": [],
+      "final_quiz_spec": {
+        "questions": 28,
+        "per_module": 4,
+        "pass_percent": 60,
+        "retakes": "allowed, best score counts"
+      }
+    },
+    {
+      "slug": "digital-marketing-ai",
+      "title": "Digital Marketing with AI",
+      "status": "coming_soon"
+    },
+    {
+      "slug": "data-analysis",
+      "title": "Data Analysis",
+      "status": "coming_soon"
+    },
+    {
+      "slug": "ai-automation-agents",
+      "title": "AI Automation & Agents",
+      "status": "coming_soon"
+    },
+    {
+      "slug": "ai-engineering",
+      "title": "AI Engineering",
+      "status": "coming_soon"
+    }
+  ]
+}

@@ -1,57 +1,49 @@
+import json
+from pathlib import Path
+
 from database import Chapter, Project, QuizQuestion, SessionLocal, Track, create_tables
 
-# The 5 tracks (from the design)
-TRACKS = [
-    ("marketing", "Digital Marketing with AI", "Beginner", "Phone is enough", "Social media, content, ads, AI writing"),
-    ("data", "Data Analysis", "Beginner", "Phone to start", "Excel, SQL, Power BI, Python"),
-    ("automation", "AI Automation & Agents", "Intermediate", "Laptop is best", "No-code workflows, simple AI agents"),
-    ("ai", "AI Engineering", "Intermediate", "Laptop needed", "LLM apps, RAG, FastAPI"),
-    ("ml", "Machine Learning Engineering", "Advanced", "Laptop needed", "Build, test and serve models"),
-]
 
-# Data Analysis: module name -> chapter titles (an outline for Faridat to review)
-MODULES = {
-    "Getting started": ["What data analysts do", "The tools you need", "Types of data", "Asking good questions"],
-    "SQL basics": ["What is a database?", "SELECT and FROM", "Filtering with WHERE", "Sorting and limiting", "Counting with GROUP BY", "Joining tables"],
-    "Excel for analysis": ["Spreadsheet basics", "Cleaning data in Excel", "Formulas and functions", "Lookups", "Pivot tables in Excel", "Charts in Excel"],
-    "Power BI dashboards": ["Power BI overview", "Loading data", "Simple visuals", "Building a dashboard", "Sharing your report"],
-    "Python for analysis": ["Python basics", "Intro to pandas", "Cleaning data with pandas", "Charts in Python", "Putting it together"],
-}
-
-STEPS = ["Understand the brief", "Prepare the data", "Do the analysis", "Build the result", "Write your findings", "Submit for review"]
-
-# position, level, title, brief, milestones, unlock_after (chapter number)
-PROJECTS = [
-    (1, "Beginner", "Retail sales dashboard", "", STEPS, 10),
-    (2, "Intermediate", "SQL customer analysis", "Which customers of an online shop buy again?",
-     ["Understand the brief", "Load and clean the data", "Find repeat customers", "Revenue by month", "Write your findings", "Submit for review"], 16),
-    (3, "Capstone", "Market price trends", "", STEPS, 21),
-]
+# Finds a row by "lookup" (or makes it), then sets its fields. Safe to run many times.
+def upsert(db, model, lookup, values):
+    row = db.query(model).filter_by(**lookup).first() or model(**lookup)
+    for key, value in values.items():
+        setattr(row, key, value)
+    db.add(row)
+    db.flush()
+    return row
 
 
-# Fills the database with starting data (does nothing if it is already filled)
+# Saves a list of quiz questions (from content.json) for a chapter, or for the final quiz
+def save_quiz(db, track_id, chapter_id, questions):
+    for i, q in enumerate(questions, start=1):
+        upsert(db, QuizQuestion, {"track_id": track_id, "chapter_id": chapter_id, "position": i},
+               {"question": q["question"], "options": q["options"], "correct": q["answer"], "explanation": q.get("explanation", "")})
+
+
+# Loads backend/content.json into the database. Run it again after you change the file.
 def seed():
     create_tables()
+    content = json.loads((Path(__file__).parent / "content.json").read_text(encoding="utf-8"))
     with SessionLocal() as db:
-        if db.query(Track).first():
-            return
-        db.add_all([Track(id=i, title=t, level=lv, device=d, skills=s) for i, t, lv, d, s in TRACKS])
-        db.flush()
+        for t in content["tracks"]:
+            fields = {k: t.get(k, "") for k in ("title", "status", "level", "device", "summary")}
+            upsert(db, Track, {"id": t["slug"]}, {**fields, "rules": t.get("certificate_rules", {})})
 
-        number = 0
-        for module, titles in MODULES.items():
-            for title in titles:
-                number += 1
-                db.add(Chapter(track_id="data", module=module, position=number, title=title))
-        db.flush()
+            position = 0
+            for module in t.get("modules", []):
+                for lesson in module["lessons"]:
+                    position += 1
+                    chapter = upsert(db, Chapter, {"code": lesson["id"]}, {
+                        "track_id": t["slug"], "module": module["title"], "position": position, "title": lesson["title"],
+                        "video_url": lesson["video_url"], "duration_min": lesson["duration_min"], "practice_task": lesson["practice_task"]})
+                    save_quiz(db, t["slug"], chapter.id, lesson["quiz"])
 
-        for position, level, title, brief, steps, unlock in PROJECTS:
-            db.add(Project(track_id="data", position=position, level=level, title=title, brief=brief, milestones=steps, unlock_after=unlock))
-
-        # The one quick check question we know from the design
-        pivot = db.query(Chapter).filter_by(title="Pivot tables in Excel").one()
-        db.add(QuizQuestion(track_id="data", chapter_id=pivot.id, question='Where do you drag "Region" to get one row per region?',
-                            options=["Values", "Rows", "Filters"], correct=1, explanation="Rows gives one row for each region."))
+            for p in t.get("projects", []):
+                upsert(db, Project, {"track_id": t["slug"], "position": p["order"]}, {
+                    "title": p["title"], "brief": p["brief"], "suggested_data": p.get("suggested_data", ""), "milestones": p["milestones"],
+                    "unlock_after": p["unlocks_after"], "pass_percent": p.get("pass_percent"), "marking": p.get("marking")})
+            save_quiz(db, t["slug"], None, t.get("final_quiz", []))
         db.commit()
 
 

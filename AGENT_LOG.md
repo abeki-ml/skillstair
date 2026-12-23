@@ -17,3 +17,9 @@
 - seed.py: 5 tracks, Data Analysis outline (5 modules, 26 chapters), 3 projects, 1 quick-check question. video_url left empty.
 - test_main.py: health, tables made, seed runs once. 3 tests pass (SQLite throwaway DB, no real keys).
 - Waiting for Faridat: Supabase + Groq keys ("keys done"), then seed the real database.
+
+## Stage 2 (update): content.json
+- Lesson content now lives in backend/content.json (version 3). seed.py loads it and can be re-run after edits (updates rows).
+- Tracks have status (active / coming_soon). Chapters have a code (lesson id), duration, practice task. Projects have brief, suggested_data, milestones, marking.
+- Certificate rules come from content.json, so the CERT_* lines are gone from .env.example.
+- Tests pass (3). Real database not seeded yet: backend/.env was not found in the project folder (Faridat said "keys done"). Will retry at the end.
