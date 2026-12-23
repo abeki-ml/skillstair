@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { hot, useGet, type Row } from '../api'
 
-const types = ['All', 'Job', 'Internship', 'Event', 'Scholarship', 'Training']
+const types = ['All', 'Job', 'Internship', 'Grant', 'Event', 'Training']
 
 // Opportunities: search, filter, open one
 export default function Opportunities() {
@@ -24,8 +24,8 @@ export default function Opportunities() {
       </div>
 
       <div>
-        <label htmlFor="search" className="sr-only">Search jobs, internships, events</label>
-        <input id="search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search jobs, internships, events" className="input rounded-2xl" />
+        <label htmlFor="search" className="sr-only">Search jobs, grants, events</label>
+        <input id="search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search jobs, grants, events" className="input rounded-2xl" />
       </div>
 
       <div className="-mx-5 flex gap-2.5 overflow-x-auto px-5 pb-1 lg:mx-0 lg:flex-wrap lg:px-0" role="group" aria-label="Filters">
@@ -47,6 +47,7 @@ export default function Opportunities() {
             <p className="text-xs font-semibold tracking-widest text-accent-text uppercase">{o.type}{o.location && ` · ${o.location}`}</p>
             <p className="text-lg leading-snug font-semibold">{o.title}</p>
             <p className="text-[15px] text-muted">{o.organisation}</p>
+            {o.event_text && <p className="text-base font-semibold">{o.event_text}</p>}
             <p className={`text-base ${o.deadline_text ? 'font-semibold text-[#C2410C]' : 'text-muted'}`}>{o.deadline_text ? `Closes ${o.deadline_text}` : 'No deadline'}</p>
           </div>
         </Link>

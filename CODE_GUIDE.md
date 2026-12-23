@@ -57,7 +57,7 @@ Screens (`screens/`):
 | `Project.tsx` | One project: brief, milestones, and the AI Project Coach chat. |
 | `Opportunities.tsx` | The list of checked opportunities, with search and filters. |
 | `OpportunityDetail.tsx` | One opportunity, how we checked it, and save / apply. |
-| `Guide.tsx` | The AI Guide chat. |
+| `Guide.tsx` | "Ask Skillstair": the chat (full screen and the floating panel), starter chips, code blocks with a Copy button, opportunity cards. `App.tsx` shows the orange floating button. |
 | `Certificate.tsx` | Your certificate. The same file also shows the public page `/verify/:id`. |
 | `Portfolio.tsx` | Your public portfolio and CV (print to PDF). |
 | `Admin.tsx` | Admin only: add and edit opportunities, upload flyers, score submitted projects. |
@@ -68,7 +68,7 @@ Screens (`screens/`):
 |---|---|
 | `main.py` | All API routes. Checks the login token on every private route. Applies the rules: chapters in order (admins can open any), the next lesson opens only after the quick check is passed (checked here, not just on screen), project unlocks, certificate marks. |
 | `database.py` | Reads settings from `.env`, connects to the database, and defines the tables. |
-| `ai.py` | Talks to Groq for the Project Coach and the Guide. Applies the hourly limit. The Guide only answers from our database. |
+| `ai.py` | Talks to Groq for the Project Coach and the Guide. Applies the hourly limit. The Guide gets a short "facts" message built by `main.py` (learner, open lesson, tracks, up to 10 open opportunities, last 10 messages), streams its answer, and removes any web link that is not in our data. |
 | `content.json` | All lesson content: tracks, modules, chapters, video links, practice tasks, quizzes, projects. **Faridat edits this file.** |
 | `seed.py` | Copies `content.json` into the database. Safe to run again after you edit the file. |
 | `test_main.py` | Automatic tests (they use a throwaway database and a fake AI). |

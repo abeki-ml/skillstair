@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+import re
 import secrets
 from datetime import date, timedelta
 from math import ceil
@@ -9,12 +10,13 @@ import jwt
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from database import Certificate, Chapter, ChapterProgress, ChatMessage, Opportunity, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, SavedOpportunity, Track, clear_static, create_tables, get_db, now, settings, static
+from database import Certificate, Chapter, ChapterProgress, ChatMessage, Opportunity, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, SavedOpportunity, SessionLocal, Track, clear_static, create_tables, get_db, now, settings, static
 
 
 # Runs once when the server starts: make sure the tables exist
@@ -503,7 +505,7 @@ def ask_coach(project_id: int, body: MessageIn, user: Profile = Depends(current_
 
 # ---------- Opportunities ----------
 
-TYPES = ["Job", "Internship", "Event", "Scholarship", "Training"]
+TYPES = ["Grant", "Internship", "Job", "Training", "Event", "Scholarship"]  # Scholarship is only kept for older listings (new ones use Grant)
 
 
 class OpportunityIn(BaseModel):
@@ -512,6 +514,8 @@ class OpportunityIn(BaseModel):
     type: str
     location: str = ""
     deadline: date | None = None
+    event_date: date | None = None  # events only
+    event_time: str = ""  # events only, for example "10:00 am"
     official_link: str
     track_id: str | None = None
     description: str = ""
@@ -523,13 +527,16 @@ class OpportunityIn(BaseModel):
 def opportunity_json(o: Opportunity, track_id: str | None, saved: set):
     return {"id": o.id, "title": o.title, "organisation": o.organisation, "type": o.type, "location": o.location,
             "deadline": o.deadline.isoformat() if o.deadline else None, "deadline_text": f"{o.deadline.day} {o.deadline:%b}" if o.deadline else "",
+            "event_date": o.event_date.isoformat() if o.event_date else None, "event_time": o.event_time,
+            "event_text": f"{o.event_date.day} {o.event_date:%b %Y}{', ' + o.event_time if o.event_time else ''}" if o.event_date else "",
             "official_link": o.official_link, "description": o.description, "flyer_url": o.flyer_url, "track_id": o.track_id,
             "matches_track": o.track_id is not None and o.track_id == track_id, "saved": o.id in saved}
 
 
-# Published opportunities that have not passed their deadline
+# Published opportunities that have not passed: the deadline is not over, and an event has not happened yet
 def visible_opportunities(db: Session):
-    return db.query(Opportunity).filter(Opportunity.status == "published", or_(Opportunity.deadline.is_(None), Opportunity.deadline >= date.today()))
+    return db.query(Opportunity).filter(Opportunity.status == "published", or_(Opportunity.deadline.is_(None), Opportunity.deadline >= date.today()),
+                                        or_(Opportunity.event_date.is_(None), Opportunity.event_date >= date.today()))
 
 
 # The ids of the opportunities this learner saved
@@ -544,7 +551,7 @@ def list_opportunities(search: str = "", type: str = "", remote: bool = False, c
     found = visible_opportunities(db).all()
     word = search.strip().lower()
     found = [o for o in found if (not word or word in f"{o.title} {o.organisation} {o.description}".lower())
-             and (not type or o.type.lower() == type.lower())
+             and (not type or o.type.lower() == type.lower() or (type.lower() == "grant" and o.type == "Scholarship"))
              and (not remote or "remote" in o.location.lower())
              and (not closing_soon or (o.deadline and o.deadline <= date.today() + timedelta(days=14)))]
     found.sort(key=lambda o: (o.track_id != user.track_id, o.deadline is None, o.deadline or date.max))
@@ -594,6 +601,8 @@ def check_opportunity(body: OpportunityIn, db: Session):
         raise HTTPException(400, "Please write how you checked this opportunity.")
     if body.status not in ("draft", "published"):
         raise HTTPException(400, "The status must be draft or published.")
+    if body.type == "Event" and not (body.event_date and body.location.strip()):
+        raise HTTPException(400, "For an event, please add the date and the location (or write Online).")
     if body.track_id and not db.get(Track, body.track_id):
         raise HTTPException(400, "Choose a track from the list.")
 
@@ -602,6 +611,9 @@ def check_opportunity(body: OpportunityIn, db: Session):
 def fill_opportunity(o: Opportunity, body: OpportunityIn):
     for field in ("title", "organisation", "type", "location", "deadline", "official_link", "description", "how_checked", "status"):
         setattr(o, field, getattr(body, field))
+    is_event = body.type == "Event"
+    o.event_date = body.event_date if is_event else None
+    o.event_time = body.event_time.strip()[:30] if is_event else ""
     o.track_id = body.track_id or None
 
 
@@ -662,49 +674,146 @@ async def admin_flyer(opportunity_id: int, request: Request, admin: Profile = De
     return admin_json(o)
 
 
-# ---------- The AI Guide ----------
+# ---------- The AI Guide ("Ask Skillstair") ----------
+
+CONTEXT_LIMIT = 6000  # characters of facts sent with every message (keeps us inside Groq's limits)
+
+# Words in a question that mean "look at our opportunities", and which kind the learner wants
+OPPORTUNITY_WORDS = ("opportunit", "grant", "scholarship", "fellowship", "funding", "internship", "intern", "job", "vacanc", "hiring", "training", "bootcamp",
+                     "event", "hackathon", "meetup", "conference", "summit", "webinar", "workshop", "apply", "deadline")
+TYPE_WORDS = {
+    "Grant": ("grant", "funding", "fellowship", "scholarship"),
+    "Internship": ("internship", "intern"),
+    "Job": ("job", "vacanc", "hiring"),
+    "Training": ("training", "bootcamp", "workshop"),
+    "Event": ("event", "hackathon", "meetup", "conference", "summit", "webinar", "workshop"),
+}
 
 
-# The Guide's tools. Each one reads only this learner's data and our own database.
-def guide_tools(db: Session, user: Profile):
-    def search_opportunities(query: str = "", type: str = ""):
-        found = list_opportunities(search=query, type=type, limit=8, user=user, db=db)
-        return [{"id": o["id"], "title": o["title"], "organisation": o["organisation"], "type": o["type"], "location": o["location"],
-                 "deadline": o["deadline"], "official_link": o["official_link"], "fits_my_track": o["matches_track"]} for o in found]
-
-    def get_my_progress():
-        data = learn(user=user, db=db)
-        return {k: data.get(k) for k in ("track", "done", "total", "needed", "streak", "next")}
-
-    def get_track_info():
-        track = db.get(Track, user.track_id)
-        if not track:
-            return {"error": "The learner has not chosen a track yet."}
-        modules = {}
-        for c in db.query(Chapter).filter_by(track_id=track.id):
-            modules[c.module] = modules.get(c.module, 0) + 1
-        return {"title": track.title, "level": track.level, "summary": track.summary, "modules_and_chapter_counts": modules, "certificate_rules": track.rules}
-
-    def get_my_projects():
-        return [{k: p[k] for k in ("title", "status", "steps_done", "steps_total", "unlock_text")} for p in list_projects(user=user, db=db)]
-
-    return {f.__name__: f for f in (search_opportunities, get_my_progress, get_track_info, get_my_projects)}
+# Takes out the characters that could close or fake our data tags, and cuts long text at a word
+def tidy(text: str, limit: int):
+    text = " ".join(str(text or "").replace("<", " ").replace(">", " ").split())
+    return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + "..."
 
 
-# The saved Guide chat
+# The opportunities to put in the Guide's facts: what the learner asks for (type, place), newest first, at most 10.
+# Only published ones that have not passed, straight from our database.
+def guide_opportunities(db: Session, recent_questions: list):
+    asked = " ".join(recent_questions).lower()
+    if not any(word in asked for word in OPPORTUNITY_WORDS):
+        return None  # the learner is not asking about opportunities
+    found = visible_opportunities(db).order_by(Opportunity.created_at.desc(), Opportunity.id.desc()).all()
+    wanted = {t for t, words in TYPE_WORDS.items() if any(word in asked for word in words)}
+    if "Grant" in wanted:
+        wanted.add("Scholarship")
+    if wanted:
+        found = [o for o in found if o.type in wanted]
+    places = {word for o in found for word in re.split(r"[^a-z]+", o.location.lower()) if len(word) >= 3}
+    asked_words = set(re.split(r"[^a-z]+", asked))
+    in_places = places & asked_words
+    if in_places:
+        found = [o for o in found if any(place in o.location.lower() for place in in_places)]
+    return found[:10]
+
+
+# Writes all the facts the Guide may use for this message. Smaller and smaller versions are tried until it fits the limit.
+def guide_context(db: Session, user: Profile, recent_questions: list, lesson_id: int | None):
+    chapters, done, open_ids = chapter_state(db, user)
+    track = get_track(db, user.track_id)
+    chosen = None
+    if lesson_id:
+        chosen = next((c for c in chapters if c.id == lesson_id and c.id in open_ids), None)
+    on_now = chosen is not None
+    lesson = chosen or next((c for c in chapters if c.id in open_ids and c.id not in done), None)
+    titles = {c.id: c.title for c in chapters}
+    attempts = db.query(QuizAttempt).filter(QuizAttempt.user_id == user.id, QuizAttempt.chapter_id.is_not(None)).order_by(QuizAttempt.id.desc()).limit(6).all()
+    quizzes = "; ".join(f"{tidy(titles[a.chapter_id], 60)}: {a.score}%" for a in attempts if a.chapter_id in titles) or "none yet"
+    projects = "; ".join(f"{tidy(p['title'], 50)} ({p['status']})" for p in list_projects(user=user, db=db)) if track else "none"
+    tracks = "; ".join(f"{t['title']} ({'active' if t['status'] == 'active' else 'coming soon'})" for t in list_tracks(db))
+    opportunities = guide_opportunities(db, recent_questions)
+    learner = (f"Name: {tidy(user.full_name.split()[0] if user.full_name else 'not given', 30)}. Goal: {tidy(user.goal, 200) or 'not given'}. "
+               f"Hours per week: {user.hours_per_week or 'not given'}. Track: {track.title if track else 'none chosen yet'}. "
+               f"Lessons done: {len(done & {c.id for c in chapters})} of {len(chapters)}. Quick-check results: {quizzes}. Projects: {projects}.")
+
+    # Tries a long version first and shrinks it until it fits
+    for transcript_chars, description_chars, how_many in ((1200, 120, 10), (500, 80, 8), (0, 0, 5), (0, 0, 2)):
+        lines = [f"<learner>\n{learner}\n</learner>"]
+        if lesson:
+            text = (f"{'The lesson the learner has open now' if on_now else 'The learner next lesson (not opened yet)'}: {tidy(lesson.title, 100)} "
+                    f"(module: {tidy(lesson.module, 60)}). Practice task: {tidy(lesson.practice_task, 300) or 'none'}.")
+            if transcript_chars and lesson.transcript:
+                text += f"\nLesson transcript: {tidy(lesson.transcript, transcript_chars)}"
+            lines.append(f"<lesson>\n{text}\n</lesson>")
+        lines.append(f"<tracks>\n{tracks}\n</tracks>")
+        if opportunities is None:
+            lines.append("<opportunities>\nNo list was loaded for this message. If the learner asks about grants, internships, jobs, training or events, "
+                         "ask what they want and tell them you will look in our database. Do not name any opportunity now.\n</opportunities>")
+        else:
+            rows = []
+            for o in opportunities[:how_many]:
+                when = f" | event date: {o.event_date:%d %b %Y} {tidy(o.event_time, 20)}" if o.event_date else ""
+                deadline = f"deadline: {o.deadline:%d %b %Y}" if o.deadline else "no deadline"
+                rows.append(f"{tidy(o.title, 100)} | {o.type} | {tidy(o.organisation, 60)} | {tidy(o.location, 40) or 'location not stated'} | {deadline}{when}"
+                            + (f" | {tidy(o.description, description_chars)}" if description_chars else ""))
+            lines.append("<opportunities>\n" + ("\n".join(rows) if rows else "NOTHING in our database matches this request right now. Say this honestly.") + "\n</opportunities>")
+        context = "\n".join(lines)
+        if len(context) <= CONTEXT_LIMIT:
+            break
+    return context[:CONTEXT_LIMIT], (opportunities or [])[:how_many]
+
+
+# The cards for the opportunities that are in the Guide's list
+def card_json(o: Opportunity):
+    return {"id": o.id, "title": o.title, "organisation": o.organisation, "type": o.type, "location": o.location,
+            "deadline_text": f"{o.deadline.day} {o.deadline:%b}" if o.deadline else "",
+            "event_text": f"{o.event_date.day} {o.event_date:%b %Y}{', ' + o.event_time if o.event_time else ''}" if o.event_date else ""}
+
+
+# Everything one Guide answer needs, read from the database before the answer starts:
+# the facts (context), the last 10 messages of this chat, and the opportunities that were in the facts
+def guide_prepare(db: Session, user: Profile, text: str, lesson_id: int | None):
+    old = db.query(ChatMessage).filter_by(user_id=user.id, kind="guide").order_by(ChatMessage.id.desc()).limit(10).all()
+    history = [{"role": m.role, "content": m.content} for m in reversed(old)]
+    questions = [text] + [m["content"] for m in history if m["role"] == "user"][-1:]
+    context, found = guide_context(db, user, questions, lesson_id)
+    return {"context": context, "history": history, "opportunities": [card_json(o) for o in found]}
+
+
+class GuideIn(BaseModel):
+    message: str
+    lesson_id: int | None = None  # the lesson the learner has open (when asked from a lesson)
+
+
+# Checks a Guide question before any AI work starts
+def check_guide_question(body: GuideIn, db: Session, user: Profile):
+    text = body.message.strip()
+    if not text or len(text) > 6000:
+        raise HTTPException(400, "Write a question (up to 6000 characters).")
+    ai.check_limit(db, user)
+    return text
+
+
+# The saved Guide chat. Each answer comes with the cards of the opportunities it names (only ones still open).
 @app.get("/api/guide")
 def guide_history(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     messages = db.query(ChatMessage).filter_by(user_id=user.id, kind="guide").order_by(ChatMessage.id).all()
-    return [{"role": m.role, "content": m.content} for m in messages]
+    open_now = [card_json(o) for o in visible_opportunities(db)] if any(m.role == "assistant" for m in messages) else []
+    return [{"role": m.role, "content": m.content, **({"cards": ai.cards_for(m.content, open_now)} if m.role == "assistant" else {})} for m in messages]
 
 
-# Ask the Guide a question
+# Ask the Guide a question and get the whole answer at once
 @app.post("/api/guide")
-def ask_guide(body: MessageIn, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
-    text = body.message.strip()
-    if not text or len(text) > 2000:
-        raise HTTPException(400, "Write a question (up to 2000 characters).")
-    return ai.guide(db, user, text, guide_tools(db, user))
+def ask_guide(body: GuideIn, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    text = check_guide_question(body, db, user)
+    return ai.guide(db, user, text, guide_prepare(db, user, text, body.lesson_id))
+
+
+# Ask the Guide a question and get the answer piece by piece while it is written
+@app.post("/api/guide/stream")
+def ask_guide_stream(body: GuideIn, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    text = check_guide_question(body, db, user)
+    prep = guide_prepare(db, user, text, body.lesson_id)
+    return StreamingResponse(ai.guide_stream(user.id, text, prep, SessionLocal), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
 # ---------- Final quiz, certificate, portfolio ----------

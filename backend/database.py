@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     groq_model: str = ""
     groq_fallback_model: str = ""
+    groq_url: str = "https://api.groq.com/openai/v1/chat/completions"
     ai_limit_per_hour: int = 20
     frontend_url: str = "http://localhost:5173"
 

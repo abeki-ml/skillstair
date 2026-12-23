@@ -133,6 +133,51 @@ export async function send(method: string, path: string, body?: unknown) {
   return result
 }
 
+// Asks the Guide (Ask Skillstair) and shows the answer while it is being written: onText gets each new piece.
+// Returns the cards of the opportunities the answer names (they come from our database).
+export async function askGuide(message: string, lessonId: number | null, onText: (piece: string) => void): Promise<{ reply: string; cards: Row[] }> {
+  if (isDemo()) throw new Error('This is a demo, so the Guide is switched off. Create an account to ask it anything.')
+  await tokenReady
+  let response: Response
+  try {
+    response = await fetch(API + '/api/guide/stream', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify({ message, lesson_id: lessonId }),
+    })
+  } catch {
+    throw new Error('We could not reach the server. Check your internet and try again.')
+  }
+  if (!response.ok || !response.body) {
+    const problem = await response.json().catch(() => ({}))
+    throw new Error(typeof problem.detail === 'string' ? problem.detail : 'Something went wrong. Please try again.')
+  }
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let reply = ''
+  let cards: Row[] = []
+  for (;;) {
+    const { done, value } = await reader.read().catch(() => ({ done: true, value: undefined }))
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+    const events = buffer.split('\n\n')
+    buffer = events.pop() ?? ''
+    for (const line of events) {
+      if (!line.startsWith('data: ')) continue
+      const event = JSON.parse(line.slice(6))
+      if (event.error) throw new Error(event.error)
+      if (event.t) {
+        reply += event.t
+        onText(event.t)
+      }
+      if (event.done) cards = event.cards
+    }
+  }
+  if (!reply.trim()) throw new Error('The Guide did not answer. Please try again.')
+  return { reply: reply.trim(), cards }
+}
+
 // ---------- The memory: every answer from the backend is kept here, so a screen you have seen opens at once ----------
 
 type Saved = { data: Row; at: number }

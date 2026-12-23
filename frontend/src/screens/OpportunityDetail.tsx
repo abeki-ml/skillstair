@@ -14,6 +14,7 @@ export default function OpportunityDetail() {
   if (!o || !tracks) return <div className="flex animate-pulse flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /></div>
   const isSaved = saved ?? o.saved
   const facts = [
+    ...(o.event_text ? [{ label: 'When', value: o.event_text, hot: true }] : []),
     { label: 'Deadline', value: o.deadline_text ? `Closes ${o.deadline_text}` : 'No deadline', hot: Boolean(o.deadline_text) },
     { label: 'Location', value: o.location || 'Not stated' },
     { label: 'Type', value: o.type },

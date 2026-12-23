@@ -1,4 +1,4 @@
-import { Suspense, use, useEffect, type ComponentType } from 'react'
+import { Suspense, use, useEffect, useState, type ComponentType } from 'react'
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { endDemo, hot, isDemo, setScreenLoader, signOut, useGet, useLoggedIn } from './api'
 import Welcome from './screens/Welcome'
@@ -7,8 +7,8 @@ import Welcome from './screens/Welcome'
 // The pieces are also fetched early (when the page is quiet, and when a link is hovered), so a click never waits for code.
 // screenOf makes a screen from a loader. Once its code has arrived the screen shows at once. (React's own lazy() would still
 // pause for a moment on the first show, which is the blank flash we do not want.)
-function screenOf(load: () => Promise<{ default: ComponentType }>) {
-  let Loaded: ComponentType | null = null
+function screenOf<P extends object = object>(load: () => Promise<{ default: ComponentType<P> }>) {
+  let Loaded: ComponentType<P> | null = null
   let loading: Promise<void> | null = null
   // Starts loading the code (only once). Marking the promise "fulfilled" lets React's use() carry on at once when the code is already here.
   function start() {
@@ -28,9 +28,9 @@ function screenOf(load: () => Promise<{ default: ComponentType }>) {
     return loading
   }
   // The screen: shows the loaded code, or waits for it
-  function Screen() {
+  function Screen(props: P) {
     use(start())
-    return Loaded ? <Loaded /> : null
+    return Loaded ? <Loaded {...props} /> : null
   }
   return Object.assign(Screen, { start })
 }
@@ -44,10 +44,11 @@ const Project = screenOf(() => import('./screens/Project'))
 const Opportunities = screenOf(() => import('./screens/Opportunities'))
 const OpportunityDetail = screenOf(() => import('./screens/OpportunityDetail'))
 const Guide = screenOf(() => import('./screens/Guide'))
+const GuidePanel = screenOf<{ onClose: () => void; lessonId: number | null }>(() => import('./screens/Guide').then((module) => ({ default: module.GuidePanel })))
 const Certificate = screenOf(() => import('./screens/Certificate'))
 const Portfolio = screenOf(() => import('./screens/Portfolio'))
 const Admin = screenOf(() => import('./screens/Admin'))
-const pieces = { signup: SignUp, track: ChooseTrack, home: Home, learn: Learn, lesson: Lesson, build: Build, project: Project, opportunities: Opportunities, opportunity: OpportunityDetail, guide: Guide, certificate: Certificate, portfolio: Portfolio, admin: Admin }
+const pieces = { signup: SignUp, track: ChooseTrack, home: Home, learn: Learn, lesson: Lesson, build: Build, project: Project, opportunities: Opportunities, opportunity: OpportunityDetail, guide: Guide, panel: GuidePanel, certificate: Certificate, portfolio: Portfolio, admin: Admin }
 
 // Starts loading the code of the screen at this address
 function loadPiece(to: string) {
@@ -68,6 +69,9 @@ const tabs = [
 
 // Screens that have no sidebar and no tab bar
 const bareScreens = ['/', '/signup', '/track', '/admin']
+
+// Screens where the Ask Skillstair button is not shown (the Guide screen is the same helper already)
+const hideAsk = ['/', '/signup', '/track', '/admin', '/guide', '/portfolio', '/verify']
 
 // Screens anyone can open without logging in
 const isPublic = (path: string) => ['/', '/signup'].includes(path) || path.startsWith('/portfolio/') || path.startsWith('/verify/')
@@ -152,6 +156,33 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
   )
 }
 
+// The floating "Ask Skillstair" button and the chat panel it opens (on every screen where a learner is working)
+function AskSkillstair({ pathname }: { pathname: string }) {
+  // The panel is open only on the screen where it was opened, so going elsewhere closes it
+  const [openOn, setOpenOn] = useState('')
+  const open = openOn === pathname
+  const setOpen = (value: boolean) => setOpenOn(value ? pathname : '')
+  const onLesson = pathname.startsWith('/lesson/')
+  const lessonId = onLesson ? Number(pathname.split('/')[2]) || null : null
+
+  return (
+    <div className="print:hidden">
+      {!open && (
+        <button type="button" onClick={() => setOpen(true)} onPointerEnter={() => GuidePanel.start().catch(() => undefined)}
+          className={`fixed right-4 z-30 flex min-h-12 items-center gap-2 rounded-full border-b-4 border-black/25 bg-accent px-5 font-semibold text-accent-ink shadow-lg hover:brightness-95 lg:right-6 lg:bottom-6 ${onLesson ? 'bottom-36' : 'bottom-24'}`}>
+          <Icon d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6.2A8 8 0 1 1 21 12z" size={20} />
+          Ask Skillstair
+        </button>
+      )}
+      {open && (
+        <Suspense fallback={null}>
+          <GuidePanel onClose={() => setOpen(false)} lessonId={lessonId} />
+        </Suspense>
+      )}
+    </div>
+  )
+}
+
 // Routes, and who may see what
 export default function App() {
   const { pathname } = useLocation()
@@ -205,6 +236,7 @@ export default function App() {
           <button type="button" onClick={createAccount} className="min-h-11 font-semibold underline">Create account</button>
         </div>
       )}
+      {(loggedIn || isDemo()) && !hideAsk.some((p) => pathname === p || pathname.startsWith(p + '/')) && <AskSkillstair pathname={pathname} />}
       {bare ? pages : <Layout showTabs={tabs.some((t) => t.to === pathname)}>{pages}</Layout>}
     </>
   )

@@ -2,8 +2,8 @@ import { useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { send, useGet, type Row } from '../api'
 
-const types = ['Job', 'Internship', 'Event', 'Scholarship', 'Training']
-const emptyForm = { title: '', organisation: '', type: 'Job', location: '', deadline: '', official_link: '', track_id: '', description: '', how_checked: '' }
+const types = ['Grant', 'Internship', 'Job', 'Training', 'Event']
+const emptyForm = { title: '', organisation: '', type: 'Job', location: '', event_date: '', event_time: '', deadline: '', official_link: '', track_id: '', description: '', how_checked: '' }
 
 // Admin: add, edit, publish and unpublish opportunities (admins only)
 export default function Admin() {
@@ -30,7 +30,7 @@ export default function Admin() {
     const status = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') ?? 'draft'
     setProblem('')
     try {
-      const body = { ...form, deadline: form?.deadline || null, track_id: form?.track_id || null, status }
+      const body = { ...form, deadline: form?.deadline || null, event_date: form?.type === 'Event' ? form?.event_date || null : null, event_time: form?.type === 'Event' ? form?.event_time ?? '' : '', track_id: form?.track_id || null, status }
       const saved = await send(form?.id ? 'PUT' : 'POST', form?.id ? `/api/admin/opportunities/${form.id}` : '/api/admin/opportunities', body)
       const file = fileRef.current?.files?.[0]
       if (file) await send('PUT', `/api/admin/opportunities/${saved.id}/flyer`, file)
@@ -104,7 +104,7 @@ export default function Admin() {
                     <p className="text-sm text-muted">{o.organisation} · {o.type} · {o.deadline_text ? `Closes ${o.deadline_text}` : 'No deadline'} · <b>{o.status === 'published' ? 'Published' : 'Draft'}</b></p>
                   </div>
                   <div className="flex gap-2">
-                    <button type="button" onClick={() => { setMessage(''); setForm({ ...o, deadline: o.deadline ?? '', track_id: o.track_id ?? '' }) }} className="btn-outline w-auto min-h-11 px-4">Edit</button>
+                    <button type="button" onClick={() => { setMessage(''); setForm({ ...o, deadline: o.deadline ?? '', event_date: o.event_date ?? '', event_time: o.event_time ?? '', track_id: o.track_id ?? '' }) }} className="btn-outline w-auto min-h-11 px-4">Edit</button>
                     <button type="button" onClick={() => flip(o)} className="btn-outline w-auto min-h-11 px-4">{o.status === 'published' ? 'Unpublish' : 'Publish'}</button>
                   </div>
                 </li>
@@ -130,13 +130,26 @@ export default function Admin() {
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="type" className={label}>Type</label>
                   <select id="type" name="type" value={form.type} onChange={change} className="input">
-                    {types.map((t) => <option key={t}>{t}</option>)}
+                    {(form.type === 'Scholarship' ? [...types, 'Scholarship'] : types).map((t) => <option key={t}>{t}</option>)}
                   </select>
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="location" className={label}>Location</label>
-                  <input id="location" name="location" value={form.location} onChange={change} placeholder="Remote, Nigeria" className="input" />
+                  <input id="location" name="location" value={form.location} onChange={change} placeholder={form.type === 'Event' ? 'Lagos, or Online' : 'Remote, Nigeria'} required={form.type === 'Event'} aria-describedby={form.type === 'Event' ? 'location-hint' : undefined} className="input" />
+                  {form.type === 'Event' && <p id="location-hint" className="text-sm text-muted">Where it happens. For a virtual event, write Online.</p>}
                 </div>
+                {form.type === 'Event' && (
+                  <>
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor="event_date" className={label}>Event date</label>
+                      <input id="event_date" name="event_date" type="date" value={form.event_date} onChange={change} required className="input" />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor="event_time" className={label}>Event time</label>
+                      <input id="event_time" name="event_time" type="time" value={form.event_time} onChange={change} className="input" />
+                    </div>
+                  </>
+                )}
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="deadline" className={label}>Deadline</label>
                   <input id="deadline" name="deadline" type="date" value={form.deadline} onChange={change} className="input" />

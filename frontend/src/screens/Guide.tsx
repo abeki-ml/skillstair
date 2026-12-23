@@ -1,82 +1,218 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { send, useGet, type Row } from '../api'
+import { m, useReducedMotion } from 'motion/react'
+import { askGuide, changeAll, hot, useGet, type Row } from '../api'
 
-const chips = ['Which internships fit me?', 'How do I apply?', 'What should I learn next?']
+// The four starter questions. "code" opens the box with a template, because the Guide needs the code to help.
+const chips = [
+  { text: 'Which track should I start?', code: false },
+  { text: 'Explain this lesson simply', code: false },
+  { text: "What's wrong with my code?", code: true },
+  { text: 'Any grants or tech events now?', code: false },
+]
+const codeTemplate = "What's wrong with my code?\n\n```\nPaste your code and the error message here\n```"
 
-// Guide: chat with the AI career guide (it answers only from our database)
-export default function Guide() {
-  const { data: history, error } = useGet('/api/guide')
-  const { data: me } = useGet('/api/me')
-  const [chat, setChat] = useState<Row[]>([])
-  const [text, setText] = useState('')
-  const [problem, setProblem] = useState('')
-  const [busy, setBusy] = useState(false)
+// A code block with a Copy button
+function CodeBlock({ code }: { code: string }) {
+  const [copied, setCopied] = useState(false)
+  // The first line may name the language (```python); it becomes the label
+  const first = code.split('\n')[0]
+  const named = /^[a-zA-Z0-9+#.-]{1,20}$/.test(first.trim()) && code.includes('\n')
+  const body = (named ? code.slice(code.indexOf('\n') + 1) : code).replace(/\n$/, '')
 
-  if (error) return <p role="alert" className="card text-accent-text">{error}</p>
-  if (!history || !me) return <div className="flex animate-pulse flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /><div className="h-28 rounded-2xl bg-soft" /></div>
-  const firstName = me.full_name.split(' ')[0] || 'there'
-  const messages = [{ role: 'assistant', content: `Hi ${firstName}. Ask me about your track, your projects or opportunities.` }, ...(history as Row[]), ...chat]
-
-  // Sends a question to the Guide and shows its answer
-  async function ask(question: string) {
-    if (!question.trim() || busy) return
-    setProblem('')
-    setBusy(true)
-    setText('')
-    try {
-      const result = await send('POST', '/api/guide', { message: question })
-      setChat([...chat, { role: 'user', content: question }, { role: 'assistant', content: result.reply, cards: result.cards }])
-    } catch (err) {
-      setProblem((err as Error).message)
-      setText(question)
-    }
-    setBusy(false)
+  // Copies the code to the clipboard and says so for a moment
+  async function copy() {
+    await navigator.clipboard?.writeText(body).catch(() => undefined)
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 1500)
   }
 
   return (
-    <div className="page-narrow pb-32">
-      <div>
-        <p className="eyebrow">Your AI career guide</p>
-        <h1 className="heading">Guide</h1>
+    <div className="my-2 overflow-hidden rounded-2xl bg-ink text-white">
+      <div className="flex items-center justify-between gap-2 border-b border-white/15 pl-4">
+        <span className="text-xs font-semibold tracking-widest uppercase">{named ? first.trim() : 'Code'}</span>
+        <button type="button" onClick={copy} className="min-h-11 px-4 text-sm font-semibold hover:bg-white/10">
+          {copied ? 'Copied!' : 'Copy'}
+        </button>
       </div>
+      <pre className="overflow-x-auto p-4 text-sm leading-relaxed"><code>{body}</code></pre>
+    </div>
+  )
+}
 
-      <div className="flex flex-col gap-3.5" aria-live="polite">
+// Plain text with `inline code` and **bold**
+function Inline({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/).map((part, i) =>
+        part.startsWith('`') && part.endsWith('`') && part.length > 2 ? <code key={i} className="rounded bg-soft px-1.5 py-0.5 text-[0.9em]">{part.slice(1, -1)}</code>
+          : part.startsWith('**') && part.endsWith('**') && part.length > 4 ? <b key={i}>{part.slice(2, -2)}</b> : part,
+      )}
+    </>
+  )
+}
+
+// The text of one message: paragraphs, and code blocks (the parts between ``` marks)
+function MessageText({ text }: { text: string }) {
+  return (
+    <>
+      {text.split('```').map((part, i) => (i % 2 === 1 ? <CodeBlock key={i} code={part} /> : part.trim() ? <p key={i} className="whitespace-pre-wrap"><Inline text={part.trim()} /></p> : null))}
+    </>
+  )
+}
+
+// A card for one opportunity the Guide named: it links to our own details page
+function OpportunityCard({ o }: { o: Row }) {
+  return (
+    <div className="mt-3 rounded-2xl border border-line bg-page p-3.5">
+      <p className="text-xs font-semibold tracking-widest text-accent-text uppercase">{o.type}{o.location && ` · ${o.location}`}</p>
+      <p className="mt-1 text-lg leading-snug font-semibold">{o.title}</p>
+      <p className="text-sm text-muted">{o.organisation}{o.event_text ? ` · ${o.event_text}` : o.deadline_text ? ` · Closes ${o.deadline_text}` : ''}</p>
+      <Link to={`/opportunities/${o.id}`} {...hot(`/opportunities/${o.id}`)} className="link mt-1 inline-flex">See details</Link>
+    </div>
+  )
+}
+
+// Three dots that bounce while the Guide is getting ready to answer
+function Typing() {
+  return (
+    <div role="status" aria-label="Skillstair is typing" className="flex w-fit items-center gap-1.5 rounded-3xl border border-line bg-white px-4 py-4 shadow-sm shadow-ink/5">
+      {[0, 1, 2].map((i) => <span key={i} className="size-2.5 animate-bounce rounded-full bg-muted" style={{ animationDelay: `${i * 0.15}s` }} />)}
+    </div>
+  )
+}
+
+// The chat itself (used on the Guide screen and in the "Ask Skillstair" panel).
+// lessonId = the lesson that is open on screen (the Guide then knows what the learner is looking at).
+function GuideChat({ variant, lessonId }: { variant: 'page' | 'panel'; lessonId: number | null }) {
+  const { data: history, error } = useGet('/api/guide')
+  const { data: me } = useGet('/api/me')
+  const [pending, setPending] = useState<{ id: number; question: string; text: string } | null>(null)
+  const [text, setText] = useState('')
+  const [problem, setProblem] = useState('')
+  const box = useRef<HTMLTextAreaElement>(null)
+  const end = useRef<HTMLDivElement>(null)
+  const calm = useReducedMotion()
+  const busy = pending !== null
+
+  // Keep the newest message in view
+  const count = (history?.length ?? 0) + (pending ? 2 : 0)
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'end', behavior: calm || variant === 'panel' ? 'auto' : 'smooth' })
+  }, [count, pending?.text.length, calm, variant])
+
+  if (error) return <p role="alert" className="card text-accent-text">{error}</p>
+  if (!history || !me) return <div className="flex animate-pulse flex-col gap-3 p-1" role="status" aria-label="Loading"><div className="h-16 w-3/4 rounded-3xl bg-soft" /><div className="h-24 rounded-3xl bg-soft" /></div>
+  const firstName = (me.full_name ?? '').split(' ')[0] || 'there'
+  const greeting = `Hi ${firstName}! I'm Skillstair. I can explain lessons, help with your code, suggest where to start, and find grants, internships and tech events from our own list. What do you need?`
+  const shown = new Set((history as Row[]).map((h) => h.mine))
+  const messages: Row[] = [{ role: 'assistant', content: greeting }, ...(history as Row[])]
+
+  // Sends a question: the answer appears word by word
+  async function ask(question: string) {
+    const clean = question.trim()
+    if (!clean || busy) return
+    const id = Date.now()
+    setProblem('')
+    setText('')
+    setPending({ id, question: clean, text: '' })
+    try {
+      const result = await askGuide(clean, lessonId, (piece) => setPending((p) => (p ? { ...p, text: p.text + piece } : p)))
+      changeAll('/api/guide', (list) => [...(list as Row[]), { role: 'user', content: clean, mine: id }, { role: 'assistant', content: result.reply, cards: result.cards, mine: id }])
+    } catch (err) {
+      setProblem((err as Error).message)
+      setText(clean)
+    }
+    setPending(null)
+  }
+
+  // A starter chip: most send at once; the code one fills the box so the learner can paste their code
+  function pick(chip: (typeof chips)[number]) {
+    if (!chip.code) return ask(chip.text)
+    setText(codeTemplate)
+    box.current?.focus()
+  }
+
+  const bubble = (role: string) => `max-w-[92%] rounded-3xl px-4 py-3.5 text-base leading-snug ${role === 'user' ? 'self-end bg-brand text-white' : 'self-start border border-line bg-white shadow-sm shadow-ink/5'}`
+
+  return (
+    <div className={variant === 'panel' ? 'flex min-h-0 flex-1 flex-col' : 'flex min-h-[calc(100dvh-15rem)] flex-col gap-4'}>
+      <div className={`flex flex-col gap-3.5 ${variant === 'panel' ? 'flex-1 overflow-y-auto px-4 py-3' : 'flex-1'}`} aria-live="polite" aria-label="Conversation">
         {messages.map((m: Row, i: number) => (
-          <div key={i} className={`max-w-[88%] rounded-3xl px-4 py-3.5 text-base leading-snug ${m.role === 'user' ? 'self-end bg-brand text-white' : 'border border-line bg-white shadow-sm shadow-ink/5'}`}>
-            <p className="whitespace-pre-wrap">{m.content}</p>
-            {m.cards?.map((o: Row) => (
-              <div key={o.id} className="mt-3 rounded-2xl border border-line bg-page p-3.5">
-                <p className="text-xs font-semibold tracking-widest text-accent-text uppercase">{o.type}{o.location && ` · ${o.location}`}</p>
-                <p className="mt-1 text-lg font-semibold">{o.title}</p>
-                <div className="flex gap-4">
-                  <Link to={`/opportunities/${o.id}`} className="link">See details</Link>
-                  <a href={o.official_link} target="_blank" rel="noopener noreferrer" className="link">Official page ↗</a>
-                </div>
-              </div>
-            ))}
-            {m.cards?.length > 0 && <p className="mt-3 text-sm text-muted">I only recommend listings from our database, so I never make up jobs, deadlines or links.</p>}
+          <div key={i} className={bubble(m.role)}>
+            <MessageText text={m.content} />
+            {m.cards?.map((o: Row) => <OpportunityCard key={o.id} o={o} />)}
+            {m.cards?.length > 0 && <p className="mt-3 text-sm text-muted">These come from our own checked list. I never make up opportunities.</p>}
           </div>
         ))}
-        {busy && <p className="text-sm text-muted">The Guide is thinking...</p>}
+        {pending && !shown.has(pending.id) && (
+          <>
+            <div className={bubble('user')}><MessageText text={pending.question} /></div>
+            {pending.text ? <div className={bubble('assistant')}><MessageText text={pending.text} /></div> : <Typing />}
+          </>
+        )}
+        <div ref={end} className={variant === 'page' ? 'scroll-mb-56' : ''} />
       </div>
-      {problem && <p role="alert" className="rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent-text">{problem}</p>}
 
-      <div className="flex flex-wrap gap-2.5">
-        {chips.map((c) => (
-          <button key={c} type="button" onClick={() => ask(c)} disabled={busy} className="min-h-11 rounded-full border-2 border-line-dark bg-white px-4 text-[15px] font-semibold hover:bg-pale disabled:opacity-50">{c}</button>
-        ))}
-      </div>
-
-      <form onSubmit={(e) => { e.preventDefault(); ask(text) }} className="fixed inset-x-0 bottom-19 border-t border-line bg-white px-4 py-3 lg:bottom-0 lg:left-65">
-        <div className="mx-auto flex max-w-2xl gap-3">
-          <label htmlFor="ask" className="sr-only">Ask the Guide</label>
-          <input id="ask" value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask the Guide..." className="input flex-1 rounded-2xl" />
-          <button type="submit" disabled={busy} aria-label="Send" className="flex size-13 shrink-0 items-center justify-center rounded-2xl border-b-4 border-black/25 bg-brand text-white hover:bg-brand-dark disabled:opacity-50">
+      <div className={variant === 'panel' ? 'border-t border-line p-3' : 'sticky bottom-19 z-10 flex flex-col gap-3 rounded-3xl border border-line bg-white/95 p-3 shadow-lg backdrop-blur-sm lg:bottom-4'}>
+        {problem && <p role="alert" className="mb-2 rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent-text">{problem}</p>}
+        <div className="mb-2.5 flex gap-2 overflow-x-auto pb-1 lg:flex-wrap lg:overflow-visible" role="group" aria-label="Starter questions">
+          {chips.map((c) => (
+            <button key={c.text} type="button" onClick={() => pick(c)} disabled={busy} className="min-h-11 shrink-0 rounded-full border-2 border-line-dark bg-white px-4 text-[15px] font-semibold hover:bg-pale disabled:opacity-50">{c.text}</button>
+          ))}
+        </div>
+        <form onSubmit={(e) => { e.preventDefault(); ask(text) }} className="flex items-end gap-2.5">
+          <label htmlFor={`ask-${variant}`} className="sr-only">Ask Skillstair</label>
+          <textarea ref={box} id={`ask-${variant}`} value={text} rows={text.includes('\n') ? 4 : 1} maxLength={6000} onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(text) } }}
+            placeholder="Ask about a lesson, your code, or opportunities..." className="input max-h-48 min-h-13 flex-1 resize-none rounded-2xl" />
+          <button type="submit" disabled={busy || !text.trim()} aria-label="Send" className="flex size-13 shrink-0 items-center justify-center rounded-2xl border-b-4 border-black/25 bg-brand text-white hover:bg-brand-dark disabled:opacity-50">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" /></svg>
           </button>
+        </form>
+      </div>
+    </div>
+  )
+}
+
+// The floating "Ask Skillstair" panel (opened by the button in App.tsx)
+export function GuidePanel({ onClose, lessonId }: { onClose: () => void; lessonId: number | null }) {
+  // Escape closes it
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  return (
+    <>
+      <m.div className="fixed inset-0 z-40 bg-ink/50 lg:hidden" onClick={onClose} aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} />
+      <m.div role="dialog" aria-label="Ask Skillstair" className="fixed inset-x-0 bottom-0 z-50 flex h-[88dvh] flex-col rounded-t-3xl bg-white shadow-xl lg:inset-x-auto lg:right-6 lg:bottom-6 lg:h-170 lg:max-h-[calc(100dvh-3rem)] lg:w-110 lg:rounded-3xl lg:border lg:border-line" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: 'easeOut' }}>
+        <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2">
+          <div>
+            <p className="font-heading text-lg font-extrabold">Ask Skillstair</p>
+            <p className="text-xs text-muted">{lessonId ? 'I can see the lesson you have open.' : 'Lessons, code, where to start, opportunities'}</p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close Ask Skillstair" className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-pale">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+          </button>
         </div>
-      </form>
+        <GuideChat variant="panel" lessonId={lessonId} />
+      </m.div>
+    </>
+  )
+}
+
+// Guide: the same helper as a full screen
+export default function Guide() {
+  return (
+    <div className="page-narrow pb-24">
+      <div>
+        <p className="eyebrow">Ask Skillstair</p>
+        <h1 className="heading">Guide</h1>
+        <p className="mt-1 text-base text-muted">Your helper for lessons, code, where to start and real opportunities.</p>
+      </div>
+      <GuideChat variant="page" lessonId={null} />
     </div>
   )
 }
