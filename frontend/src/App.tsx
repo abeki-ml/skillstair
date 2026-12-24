@@ -2,7 +2,7 @@ import { Suspense, use, useEffect, useLayoutEffect, useRef, useState, type Compo
 import { BookOpen, Briefcase, Check, ChevronUp, House, Layers, LogOut, MessageCircle, Moon, Smartphone, Sun, type LucideIcon } from 'lucide-react'
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { hot, setScreenLoader, setTheme, signOut, useGet, useLoggedIn, useTheme, type Theme } from './api'
-import Welcome, { ThemeToggle } from './screens/Welcome'
+import Welcome, { Avatar, ThemeToggle } from './screens/Welcome'
 import { Steppy } from './components/Steppy'
 
 // Every other screen is loaded in its own piece, only when it is needed.
@@ -49,8 +49,9 @@ const Guide = screenOf(() => import('./screens/Guide'))
 const GuidePanel = screenOf<{ onClose: () => void; lessonId: number | null }>(() => import('./screens/Guide').then((module) => ({ default: module.GuidePanel })))
 const Certificate = screenOf(() => import('./screens/Certificate'))
 const Portfolio = screenOf(() => import('./screens/Portfolio'))
+const Profile = screenOf(() => import('./screens/Profile'))
 const Admin = screenOf(() => import('./screens/Admin'))
-const pieces = { signup: SignUp, track: ChooseTrack, home: Home, learn: Learn, lesson: Lesson, build: Build, project: Project, opportunities: Opportunities, opportunity: OpportunityDetail, guide: Guide, panel: GuidePanel, certificate: Certificate, portfolio: Portfolio, admin: Admin }
+const pieces = { signup: SignUp, track: ChooseTrack, home: Home, learn: Learn, lesson: Lesson, build: Build, project: Project, opportunities: Opportunities, opportunity: OpportunityDetail, guide: Guide, panel: GuidePanel, certificate: Certificate, portfolio: Portfolio, profile: Profile, admin: Admin }
 
 // Starts loading the code of the screen at this address
 function loadPiece(to: string) {
@@ -108,9 +109,9 @@ const looks: { value: Theme; name: string; icon: LucideIcon }[] = [
   { value: 'dark', name: 'Dark', icon: Moon },
 ]
 
-// The profile button and its menu: "Appearance" (Phone setting, Light or Dark) and Sign out.
+// The profile button and its menu: "My profile", "Appearance" (Phone setting, Light or Dark) and Sign out.
 // On a laptop (placement "up") it sits at the bottom of the sidebar and shows the name; on a phone it is a round button in the top bar.
-function ProfileMenu({ name, onLeave, placement }: { name: string; onLeave: () => void; placement: 'up' | 'down' }) {
+function ProfileMenu({ name, photo, onLeave, placement }: { name: string; photo: string; onLeave: () => void; placement: 'up' | 'down' }) {
   const { theme } = useTheme()
   const [open, setOpen] = useState(false)
   const wrap = useRef<HTMLDivElement>(null)
@@ -148,12 +149,17 @@ function ProfileMenu({ name, onLeave, placement }: { name: string; onLeave: () =
   return (
     <div ref={wrap} className="relative min-w-0">
       <button ref={button} type="button" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label={`Profile menu${name ? `, ${name}` : ''}`} className="flex min-h-11 items-center gap-2.5 rounded-full pr-1 hover:bg-pale lg:rounded-xl lg:pr-2">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sky text-[13px] font-semibold text-link">{name.slice(0, 2).toUpperCase() || '?'}</span>
+        <Avatar name={name} url={photo} size={40} decorative />
         <span className="hidden min-w-0 flex-1 truncate text-sm font-semibold lg:block">{name || 'Learner'}</span>
         <ChevronUp size={16} aria-hidden="true" className={`hidden text-muted lg:block ${open ? '' : 'rotate-180'}`} />
       </button>
       {open && (
         <div role="menu" aria-label="Profile" onKeyDown={arrows} className={`absolute z-40 w-60 rounded-2xl border border-line-dark bg-card p-2 shadow-lg shadow-night/15 ${placement === 'up' ? 'bottom-full left-0 mb-2' : 'top-full right-0 mt-2'}`}>
+          <Link to="/profile" {...hot('/profile')} role="menuitem" onClick={() => setOpen(false)} className={`${row} py-2`}>
+            <Avatar name={name} url={photo} size={32} decorative />
+            <span className="flex min-w-0 flex-col leading-tight"><span className="truncate">{name || 'My profile'}</span><span className="text-xs font-normal text-muted">View your profile</span></span>
+          </Link>
+          <div className="my-1.5 h-px bg-line" role="separator" />
           <p className="px-3 pt-1 pb-1 text-xs font-semibold tracking-widest text-muted uppercase">Appearance</p>
           {looks.map(({ value, name: label, icon: Glyph }) => (
             <button key={value} type="button" role="menuitemradio" aria-checked={theme === value} onClick={() => { setTheme(value); setOpen(false) }} className={row}>
@@ -178,6 +184,7 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
   const navigate = useNavigate()
   const { data: me } = useGet('/api/me')
   const name: string = me?.full_name || ''
+  const photo: string = me?.avatar_url || ''
 
   // Signs out and goes to the first screen
   async function leave() {
@@ -200,7 +207,7 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
         </nav>
         <div className="mt-auto flex flex-col gap-2 p-2">
           <div className="flex items-center justify-between gap-1">
-            <ProfileMenu name={name} onLeave={leave} placement="up" />
+            <ProfileMenu name={name} photo={photo} onLeave={leave} placement="up" />
             <ThemeToggle tip="above" />
           </div>
           <button type="button" onClick={leave} className="link text-sm">Sign out</button>
@@ -212,7 +219,7 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
           <Link to="/home" {...hot('/home')} aria-label="Skillstair home"><Logo /></Link>
           <div className="flex items-center gap-1">
             <ThemeToggle />
-            <ProfileMenu name={name} onLeave={leave} placement="down" />
+            <ProfileMenu name={name} photo={photo} onLeave={leave} placement="down" />
           </div>
         </header>
         <main data-scroll className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-6 pb-24 lg:px-12 lg:pt-10 lg:pb-20 print:overflow-visible">
@@ -330,6 +337,7 @@ export default function App() {
       <Route path="/guide" element={<Guide />} />
       <Route path="/certificate" element={<Certificate />} />
       <Route path="/verify/:id" element={<Certificate />} />
+      <Route path="/profile" element={<Profile />} />
       <Route path="/portfolio" element={<Portfolio />} />
       <Route path="/portfolio/:id" element={<Portfolio />} />
       <Route path="/admin" element={<Admin />} />

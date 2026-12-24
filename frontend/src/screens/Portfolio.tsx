@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { send, useGet, type Row } from '../api'
 import { Steppy } from '../components/Steppy'
+import { Avatar } from './Welcome'
 
 // Portfolio + CV. /portfolio is mine (with the public switch). /portfolio/ID is the public page.
 export default function Portfolio() {
@@ -28,7 +29,7 @@ export default function Portfolio() {
     <div className={`mx-auto grid w-full max-w-270 gap-4 lg:grid-cols-[340px_1fr] lg:items-start lg:gap-6 ${id ? 'p-5 lg:py-12' : ''}`}>
       <div className="flex flex-col gap-4 lg:sticky lg:top-10 lg:gap-6">
         <section className="card flex flex-col items-start gap-3">
-          <div className="flex size-20 items-center justify-center rounded-full bg-sky font-heading text-3xl font-extrabold text-link" aria-hidden="true">{page.name.slice(0, 2).toUpperCase()}</div>
+          <Avatar name={page.name} url={page.avatar_url} size={80} />
           <div>
             <h1 className="heading">{page.name}</h1>
             <p className="mt-1 text-lg text-muted">{page.track} learner</p>

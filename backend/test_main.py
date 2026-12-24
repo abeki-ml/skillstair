@@ -1094,3 +1094,46 @@ def test_public_opportunities_strip():
     assert len(rows) == 8 and rows[0]["title"] == "Real 8"
     assert "Gone" not in str(rows) and "Hidden draft" not in str(rows)
     assert set(rows[0]) == {"id", "title", "type", "organisation", "deadline_text", "event_text"}
+
+
+# ---------- Profile page: name, photo, member since ----------
+
+
+# The name must be 2 to 60 characters (extra spaces are tidied)
+def test_profile_name_rules():
+    client = login_as("pname")
+    assert client.put("/api/me", json={"full_name": "A"}).status_code == 400
+    assert client.put("/api/me", json={"full_name": "x" * 61}).status_code == 400
+    assert client.put("/api/me", json={"full_name": "   "}).status_code == 400
+    assert client.put("/api/me", json={"full_name": "  Ada   Okafor "}).json()["full_name"] == "Ada Okafor"
+    assert client.get("/api/me").json()["full_name"] == "Ada Okafor"
+
+
+# A photo address is only accepted when it is inside the learner's own folder of the avatars bucket; "" removes it
+def test_profile_photo_rules():
+    client = login_as("pphoto")
+    base = "https://example.supabase.co/storage/v1/object/public/avatars"
+    assert client.get("/api/me").json()["avatar_url"] == ""
+    mine = f"{base}/pphoto/avatar-1.webp"
+    assert client.put("/api/me", json={"avatar_url": mine}).json()["avatar_url"] == mine
+    assert client.put("/api/me", json={"avatar_url": f"{base}/someone-else/avatar-1.webp"}).status_code == 400
+    assert client.put("/api/me", json={"avatar_url": "https://evil.example/x.png"}).status_code == 400
+    assert client.put("/api/me", json={"avatar_url": f"{base}/pphoto/../other/x.webp"}).status_code == 400  # no climbing into another folder
+    assert client.get("/api/me").json()["avatar_url"] == mine
+    assert client.put("/api/me", json={"full_name": "Ada Okafor"}).json()["avatar_url"] == mine  # a name change keeps the photo
+    assert client.put("/api/me", json={"avatar_url": ""}).json()["avatar_url"] == ""
+
+
+# New profiles get a "member since" date, and a public portfolio shows the photo
+def test_profile_member_since_and_portfolio_photo():
+    client = login_as("pmember")
+    assert client.get("/api/me").json()["created_at"].startswith(str(date.today().year))
+    mine = "https://example.supabase.co/storage/v1/object/public/avatars/pmember/avatar-2.webp"
+    client.put("/api/me", json={"avatar_url": mine, "portfolio_public": True})
+    assert TestClient(app).get("/api/portfolio/pmember").json()["avatar_url"] == mine
+
+
+# The photo and "member since" columns are added to an older database
+def test_new_profile_columns_exist():
+    names = [c["name"] for c in inspect(engine).get_columns("profiles")]
+    assert "avatar_url" in names and "created_at" in names

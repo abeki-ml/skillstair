@@ -101,6 +101,8 @@ def list_tracks(db: Session = Depends(get_db)):
 
 # ---------- Me ----------
 
+AVATAR_BUCKET = "avatars"  # the Supabase Storage bucket for profile photos (the website uses the same name)
+
 
 class ProfileIn(BaseModel):
     full_name: str | None = None
@@ -108,6 +110,7 @@ class ProfileIn(BaseModel):
     data_saver: bool | None = None
     goal: str | None = None
     hours_per_week: int | None = None  # 0 clears it
+    avatar_url: str | None = None  # the photo address ('' removes the photo)
 
 
 class TrackIn(BaseModel):
@@ -117,7 +120,8 @@ class TrackIn(BaseModel):
 # The profile as the website needs it
 def profile_json(user: Profile):
     return {"id": user.id, "full_name": user.full_name, "track_id": user.track_id, "is_admin": user.is_admin, "portfolio_public": user.portfolio_public,
-            "data_saver": user.data_saver, "goal": user.goal, "hours_per_week": user.hours_per_week}
+            "data_saver": user.data_saver, "goal": user.goal, "hours_per_week": user.hours_per_week, "avatar_url": user.avatar_url,
+            "created_at": user.created_at.isoformat() if user.created_at else None}
 
 
 # Who am I?
@@ -130,13 +134,22 @@ def get_me(user: Profile = Depends(current_user)):
 @app.put("/api/me")
 def update_me(body: ProfileIn, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     if body.full_name is not None:
-        user.full_name = body.full_name.strip()[:100]
+        name = " ".join(body.full_name.split())
+        if not 2 <= len(name) <= 60:
+            raise HTTPException(400, "Your name must be 2 to 60 characters.")
+        user.full_name = name
     if body.portfolio_public is not None:
         user.portfolio_public = body.portfolio_public
     if body.data_saver is not None:
         user.data_saver = body.data_saver
     if body.goal is not None:
         user.goal = body.goal.strip()[:300]
+    if body.avatar_url is not None:
+        # Only a photo inside the learner's own folder of the avatars bucket is accepted (or "" to remove it)
+        own_folder = f"{settings.supabase_url.rstrip('/')}/storage/v1/object/public/{AVATAR_BUCKET}/{user.id}/"
+        if body.avatar_url and (not body.avatar_url.startswith(own_folder) or ".." in body.avatar_url or len(body.avatar_url) > 500):
+            raise HTTPException(400, "That photo address is not allowed.")
+        user.avatar_url = body.avatar_url
     if body.hours_per_week is not None:
         if not 0 <= body.hours_per_week <= 168:
             raise HTTPException(400, "Study hours per week must be between 0 and 168.")
@@ -950,7 +963,7 @@ def portfolio_of(db: Session, user: Profile):
             projects.append({"title": p.title, "brief": p.brief, "submission": last.submission, "capstone": p.marking is not None, "score": last.score})
     track = db.get(Track, user.track_id) if user.track_id else None
     cert = db.query(Certificate).filter_by(user_id=user.id).first()
-    return {"id": user.id, "name": user.full_name, "track": track.title if track else "", "public": user.portfolio_public,
+    return {"id": user.id, "name": user.full_name, "avatar_url": user.avatar_url, "track": track.title if track else "", "public": user.portfolio_public,
             "skills": [m for m, flags in modules.items() if all(flags)], "projects": projects, "certificate_id": cert.id if cert else None}
 
 

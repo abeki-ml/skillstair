@@ -130,6 +130,55 @@ Never commit `.env` files or share these keys.
 4. Make yourself admin (after you signed up once and opened the app). In the SQL editor run:
    `update profiles set is_admin = true where id = (select id from auth.users where email = 'YOUR EMAIL');`
 
+## Profile photos: set up the "avatars" bucket (you do this once)
+
+The Profile page (`/profile`) lets a learner add a photo. The browser makes it 256 x 256 (WebP, under 100 KB) and uploads it straight to Supabase Storage, into a folder named with the learner's user id. Do this in the Supabase dashboard:
+
+1. **Run the SQL.** Supabase > SQL Editor > New query > paste all of the block below > Run. It makes the bucket (public to view, 200 KB limit, only WebP or JPEG) and the safety rules. It is safe to run twice (the policies are dropped and made again).
+2. **Check it:** Storage should now list a **public** bucket called `avatars`, and Storage > Policies should show 4 policies for `avatars`.
+3. **Restart the backend** (stop uvicorn with Ctrl+C, start it again). On start it adds the two new profile columns by itself. Then do step 4.
+4. **Run the second SQL block** (the "profiles" block) to fill in "Member since" for people who signed up before this change.
+
+```sql
+-- 1. The bucket: anyone can view the photos, files stay small, only WebP/JPEG
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', true, 204800, array['image/webp', 'image/jpeg'])
+on conflict (id) do update
+  set public = true, file_size_limit = 204800, allowed_mime_types = array['image/webp', 'image/jpeg'];
+
+-- 2. The rules. Each learner's folder is named with their user id.
+drop policy if exists "Anyone can view avatars" on storage.objects;
+drop policy if exists "Users upload to their own avatar folder" on storage.objects;
+drop policy if exists "Users change their own avatar files" on storage.objects;
+drop policy if exists "Users delete their own avatar files" on storage.objects;
+
+create policy "Anyone can view avatars" on storage.objects
+  for select using (bucket_id = 'avatars');
+
+create policy "Users upload to their own avatar folder" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+create policy "Users change their own avatar files" on storage.objects
+  for update to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text)
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+create policy "Users delete their own avatar files" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+```
+
+```sql
+-- The profiles table: the backend adds these two columns by itself when it starts; this is the same thing done by hand, plus
+-- filling in "Member since" from the date each person signed up (only rows that have no date yet; nothing is deleted).
+alter table profiles add column if not exists avatar_url text not null default '';
+alter table profiles add column if not exists created_at timestamp;
+update profiles p set created_at = u.created_at from auth.users u where u.id::text = p.id and p.created_at is null;
+```
+
+Notes: the backend only accepts a photo address that points into the learner's own folder of the `avatars` bucket. The bucket must be named exactly `avatars` (the website and the backend both use that name). A public portfolio shows the learner's photo (the learner turns the portfolio on themselves).
+
 ## Cloudflare R2 settings for lesson videos
 
 Playing a video needs only a **public** bucket (turn on the public `r2.dev` address, or connect your own domain). The **Download** button needs CORS too:

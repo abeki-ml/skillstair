@@ -4,6 +4,7 @@ import { m, useReducedMotion } from 'motion/react'
 import { Send, X } from 'lucide-react'
 import { askGuide, changeAll, hot, useGet, type Row } from '../api'
 import { Steppy } from '../components/Steppy'
+import { Avatar } from './Welcome'
 
 // The four starter questions. "code" opens the box with a template, because the Guide needs the code to help.
 const chips = [
@@ -145,6 +146,14 @@ function GuideChat({ variant, lessonId }: { variant: 'page' | 'panel'; lessonId:
     </div>
   )
 
+  // A message from the learner: their photo (or initials) stands next to the bubble
+  const fromMe = (key: string | number, body: React.ReactNode) => (
+    <div key={key} className="flex max-w-[96%] items-end gap-2 self-end">
+      {body}
+      <Avatar name={me.full_name ?? ''} url={me.avatar_url} size={32} decorative className="mb-1" />
+    </div>
+  )
+
   return (
     <div className={variant === 'panel' ? 'flex min-h-0 flex-1 flex-col' : 'flex flex-1 flex-col gap-4'}>
       <div className={`flex flex-col gap-3.5 ${variant === 'panel' ? 'flex-1 overflow-y-auto px-4 py-3' : 'flex-1'}`} aria-live="polite" aria-label="Conversation">
@@ -156,11 +165,11 @@ function GuideChat({ variant, lessonId }: { variant: 'page' | 'panel'; lessonId:
               {m.cards?.length > 0 && <p className="mt-3 text-sm text-muted">These come from our own checked list. I never make up opportunities.</p>}
             </div>
           )
-          return m.role === 'user' ? <div key={i} className="flex flex-col">{body}</div> : fromSteppy(i, false, body)
+          return m.role === 'user' ? fromMe(i, body) : fromSteppy(i, false, body)
         })}
         {pending && !shown.has(pending.id) && (
           <>
-            <div className={bubble('user')}><MessageText text={pending.question} /></div>
+            {fromMe('pending-question', <div className={bubble('user')}><MessageText text={pending.question} /></div>)}
             {fromSteppy('pending', true, pending.text ? <div className={bubble('assistant')}><MessageText text={pending.text} /></div> : <Typing />)}
           </>
         )}

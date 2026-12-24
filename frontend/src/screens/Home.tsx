@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { Flame, Moon, Play, Smartphone, Sun, Zap } from 'lucide-react'
-import { changeAll, hot, send, setTheme, signOut, useGet, useTheme, warmUp, xpOf, type Row } from '../api'
+import { hot, saveProfile, setTheme, signOut, useToast, useGet, useTheme, warmUp, xpOf, type Row } from '../api'
 import { CountUp, ModuleStairs } from './Learn'
-import { GoalChoices, HoursChoices } from './ChooseTrack'
+import { GoalChoices, HoursChoices, Toast } from './ChooseTrack'
 import { Steppy, SteppySays } from '../components/Steppy'
 
 const days = ['M', 'T', 'W', 'T', 'F']
@@ -47,29 +47,19 @@ function finishEstimate(chaptersLeft: number, hoursPerWeek: number | null) {
 
 // Settings: light or dark look, data saver switch, learning goal and study hours (the Guide uses the last two to give better advice)
 function Settings({ me }: { me: Row }) {
-  const [toast, setToast] = useState<{ ok: boolean; text: string } | null>(null)
-  const [goal, setGoal] = useState<string>(me.goal ?? '')
+  const [toast, show] = useToast()
   const { theme: look } = useTheme()
-
-  // The "Saved ✓" message goes away after 2 seconds (the "Couldn't save" message after 5)
-  useEffect(() => {
-    if (!toast) return
-    const timer = setTimeout(() => setToast(null), toast.ok ? 2000 : 5000)
-    return () => clearTimeout(timer)
-  }, [toast])
 
   // Saves one setting at once on screen, and in the profile (undone if it fails), then shows the message
   async function save(change: Row) {
-    const before = { data_saver: me.data_saver, goal: me.goal, hours_per_week: me.hours_per_week }
-    changeAll('/api/me', (data) => ({ ...data, ...change }))
+    const dataSaverBefore = me.data_saver
     if ('data_saver' in change) localStorage.setItem('dataSaver', change.data_saver ? '1' : '0')
     try {
-      await send('PUT', '/api/me', change)
-      setToast({ ok: true, text: 'Saved ✓' })
+      await saveProfile(change)
+      show({ ok: true, text: 'Saved ✓' })
     } catch {
-      changeAll('/api/me', (data) => ({ ...data, ...before }))
-      if ('data_saver' in change) localStorage.setItem('dataSaver', before.data_saver ? '1' : '0')
-      setToast({ ok: false, text: "Couldn't save, try again" })
+      if ('data_saver' in change) localStorage.setItem('dataSaver', dataSaverBefore ? '1' : '0')
+      show({ ok: false, text: "Couldn't save, try again" })
     }
   }
 
@@ -100,19 +90,15 @@ function Settings({ me }: { me: Row }) {
       </fieldset>
       <fieldset className="flex flex-col gap-2">
         <legend className="text-base font-semibold">Your goal (optional)</legend>
-        <p className="text-sm text-muted">Steppy uses it to give you better advice. Tap again to clear.</p>
-        <GoalChoices value={goal} onChange={(text, final) => { setGoal(text); if (final && text.trim() !== (me.goal ?? '')) save({ goal: text.trim() }) }} />
+        <p className="text-sm text-muted">Steppy uses it to give you better advice. Tap again to clear. You can also change it on your <Link to="/profile" className="link">profile page</Link>.</p>
+        <GoalChoices value={me.goal ?? ''} onChange={(goal) => save({ goal })} />
       </fieldset>
       <fieldset className="flex flex-col gap-2">
         <legend className="text-base font-semibold">Hours per week</legend>
         <p className="text-sm text-muted">How long you can study each week. It decides the "finish in about" line on Home. Tap again to clear.</p>
         <HoursChoices value={me.hours_per_week ?? null} onChange={(hours) => save({ hours_per_week: hours })} />
       </fieldset>
-      {toast && (
-        <div className="pointer-events-none fixed inset-x-0 top-16 z-50 flex justify-center px-4 lg:top-6">
-          <p role={toast.ok ? 'status' : 'alert'} className={`rise rounded-full border border-white/25 px-5 py-3 text-sm font-semibold shadow-lg ${toast.ok ? 'bg-night text-white' : 'bg-accent-tint text-accent-text'}`}>{toast.text}</p>
-        </div>
-      )}
+      <Toast toast={toast} />
     </section>
   )
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronLeft } from 'lucide-react'
-import { changeAll, send, useGet } from '../api'
+import { changeAll, goalChoices, hoursButton, hourChoices, send, useGet } from '../api'
 import { ThemeToggle } from './Welcome'
 
 // Makes a card lean a little toward the mouse. Only on a laptop with a mouse, and never with "reduce motion".
@@ -21,46 +21,40 @@ function lean() {
   }
 }
 
-// The goals a learner can tap (anything else can be typed under "Something else")
-const goalChoices = ['Get my first tech job', 'Earn money freelancing', 'Build my own projects', 'Learn a new skill']
-// The study hours a learner can tap
-const hourChoices = [2, 4, 6, 8, 10, 15, 20]
-
-// The look of one tap-to-choose button (used for goals and hours, here and in Settings)
+// The look of one tap-to-choose button (used for goals and hours, here and on the Profile page)
 const chipClass = (on: boolean) => `min-h-11 rounded-xl border-2 px-4 text-[15px] font-semibold ${on ? 'border-brand bg-pale text-link' : 'border-line bg-card text-ink hover:border-line-dark'}`
 
-// "What do you want to reach?" as buttons plus "Something else" (a box to type in).
-// onChange(goal, final): final is true when the choice is done (a button was tapped, or the typing box was left), false while typing.
-export function GoalChoices({ value, onChange }: { value: string; onChange: (goal: string, final: boolean) => void }) {
-  const [typing, setTyping] = useState(false)
-  const custom = typing || (value !== '' && !goalChoices.includes(value))
+// "What do you want to reach?" as buttons. The chosen one shows as pressed; tapping it again clears it.
+export function GoalChoices({ value, onChange }: { value: string; onChange: (goal: string) => void }) {
   return (
-    <div role="group" aria-label="Your goal" className="flex flex-col gap-2.5">
-      <div className="flex flex-wrap gap-2">
-        {goalChoices.map((goal) => {
-          const on = !custom && value === goal
-          return <button key={goal} type="button" aria-pressed={on} onClick={() => { setTyping(false); onChange(on ? '' : goal, true) }} className={chipClass(on)}>{goal}</button>
-        })}
-        <button type="button" aria-pressed={custom} onClick={() => setTyping(true)} className={chipClass(custom)}>Something else</button>
-      </div>
-      {custom && (
-        <div>
-          <label htmlFor="goal-text" className="text-sm font-semibold">Your goal, in your own words</label>
-          <input id="goal-text" autoFocus={typing} value={goalChoices.includes(value) ? '' : value} maxLength={300} onChange={(e) => onChange(e.target.value, false)} onBlur={(e) => onChange(e.target.value, true)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} placeholder="For example: get my first data job" className="input mt-1" />
-        </div>
-      )}
+    <div role="group" aria-label="Your goal" className="flex flex-wrap gap-2">
+      {goalChoices.map((goal) => {
+        const on = value === goal
+        return <button key={goal} type="button" aria-pressed={on} onClick={() => onChange(on ? '' : goal)} className={chipClass(on)}>{goal}</button>
+      })}
     </div>
   )
 }
 
 // "How many hours a week can you study?" as buttons. Tapping the chosen one again clears it.
 export function HoursChoices({ value, onChange }: { value: number | null; onChange: (hours: number) => void }) {
+  const chosen = hoursButton(value)
   return (
     <div role="group" aria-label="Hours per week" className="flex flex-wrap gap-2">
       {hourChoices.map((hours) => {
-        const on = value === hours
-        return <button key={hours} type="button" aria-pressed={on} onClick={() => onChange(on ? 0 : hours)} className={`${chipClass(on)} min-w-20`}>{hours} hours</button>
+        const on = chosen === hours
+        return <button key={hours} type="button" aria-pressed={on} onClick={() => onChange(on ? 0 : hours)} className={`${chipClass(on)} min-w-24`}>{hours === 10 ? '10+ hours' : `${hours} hours`}</button>
       })}
+    </div>
+  )
+}
+
+// The short message from useToast ("Saved ✓" or a "Couldn't save" message), shown at the top of the screen
+export function Toast({ toast }: { toast: { ok: boolean; text: string } | null }) {
+  if (!toast) return null
+  return (
+    <div className="pointer-events-none fixed inset-x-0 top-16 z-50 flex justify-center px-4 lg:top-6">
+      <p role={toast.ok ? 'status' : 'alert'} className={`rise rounded-full border border-white/25 px-5 py-3 text-sm font-semibold shadow-lg ${toast.ok ? 'bg-night text-white' : 'bg-accent-tint text-accent-text'}`}>{toast.text}</p>
     </div>
   )
 }
@@ -154,7 +148,7 @@ export default function ChooseTrack() {
         {step === 'hours' && <><h1 className="heading">How many hours a week can you study?</h1><p className="mt-1.5 text-[15px] leading-normal text-muted">We use it to tell you how long the course could take. Tap one, or skip for now.</p></>}
       </div>
 
-      {step === 'goal' && <GoalChoices value={goal} onChange={(text) => setGoal(text)} />}
+      {step === 'goal' && <GoalChoices value={goal} onChange={setGoal} />}
       {step === 'hours' && <HoursChoices value={hours} onChange={(h) => setHours(h || null)} />}
 
       {step === 'track' && <div role="group" aria-label="Tracks" className="flex flex-col gap-2.5">

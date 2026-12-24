@@ -28,7 +28,7 @@ frontend/src/
   screens/  Welcome.tsx, SignUp.tsx, ChooseTrack.tsx, Home.tsx,
             Learn.tsx, Lesson.tsx, Build.tsx, Project.tsx,
             Opportunities.tsx, OpportunityDetail.tsx, Guide.tsx,
-            Certificate.tsx, Portfolio.tsx, Admin.tsx
+            Certificate.tsx, Portfolio.tsx, Profile.tsx, Admin.tsx
 backend/
   main.py           all API routes
   database.py       database connection + tables

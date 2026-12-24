@@ -83,6 +83,8 @@ class Profile(Base):
     data_saver: Mapped[bool] = mapped_column(default=False)  # watch the smaller 360p video when there is one
     goal: Mapped[str] = mapped_column(default="")  # what the learner wants to reach (optional)
     hours_per_week: Mapped[int | None]  # study time the learner can give (optional)
+    avatar_url: Mapped[str] = mapped_column(default="")  # profile photo address in Supabase Storage ("" = none, initials are shown)
+    created_at: Mapped[datetime | None] = mapped_column(default=now)  # when the profile was made ("Member since"); older profiles are filled in by the SQL in README
 
 
 # id is the slug from content.json. rules = the certificate rules (percent).
@@ -232,7 +234,8 @@ class Certificate(Base):
 # Columns added after the first version. create_tables adds any that an older database is missing (safe: it only adds, never deletes).
 NEW_COLUMNS = {
     "chapters": {"transcript": "TEXT NOT NULL DEFAULT ''", "video_url_low": "TEXT NOT NULL DEFAULT ''", "captions_url": "TEXT NOT NULL DEFAULT ''"},
-    "profiles": {"data_saver": "BOOLEAN NOT NULL DEFAULT FALSE", "goal": "TEXT NOT NULL DEFAULT ''", "hours_per_week": "INTEGER"},
+    "profiles": {"data_saver": "BOOLEAN NOT NULL DEFAULT FALSE", "goal": "TEXT NOT NULL DEFAULT ''", "hours_per_week": "INTEGER",
+                 "avatar_url": "TEXT NOT NULL DEFAULT ''", "created_at": "TIMESTAMP"},
     "opportunities": {"event_date": "DATE", "event_time": "TEXT NOT NULL DEFAULT ''"},
 }
 

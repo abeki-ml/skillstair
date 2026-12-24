@@ -257,6 +257,21 @@ function OpportunityStrip() {
   )
 }
 
+// A learner's round profile photo, or their initials when they have none (or the photo cannot load).
+// decorative: the words next to it already say who it is, so screen readers skip it.
+export function Avatar({ name, url, size = 40, decorative = false, className = '' }: { name: string; url?: string; size?: number; decorative?: boolean; className?: string }) {
+  const [broken, setBroken] = useState('') // the address that failed to load
+  const box = { width: size, height: size }
+  if (url && broken !== url) {
+    return <img src={url} alt={decorative ? '' : `Profile photo of ${name || 'the learner'}`} onError={() => setBroken(url)} style={box} className={`shrink-0 rounded-full bg-sky object-cover ${className}`} />
+  }
+  return (
+    <span aria-hidden="true" style={{ ...box, fontSize: Math.round(size * 0.36) }} className={`flex shrink-0 items-center justify-center rounded-full bg-sky font-semibold text-link ${className}`}>
+      {name.trim().slice(0, 2).toUpperCase() || '?'}
+    </span>
+  )
+}
+
 // The first page: what Skillstair is, how it works, and where to start
 export default function Welcome() {
   return (

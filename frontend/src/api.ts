@@ -335,6 +335,7 @@ function dataFor(to: string): string[] {
   if (to === '/opportunities') return ['/api/opportunities?search=&type=&remote=false&closing_soon=false']
   if (to === '/certificate') return ['/api/certificate']
   if (to === '/portfolio') return ['/api/portfolio']
+  if (to === '/profile') return ['/api/me', '/api/tracks']
   if (part[1] === 'lesson' && part[2]) return [`/api/chapters/${part[2]}`]
   if (part[1] === 'project' && part[2]) return [`/api/projects/${part[2]}`]
   if (part[1] === 'opportunities' && part[2]) return [`/api/opportunities/${part[2]}`, '/api/tracks']
@@ -419,4 +420,84 @@ export function useGet(path: string | null, keepPrevious = false) {
     switching: !saved && Boolean(path) && data !== null && !error,
     reload: () => (path ? load(path, true).catch(() => undefined) : Promise.resolve()),
   }
+}
+
+// ---------- Profile: saving details and the photo ----------
+
+// Who is signed in: the user id and the sign-in email (they come from the login, not from our database)
+export async function whoAmI() {
+  const { data } = await supabase.auth.getSession()
+  return { id: data.session?.user.id ?? '', email: data.session?.user.email ?? '' }
+}
+
+// Saves a change to my profile. The screen shows it at once; if the server says no, the old values come back and the error is thrown.
+export async function saveProfile(change: Row) {
+  const mine: Row = memory.get('/api/me')?.data ?? {}
+  const before = Object.fromEntries(Object.keys(change).map((key) => [key, mine[key]]))
+  changeAll('/api/me', (data) => ({ ...data, ...change }))
+  try {
+    await send('PUT', '/api/me', change)
+  } catch (err) {
+    changeAll('/api/me', (data) => ({ ...data, ...before }))
+    throw err
+  }
+}
+
+const PHOTOS = 'avatars' // the Supabase Storage bucket for profile photos
+const PHOTO_FAILED = "We couldn't save your photo, so nothing was changed. Please try again."
+
+// The file name of a stored photo, from its public address (the part after ".../avatars/")
+const photoName = (url: string) => url.split(`/object/public/${PHOTOS}/`)[1] ?? ''
+
+// Uploads a new profile photo (already small) to my own folder, saves its address in my profile, then deletes the old photo.
+// If anything fails, the old photo stays and an error is thrown.
+export async function savePhoto(photo: Blob, oldUrl: string) {
+  const { id } = await whoAmI()
+  if (!id) throw new Error('Please sign in again.')
+  const name = `${id}/photo-${Date.now()}.${photo.type === 'image/webp' ? 'webp' : 'jpg'}`
+  try {
+    const { error } = await supabase.storage.from(PHOTOS).upload(name, photo, { contentType: photo.type, cacheControl: '31536000' })
+    if (error) throw error
+    const url = supabase.storage.from(PHOTOS).getPublicUrl(name).data.publicUrl
+    try {
+      await saveProfile({ avatar_url: url })
+    } catch (err) {
+      await supabase.storage.from(PHOTOS).remove([name])
+      throw err
+    }
+  } catch {
+    throw new Error(PHOTO_FAILED)
+  }
+  if (photoName(oldUrl)) await supabase.storage.from(PHOTOS).remove([photoName(oldUrl)]).catch(() => undefined)
+}
+
+// Goes back to initials: clears the address in my profile, then deletes the stored file
+export async function removePhoto(oldUrl: string) {
+  try {
+    await saveProfile({ avatar_url: '' })
+  } catch {
+    throw new Error("We couldn't remove your photo. Please try again.")
+  }
+  if (photoName(oldUrl)) await supabase.storage.from(PHOTOS).remove([photoName(oldUrl)]).catch(() => undefined)
+}
+
+// ---------- Choices shared by sign-up, Settings and the Profile page ----------
+
+// The goals a learner can tap. These exact words are saved in the profile, so the sign-up questions, Settings and the Profile page always agree.
+export const goalChoices = ['Get a job', 'Get an internship', 'Freelance', 'Just learning']
+// The study hours a learner can tap (10 means "10 or more")
+export const hourChoices = [2, 5, 10]
+// Which hours button matches a saved number (older saved numbers, like 4 or 15, land on the nearest button)
+export const hoursButton = (hours: number | null) => (!hours ? null : hours <= 3 ? 2 : hours <= 7 ? 5 : 10)
+
+// A short message that shows for a moment: "Saved ✓" for 2 seconds, or a "Couldn't save" message for 5.
+// Use: const [toast, showToast] = useToast(), then showToast({ ok: true, text: 'Saved ✓' }) and <Toast toast={toast} />
+export function useToast() {
+  const [toast, show] = useState<{ ok: boolean; text: string } | null>(null)
+  useEffect(() => {
+    if (!toast) return
+    const timer = setTimeout(() => show(null), toast.ok ? 2000 : 5000)
+    return () => clearTimeout(timer)
+  }, [toast])
+  return [toast, show] as const
 }
