@@ -620,9 +620,20 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
         </div>
       )}
       {hasVideo ? (
-        <video ref={video} controls playsInline preload="metadata" controlsList="nodownload" crossOrigin={hasCaptions ? 'anonymous' : undefined} src={videoSrc} onLoadedMetadata={restorePlace} onEnded={() => setEnded(true)} className="aspect-video w-full rounded-3xl bg-night">
-          {hasCaptions && <track kind="captions" srcLang="en" label="English" src={lesson.captions_url} />}
-        </video>
+        <div className="relative">
+          <video ref={video} controls playsInline preload="metadata" controlsList="nodownload" crossOrigin={hasCaptions ? 'anonymous' : undefined} src={videoSrc} onLoadedMetadata={restorePlace} onEnded={() => setEnded(true)} className="aspect-video w-full rounded-3xl bg-night">
+            {hasCaptions && <track kind="captions" srcLang="en" label="English" src={lesson.captions_url} />}
+          </video>
+          {hasCaptions && (
+            <button type="button" onClick={toggleCaptions} disabled={captionsBroken} aria-pressed={captionsOn && !captionsBroken}
+              aria-label={captionsBroken ? 'Captions are not available' : captionsOn ? 'Captions are on. Turn them off' : 'Captions are off. Turn them on'}
+              className={`absolute top-3 right-3 z-1 flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3.5 text-sm font-extrabold shadow-lg ${captionsOn && !captionsBroken ? 'bg-accent text-accent-ink' : 'border-2 border-white bg-black/75 text-white hover:bg-black'} disabled:opacity-60`}>
+              <Captions size={20} aria-hidden="true" />
+              CC
+              <span className="sr-only">{captionsBroken ? 'not available' : captionsOn ? 'on' : 'off'}</span>
+            </button>
+          )}
+        </div>
       ) : (
         <div className="flex aspect-video flex-col items-center justify-center gap-3 rounded-3xl bg-night text-white">
           <span className="flex size-16 items-center justify-center rounded-full bg-accent text-accent-ink"><Play size={26} fill="currentColor" strokeWidth={0} aria-hidden="true" /></span>
@@ -630,11 +641,10 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
         </div>
       )}
 
-      <div className={`relative -mt-2 grid gap-2 ${['grid-cols-4', 'grid-cols-3 sm:grid-cols-5', 'grid-cols-3 sm:grid-cols-6'][Number(hasLow) + Number(hasCaptions)]}`} role="group" aria-label="Video tools">
+      <div className={`relative -mt-2 grid gap-2 ${hasLow ? 'grid-cols-3 sm:grid-cols-5' : 'grid-cols-4'}`} role="group" aria-label="Video tools">
         <Tool label="Back 10s" onClick={() => skip(-10)} disabled={!hasVideo} icon={RotateCcw} />
         <Tool label="Forward 10s" onClick={() => skip(10)} disabled={!hasVideo} icon={RotateCw} />
         {hasLow && <Tool label="Quality" sub={quality === 'low' ? '360p' : '720p'} onClick={() => setMenu(!menu)} expanded={menu} icon={SlidersHorizontal} />}
-        {hasCaptions && <Tool label="Captions" sub={captionsBroken ? 'Not available' : captionsOn ? 'On' : 'Off'} onClick={toggleCaptions} pressed={captionsOn && !captionsBroken} disabled={captionsBroken} icon={Captions} />}
         <Tool label="Download" sub={size ? formatSize(size) : undefined} onClick={download} disabled={!hasVideo} icon={Download} />
         <Tool label="Share" onClick={share} icon={Share2} />
         {menu && (
