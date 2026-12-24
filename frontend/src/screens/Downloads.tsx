@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Captions, Download as DownloadIcon, Play, Trash2, WifiOff, X } from 'lucide-react'
 import { deleteAllDownloads, deleteDownload, markWatched, openDownload, sizeInWords, storageInfo, useDownloads, useOnline, useToast, type Download } from '../api'
 import { Toast } from './ChooseTrack'
+import { PracticeText } from './Lesson'
 
 // The date a lesson was downloaded, in words: "24 Dec 2026"
 const dateInWords = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -68,7 +69,7 @@ function OfflinePlayer({ item, videoUrl, captionsUrl, onClose }: { item: Downloa
       {item.practiceTask && (
         <div className="rounded-2xl bg-pale p-4">
           <h3 className="font-heading text-base font-bold">Practice task</h3>
-          <p className="mt-1 text-base leading-relaxed whitespace-pre-wrap">{item.practiceTask}</p>
+          <div className="mt-1"><PracticeText text={item.practiceTask} /></div>
         </div>
       )}
     </section>

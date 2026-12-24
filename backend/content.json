@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 11,
   "tracks": [
     {
       "slug": "machine-learning",
@@ -236,21 +236,85 @@
               "order": 1,
               "id": "ml-m2-l1",
               "title": "Python basics you need for ML",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://pub-fdd45229d12546569884603664257108.r2.dev/ml-m2-l1.mp4",
+              "duration_min": 9,
+              "practice_task": "In a new Colab notebook named python-basics-practice.ipynb: 1) Write a function called average that takes a list of prices and returns their average (hint: sum(prices) adds them up and len(prices) counts them). 2) Test it with print(average([1200, 800, 1500, 950])). You should get 1112.5. 3) Bonus: print the result with an f-string, like \"The average price is ₦1112.5\". 4) Share the notebook link (Anyone with the link, Viewer).",
+              "quiz": [
+                {
+                  "question": "What does print(len([5, 10, 15])) show?",
+                  "options": [
+                    "15",
+                    "3",
+                    "30"
+                  ],
+                  "answer": 1,
+                  "explanation": "len counts how many items are in the list. There are 3."
+                },
+                {
+                  "question": "Which of these is a dictionary?",
+                  "options": [
+                    "[\"Ada\", 20]",
+                    "(\"Ada\", 20)",
+                    "{\"name\": \"Ada\", \"age\": 20}"
+                  ],
+                  "answer": 2,
+                  "explanation": "A dictionary uses curly brackets and stores values with labels (keys), like \"name\" and \"age\"."
+                },
+                {
+                  "question": "What does return do in a function?",
+                  "options": [
+                    "Sends a value back to where the function was used",
+                    "Prints the value on the screen",
+                    "Deletes the function"
+                  ],
+                  "answer": 0,
+                  "explanation": "return sends the result back, so you can print it, store it or use it in another calculation."
+                }
+              ],
+              "transcript": "Welcome to Module 2. In this lesson, you'll learn the Python basics that every machine learning notebook uses. Open Google Colab and type along with me. Pause the video whenever you need to. By the end, you'll be able to read and write the kind of code you'll see in the rest of this track.\n\nHere's the plan. First, variables, numbers and text. Then two ways to store many values: lists and dictionaries. Then three tools for making decisions and repeating work: if statements, for loops and functions. Finally, importing libraries, which is how we bring in powerful ML tools. Let's start.\n\nA variable is a labelled box that stores a value. Here, name holds text, age holds a whole number, price holds a number with a decimal point, and is_student holds True or False. Each value has a type. type tells us that age is an int, short for integer, a whole number, and price is a float, a decimal number. Text is called a string, and True or False is called a boolean.\n\nText goes inside quotes. A very useful trick is the f-string: put the letter f before the quotes, and anything inside curly brackets is replaced by the variable's value. So this prints: Tunde lives in Ilorin. You'll use f-strings all the time to print clear results from your models.\n\nPython is a powerful calculator. Plus adds, minus subtracts, star multiplies, and a single slash divides, which gives three point three three three. A double slash divides and drops the decimal, giving three. The percent sign gives the remainder, which is one. And double star means \"to the power of\", so a to the power of two is one hundred.\n\nA list stores many values in order, inside square brackets. Python counts from zero, so prices zero is the first item: one thousand two hundred. Minus one means the last item: nine hundred and fifty. len tells you how many items there are, four. And append adds a new item at the end. Lists are everywhere in machine learning.\n\nA dictionary stores values with labels, called keys, inside curly brackets. It's like a contact card: name, age, track. To get a value, use its key, so student name gives Aisha. You can also change a value: here we update age to twenty-one. Each row of a dataset is very much like a dictionary.\n\nif lets your code make decisions. If the score is seventy or more, print Distinction. elif, short for \"else if\", checks the next condition: fifty or more prints Pass. else catches everything else. Our score is seventy-two, so we get Distinction. Notice two things: each condition ends with a colon, and the line under it is pushed in by four spaces.\n\nA for loop repeats work for each item in a list. Here we start with a total of zero. Then, for each price in the list, we add it to the total. After the loop, we print the total: three thousand five hundred. The indented line runs once for every item. The print line isn't indented, so it runs only once, at the end.\n\nIn Python, the spaces at the start of a line are part of the code. If you forget to indent the line under a for loop, Python shows an IndentationError: expected an indented block. The fix is simple: push the line in by four spaces. Colab usually indents for you after a colon, but it's good to know what this error means.\n\nA function is a reusable recipe. You create it with def, give it a name and some inputs in brackets, and use return to send back a result. greet takes a name and returns a greeting. total_cost takes a price and a quantity and returns their product. Once written, you can use a function again and again with different inputs.\n\nA library is a collection of ready-made tools that someone else wrote. You bring one in with import. Here we import math and use its square root tool: the square root of sixteen is four. In the next lessons, you'll import NumPy and pandas, the two libraries at the heart of data work. In Colab, they're already installed.\n\nNow let's combine everything. We have a dictionary of students and their scores. items gives us each name and score together. The for loop goes through them, and the if decides what to print. Ada and Chika passed, and Bayo needs help. In just six lines, you used a dictionary, a loop and a decision. That's real programming.\n\nHere are the mistakes almost every beginner makes. Forgetting the quotes around text. Forgetting the colon at the end of an if, for or def line. Wrong indentation. And capital letters, like Print with a capital P. When you see an error, check these four first. And remember, errors are normal: they're how you learn.\n\nGreat work! You learned variables, text and maths, lists and dictionaries, if statements, for loops, functions and importing libraries. That's the Python foundation for everything ahead. Now do the practice task and the quick check below. In the next lesson, we'll meet NumPy, the library that makes working with numbers fast. Keep climbing!"
             },
             {
               "order": 2,
               "id": "ml-m2-l2",
               "title": "NumPy: working with numbers",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://pub-fdd45229d12546569884603664257108.r2.dev/ml-m2-l2.mp4",
+              "duration_min": 6,
+              "practice_task": "In a new Colab notebook named numpy-practice.ipynb: 1) Store one week of a shop's sales, Monday to Sunday: import numpy as np, then sales = np.array([15000, 22000, 18000, 30000, 25000, 40000, 35000]). 2) Print the total sales for the week. 3) Print the average daily sales, rounded to 2 decimal places. 4) Find the best day: use argmax, then turn the position into a day name with days = [\"Monday\", \"Tuesday\", \"Wednesday\", \"Thursday\", \"Friday\", \"Saturday\", \"Sunday\"]. 5) Check your answers: total 185000, average 26428.57, best day Saturday. 6) Share the notebook link (Anyone with the link, Viewer).",
+              "quiz": [
+                {
+                  "question": "What does np.array([1, 2, 3]) * 2 give?",
+                  "options": [
+                    "[1, 2, 3, 1, 2, 3]",
+                    "[2 4 6]",
+                    "An error"
+                  ],
+                  "answer": 1,
+                  "explanation": "NumPy multiplies every number in the array. A list would repeat itself, but an array does real maths."
+                },
+                {
+                  "question": "An array has shape (2, 3). What does that mean?",
+                  "options": [
+                    "2 columns and 3 rows",
+                    "The array holds 23 numbers",
+                    "2 rows and 3 columns"
+                  ],
+                  "answer": 2,
+                  "explanation": "Shape is written as (rows, columns), so (2, 3) means 2 rows and 3 columns."
+                },
+                {
+                  "question": "What does prices[prices > 1000] do?",
+                  "options": [
+                    "Keeps only the prices greater than 1000",
+                    "Adds 1000 to every price",
+                    "Counts how many prices there are"
+                  ],
+                  "answer": 0,
+                  "explanation": "The check inside the brackets keeps only the values where it's True, so it filters the array."
+                }
+              ],
+              "transcript": "Welcome back to Skillstair. Machine learning is all about numbers: prices, scores, sales, and thousands of them at once. Today you'll meet NumPy, the library that makes working with many numbers fast and easy. Open Colab and type along. By the end, you'll calculate totals, averages and more in a single line.\n\nLet's see why we need NumPy. Here's a list of prices, and we want to double each one. But when we multiply the list by two, Python simply repeats the list. That's not what we wanted. To do maths on every number, we'd need a loop. NumPy solves this, and it's much faster too.\n\nFirst, we import NumPy and give it the short name np. Everyone uses this nickname. Then np dot array turns our list into a NumPy array. When we print it, there are no commas, just spaces. That's how you recognise an array. Its type is ndarray, short for n-dimensional array. Think of it as a super-powered list made only for numbers.\n\nNow watch the magic. Multiply the array by two, and every price doubles. Add one hundred, and one hundred is added to every price. No loop needed. NumPy applies the maths to each number for you. This is called vectorised maths, and it's a big reason ML code is short and fast.\n\nLet's give every item a ten percent discount, by multiplying by zero point nine. Every price drops by ten percent at once. Notice the dot after each number in the output. Multiplying by a decimal turned our whole numbers into decimal numbers, called floats. One thousand and eighty dot simply means one thousand and eighty point zero.\n\nArrays can work together. Here's how many of each item a shop sold. Multiplying prices by quantity matches them up one by one: the first price times the first quantity, the second times the second, and so on. That gives the revenue for each item. Then dot sum adds them all up: ten thousand seven hundred and fifty naira in total.\n\nNumPy gives you statistics instantly. Mean is the average: one thousand one hundred and twelve point five. Min is the smallest price, eight hundred. Max is the biggest, one thousand five hundred. And sum is the total, four thousand four hundred and fifty. You'll use these every time you explore a dataset.\n\nYou pick items from an array just like a list. Position zero is the first price, and minus one is the last. A slice, written one colon three, takes a section: it starts at position one and stops just before position three. So we get eight hundred and one thousand five hundred. Remember: the end number is not included.\n\nThis is one of NumPy's most powerful tricks. prices greater than one thousand checks every price and gives True or False for each. Then, if we put that check inside the square brackets, NumPy keeps only the prices where the answer is True. So we get only the expensive items: one thousand two hundred and one thousand five hundred. You'll filter data like this all the time.\n\nArrays can also be tables. Here, each row is a student, and each column is a subject. shape tells us the size: two rows and three columns. To pick one number, give the row and then the column. Row zero, column one is the first student's second subject score: eighty-five. Datasets in ML are tables just like this, only much bigger.\n\nWith tables, you choose the direction. axis equals zero goes down each column, giving the average for each subject: sixty-five, eighty and eighty-five. axis equals one goes across each row, giving each student's average. We use np dot round to keep one decimal place: eighty-one point seven and seventy-one point seven. Axis zero is down, axis one is across.\n\nmax tells you the biggest value, but sometimes you want to know where it is. argmax gives the position of the biggest value. Here it's two, because one thousand five hundred is at position two. Remember, we count from zero. There's also argmin for the position of the smallest value. You'll need argmax in your practice task.\n\nHere's an error you'll meet. If you add an array of three numbers to an array of two numbers, NumPy can't match them up, so it shows a ValueError about shapes. The message even tells you the two shapes: three and two. The fix is to make sure both arrays have the same length. When you see shapes, check your array sizes.\n\nWell done! You learned to create NumPy arrays, do maths on all numbers at once, get quick statistics, pick and filter values, and work with tables of numbers. Now do the practice task and the quick check below. In the next lesson, we'll use pandas to load and explore a real dataset. Keep climbing!"
             },
             {
               "order": 3,
@@ -258,9 +322,41 @@
               "title": "pandas: loading and exploring data",
               "status": "not_ready",
               "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "duration_min": 6,
+              "practice_task": "Load the dataset in a new Colab notebook named pandas-practice.ipynb, using the same url as the lesson: https://pub-fdd45229d12546569884603664257108.r2.dev/data/houses.csv. Then answer: 1) How many rows and columns are there? 2) Which city and area has the most expensive house, and what is its price? 3) What is the average price of houses in Abuja? 4) How many houses have 4 or more bedrooms? 5) What is the cheapest house in Lagos (area and price)? Check your answers: 20 rows and 6 columns; Lekki, Lagos at 210.0 million; 76.6 million; 8 houses; Surulere at 38.0 million.",
+              "quiz": [
+                {
+                  "question": "What does df.head() show?",
+                  "options": [
+                    "The first 5 rows",
+                    "Only the column names",
+                    "The last row"
+                  ],
+                  "answer": 0,
+                  "explanation": "head() shows the first 5 rows, so you can see what the data looks like."
+                },
+                {
+                  "question": "Which line keeps only the houses in Ilorin?",
+                  "options": [
+                    "df[\"city\"] = \"Ilorin\"",
+                    "df[df[\"city\"] == \"Ilorin\"]",
+                    "df.sort_values(\"Ilorin\")"
+                  ],
+                  "answer": 1,
+                  "explanation": "The check inside the brackets keeps rows where city equals \"Ilorin\". A single = would store a value instead."
+                },
+                {
+                  "question": "You type df[\"Price\"] and get KeyError: 'Price'. Why?",
+                  "options": [
+                    "The file didn't load",
+                    "pandas isn't installed",
+                    "There's no column with that exact name"
+                  ],
+                  "answer": 2,
+                  "explanation": "Column names must match exactly. This one is called price_m."
+                }
+              ],
+              "transcript": "Welcome back to Skillstair. So far you've worked with numbers you typed yourself. Today, you'll load a real dataset and explore it like a data scientist. We'll use pandas, the most popular Python library for working with tables of data. Open Colab and type along. By the end, you'll answer real questions about a dataset in a few lines of code.\n\npandas gives Python a new kind of object called a DataFrame. A DataFrame is simply a table, with rows and columns, like a spreadsheet inside Python. In today's dataset, each row is one house, and each column is one fact about it: the city, the area, the number of bedrooms and bathrooms, the size, and the price in millions of naira. This is sample data, made for practice.\n\nFirst, import pandas and give it the short name pd. Then we store the web address of our data file, a CSV file, which is a simple table saved as text. pd dot read_csv loads it into a DataFrame we call df. Finally, df dot head shows the first five rows. Always look at the first rows first, so you know what your data looks like.\n\nNext, how big is our dataset? df dot shape gives rows and columns: twenty houses and six columns. Then df dot columns, turned into a list, shows the name of every column. Knowing the exact column names matters, because you'll type them again and again. price_m means the price in millions of naira, so eighteen point five means eighteen and a half million naira.\n\ndescribe gives a full summary of a column in one line. Count is how many values: twenty. Mean is the average price: sixty point nine million. Min and max are the cheapest and most expensive houses: twelve million and two hundred and ten million. The fifty percent line is the median, the middle price: forty-six point five million. We'll explain std, the spread, in the statistics lesson.\n\nTo pick one column, put its name in square brackets, like df, open bracket, quote, price_m. That gives a single column, called a Series. To pick several columns, use double square brackets with a list of names. Here we get city and price together, still as a small table. Notice the numbers on the left: that's the index, the row number pandas gives each row.\n\nNow let's keep only the houses in Ilorin. Inside the brackets, df city double-equals Ilorin checks every row, just like filtering in NumPy. Only rows where the answer is True are kept. We store them in a new table called ilorin, print it, and count the rows with len: five houses. Remember, two equals signs mean \"is equal to\". One equals sign stores a value.\n\nYou can combine conditions. Here we want houses in Lagos that also have three or more bedrooms. The and-sign means both conditions must be true. Put each condition inside its own round brackets, or pandas gets confused. The result: four houses in Lagos with at least three bedrooms. With conditions like these, you can ask almost any question of your data.\n\nWhich houses are the most expensive? sort_values sorts the table by a column. ascending equals False means biggest first. Then head three shows the top three. Two houses in Lekki, Lagos, top the list, followed by a house in Wuse, Abuja. Without ascending equals False, pandas sorts from smallest to biggest, which is great for finding the cheapest houses.\n\nHere's a sneak peek at something powerful. groupby city splits the table into one group per city. Then we take the price column, calculate the mean for each group, and round to one decimal place. Lagos has the highest average, ninety-five point two million, and Ilorin the lowest, twenty-nine point one million. In one line, you compared four cities.\n\nHere's an error you'll see often. If you type Price with a capital P, pandas shows a KeyError, because there's no column with that exact name. Our column is called price underscore m, all small letters. Column names must match exactly, including capital letters and underscores. When you see a KeyError, print df dot columns and copy the name from there.\n\nWell done! You loaded a real dataset with read_csv, looked at it with head, shape and columns, summarised prices with describe, selected columns, filtered rows, sorted, and even compared cities with groupby. That's real data exploration. Now do the practice task and the quick check below. In the next lesson, we'll clean messy data, because real data is rarely perfect. Keep climbing!"
             },
             {
               "order": 4,

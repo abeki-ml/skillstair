@@ -363,6 +363,72 @@ function stateOf(outline: Row | undefined, lessonId: number | null) {
   return all.find((l) => l.id === lessonId)?.state as string | undefined
 }
 
+// Splits "Do this: 1) first 2) second" into the opening words, a list of steps, and any closing words. A number only starts a new step when it is the next one (1, then 2, then 3), so "sum(prices) adds them" is never cut.
+function splitSteps(text: string): { intro: string; steps: string[]; after: string } {
+  const starts: { at: number; length: number }[] = []
+  const found = text.matchAll(/(^|\s)(\d{1,2})\)\s+/g)
+  for (const match of found) {
+    if (Number(match[2]) === starts.length + 1) starts.push({ at: match.index ?? 0, length: match[0].length })
+  }
+  if (starts.length < 2) return { intro: text, steps: [], after: '' }
+  const steps = starts.map((start, i) => text.slice(start.at + start.length, i + 1 < starts.length ? starts[i + 1].at : text.length).trim())
+  // "Check your answers: ..." written at the end of the last step is not part of that step: show it on its own line
+  let after = ''
+  const check = steps[steps.length - 1].indexOf('Check your answers')
+  if (check > 0) {
+    after = steps[steps.length - 1].slice(check)
+    steps[steps.length - 1] = steps[steps.length - 1].slice(0, check).trim()
+  }
+  return { intro: text.slice(0, starts[0].at).trim(), steps, after }
+}
+
+// Shows one line of practice text: web links become real links (new tab) and code-like words get a code look.
+function PracticeLine({ text }: { text: string }) {
+  // links first, then `backticks`, file names, calls like sum(prices) or np.array([1, 2]), and words like np.array
+  const pattern = /(https?:\/\/[^\s]+|`[^`]+`|[\w-]+\.(?:ipynb|csv|py)\b|[A-Za-z_][\w.]*\(.*?\)(?=[\s,.;:]|$)|[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+)/g
+  const parts = text.split(pattern)
+  return (
+    <>
+      {parts.map((part, i) => {
+        if (i % 2 === 0) return part
+        if (part.startsWith('http')) {
+          // keep a closing dot or comma out of the link
+          const link = part.replace(/[.,;:!?)]+$/, '')
+          return (
+            <span key={i}>
+              <a href={link} target="_blank" rel="noopener noreferrer" className="break-all font-semibold text-link underline">{link}</a>
+              {part.slice(link.length)}
+            </span>
+          )
+        }
+        const code = part.startsWith('`') ? part.slice(1, -1) : part
+        return <code key={i} className="rounded bg-soft px-1.5 py-0.5 font-mono text-[0.9em] break-words text-ink">{code}</code>
+      })}
+    </>
+  )
+}
+
+// The practice task: opening words, then each numbered step on its own line.
+export function PracticeText({ text }: { text: string }) {
+  const { intro, steps, after } = splitSteps(text)
+  return (
+    <div className="flex flex-col gap-3 text-base leading-relaxed">
+      {intro && <p><PracticeLine text={intro} /></p>}
+      {steps.length > 0 && (
+        <ol className="flex flex-col gap-2.5">
+          {steps.map((step, i) => (
+            <li key={i} className="flex gap-3">
+              <span aria-hidden="true" className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent-tint text-sm font-bold text-accent-text">{i + 1}</span>
+              <span className="min-w-0"><PracticeLine text={step} /></span>
+            </li>
+          ))}
+        </ol>
+      )}
+      {after && <p className="rounded-xl bg-pale p-3"><PracticeLine text={after} /></p>}
+    </div>
+  )
+}
+
 // The lesson area: video, quick check and practice. It starts fresh (answers, retry...) for every lesson because the page gives it a new key.
 function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { lesson: Row; justDoneId: number | null; onTick: (nextId: number | null) => void; onUntick: () => void; onCelebrate: (result: Row) => void }) {
   const video = useRef<HTMLVideoElement>(null)
@@ -785,7 +851,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
       {unlocked && lesson.practice_task && (
         <section className="card flex flex-col gap-3 lg:p-6">
           <p className="eyebrow">Practice</p>
-          <p className="text-base">{lesson.practice_task}</p>
+          <PracticeText text={lesson.practice_task} />
         </section>
       )}
       {problem && <p role="alert" className="rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent-text">{problem}</p>}
