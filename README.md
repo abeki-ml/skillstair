@@ -122,6 +122,12 @@ It listens to the video with **faster-whisper** (free and open source, the "smal
 
 Never commit `.env` files or share these keys.
 
+## Is the AI set up? (check in 5 seconds)
+
+Open `http://localhost:8000/api/health` in the browser. It shows `"ai_configured": true` and the model name when `GROQ_API_KEY` and `GROQ_MODEL` are both filled in, and `"ai_missing": ["GROQ_API_KEY"]` (the names only, never the values) when one is empty. The backend also prints a line when it starts: `Settings file: ... AI: ready, model ...` or `AI: NOT set up, empty: ...`. The settings file is always `backend/.env`, whichever folder you start uvicorn from. **After you change `backend/.env`, stop uvicorn (Ctrl+C) and start it again**: settings are read once when it starts.
+
+If Groq itself refuses, the chat says why: the key was not accepted, the model name was not accepted, the usage limit was reached, Groq had a problem, or the internet could not reach it. The exact reason from Groq is also written in the terminal where uvicorn runs (never the key).
+
 ## Supabase setup
 
 1. Authentication > Sign In / Providers: turn on **Email**.

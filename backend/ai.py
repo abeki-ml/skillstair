@@ -1,4 +1,5 @@
 import json
+import logging
 import re
 from datetime import timedelta
 
@@ -8,7 +9,52 @@ from sqlalchemy.orm import Session
 
 from database import ChatMessage, Profile, Project, now, settings
 
+log = logging.getLogger("uvicorn.error")
 BUSY = "The AI is busy right now. Please try again in a minute."
+NOT_SET_UP = "The AI is not set up on the server: GROQ_API_KEY or GROQ_MODEL is empty in backend/.env. Fill it in, then restart the backend."
+
+
+# The names (never the values) of the AI settings that are still empty
+def ai_missing():
+    return [name for name, value in (("GROQ_API_KEY", settings.groq_api_key), ("GROQ_MODEL", settings.groq_model)) if not value.strip()]
+
+
+# Is the AI ready to be asked? (a key and a model name are both filled in). The key itself is never shown anywhere.
+def ai_ready():
+    return not ai_missing()
+
+
+# What Groq said was wrong, in its own words (never contains our key). Used only for the server log.
+def groq_words(response: httpx.Response):
+    try:
+        return str(response.json()["error"]["message"])[:300]
+    except (ValueError, KeyError, TypeError, httpx.HTTPError):
+        return ""
+
+
+# Turns a failed Groq call into (status code, honest message). The real reason is also written to the server log.
+def groq_problem(error: Exception):
+    if isinstance(error, httpx.HTTPStatusError):
+        status = error.response.status_code
+        words = groq_words(error.response)
+        log.warning("Groq answered %s: %s", status, words or "(no details)")
+        if status in (401, 403):
+            return 503, "The AI key was not accepted (it is wrong or has expired). Please check GROQ_API_KEY in backend/.env and restart the backend."
+        if status == 429:
+            return 429, "The AI has reached its usage limit for now. Please wait a minute and try again."
+        if status in (400, 404) and "model" in words.lower():
+            return 503, "The AI model name was not accepted. Please check GROQ_MODEL and GROQ_FALLBACK_MODEL in backend/.env."
+        if status < 500:
+            return 503, f"The AI could not answer that (error {status}). Please try asking in a different way."
+        return 503, f"The AI service had a problem (error {status}). Please try again in a minute."
+    if isinstance(error, httpx.TimeoutException):
+        log.warning("Groq did not answer in time: %s", error)
+        return 503, "The AI took too long to answer. Please try again."
+    if isinstance(error, httpx.HTTPError):
+        log.warning("Could not reach Groq: %s", error)
+        return 503, "We could not reach the AI service. Please check the internet connection and try again."
+    log.warning("Groq sent an answer we could not read: %r", error)
+    return 503, BUSY
 
 
 # Stops a learner from asking too many AI questions in one hour
@@ -21,17 +67,20 @@ def check_limit(db: Session, user: Profile):
 
 # Asks Groq: the main model twice, then the fallback model once. Returns the reply message.
 def ask_groq(messages: list, tools: list | None = None):
-    if not settings.groq_api_key:
-        raise HTTPException(503, "The AI is not set up yet.")
+    if not ai_ready():
+        raise HTTPException(503, NOT_SET_UP)
     body = {"messages": messages, **({"tools": tools} if tools else {})}
+    problem = (503, BUSY)
     for model in [settings.groq_model, settings.groq_model, settings.groq_fallback_model]:
         try:
             response = httpx.post(settings.groq_url, headers={"Authorization": f"Bearer {settings.groq_api_key}"}, json={**body, "model": model}, timeout=30)
             response.raise_for_status()
             return response.json()["choices"][0]["message"]
-        except (httpx.HTTPError, KeyError, ValueError):
-            continue
-    raise HTTPException(503, BUSY)
+        except (httpx.HTTPError, KeyError, ValueError) as error:
+            problem = groq_problem(error)
+            if isinstance(error, httpx.HTTPStatusError) and error.response.status_code in (401, 403):
+                break  # a wrong key stays wrong for every model
+    raise HTTPException(*problem)
 
 
 # The Project Coach's instructions: it knows the project and the current milestone
@@ -164,14 +213,19 @@ def guide(db: Session, user: Profile, text: str, prep: dict):
 # Asks Groq for a streamed reply and gives it piece by piece. The main model is tried twice and then the fallback model;
 # a model is only changed before its first piece arrived (after that we keep what we have).
 def stream_groq(messages: list):
-    if not settings.groq_api_key:
-        raise HTTPException(503, "The AI is not set up yet.")
+    if not ai_ready():
+        raise HTTPException(503, NOT_SET_UP)
+    problem = (503, BUSY)
     for model in [settings.groq_model, settings.groq_model, settings.groq_fallback_model]:
         started = False
         try:
             with httpx.stream("POST", settings.groq_url, headers={"Authorization": f"Bearer {settings.groq_api_key}"},
                               json={"messages": messages, "model": model, "stream": True}, timeout=30) as response:
-                response.raise_for_status()
+                try:
+                    response.raise_for_status()
+                except httpx.HTTPStatusError:
+                    response.read()  # so the reason Groq gave can be read
+                    raise
                 for line in response.iter_lines():
                     if not line.startswith("data:"):
                         continue
@@ -183,10 +237,13 @@ def stream_groq(messages: list):
                         started = True
                         yield piece
                 return
-        except (httpx.HTTPError, KeyError, IndexError, ValueError):
+        except (httpx.HTTPError, KeyError, IndexError, ValueError) as error:
             if started:
                 return
-    raise HTTPException(503, BUSY)
+            problem = groq_problem(error)
+            if isinstance(error, httpx.HTTPStatusError) and error.response.status_code in (401, 403):
+                break  # a wrong key stays wrong for every model
+    raise HTTPException(*problem)
 
 
 # One line of the live answer: "data: {json}" followed by a blank line

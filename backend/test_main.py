@@ -126,7 +126,7 @@ def test_health():
     with TestClient(app) as client:
         response = client.get("/api/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json()["status"] == "ok" and set(response.json()) == {"status", "ai_configured", "ai_model", "ai_missing"}
 
 
 # All the tables are made
@@ -518,7 +518,7 @@ def test_coach_when_ai_is_down(monkeypatch):
     karl = login_as("karl")
     pid = karl.get("/api/projects").json()[0]["id"]
     response = karl.post(f"/api/projects/{pid}/coach", json={"message": "hi"})
-    assert response.status_code == 503 and "busy" in response.json()["detail"]
+    assert response.status_code == 503 and "could not reach the AI" in response.json()["detail"]
     logout()
 
 
@@ -807,7 +807,7 @@ def test_guide_stream_limit_and_errors(monkeypatch):
     zoe = login_as("zoe")
     response = zoe.post("/api/guide/stream", json={"message": "hello"})
     events = [jsonlib.loads(line[6:]) for line in response.text.splitlines() if line.startswith("data: ")]
-    assert events == [{"error": ai.BUSY}]
+    assert events == [{"error": "We could not reach the AI service. Please check the internet connection and try again."}]
     monkeypatch.setattr(ai.settings, "ai_limit_per_hour", 1)
     monkeypatch.setattr(ai, "stream_groq", lambda messages: iter(["ok"]))
     zoe.post("/api/guide/stream", json={"message": "one"})
@@ -1188,3 +1188,116 @@ def test_goal_reaches_the_guide_context():
     with SessionLocal() as db:
         context, _ = main.guide_context(db, db.get(Profile, "keep2"), [], None)
     assert "Goal: Just learning" in context and "Hours per week: 2" in context
+
+
+# ---------- AI setup and honest error messages ----------
+
+
+# The settings file is found next to the code, not in whatever folder the server was started from
+def test_settings_file_is_in_the_backend_folder():
+    from database import ENV_FILE, Settings
+    assert ENV_FILE == Path(__file__).resolve().parent / ".env"
+    assert Settings.model_config["env_file"] == ENV_FILE
+
+
+# /api/health says whether the AI is set up and which model, and never shows the key
+def test_health_reports_ai_setup(monkeypatch):
+    import ai
+    monkeypatch.setattr(ai.settings, "groq_api_key", "")
+    monkeypatch.setattr(ai.settings, "groq_model", "")
+    body = TestClient(app).get("/api/health").json()
+    assert body["status"] == "ok" and body["ai_configured"] is False and body["ai_model"] == "" and body["ai_missing"] == ["GROQ_API_KEY", "GROQ_MODEL"]
+    monkeypatch.setattr(ai.settings, "groq_api_key", "super-secret-key")
+    assert TestClient(app).get("/api/health").json()["ai_configured"] is False  # a key but no model name is not ready
+    monkeypatch.setattr(ai.settings, "groq_model", "some-model")
+    response = TestClient(app).get("/api/health")
+    assert response.json() == {"status": "ok", "ai_configured": True, "ai_model": "some-model", "ai_missing": []}
+    assert "super-secret-key" not in response.text
+
+
+# Pretends Groq answered with this status (and this error text)
+def groq_answers(monkeypatch, status, words=""):
+    import ai, httpx
+    monkeypatch.setattr(ai.settings, "groq_api_key", "x")
+    monkeypatch.setattr(ai.settings, "groq_model", "main-model")
+    monkeypatch.setattr(ai.settings, "groq_fallback_model", "backup-model")
+    request = httpx.Request("POST", "http://groq.test")
+    def post(*args, **kwargs):
+        return httpx.Response(status, json={"error": {"message": words}}, request=request)
+    monkeypatch.setattr(ai.httpx, "post", post)
+
+
+# Each kind of Groq failure gives its own honest message, not "not set up"
+def test_groq_failures_give_honest_messages(monkeypatch):
+    import ai
+    from fastapi import HTTPException
+    cases = [(401, "Invalid API Key", 503, "key was not accepted"), (403, "", 503, "key was not accepted"), (429, "Rate limit reached", 429, "usage limit"),
+             (404, "The model `x` does not exist", 503, "model name was not accepted"), (400, "bad model", 503, "model name was not accepted"),
+             (400, "request too large", 503, "could not answer that"), (500, "oops", 503, "service had a problem")]
+    for status, words, code, expected in cases:
+        groq_answers(monkeypatch, status, words)
+        with pytest.raises(HTTPException) as caught:
+            ai.ask_groq([{"role": "user", "content": "hi"}])
+        assert caught.value.status_code == code and expected in caught.value.detail and "not set up" not in caught.value.detail, (status, caught.value.detail)
+
+
+# The setup message names what is missing; a timeout and a network failure each have their own message
+def test_groq_setup_timeout_and_network_messages(monkeypatch):
+    import ai, httpx
+    from fastapi import HTTPException
+    monkeypatch.setattr(ai.settings, "groq_api_key", "")
+    with pytest.raises(HTTPException) as caught:
+        ai.ask_groq([])
+    assert "GROQ_API_KEY" in caught.value.detail and caught.value.status_code == 503
+    monkeypatch.setattr(ai.settings, "groq_api_key", "x")
+    monkeypatch.setattr(ai.settings, "groq_model", "m")
+    monkeypatch.setattr(ai.httpx, "post", lambda *a, **k: (_ for _ in ()).throw(httpx.ReadTimeout("slow")))
+    with pytest.raises(HTTPException) as caught:
+        ai.ask_groq([])
+    assert "too long" in caught.value.detail
+    monkeypatch.setattr(ai.httpx, "post", lambda *a, **k: (_ for _ in ()).throw(httpx.ConnectError("down")))
+    with pytest.raises(HTTPException) as caught:
+        ai.ask_groq([])
+    assert "could not reach the AI" in caught.value.detail
+
+
+# A wrong key is not retried with every model, and the fallback model is still used for other failures
+def test_groq_wrong_key_stops_at_once_but_fallback_still_works(monkeypatch):
+    import ai, httpx
+    from fastapi import HTTPException
+    groq_answers(monkeypatch, 401, "Invalid API Key")
+    calls = []
+    request = httpx.Request("POST", "http://groq.test")
+    def post(url, headers=None, json=None, timeout=None):
+        calls.append(json["model"])
+        return httpx.Response(401, json={"error": {"message": "Invalid API Key"}}, request=request)
+    monkeypatch.setattr(ai.httpx, "post", post)
+    with pytest.raises(HTTPException):
+        ai.ask_groq([])
+    assert calls == ["main-model"]
+    calls.clear()
+    def post_then_fallback(url, headers=None, json=None, timeout=None):
+        calls.append(json["model"])
+        if json["model"] != "backup-model":
+            return httpx.Response(429, json={"error": {"message": "limit"}}, request=request)
+        return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}]}, request=request)
+    monkeypatch.setattr(ai.httpx, "post", post_then_fallback)
+    assert ai.ask_groq([])["content"] == "ok" and calls == ["main-model", "main-model", "backup-model"]
+
+
+# The streaming Guide gives the same honest message as an error event
+def test_guide_stream_shows_wrong_key_message(monkeypatch):
+    import ai, httpx, json as jsonlib
+    monkeypatch.setattr(ai.settings, "groq_api_key", "x")
+    monkeypatch.setattr(ai.settings, "groq_model", "main-model")
+    request = httpx.Request("POST", "http://groq.test")
+    class Refused:
+        def __enter__(self):
+            return httpx.Response(401, json={"error": {"message": "Invalid API Key"}}, request=request)
+        def __exit__(self, *args):
+            return False
+    monkeypatch.setattr(ai.httpx, "stream", lambda *a, **k: Refused())
+    response = login_as("zed").post("/api/guide/stream", json={"message": "hello"})
+    events = [jsonlib.loads(line[6:]) for line in response.text.splitlines() if line.startswith("data: ")]
+    assert len(events) == 1 and "key was not accepted" in events[0]["error"]
+    logout()

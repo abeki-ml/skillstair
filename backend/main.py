@@ -16,13 +16,14 @@ from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from database import Certificate, Chapter, ChapterProgress, ChatMessage, Opportunity, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, SavedOpportunity, SessionLocal, Track, clear_static, create_tables, get_db, now, settings, static
+from database import ENV_FILE, Certificate, Chapter, ChapterProgress, ChatMessage, Opportunity, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, SavedOpportunity, SessionLocal, Track, clear_static, create_tables, get_db, now, settings, static
 
 
-# Runs once when the server starts: make sure the tables exist
+# Runs once when the server starts: make sure the tables exist, and say in the log whether the settings file and the AI are ready
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     create_tables()
+    print(f"Settings file: {ENV_FILE} ({'found' if ENV_FILE.exists() else 'NOT FOUND'}). AI: {'ready, model ' + settings.groq_model if ai.ai_ready() else 'NOT set up, empty: ' + ', '.join(ai.ai_missing())}.")
     yield
 
 
@@ -85,10 +86,10 @@ def admin_user(user: Profile = Depends(current_user)):
 # ---------- Basics ----------
 
 
-# Tells hosting services the server is alive
+# Tells hosting services the server is alive, and whether the AI is set up (never the key itself)
 @app.get("/api/health")
 def health():
-    return {"status": "ok"}
+    return {"status": "ok", "ai_configured": ai.ai_ready(), "ai_model": settings.groq_model, "ai_missing": ai.ai_missing()}
 
 
 # All tracks (shown on the Choose track screen)

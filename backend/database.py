@@ -1,14 +1,19 @@
 import time
 from datetime import date, datetime, timezone
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import JSON, ForeignKey, Index, UniqueConstraint, create_engine, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 
+# The settings file is always backend/.env, the folder this file is in, no matter which folder uvicorn is started from
+ENV_FILE = Path(__file__).resolve().parent / ".env"
+
+
 # All settings come from backend/.env (or the computer's environment)
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
     database_url: str
     supabase_url: str
     supabase_service_role_key: str = ""
