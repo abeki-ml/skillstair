@@ -1137,3 +1137,54 @@ def test_profile_member_since_and_portfolio_photo():
 def test_new_profile_columns_exist():
     names = [c["name"] for c in inspect(engine).get_columns("profiles")]
     assert "avatar_url" in names and "created_at" in names
+
+
+# ---------- Goals stay saved everywhere ----------
+
+
+# A goal and study hours are saved in the profiles table and come back after "sign out and sign in" (a new login for the same person),
+# from /api/me and from /api/bootstrap (which Home uses), and other changes never lose them
+def test_goal_and_hours_stay_saved():
+    seed()
+    first = login_as("keep1")
+    first.put("/api/me/track", json={"track_id": "machine-learning"})
+    saved = first.put("/api/me", json={"goal": "Get an internship"}).json()
+    assert saved["goal"] == "Get an internship"
+    assert first.put("/api/me", json={"hours_per_week": 5}).json()["goal"] == "Get an internship"  # saving hours keeps the goal
+    # the values are really in the database table, not only in memory
+    with SessionLocal() as db:
+        row = db.get(Profile, "keep1")
+        assert (row.goal, row.hours_per_week) == ("Get an internship", 5)
+    # sign out, sign in: a brand new login for the same person
+    logout()
+    again = login_as("keep1")
+    me = again.get("/api/me").json()
+    assert (me["goal"], me["hours_per_week"]) == ("Get an internship", 5)
+    boot = again.get("/api/bootstrap").json()
+    assert (boot["/api/me"]["goal"], boot["/api/me"]["hours_per_week"]) == ("Get an internship", 5)
+    # other changes keep them: name, photo, track, public portfolio, data saver
+    again.put("/api/me", json={"full_name": "Keep One", "data_saver": True, "portfolio_public": True})
+    again.put("/api/me", json={"avatar_url": "https://example.supabase.co/storage/v1/object/public/avatars/keep1/photo-1.webp"})
+    again.put("/api/me/track", json={"track_id": "machine-learning"})
+    me = again.get("/api/me").json()
+    assert (me["goal"], me["hours_per_week"]) == ("Get an internship", 5)
+    # changing and clearing
+    assert again.put("/api/me", json={"goal": "Freelance"}).json()["goal"] == "Freelance"
+    assert again.put("/api/me", json={"hours_per_week": 10}).json()["hours_per_week"] == 10
+    cleared = again.put("/api/me", json={"goal": "", "hours_per_week": 0}).json()
+    assert (cleared["goal"], cleared["hours_per_week"]) == ("", None)
+    with SessionLocal() as db:
+        row = db.get(Profile, "keep1")
+        assert (row.goal, row.hours_per_week) == ("", None)
+
+
+# The saved goal is what the Guide is told about the learner
+def test_goal_reaches_the_guide_context():
+    seed()
+    client = login_as("keep2")
+    client.put("/api/me/track", json={"track_id": "machine-learning"})
+    client.put("/api/me", json={"goal": "Just learning", "hours_per_week": 2})
+    import main  # noqa: E402
+    with SessionLocal() as db:
+        context, _ = main.guide_context(db, db.get(Profile, "keep2"), [], None)
+    assert "Goal: Just learning" in context and "Hours per week: 2" in context
