@@ -1375,3 +1375,104 @@ def test_guide_stream_shows_wrong_key_message(monkeypatch):
     events = [jsonlib.loads(line[6:]) for line in response.text.splitlines() if line.startswith("data: ")]
     assert len(events) == 1 and "key was not accepted" in events[0]["error"]
     logout()
+
+
+# ---------- Ask Steppy about this moment ----------
+
+VTT_SAMPLE = """WEBVTT
+
+00:00:01.000 --> 00:00:04.000
+Welcome to the <c>lesson</c>.
+
+00:00:50.000 --> 00:00:54.500
+Spam filters learn from labelled emails.
+
+1
+00:01:10.000 --> 00:01:14.000
+The model <00:01:11.000>guesses, then checks itself.
+
+01:50.000 --> 01:54.000
+Training means adjusting the guesses.
+
+NOTE this block has no times
+"""
+
+
+# A .vtt file becomes (start, end, words) rows: tags, cue numbers, short "mm:ss" times and notes are all handled
+def test_parse_captions():
+    import main
+    cues = main.parse_captions(VTT_SAMPLE)
+    assert cues == [(1.0, 4.0, "Welcome to the lesson."), (50.0, 54.5, "Spam filters learn from labelled emails."),
+                    (70.0, 74.0, "The model guesses, then checks itself."), (110.0, 114.0, "Training means adjusting the guesses.")]
+    assert main.parse_captions("") == [] and main.parse_captions("garbage --> here") == []
+
+
+# The moment text holds the captions from 30 seconds before to 15 seconds after the time (and nothing outside), with the time as m:ss
+def test_moment_text_uses_the_caption_window():
+    import main
+    import time
+    from database import static_cache
+    chapter = Chapter(code="x", track_id="t", module="m", position=1, title="T", captions_url="https://example.com/a.vtt", transcript="Transcript words.", duration_min=3)
+    static_cache[("captions", chapter.captions_url)] = (time.monotonic(), main.parse_captions(VTT_SAMPLE))
+    text = main.moment_text(chapter, 75)  # window 45 s to 90 s
+    assert "1:15" in text and "Spam filters" in text and "The model guesses" in text
+    assert "Welcome" not in text and "Training means" not in text and "Transcript words" not in text
+    assert "Nobody speaks" in main.moment_text(chapter, 150)  # nothing between 120 s and 165 s
+    assert main.clock(200) == "3:20" and main.clock(59.9) == "0:59"
+
+
+# With no caption file the lesson transcript is used; with neither, Steppy is told honestly
+def test_moment_text_falls_back_to_the_transcript():
+    import main
+    chapter = Chapter(code="x", track_id="t", module="m", position=1, title="T", captions_url="", transcript="one two three " * 100, duration_min=2)
+    text = main.moment_text(chapter, 60)
+    assert "no caption file with times" in text and "one two three" in text
+    assert "no captions or transcript" in main.moment_text(Chapter(code="y", track_id="t", module="m", position=1, title="T"), 30)
+    # an address that cannot be reached (or is not http) is not an error: it just means "no captions"
+    assert main.caption_cues("not-a-link") == []
+
+
+# The Guide's facts have the <moment> only when a lesson is open AND a time was sent; the lesson title is always there
+def test_guide_context_has_the_moment():
+    import main
+    import time
+    from database import static_cache
+    seed()
+    client = login_as("mo2")
+    client.put("/api/me/track", json={"track_id": "sample-course"})
+    one, two, _ = sample_ids()
+    with SessionLocal() as db:
+        chapter = db.get(Chapter, one)
+        chapter.captions_url = "https://example.com/sample.vtt"
+        db.commit()
+    static_cache[("captions", "https://example.com/sample.vtt")] = (time.monotonic(), main.parse_captions(VTT_SAMPLE))
+    with SessionLocal() as db:
+        user = db.get(Profile, "mo2")
+        with_time, _ = main.guide_context(db, user, [], one, 52)
+        no_time, _ = main.guide_context(db, user, [], one, None)
+        locked, _ = main.guide_context(db, user, [], two, 52)  # lesson 2 is still locked for this learner
+        no_lesson, _ = main.guide_context(db, user, [], None, 52)
+    assert "<moment>" in with_time and "Spam filters learn" in with_time and "How a Skillstair lesson works" in with_time
+    assert "<moment>" not in no_time and "<moment>" not in locked and "<moment>" not in no_lesson
+    assert len(with_time) <= main.CONTEXT_LIMIT
+    # the reply may contain a jump marker, which reaches the learner untouched
+    import ai
+    assert "[jump 3:20]" in ai.clean_reply("Go back to [jump 3:20] and listen again.")
+
+
+# The route accepts video_time and refuses silly values
+def test_guide_route_video_time(monkeypatch):
+    import ai
+    seen = {}
+    monkeypatch.setattr(ai, "ask_groq", lambda messages: seen.setdefault("system", messages[0]["content"]) and {"content": "Listen again at [jump 0:52]."})
+    monkeypatch.setattr(ai.settings, "groq_api_key", "k")
+    monkeypatch.setattr(ai.settings, "groq_model", "m")
+    one, _, _ = sample_ids()
+    client = login_as("mo3")
+    client.put("/api/me/track", json={"track_id": "sample-course"})
+    ok = client.post("/api/guide", json={"message": "About 0:52: what is this?", "lesson_id": one, "video_time": 52})
+    assert ok.status_code == 200 and "[jump 0:52]" in ok.json()["reply"]
+    assert "<moment>" in seen["system"]
+    assert client.post("/api/guide", json={"message": "hi", "lesson_id": one, "video_time": -5}).status_code == 422
+    assert client.post("/api/guide", json={"message": "hi", "lesson_id": one, "video_time": 99999999}).status_code == 422
+    logout()

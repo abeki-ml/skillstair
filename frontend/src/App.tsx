@@ -1,7 +1,7 @@
 import { Suspense, use, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react'
 import { BookOpen, Briefcase, Check, ChevronUp, House, Layers, LogOut, MessageCircle, Moon, Smartphone, Sun, type LucideIcon } from 'lucide-react'
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
-import { hot, setScreenLoader, setTheme, signOut, useGet, useLoggedIn, useTheme, type Theme } from './api'
+import { hot, onAskMoment, setScreenLoader, setTheme, signOut, useGet, useLoggedIn, useTheme, type Theme } from './api'
 import Welcome, { Avatar, ThemeToggle } from './screens/Welcome'
 import { Steppy } from './components/Steppy'
 
@@ -46,7 +46,7 @@ const Project = screenOf(() => import('./screens/Project'))
 const Opportunities = screenOf(() => import('./screens/Opportunities'))
 const OpportunityDetail = screenOf(() => import('./screens/OpportunityDetail'))
 const Guide = screenOf(() => import('./screens/Guide'))
-const GuidePanel = screenOf<{ onClose: () => void; lessonId: number | null }>(() => import('./screens/Guide').then((module) => ({ default: module.GuidePanel })))
+const GuidePanel = screenOf<{ onClose: () => void; lessonId: number | null; prefill?: { text: string; n: number } }>(() => import('./screens/Guide').then((module) => ({ default: module.GuidePanel })))
 const Certificate = screenOf(() => import('./screens/Certificate'))
 const Portfolio = screenOf(() => import('./screens/Portfolio'))
 const Profile = screenOf(() => import('./screens/Profile'))
@@ -249,6 +249,14 @@ function AskSteppy({ pathname }: { pathname: string }) {
   const setOpen = (value: boolean) => setOpenOn(value ? pathname : '')
   const onLesson = pathname.startsWith('/lesson/')
   const lessonId = onLesson ? Number(pathname.split('/')[2]) || null : null
+  // "Ask Steppy about this moment" (the button next to the video): open the panel with the question started
+  const [prefill, setPrefill] = useState<{ text: string; n: number } | undefined>()
+  useEffect(() => {
+    return onAskMoment((text) => {
+      setPrefill((old) => ({ text, n: (old?.n ?? 0) + 1 }))
+      setOpenOn(pathname)
+    })
+  }, [pathname])
 
   return (
     <div className="print:hidden">
@@ -261,7 +269,7 @@ function AskSteppy({ pathname }: { pathname: string }) {
       )}
       {open && (
         <Suspense fallback={null}>
-          <GuidePanel onClose={() => setOpen(false)} lessonId={lessonId} />
+          <GuidePanel onClose={() => setOpen(false)} lessonId={lessonId} prefill={prefill} />
         </Suspense>
       )}
     </div>

@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -731,8 +731,88 @@ def guide_opportunities(db: Session, recent_questions: list):
     return found[:10]
 
 
+# ----- "Ask Steppy about this moment": what is said in the video around a time -----
+
+CAPTIONS_BEFORE = 30  # seconds of captions before the moment that go to Steppy
+CAPTIONS_AFTER = 15  # seconds after it
+
+
+# "00:01:02.500" or "01:02.500" (a time in a .vtt caption file) as seconds
+def vtt_seconds(stamp: str):
+    parts = [float(p) for p in stamp.strip().replace(",", ".").split(":")]
+    seconds = 0.0
+    for part in parts:
+        seconds = seconds * 60 + part
+    return seconds
+
+
+# Turns the text of a .vtt caption file into a list of (start seconds, end seconds, words)
+def parse_captions(vtt: str):
+    cues = []
+    for block in vtt.replace("\r\n", "\n").split("\n\n"):
+        lines = [line for line in block.split("\n") if line.strip()]
+        at = next((i for i, line in enumerate(lines) if "-->" in line), None)
+        if at is None:
+            continue
+        try:
+            start, end = (vtt_seconds(part.split()[0]) for part in lines[at].split("-->"))
+        except (ValueError, IndexError):
+            continue
+        words = re.sub(r"<[^>]*>", "", " ".join(lines[at + 1:]))
+        if words.strip():
+            cues.append((start, end, words.strip()))
+    return cues
+
+
+# Reads a lesson's caption file from its link (the link comes from content.json). Kept in memory for a minute.
+# Gives an empty list when the lesson has no captions file or it cannot be read, so Steppy uses the transcript instead.
+def caption_cues(url: str):
+    if not (url or "").startswith(("http://", "https://")):
+        return []
+
+    # Downloads and reads the file (a problem is never an error for the learner)
+    def read():
+        try:
+            response = httpx.get(url, timeout=5, follow_redirects=True)
+            response.raise_for_status()
+            return parse_captions(response.text[:500_000])
+        except httpx.HTTPError:
+            return []
+
+    return static(("captions", url), read)
+
+
+# A time as "3:20"
+def clock(seconds: float):
+    return f"{int(seconds) // 60}:{int(seconds) % 60:02d}"
+
+
+# The words of the lesson around a time in the video: the captions from 30 seconds before to 15 seconds after.
+# With no captions file, the lesson transcript is used instead (it has no times, so the place in it is an estimate).
+def moment_text(chapter: Chapter, seconds: float):
+    stamp = clock(seconds)
+    cues = caption_cues(chapter.captions_url)
+    if cues:
+        said = [words for start, end, words in cues if end >= seconds - CAPTIONS_BEFORE and start <= seconds + CAPTIONS_AFTER]
+        if not said:
+            return f"The learner is at {stamp} in the video. Nobody speaks in the captions from 30 seconds before to 15 seconds after that moment."
+        return (f"The learner is at {stamp} in the video. The captions from 30 seconds before to 15 seconds after that moment "
+                f"(use these exact words): {tidy(' '.join(said), 1500)}")
+    transcript = " ".join((chapter.transcript or "").split())
+    if not transcript:
+        return f"The learner is at {stamp} in the video, but this lesson has no captions or transcript yet. Say so honestly and help from the lesson title."
+    total = (chapter.duration_min or 0) * 60
+    if total:
+        middle = int(len(transcript) * min(seconds / total, 1))
+        part = transcript[max(0, middle - 600):middle + 300]
+    else:
+        part = transcript[:900]
+    return (f"The learner is at {stamp} in the video. This lesson has no caption file with times, so here is the part of the lesson transcript "
+            f"at about the same place (the place is an estimate): {tidy(part, 1500)}")
+
+
 # Writes all the facts the Guide may use for this message. Smaller and smaller versions are tried until it fits the limit.
-def guide_context(db: Session, user: Profile, recent_questions: list, lesson_id: int | None):
+def guide_context(db: Session, user: Profile, recent_questions: list, lesson_id: int | None, video_time: float | None = None):
     chapters, done, open_ids = chapter_state(db, user)
     track = get_track(db, user.track_id)
     chosen = None
@@ -759,6 +839,8 @@ def guide_context(db: Session, user: Profile, recent_questions: list, lesson_id:
             if transcript_chars and lesson.transcript:
                 text += f"\nLesson transcript: {tidy(lesson.transcript, transcript_chars)}"
             lines.append(f"<lesson>\n{text}\n</lesson>")
+            if on_now and video_time is not None:
+                lines.append(f"<moment>\n{moment_text(lesson, video_time)}\n</moment>")
         lines.append(f"<tracks>\n{tracks}\n</tracks>")
         if opportunities is None:
             lines.append("<opportunities>\nNo list was loaded for this message. If the learner asks about grants, internships, jobs, training or events, "
@@ -786,17 +868,18 @@ def card_json(o: Opportunity):
 
 # Everything one Guide answer needs, read from the database before the answer starts:
 # the facts (context), the last 10 messages of this chat, and the opportunities that were in the facts
-def guide_prepare(db: Session, user: Profile, text: str, lesson_id: int | None):
+def guide_prepare(db: Session, user: Profile, text: str, lesson_id: int | None, video_time: float | None = None):
     old = db.query(ChatMessage).filter_by(user_id=user.id, kind="guide").order_by(ChatMessage.id.desc()).limit(10).all()
     history = [{"role": m.role, "content": m.content} for m in reversed(old)]
     questions = [text] + [m["content"] for m in history if m["role"] == "user"][-1:]
-    context, found = guide_context(db, user, questions, lesson_id)
+    context, found = guide_context(db, user, questions, lesson_id, video_time)
     return {"context": context, "history": history, "opportunities": [card_json(o) for o in found]}
 
 
 class GuideIn(BaseModel):
     message: str
     lesson_id: int | None = None  # the lesson the learner has open (when asked from a lesson)
+    video_time: float | None = Field(default=None, ge=0, le=86400)  # the second of the video the learner asks about ("Ask Steppy about this moment")
 
 
 # Checks a Guide question before any AI work starts
@@ -820,14 +903,14 @@ def guide_history(user: Profile = Depends(current_user), db: Session = Depends(g
 @app.post("/api/guide")
 def ask_guide(body: GuideIn, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     text = check_guide_question(body, db, user)
-    return ai.guide(db, user, text, guide_prepare(db, user, text, body.lesson_id))
+    return ai.guide(db, user, text, guide_prepare(db, user, text, body.lesson_id, body.video_time))
 
 
 # Ask the Guide a question and get the answer piece by piece while it is written
 @app.post("/api/guide/stream")
 def ask_guide_stream(body: GuideIn, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     text = check_guide_question(body, db, user)
-    prep = guide_prepare(db, user, text, body.lesson_id)
+    prep = guide_prepare(db, user, text, body.lesson_id, body.video_time)
     return StreamingResponse(ai.guide_stream(user.id, text, prep, SessionLocal), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 

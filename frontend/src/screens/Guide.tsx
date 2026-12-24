@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { m, useReducedMotion } from 'motion/react'
-import { Send, X } from 'lucide-react'
-import { askGuide, changeAll, hot, useGet, type Row } from '../api'
+import { Play, Send, X } from 'lucide-react'
+import { askGuide, changeAll, clockOf, hot, jumpVideoTo, momentOf, useGet, type Row } from '../api'
 import { Steppy } from '../components/Steppy'
 import { Avatar } from './Welcome'
 
@@ -43,23 +43,30 @@ function CodeBlock({ code }: { code: string }) {
   )
 }
 
-// Plain text with `inline code` and **bold**
-function Inline({ text }: { text: string }) {
+// Plain text with `inline code`, **bold** and [jump 3:20] (which becomes a "Jump to 3:20" button when the video is on screen)
+function Inline({ text, onJump }: { text: string; onJump?: (seconds: number) => void }) {
   return (
     <>
-      {text.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/).map((part, i) =>
-        part.startsWith('`') && part.endsWith('`') && part.length > 2 ? <code key={i} className="rounded bg-soft px-1.5 py-0.5 text-[0.9em]">{part.slice(1, -1)}</code>
-          : part.startsWith('**') && part.endsWith('**') && part.length > 4 ? <b key={i}>{part.slice(2, -2)}</b> : part,
-      )}
+      {text.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*|\[jump \d{1,3}:\d{2}\])/).map((part, i) => {
+        const jump = /^\[jump (\d{1,3}):(\d{2})\]$/.exec(part)
+        if (jump) {
+          const seconds = Number(jump[1]) * 60 + Number(jump[2])
+          return onJump
+            ? <button key={i} type="button" onClick={() => onJump(seconds)} className="mx-1 my-1 inline-flex min-h-11 items-center gap-1.5 rounded-full border-b-4 border-black/25 bg-accent px-4 text-[15px] font-bold text-accent-ink hover:brightness-95"><Play size={14} fill="currentColor" strokeWidth={0} aria-hidden="true" />Jump to {clockOf(seconds)}</button>
+            : <b key={i}>{clockOf(seconds)}</b>
+        }
+        return part.startsWith('`') && part.endsWith('`') && part.length > 2 ? <code key={i} className="rounded bg-soft px-1.5 py-0.5 text-[0.9em]">{part.slice(1, -1)}</code>
+          : part.startsWith('**') && part.endsWith('**') && part.length > 4 ? <b key={i}>{part.slice(2, -2)}</b> : part
+      })}
     </>
   )
 }
 
 // The text of one message: paragraphs, and code blocks (the parts between ``` marks)
-function MessageText({ text }: { text: string }) {
+function MessageText({ text, onJump }: { text: string; onJump?: (seconds: number) => void }) {
   return (
     <>
-      {text.split('```').map((part, i) => (i % 2 === 1 ? <CodeBlock key={i} code={part} /> : part.trim() ? <p key={i} className="whitespace-pre-wrap"><Inline text={part.trim()} /></p> : null))}
+      {text.split('```').map((part, i) => (i % 2 === 1 ? <CodeBlock key={i} code={part} /> : part.trim() ? <p key={i} className="whitespace-pre-wrap"><Inline text={part.trim()} onJump={onJump} /></p> : null))}
     </>
   )
 }
@@ -87,16 +94,34 @@ function Typing() {
 
 // The chat itself (used on the Guide screen and in the "Ask Steppy" panel).
 // lessonId = the lesson that is open on screen (the Guide then knows what the learner is looking at).
-function GuideChat({ variant, lessonId }: { variant: 'page' | 'panel'; lessonId: number | null }) {
+// prefill = text to put in the box ("About 3:20: ", from the button next to the video). onJump = what "Jump to 3:20" does (only when a lesson video is open).
+function GuideChat({ variant, lessonId, prefill, onJump }: { variant: 'page' | 'panel'; lessonId: number | null; prefill?: { text: string; n: number }; onJump?: (seconds: number) => void }) {
   const { data: history, error } = useGet('/api/guide')
   const { data: me } = useGet('/api/me')
   const [pending, setPending] = useState<{ id: number; question: string; text: string } | null>(null)
-  const [text, setText] = useState('')
+  const [text, setText] = useState(prefill?.text ?? '')
+  // A new prefill (the button next to the video pressed again) replaces what is in the box. State is set while rendering, the allowed way to follow a prop.
+  const [seenPrefill, setSeenPrefill] = useState(prefill)
+  if (prefill !== seenPrefill) {
+    setSeenPrefill(prefill)
+    if (prefill) setText(prefill.text)
+  }
   const [problem, setProblem] = useState('')
   const box = useRef<HTMLTextAreaElement>(null)
   const end = useRef<HTMLDivElement>(null)
   const calm = useReducedMotion()
   const busy = pending !== null
+
+  // A question started from the video ("About 3:20: ") goes in the box and the cursor waits at its end, ready for the learner to type
+  const focusedFor = useRef(0)
+  const ready = Boolean(history && me)
+  useEffect(() => {
+    const box_ = box.current
+    if (!prefill || !ready || !box_ || focusedFor.current === prefill.n) return
+    focusedFor.current = prefill.n
+    box_.focus()
+    box_.setSelectionRange(prefill.text.length, prefill.text.length)
+  }, [prefill, ready, text])
 
   // Keep the newest message in view
   const count = (history?.length ?? 0) + (pending ? 2 : 0)
@@ -120,7 +145,7 @@ function GuideChat({ variant, lessonId }: { variant: 'page' | 'panel'; lessonId:
     setText('')
     setPending({ id, question: clean, text: '' })
     try {
-      const result = await askGuide(clean, lessonId, (piece) => setPending((p) => (p ? { ...p, text: p.text + piece } : p)))
+      const result = await askGuide(clean, lessonId, (piece) => setPending((p) => (p ? { ...p, text: p.text + piece } : p)), lessonId ? momentOf(clean) : null)
       changeAll('/api/guide', (list) => [...(list as Row[]), { role: 'user', content: clean, mine: id }, { role: 'assistant', content: result.reply, cards: result.cards, mine: id }])
     } catch (err) {
       setProblem((err as Error).message)
@@ -160,7 +185,7 @@ function GuideChat({ variant, lessonId }: { variant: 'page' | 'panel'; lessonId:
         {messages.map((m: Row, i: number) => {
           const body = (
             <div className={bubble(m.role)}>
-              <MessageText text={m.content} />
+              <MessageText text={m.content} onJump={m.role === 'assistant' ? onJump : undefined} />
               {m.cards?.map((o: Row) => <OpportunityCard key={o.id} o={o} />)}
               {m.cards?.length > 0 && <p className="mt-3 text-sm text-muted">These come from our own checked list. I never make up opportunities.</p>}
             </div>
@@ -170,7 +195,7 @@ function GuideChat({ variant, lessonId }: { variant: 'page' | 'panel'; lessonId:
         {pending && !shown.has(pending.id) && (
           <>
             {fromMe('pending-question', <div className={bubble('user')}><MessageText text={pending.question} /></div>)}
-            {fromSteppy('pending', true, pending.text ? <div className={bubble('assistant')}><MessageText text={pending.text} /></div> : <Typing />)}
+            {fromSteppy('pending', true, pending.text ? <div className={bubble('assistant')}><MessageText text={pending.text} onJump={onJump} /></div> : <Typing />)}
           </>
         )}
         <div ref={end} className={variant === 'page' ? 'scroll-mb-56' : ''} />
@@ -198,7 +223,7 @@ function GuideChat({ variant, lessonId }: { variant: 'page' | 'panel'; lessonId:
 }
 
 // The floating "Ask Steppy" panel (opened by the button in App.tsx)
-export function GuidePanel({ onClose, lessonId }: { onClose: () => void; lessonId: number | null }) {
+export function GuidePanel({ onClose, lessonId, prefill }: { onClose: () => void; lessonId: number | null; prefill?: { text: string; n: number } }) {
   // Escape closes it
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -222,7 +247,7 @@ export function GuidePanel({ onClose, lessonId }: { onClose: () => void; lessonI
             <X size={22} aria-hidden="true" />
           </button>
         </div>
-        <GuideChat variant="panel" lessonId={lessonId} />
+        <GuideChat variant="panel" lessonId={lessonId} prefill={prefill} onJump={lessonId ? (seconds) => { jumpVideoTo(seconds); onClose() } : undefined} />
       </m.div>
     </>
   )

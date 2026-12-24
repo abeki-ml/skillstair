@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'motion/react'
-import { Captions, Check, ChevronLeft, Clock, Download, Lock, Play, Minus, Plus, RotateCcw, RotateCw, Share2, SlidersHorizontal, SquareCheckBig, X, type LucideIcon } from 'lucide-react'
+import { Captions, Check, ChevronLeft, Clock, Download, Lock, MessageCircle, Play, Minus, Plus, RotateCcw, RotateCw, Share2, SlidersHorizontal, SquareCheckBig, X, type LucideIcon } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { XP_PER_LESSON, XP_PER_MODULE, changeAll, hot, load, prefetch, restore, send, snapshot, useGet, type Row } from '../api'
+import { XP_PER_LESSON, XP_PER_MODULE, askAboutMoment, changeAll, hot, load, onJumpVideo, prefetch, restore, send, snapshot, useGet, type Row } from '../api'
 import { CountUp, ModuleStairs } from './Learn'
 import { Steppy } from '../components/Steppy'
 import { ThemeToggle } from './Welcome'
@@ -496,6 +496,23 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
     if (video.current) video.current.currentTime = Math.max(0, video.current.currentTime + seconds)
   }
 
+  // "Ask Steppy about this moment": stops the video and opens Steppy with the time ("About 3:20: ") in the box
+  function askAboutThis() {
+    video.current?.pause()
+    askAboutMoment(video.current?.currentTime ?? 0)
+  }
+
+  // Steppy's answer can have a "Jump to 3:20" button: the video goes there and plays
+  useEffect(() => {
+    return onJumpVideo((seconds) => {
+      const v = video.current
+      if (!v) return
+      v.currentTime = Math.min(Math.max(0, seconds), v.duration || seconds)
+      v.play().catch(() => undefined)
+      v.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    })
+  }, [])
+
   // Fetches the MP4 and saves it on the learner's device (needs CORS on the R2 bucket)
   async function download() {
     setProblem('')
@@ -641,10 +658,11 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
         </div>
       )}
 
-      <div className={`relative -mt-2 grid gap-2 ${hasLow ? 'grid-cols-3 sm:grid-cols-5' : 'grid-cols-4'}`} role="group" aria-label="Video tools">
+      <div className={`relative -mt-2 grid gap-2 ${hasLow ? 'grid-cols-3 sm:grid-cols-6' : 'grid-cols-3 sm:grid-cols-5'}`} role="group" aria-label="Video tools">
         <Tool label="Back 10s" onClick={() => skip(-10)} disabled={!hasVideo} icon={RotateCcw} />
         <Tool label="Forward 10s" onClick={() => skip(10)} disabled={!hasVideo} icon={RotateCw} />
         {hasLow && <Tool label="Quality" sub={quality === 'low' ? '360p' : '720p'} onClick={() => setMenu(!menu)} expanded={menu} icon={SlidersHorizontal} />}
+        <Tool label="Ask Steppy" sub="about this moment" onClick={askAboutThis} disabled={!hasVideo} icon={MessageCircle} />
         <Tool label="Download" sub={size ? formatSize(size) : undefined} onClick={download} disabled={!hasVideo} icon={Download} />
         <Tool label="Share" onClick={share} icon={Share2} />
         {menu && (

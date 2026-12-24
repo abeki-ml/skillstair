@@ -183,14 +183,14 @@ export async function send(method: string, path: string, body?: unknown) {
 
 // Asks the Guide (Ask Steppy) and shows the answer while it is being written: onText gets each new piece.
 // Returns the cards of the opportunities the answer names (they come from our database).
-export async function askGuide(message: string, lessonId: number | null, onText: (piece: string) => void): Promise<{ reply: string; cards: Row[] }> {
+export async function askGuide(message: string, lessonId: number | null, onText: (piece: string) => void, videoTime: number | null = null): Promise<{ reply: string; cards: Row[] }> {
   await tokenReady
   let response: Response
   try {
     response = await fetch(API + '/api/guide/stream', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      body: JSON.stringify({ message, lesson_id: lessonId }),
+      body: JSON.stringify({ message, lesson_id: lessonId, video_time: videoTime }),
     })
   } catch {
     throw new Error('We could not reach the server. Check your internet and try again.')
@@ -223,6 +223,46 @@ export async function askGuide(message: string, lessonId: number | null, onText:
   }
   if (!reply.trim()) throw new Error('The Guide did not answer. Please try again.')
   return { reply: reply.trim(), cards }
+}
+
+// ---------- Ask Steppy about a moment of the video ----------
+
+// The lesson page and the Ask Steppy panel live far apart, so they talk with two small page events:
+// "ask" (the learner pressed the button next to the video) and "jump" (the learner pressed "Jump to 3:20" in an answer).
+const ASK_EVENT = 'skillstair-ask-moment'
+const JUMP_EVENT = 'skillstair-jump-video'
+
+// A time in seconds as "3:20"
+export const clockOf = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
+
+// The seconds in a question that starts like "About 3:20: " (null when it does not)
+export function momentOf(question: string) {
+  const found = /^About (\d{1,3}):(\d{2})\b/.exec(question.trim())
+  return found ? Number(found[1]) * 60 + Number(found[2]) : null
+}
+
+// The lesson page asks Steppy about the moment the video is at: the panel opens with "About 3:20: " in the box
+export function askAboutMoment(seconds: number) {
+  window.dispatchEvent(new CustomEvent(ASK_EVENT, { detail: { text: `About ${clockOf(seconds)}: ` } }))
+}
+
+// Steppy's panel hears the button (returns a function that stops listening)
+export function onAskMoment(listen: (text: string) => void) {
+  const handler = (e: Event) => listen((e as CustomEvent).detail.text)
+  window.addEventListener(ASK_EVENT, handler)
+  return () => window.removeEventListener(ASK_EVENT, handler)
+}
+
+// An answer from Steppy asks the video to go to a time
+export function jumpVideoTo(seconds: number) {
+  window.dispatchEvent(new CustomEvent(JUMP_EVENT, { detail: { seconds } }))
+}
+
+// The lesson page hears the jump
+export function onJumpVideo(listen: (seconds: number) => void) {
+  const handler = (e: Event) => listen((e as CustomEvent).detail.seconds)
+  window.addEventListener(JUMP_EVENT, handler)
+  return () => window.removeEventListener(JUMP_EVENT, handler)
 }
 
 // ---------- The memory: every answer from the backend is kept here, so a screen you have seen opens at once ----------
