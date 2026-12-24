@@ -1,6 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { demoData } from './sampleData'
 
 // Server answers are plain objects, so we keep their type simple
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -75,18 +74,6 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () 
 // A change made in another tab of the app shows here too
 window.addEventListener('storage', (e) => e.key === 'theme' && applyTheme())
 
-// ---------- Demo mode (sample data, nothing is saved) ----------
-
-export const isDemo = () => sessionStorage.getItem('demo') === '1'
-export function startDemo() {
-  sessionStorage.setItem('demo', '1')
-  clearCache()
-}
-export function endDemo() {
-  sessionStorage.removeItem('demo')
-  clearCache()
-}
-
 // ---------- Login (Supabase) ----------
 
 // Turns Supabase error words into friendly sentences
@@ -108,18 +95,18 @@ async function auth<R extends { error: { message: string } | null }>(action: Pro
 
 // Creates an account. Returns true when the learner is signed in straight away.
 export async function signUp(name: string, email: string, password: string) {
-  endDemo()
+  clearCache()
   const { data } = await auth(supabase.auth.signUp({ email, password, options: { data: { full_name: name } } }))
   return Boolean(data.session)
 }
 
 export async function signIn(email: string, password: string) {
-  endDemo()
+  clearCache()
   await auth(supabase.auth.signInWithPassword({ email, password }))
 }
 
 export async function signOut() {
-  endDemo()
+  clearCache()
   await supabase.auth.signOut()
 }
 
@@ -163,12 +150,8 @@ export function useLoggedIn() {
 
 // ---------- Our backend ----------
 
-// Calls the backend with the login token. In demo mode it only reads sample data.
+// Calls the backend with the login token.
 async function call(method: string, path: string, body?: unknown) {
-  if (isDemo()) {
-    if (method !== 'GET') throw new Error('This is a demo, so nothing is saved. Create an account to save your work.')
-    return demoData(path)
-  }
   await tokenReady
   const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {}
   const raw = body instanceof File
@@ -201,7 +184,6 @@ export async function send(method: string, path: string, body?: unknown) {
 // Asks the Guide (Ask Steppy) and shows the answer while it is being written: onText gets each new piece.
 // Returns the cards of the opportunities the answer names (they come from our database).
 export async function askGuide(message: string, lessonId: number | null, onText: (piece: string) => void): Promise<{ reply: string; cards: Row[] }> {
-  if (isDemo()) throw new Error('This is a demo, so the Guide is switched off. Create an account to ask it anything.')
   await tokenReady
   let response: Response
   try {
@@ -271,7 +253,7 @@ function put(path: string, data: Row) {
   tell()
 }
 
-// Forgets everything (used when another person signs in, or the demo starts or ends)
+// Forgets everything (used when another person signs in or out)
 export function clearCache() {
   memory.clear()
   running.clear()
@@ -368,7 +350,7 @@ export function setScreenLoader(loader: (to: string) => void) {
 // Gets a screen ready (its code and its data) when a link is hovered, touched or focused, before it is clicked
 export function warm(to: string) {
   loadScreen(to)
-  if (!isDemo()) dataFor(to).forEach(prefetch)
+  dataFor(to).forEach(prefetch)
 }
 
 // Props for a link: get the screen ready as soon as the pointer, a finger or the keyboard reaches it (before the click)
@@ -384,7 +366,7 @@ const homePaths = ['/api/me', '/api/learn', '/api/projects', '/api/opportunities
 // It must run before the screen asks for its own data, so the screens share this one request.
 export function warmUp() {
   const needed = homePaths.filter((path) => !memory.has(path) && !running.has(path))
-  if (isDemo() || needed.length < 2) return
+  if (needed.length < 2) return
   const startedAt = changes
   const request = get('/api/bootstrap')
   for (const path of needed) {

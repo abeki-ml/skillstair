@@ -25,11 +25,10 @@ Saving works the same way in the other direction. For example, "Check my answers
 - `warmUp()` (called by Home) asks `GET /api/bootstrap`, which gives the four Home answers and the next lesson in ONE request.
 - `send()` saves something and then quietly refreshes the main screens (`/api/me`, `/api/learn`, `/api/projects`...). Other remembered answers are marked old and are checked again next time they are shown.
 - Instant buttons: `snapshot()` copies the memory, `changeAll()` edits remembered answers at once, and `restore()` undoes it if the server says no. "Mark complete" uses this. "Check my answers" shows "Checking..." and puts the server's result straight into the memory.
-- The memory is emptied when another person signs in or out, and when the demo starts or ends.
+- The memory is emptied when another person signs in or out.
 
 **Screens in pieces:** `App.tsx` loads every screen except the landing page as its own small file (`screenOf`). They are fetched when the page is quiet and when a link is hovered, so a click never waits for code.
 
-**Demo mode:** `api.ts` never calls the backend. It answers from `sampleData.ts`, and anything that would save data shows a friendly message instead.
 
 **Layout:** `App.tsx` makes a frame as tall as the screen. The sidebar and bars never move; only the middle area (marked `data-scroll`) scrolls, and `useKeepScroll` remembers where each screen was scrolled to.
 
@@ -40,10 +39,9 @@ Saving works the same way in the other direction. For example, "Check my answers
 | File | What it does |
 |---|---|
 | `main.tsx` | Starts React and turns on the router. |
-| `App.tsx` | All the routes. Sends logged-out people to Welcome. Draws the laptop sidebar and the phone tab bar, and the demo banner. |
+| `App.tsx` | All the routes. Sends logged-out people to the sign-in page (they come back to the page they wanted afterwards). Draws the laptop sidebar and the phone tab bar. |
 | `index.css` | Colours, fonts, and the shared look for cards, buttons and inputs. Also the small motion helpers: `.rise` (slide up), `.pop`, `.fill` (bar grows), `.shake`, `.wobble`, `.shine`, `.lift` (hover). They only move transform and opacity, and stop when the phone has "reduce motion" on. |
-| `api.ts` | Every call to the backend, plus sign up / sign in / sign out with Supabase. Also the demo-mode switch. |
-| `sampleData.ts` | Fake-but-realistic answers for demo mode. |
+| `api.ts` | Every call to the backend, plus sign up / sign in / sign out with Supabase. |
 
 Steppy (`components/Steppy.tsx`): the ONE file that draws the mascot. `<Steppy mood="wave" size={160} />` (moods: wave, celebrate, encourage, think, climb, sleepy, avatar) and `<SteppySays mood="sleepy">words</SteppySays>` (Steppy with a speech bubble). The pictures are the approved SVGs from `design/steppy/`, kept as text inside the file so they can move: each copy gets its own gradient names, he bobs (3 s), blinks every few seconds and hops when the mood changes. With "reduce motion" nothing moves. Without `size`, give him a height with `className` (for example `h-32 lg:h-48`). The avatar is a round face on a cream circle (good in dark mode). Use `decorative` when the words next to him say it all (hidden from screen readers), otherwise he reads as "Steppy waving" and so on. Where he appears: the first page hero and sign-up (wave), a failed quick check (encourage), a passed one (celebrate with confetti), the level-up screen (climb), every staircase (`StairMascot`), "Ask Steppy" (avatar and think), the empty states and the Home streak reminder (sleepy), the final course quiz (think while you answer, then celebrate or encourage), the "You reached the top!" screen (climb, big, with confetti) and the Project Coach's "no feedback yet" (think). The reminder shows when you have a streak, have not studied today (`studied_today` from `/api/learn`) and have a next lesson.
 

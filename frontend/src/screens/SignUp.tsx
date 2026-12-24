@@ -1,14 +1,16 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronLeft } from 'lucide-react'
-import { resetPassword, setNewPassword, signIn, signUp, startDemo } from '../api'
+import { resetPassword, setNewPassword, signIn, signUp } from '../api'
 import { SteppySays } from '../components/Steppy'
 import { ThemeToggle } from './Welcome'
 
 // Sign up, sign in, reset password, or set a new password (after the reset email)
 export default function SignUp() {
   const navigate = useNavigate()
-  const [mode, setMode] = useState(window.location.hash.includes('type=recovery') ? 'new' : 'up')
+  // When someone who is not signed in opens a private page, they arrive here with that page's address (so we can return them to it)
+  const from = (useLocation().state as { from?: string } | null)?.from
+  const [mode, setMode] = useState(window.location.hash.includes('type=recovery') ? 'new' : from ? 'in' : 'up')
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [busy, setBusy] = useState(false)
@@ -28,7 +30,7 @@ export default function SignUp() {
         else setInfo('Almost done! Check your email to confirm your account, then sign in.')
       } else if (mode === 'in') {
         await signIn(email, password)
-        navigate('/home')
+        navigate(from ?? '/home')
       } else if (mode === 'reset') {
         await resetPassword(email)
         setInfo('We sent you an email with a link to reset your password.')
@@ -40,12 +42,6 @@ export default function SignUp() {
       setError((err as Error).message)
     }
     setBusy(false)
-  }
-
-  // Opens the app with sample data
-  function tryDemo() {
-    startDemo()
-    navigate('/home')
   }
 
   return (
@@ -73,7 +69,7 @@ export default function SignUp() {
 
       <div>
         <h1 className="heading">{titles[mode]}</h1>
-        <p className="mt-1.5 text-[15px] leading-normal text-muted">Your progress, projects and certificate are saved here.</p>
+        <p className="mt-1.5 text-[15px] leading-normal text-muted">{from && mode === 'in' ? 'Please sign in to open that page.' : 'Your progress, projects and certificate are saved here.'}</p>
       </div>
 
       {(mode === 'up' || mode === 'in') && (
@@ -120,10 +116,6 @@ export default function SignUp() {
           <>Forgot your password? <button type="button" onClick={() => setMode('reset')} className="min-h-11 font-semibold text-link">Reset it</button></>
         )}
       </p>
-      <div className="flex items-center gap-3 text-[13px] text-muted">
-        <div className="h-px flex-1 bg-line" /> <span>or</span> <div className="h-px flex-1 bg-line" />
-      </div>
-      <button type="button" onClick={tryDemo} className="btn-outline">Try the demo, no sign-up</button>
       </div>
     </div>
   )

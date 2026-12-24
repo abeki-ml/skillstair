@@ -23,7 +23,6 @@ frontend/src/
   App.tsx           routes + layout (bottom tab bar on phone,
                     sidebar on laptop)
   index.css         colours and fonts
-  sampleData.ts     sample data (used for demo mode)
   components/Steppy.tsx  the ONE component that draws Steppy, the mascot (and his speech bubble), made from the SVGs in design/steppy/ (added in the "Steppy" job)
   api.ts            all calls to the backend + Supabase login
   screens/  Welcome.tsx, SignUp.tsx, ChooseTrack.tsx, Home.tsx,
@@ -73,7 +72,7 @@ Motion: animate only transform and opacity, keep most animations under 0.6 secon
 Names, numbers and [placeholders] in the design are examples only.
 Version 1 scope
 
-IN: welcome, sign up/in, demo mode, choose one track, learning path, lessons (the video must be watched to the end before "Mark chapter done"), 3 projects with an AI Project Coach, opportunities (added by admin only, with a required "How you checked it" note), AI Guide that answers ONLY from our database, certificate, public portfolio + CV.
+IN: welcome, sign up/in, choose one track, learning path, lessons (the video must be watched to the end before "Mark chapter done"), 3 projects with an AI Project Coach, opportunities (added by admin only, with a required "How you checked it" note), AI Guide that answers ONLY from our database, certificate, public portfolio + CV.
 
 OUT (do not build): WhatsApp anything, mentor chat, an agent that searches the internet.
 

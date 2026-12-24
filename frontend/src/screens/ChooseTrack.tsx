@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronLeft } from 'lucide-react'
-import { changeAll, isDemo, send, useGet } from '../api'
+import { changeAll, send, useGet } from '../api'
 import { ThemeToggle } from './Welcome'
 
 // Makes a card lean a little toward the mouse. Only on a laptop with a mouse, and never with "reduce motion".
@@ -102,7 +102,7 @@ export default function ChooseTrack() {
   async function saveTrack() {
     setBusy(true)
     try {
-      if (!isDemo()) await send('PUT', '/api/me/track', { track_id: chosen.id })
+      await send('PUT', '/api/me/track', { track_id: chosen.id })
       setAsk(unanswered)
       setBusy(false)
       next('track', unanswered)
@@ -117,7 +117,7 @@ export default function ChooseTrack() {
     const change = from === 'goal' ? { goal: goal.trim() } : { hours_per_week: hours ?? 0 }
     setBusy(true)
     try {
-      if (!isDemo()) await send('PUT', '/api/me', change)
+      await send('PUT', '/api/me', change)
       changeAll('/api/me', (data) => ({ ...data, ...change }))
       setBusy(false)
       next(from)

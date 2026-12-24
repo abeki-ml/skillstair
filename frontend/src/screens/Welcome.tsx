@@ -1,8 +1,8 @@
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useRef, useState } from 'react'
 import { Check, Moon, Plus, Sun } from 'lucide-react'
 import { m, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'motion/react'
-import { setTheme, startDemo, useGet, useTheme, type Row } from '../api'
+import { setTheme, useGet, useTheme, type Row } from '../api'
 import { Steppy, SteppySays } from '../components/Steppy'
 
 // The three steps of Skillstair
@@ -43,7 +43,7 @@ const faqs = [
   { q: 'What does the AI Project Coach do?', a: 'It gives hints and asks good questions while you build your projects. It does not hand you the finished solution, so the work and the learning stay yours.' },
   { q: 'How do I get the certificate?', a: 'Finish most of the chapters, pass the final quiz and pass the capstone project. Your certificate has an ID that anyone can check on Skillstair.' },
   { q: 'Are the opportunities real?', a: 'Every opportunity is added by a person, with a note on how it was checked. We never invent opportunities, deadlines or links.' },
-  { q: 'Can I try it first?', a: 'Yes. The demo shows the whole app with sample data. Nothing is saved in demo mode.' },
+  { q: 'Can I look around before I sign up?', a: 'Yes. You can read this page, see the tracks and try a sample question. Create a free account to open the lessons, projects and opportunities.' },
 ]
 
 // The little Steppy who stands on a step of a staircase (every staircase uses it: Home, Learn, the level-up screen and the first page)
@@ -259,14 +259,6 @@ function OpportunityStrip() {
 
 // The first page: what Skillstair is, how it works, and where to start
 export default function Welcome() {
-  const navigate = useNavigate()
-
-  // Opens the app with sample data
-  function tryDemo() {
-    startDemo()
-    navigate('/home')
-  }
-
   return (
     <div>
       <header className="sticky top-0 z-20 pt-[env(safe-area-inset-top)] border-b border-line bg-card/95 backdrop-blur">
@@ -294,7 +286,6 @@ export default function Welcome() {
             <m.p {...enter(0.25)} className="max-w-xl text-lg leading-relaxed text-onblue">Skillstair is a learning app for young people in Nigeria. Pick one track, learn step by step, build 3 portfolio projects with an AI coach, and find opportunities that a person has checked.</m.p>
             <m.div {...enter(0.35)} className="flex flex-col gap-3 sm:flex-row">
               <Link to="/signup" className="btn-orange h-14 sm:w-auto sm:px-8">Get started</Link>
-              <button type="button" onClick={tryDemo} className="flex min-h-14 items-center justify-center rounded-2xl border border-white/40 px-6 font-semibold text-white hover:bg-white/10">Try the demo, no sign-up</button>
             </m.div>
           </div>
           <div className="flex flex-col items-center gap-4">
@@ -400,7 +391,6 @@ export default function Welcome() {
             <a href="#tracks" className="flex min-h-11 items-center hover:text-white">Tracks</a>
             <a href="#faq" className="flex min-h-11 items-center hover:text-white">FAQ</a>
             <Link to="/signup" className="flex min-h-11 items-center hover:text-white">Sign in</Link>
-            <button type="button" onClick={tryDemo} className="flex min-h-11 items-center hover:text-white">Try the demo</button>
           </nav>
           <p>© Skillstair</p>
         </div>

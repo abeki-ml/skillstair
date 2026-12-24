@@ -1,7 +1,7 @@
 import { Suspense, use, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react'
 import { BookOpen, Briefcase, Check, ChevronUp, House, Layers, LogOut, MessageCircle, Moon, Smartphone, Sun, type LucideIcon } from 'lucide-react'
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
-import { endDemo, hot, isDemo, setScreenLoader, setTheme, signOut, useGet, useLoggedIn, useTheme, type Theme } from './api'
+import { hot, setScreenLoader, setTheme, signOut, useGet, useLoggedIn, useTheme, type Theme } from './api'
 import Welcome, { ThemeToggle } from './screens/Welcome'
 import { Steppy } from './components/Steppy'
 
@@ -165,7 +165,7 @@ function ProfileMenu({ name, onLeave, placement }: { name: string; onLeave: () =
           <div className="my-1.5 h-px bg-line" role="separator" />
           <button type="button" role="menuitem" onClick={() => { setOpen(false); onLeave() }} className={row}>
             <LogOut size={18} aria-hidden="true" />
-            {isDemo() ? 'Leave the demo' : 'Sign out'}
+            Sign out
           </button>
         </div>
       )}
@@ -203,7 +203,7 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
             <ProfileMenu name={name} onLeave={leave} placement="up" />
             <ThemeToggle tip="above" />
           </div>
-          <button type="button" onClick={leave} className="link text-sm">{isDemo() ? 'Leave the demo' : 'Sign out'}</button>
+          <button type="button" onClick={leave} className="link text-sm">Sign out</button>
         </div>
       </aside>
 
@@ -305,7 +305,6 @@ function useKeepScroll(pathname: string) {
 // Routes, and who may see what
 export default function App() {
   const { pathname } = useLocation()
-  const navigate = useNavigate()
   const loggedIn = useLoggedIn()
   useKeepScroll(pathname)
 
@@ -339,25 +338,14 @@ export default function App() {
   )
 
   if (loggedIn === null) return <p className="p-5 text-muted">Loading...</p>
-  if (!loggedIn && !isDemo() && !isPublic(pathname)) return <Navigate to="/" replace />
-
-  // Leaves demo mode and goes to the sign-up form
-  function createAccount() {
-    endDemo()
-    navigate('/signup')
-  }
+  // Anyone not signed in who opens a private page is asked to sign in first (and is brought back to the page afterwards)
+  if (!loggedIn && !isPublic(pathname)) return <Navigate to="/signup" state={{ from: pathname }} replace />
 
   const bare = bareScreens.includes(pathname) || pathname.startsWith('/lesson/') || pathname.startsWith('/portfolio/') || pathname.startsWith('/verify/')
   const framed = !pageScroll(pathname)
   return (
     <div className={framed ? 'flex h-dvh flex-col pt-[env(safe-area-inset-top)] print:block print:h-auto print:pt-0' : ''}>
-      {isDemo() && (
-        <div className={`${framed ? 'shrink-0' : 'sticky top-0 z-10'} flex min-h-11 print:hidden items-center justify-between gap-3 bg-night px-4 text-sm text-white`}>
-          <span><b className="rounded bg-accent px-1.5 py-0.5 text-xs text-accent-ink">Demo</b> Sample data. Nothing is saved.</span>
-          <button type="button" onClick={createAccount} className="min-h-11 font-semibold underline">Create account</button>
-        </div>
-      )}
-      {(loggedIn || isDemo()) && !hideAsk.some((p) => pathname === p || pathname.startsWith(p + '/')) && <AskSteppy pathname={pathname} />}
+      {loggedIn && !hideAsk.some((p) => pathname === p || pathname.startsWith(p + '/')) && <AskSteppy pathname={pathname} />}
       <div className={framed ? 'min-h-0 flex-1 print:block' : 'contents'}>
         {bare ? pages : <Layout showTabs={tabs.some((t) => t.to === pathname)}>{pages}</Layout>}
       </div>

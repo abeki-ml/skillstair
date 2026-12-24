@@ -173,4 +173,4 @@ If Download says "We could not download the video", the CORS policy is the first
 - [ ] As admin: add an opportunity with a flyer, publish it, and see it as a learner.
 - [ ] "Apply on official page" opens the official link.
 - [ ] Turn on your public portfolio and open the link in a private browser tab.
-- [ ] Try the demo from the Welcome screen (nothing saves).
+- [ ] Open the app signed out: only the first page, sign-up/sign-in, public portfolios and certificate checks open; every other address asks you to sign in.

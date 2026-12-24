@@ -89,7 +89,7 @@ export default function OpportunityDetail() {
             {o.official_link ? (
               <a href={o.official_link} target="_blank" rel="noopener noreferrer" className="btn-orange h-13 flex-1 lg:w-auto lg:flex-none lg:px-8">Apply on official page ↗</a>
             ) : (
-              <button type="button" disabled className="btn-orange h-13 flex-1 lg:w-auto lg:flex-none lg:px-8">Official link: not available in the demo</button>
+              <button type="button" disabled className="btn-orange h-13 flex-1 lg:w-auto lg:flex-none lg:px-8">Official link not added yet</button>
             )}
           </div>
         </div>

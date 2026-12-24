@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { Flame, Moon, Play, Smartphone, Sun, Zap } from 'lucide-react'
-import { changeAll, hot, isDemo, send, setTheme, signOut, useGet, useTheme, warmUp, xpOf, type Row } from '../api'
+import { changeAll, hot, send, setTheme, signOut, useGet, useTheme, warmUp, xpOf, type Row } from '../api'
 import { CountUp, ModuleStairs } from './Learn'
 import { GoalChoices, HoursChoices } from './ChooseTrack'
 import { Steppy, SteppySays } from '../components/Steppy'
@@ -66,10 +66,10 @@ function Settings({ me }: { me: Row }) {
     try {
       await send('PUT', '/api/me', change)
       setToast({ ok: true, text: 'Saved ✓' })
-    } catch (err) {
+    } catch {
       changeAll('/api/me', (data) => ({ ...data, ...before }))
       if ('data_saver' in change) localStorage.setItem('dataSaver', before.data_saver ? '1' : '0')
-      setToast({ ok: false, text: isDemo() ? (err as Error).message : "Couldn't save, try again" })
+      setToast({ ok: false, text: "Couldn't save, try again" })
     }
   }
 
