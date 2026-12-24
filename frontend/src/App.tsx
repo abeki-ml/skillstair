@@ -1,7 +1,7 @@
 import { Suspense, use, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react'
-import { BookOpen, Briefcase, Check, ChevronUp, House, Layers, LogOut, MessageCircle, Moon, Smartphone, Sun, type LucideIcon } from 'lucide-react'
+import { BookOpen, Briefcase, Check, ChevronUp, Download, House, Layers, LogOut, MessageCircle, Moon, Smartphone, Sun, WifiOff, type LucideIcon } from 'lucide-react'
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
-import { hot, onAskMoment, setScreenLoader, setTheme, signOut, useGet, useLoggedIn, useTheme, type Theme } from './api'
+import { deleteAllDownloads, hot, onAskMoment, setScreenLoader, setTheme, signOut, useDownloads, useGet, useLoggedIn, useOnline, useTheme, type Theme } from './api'
 import Welcome, { Avatar, ThemeToggle } from './screens/Welcome'
 import { Steppy } from './components/Steppy'
 
@@ -50,8 +50,9 @@ const GuidePanel = screenOf<{ onClose: () => void; lessonId: number | null; pref
 const Certificate = screenOf(() => import('./screens/Certificate'))
 const Portfolio = screenOf(() => import('./screens/Portfolio'))
 const Profile = screenOf(() => import('./screens/Profile'))
+const Downloads = screenOf(() => import('./screens/Downloads'))
 const Admin = screenOf(() => import('./screens/Admin'))
-const pieces = { signup: SignUp, track: ChooseTrack, home: Home, learn: Learn, lesson: Lesson, build: Build, project: Project, opportunities: Opportunities, opportunity: OpportunityDetail, guide: Guide, panel: GuidePanel, certificate: Certificate, portfolio: Portfolio, profile: Profile, admin: Admin }
+const pieces = { signup: SignUp, track: ChooseTrack, home: Home, learn: Learn, lesson: Lesson, build: Build, project: Project, opportunities: Opportunities, opportunity: OpportunityDetail, guide: Guide, panel: GuidePanel, certificate: Certificate, portfolio: Portfolio, profile: Profile, downloads: Downloads, admin: Admin }
 
 // Starts loading the code of the screen at this address
 function loadPiece(to: string) {
@@ -78,7 +79,7 @@ const bareScreens = ['/', '/signup', '/track', '/admin']
 const pageScroll = (path: string) => ['/', '/signup', '/track'].includes(path) || path.startsWith('/portfolio/') || path.startsWith('/verify/')
 
 // Screens where the Ask Steppy button is not shown (the Guide screen is the same helper already)
-const hideAsk = ['/', '/signup', '/track', '/admin', '/guide', '/portfolio', '/verify']
+const hideAsk = ['/', '/signup', '/track', '/admin', '/guide', '/portfolio', '/verify', '/downloads']
 
 // Screens anyone can open without logging in
 const isPublic = (path: string) => ['/', '/signup'].includes(path) || path.startsWith('/portfolio/') || path.startsWith('/verify/')
@@ -159,6 +160,10 @@ function ProfileMenu({ name, photo, onLeave, placement }: { name: string; photo:
             <Avatar name={name} url={photo} size={32} decorative />
             <span className="flex min-w-0 flex-col leading-tight"><span className="truncate">{name || 'My profile'}</span><span className="text-xs font-normal text-muted">View your profile</span></span>
           </Link>
+          <Link to="/downloads" {...hot('/downloads')} role="menuitem" onClick={() => setOpen(false)} className={row}>
+            <Download size={18} aria-hidden="true" />
+            Downloads
+          </Link>
           <div className="my-1.5 h-px bg-line" role="separator" />
           <p className="px-3 pt-1 pb-1 text-xs font-semibold tracking-widest text-muted uppercase">Appearance</p>
           {looks.map(({ value, name: label, icon: Glyph }) => (
@@ -186,8 +191,17 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
   const name: string = me?.full_name || ''
   const photo: string = me?.avatar_url || ''
 
-  // Signs out and goes to the first screen
-  async function leave() {
+  // Signing out: when lessons are downloaded on this device, first ask what to do with them
+  const { items: downloads } = useDownloads()
+  const [asking, setAsking] = useState(false)
+  function leave() {
+    if (downloads.length > 0) setAsking(true)
+    else finishLeaving(false)
+  }
+
+  // Signs out (and takes the downloads away first when the learner chose that) and goes to the first screen
+  async function finishLeaving(removeDownloads: boolean) {
+    if (removeDownloads) await deleteAllDownloads()
     await signOut()
     navigate('/')
   }
@@ -225,6 +239,17 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
         <main data-scroll className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-6 pb-24 lg:px-12 lg:pt-10 lg:pb-20 print:overflow-visible">
           <div className="mx-auto flex min-h-full max-w-270 flex-col">{children}</div>
         </main>
+        {asking && (
+          <div className="fixed inset-0 z-50 flex items-end justify-center bg-night/60 p-4 sm:items-center">
+            <div role="alertdialog" aria-modal="true" aria-labelledby="leave-title" className="flex w-full max-w-md flex-col gap-3 rounded-3xl bg-card p-5 shadow-xl">
+              <h2 id="leave-title" className="font-heading text-xl font-bold">Remove your downloads from this device?</h2>
+              <p className="text-base text-muted">You have {downloads.length} downloaded {downloads.length === 1 ? 'lesson' : 'lessons'}. If you keep them, they are here when you sign in again.</p>
+              <button type="button" onClick={() => finishLeaving(true)} className="btn-orange">Remove them and sign out</button>
+              <button type="button" onClick={() => finishLeaving(false)} className="btn-outline">Keep them and sign out</button>
+              <button type="button" onClick={() => setAsking(false)} autoFocus className="link flex min-h-11 items-center justify-center text-sm">Cancel</button>
+            </div>
+          </div>
+        )}
 
         {showTabs && (
           <nav aria-label="Main" className="grid min-h-19 shrink-0 grid-cols-5 border-t border-line bg-card pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden print:hidden">
@@ -321,6 +346,7 @@ function useKeepScroll(pathname: string) {
 export default function App() {
   const { pathname } = useLocation()
   const loggedIn = useLoggedIn()
+  const online = useOnline()
   useKeepScroll(pathname)
 
   // When the page is quiet, fetch the code of every screen, so no click waits for it
@@ -346,6 +372,7 @@ export default function App() {
       <Route path="/certificate" element={<Certificate />} />
       <Route path="/verify/:id" element={<Certificate />} />
       <Route path="/profile" element={<Profile />} />
+      <Route path="/downloads" element={<Downloads />} />
       <Route path="/portfolio" element={<Portfolio />} />
       <Route path="/portfolio/:id" element={<Portfolio />} />
       <Route path="/admin" element={<Admin />} />
@@ -361,6 +388,13 @@ export default function App() {
   const framed = !pageScroll(pathname)
   return (
     <div className={framed ? 'flex h-dvh flex-col pt-[env(safe-area-inset-top)] print:block print:h-auto print:pt-0' : ''}>
+      {loggedIn && !online && framed && (
+        <div role="status" className="flex shrink-0 flex-wrap items-center justify-center gap-x-2 bg-accent-tint px-4 py-1 text-sm font-semibold text-accent-text print:hidden">
+          <WifiOff size={16} aria-hidden="true" />
+          You're offline.
+          {pathname !== '/downloads' && <Link to="/downloads" {...hot('/downloads')} className="flex min-h-11 items-center underline">Open your downloads</Link>}
+        </div>
+      )}
       {loggedIn && !hideAsk.some((p) => pathname === p || pathname.startsWith(p + '/')) && <AskSteppy pathname={pathname} />}
       <div className={framed ? 'min-h-0 flex-1 print:block' : 'contents'}>
         {bare ? pages : <Layout showTabs={tabs.some((t) => t.to === pathname)}>{pages}</Layout>}

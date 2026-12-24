@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { m, useReducedMotion } from 'motion/react'
-import { Award, Check, ChevronLeft, ClipboardCheck, Layers, Lock, Play, type LucideIcon } from 'lucide-react'
-import { hot, send, useGet, type Row } from '../api'
+import { Award, Check, ChevronLeft, ClipboardCheck, Download, Layers, Lock, Play, type LucideIcon } from 'lucide-react'
+import { hot, send, useDownloads, useGet, type Row } from '../api'
 import { StairMascot } from './Welcome'
 import { Steppy } from '../components/Steppy'
 
@@ -113,6 +113,8 @@ function Ring({ percent }: { percent: number }) {
 // The learning path: a summary on the left (laptop) and the steps on the right
 function Path() {
   const { data, error } = useGet('/api/learn')
+  const { items: savedLessons } = useDownloads()
+  const savedIds = new Set(savedLessons.map((d) => d.lessonId)) // lessons downloaded on this device get a small icon
   // The chapter the learner has just finished (saved by the lesson page); its tick pops in and its module opens
   const [justDone] = useState(() => sessionStorage.getItem('justDone'))
   useEffect(() => {
@@ -173,6 +175,7 @@ function Path() {
                       {c.open ? (
                         <Link to={`/lesson/${c.id}`} {...hot(`/lesson/${c.id}`)} className="flex min-h-11 items-center gap-2 text-[15px] hover:text-link">
                           <span className={`w-5 text-link ${String(c.id) === justDone ? 'pop' : ''}`}>{c.done ? <Check size={16} aria-hidden="true" /> : null}</span>{c.position}. {c.title}
+                          {savedIds.has(c.id) && <span className="ml-1 flex items-center text-link" title="Downloaded for offline"><span className="sr-only">Downloaded for offline</span><Download size={14} aria-hidden="true" /><Check size={11} strokeWidth={3.5} aria-hidden="true" /></span>}
                         </Link>
                       ) : (
                         <span className="flex min-h-11 items-center gap-2 text-[15px] text-muted"><span className="w-5"><Lock size={16} aria-hidden="true" /></span>{c.position}. {c.title}</span>

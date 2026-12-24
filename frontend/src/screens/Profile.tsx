@@ -219,6 +219,14 @@ export default function Profile() {
         </div>
       </section>
 
+      <section className="card rise flex flex-wrap items-center justify-between gap-3" aria-label="Downloads" style={{ animationDelay: '0.06s' }}>
+        <div>
+          <p className="text-sm font-semibold">Downloads</p>
+          <p className="text-base text-muted">Lessons saved on this device for watching with no internet</p>
+        </div>
+        <Link to="/downloads" {...hot('/downloads')} className="btn-outline w-auto px-5">Open Downloads</Link>
+      </section>
+
       <section className="card rise flex flex-col gap-5" aria-labelledby="goals-title" style={{ animationDelay: '0.08s' }}>
         <h2 id="goals-title" className="font-heading text-lg font-bold">Goals and study time</h2>
         <fieldset className="flex flex-col gap-2">

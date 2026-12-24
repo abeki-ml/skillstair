@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { m, useReducedMotion } from 'motion/react'
 import { Play, Send, X } from 'lucide-react'
-import { askGuide, changeAll, clockOf, hot, jumpVideoTo, momentOf, useGet, type Row } from '../api'
+import { askGuide, changeAll, clockOf, hot, jumpVideoTo, momentOf, useGet, useOnline, type Row } from '../api'
 import { Steppy } from '../components/Steppy'
 import { Avatar } from './Welcome'
 
@@ -98,6 +98,7 @@ function Typing() {
 function GuideChat({ variant, lessonId, prefill, onJump }: { variant: 'page' | 'panel'; lessonId: number | null; prefill?: { text: string; n: number }; onJump?: (seconds: number) => void }) {
   const { data: history, error } = useGet('/api/guide')
   const { data: me } = useGet('/api/me')
+  const online = useOnline()
   const [pending, setPending] = useState<{ id: number; question: string; text: string } | null>(null)
   const [text, setText] = useState(prefill?.text ?? '')
   // A new prefill (the button next to the video pressed again) replaces what is in the box. State is set while rendering, the allowed way to follow a prop.
@@ -129,6 +130,8 @@ function GuideChat({ variant, lessonId, prefill, onJump }: { variant: 'page' | '
     end.current?.scrollIntoView({ block: 'end', behavior: calm || variant === 'panel' ? 'auto' : 'smooth' })
   }, [count, pending?.text.length, calm, variant])
 
+  // No internet and nothing remembered yet: say so plainly (with answers already remembered, the chat opens and sending says it)
+  if ((!history || !me) && !online) return <p role="alert" className="card m-4 text-accent-text">You're offline. Connect to ask Steppy.</p>
   if (error) return <p role="alert" className="card text-accent-text">{error}</p>
   if (!history || !me) return <div className="flex flex-col gap-3 p-1" role="status" aria-label="Loading"><div className="h-16 w-3/4 rounded-3xl skeleton" /><div className="h-24 rounded-3xl skeleton" /></div>
   const firstName = (me.full_name ?? '').split(' ')[0] || 'there'

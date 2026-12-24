@@ -17,6 +17,7 @@ Files (keep it small)
 
 Only these files may exist, plus the setup files Vite creates (package.json, vite.config.ts, tsconfig files, index.html, public/):
 
+frontend/public/sw.js   the service worker: keeps the app's own files so the app opens with no internet (added in the "offline downloads" job; it never keeps videos or backend answers)
 frontend/public/illustrations/   our SVG pictures for the landing page, empty states and the level-up screen (added in the "catchy and memorable" job)
 frontend/src/
   main.tsx          app starts here (Vite creates it)
@@ -28,7 +29,7 @@ frontend/src/
   screens/  Welcome.tsx, SignUp.tsx, ChooseTrack.tsx, Home.tsx,
             Learn.tsx, Lesson.tsx, Build.tsx, Project.tsx,
             Opportunities.tsx, OpportunityDetail.tsx, Guide.tsx,
-            Certificate.tsx, Portfolio.tsx, Profile.tsx, Admin.tsx
+            Certificate.tsx, Portfolio.tsx, Profile.tsx, Downloads.tsx, Admin.tsx
 backend/
   main.py           all API routes
   database.py       database connection + tables

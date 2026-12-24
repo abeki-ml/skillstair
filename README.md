@@ -104,6 +104,13 @@ It listens to the video with **faster-whisper** (free and open source, the "smal
 
 **R2 and captions:** when a lesson has captions, the video is loaded with the `crossorigin` setting so the caption file can load from R2. That means the CORS policy below must allow your website for the MP4 files too (it already does if you pasted the policy below), and your `.vtt` must be in the same public bucket.
 
+## Captions, "Ask Steppy about this moment" and offline downloads
+- **CC button:** when a lesson has a `captions_url`, a **CC** button sits on the video (top right). The captions are white on a dark box at the bottom. On or off is remembered on the device. **No lesson has a `captions_url` yet**, so no CC button shows until you make `.vtt` files (see "Make a 360p video and captions") and paste their links in `content.json`.
+- **Ask Steppy about this moment:** the button under the video pauses it and opens Steppy with "About 3:20: " typed in. The backend reads the lesson's caption file and gives Steppy the words from 30 seconds before to 15 seconds after that time, plus the lesson title. A lesson with no caption file uses its transcript instead (an estimate of the place). Steppy can answer with a "Jump to 3:20" button.
+- **Download for offline:** the button saves the video (Normal or Data saver, as chosen) and its captions and practice task INSIDE the app (the browser's Cache Storage; nothing goes to the phone's Downloads folder). The **Downloads** page (profile menu, and a card on the Profile page) lists them with Play and Delete, the space used and the free space. Lessons with a saved copy get a small download-tick in the lesson list. Downloads belong to the signed-in learner on that browser; signing out asks "Remove your downloads from this device?".
+- **Offline:** `frontend/public/sw.js` (a service worker) keeps the app's own files after the first visit, so the app opens with no internet and the Downloads page plays saved lessons with captions. It only runs in the live build (`npm run build`), not with `npm run dev`. Quizzes, Ask Steppy and progress need internet and say "You're offline. Connect to ...". A lesson watched offline is remembered; its progress (lessons with no quick check) is sent by itself when the internet is back, and a lesson with a quick check opens the check straight away.
+- **R2 needs CORS for downloads and captions:** the page reads the MP4 and the `.vtt` file with `fetch`, so the bucket's CORS policy must allow your site's address (see "Cloudflare R2 settings"). Without it, playing still works but "Download for offline" fails and captions do not show.
+
 ## Settings (where each one goes)
 
 | Setting | Local | Live | Where to find it |
@@ -187,7 +194,7 @@ Notes: the backend only accepts a photo address that points into the learner's o
 
 ## Cloudflare R2 settings for lesson videos
 
-Playing a video needs only a **public** bucket (turn on the public `r2.dev` address, or connect your own domain). The **Download** button needs CORS too:
+Playing a video needs only a **public** bucket (turn on the public `r2.dev` address, or connect your own domain). The **Download for offline** button (and captions) need CORS too:
 
 1. Cloudflare dashboard > R2 > your bucket > **Settings** > **CORS Policy** > **Add CORS policy**.
 2. Paste this (put your real Vercel address in; keep the localhost line while you test):
@@ -206,7 +213,7 @@ Playing a video needs only a **public** bucket (turn on the public `r2.dev` addr
 
 3. Save, then paste each public MP4 link into `video_url` in `backend/content.json` and run `./venv/bin/python seed.py` again.
 
-If Download says "We could not download the video", the CORS policy is the first thing to check (the origin must match exactly: no slash at the end).
+If "Download for offline" says "We could not download the lesson", the CORS policy is the first thing to check (the origin must match exactly: no slash at the end).
 
 ## Put it live (you do these steps)
 

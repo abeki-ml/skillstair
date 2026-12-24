@@ -107,7 +107,10 @@ export async function signIn(email: string, password: string) {
 
 export async function signOut() {
   clearCache()
-  await supabase.auth.signOut()
+  localStorage.removeItem('lastUser')
+  // If Supabase cannot be reached (no internet), still sign out on this device
+  const { error } = await supabase.auth.signOut()
+  if (error) await supabase.auth.signOut({ scope: 'local' })
 }
 
 // Sends the "reset your password" email
@@ -127,6 +130,9 @@ let tokenUser = ''
 const tokenReady = supabase.auth.getSession().then(({ data }) => {
   token = data.session?.access_token ?? ''
   tokenUser = data.session?.user.id ?? ''
+  rememberUser(tokenUser)
+  refreshDownloads().catch(() => undefined)
+  syncWatched().catch(() => undefined)
 })
 supabase.auth.onAuthStateChange((_event, session) => {
   token = session?.access_token ?? ''
@@ -134,21 +140,39 @@ supabase.auth.onAuthStateChange((_event, session) => {
   // A different person (or nobody) is signed in now: forget what the last person saw.
   // The first time we learn who is signed in is not a change.
   if (user !== tokenUser && tokenUser !== '') clearCache()
+  if (user !== tokenUser) setTimeout(() => refreshDownloads().catch(() => undefined), 0)
   tokenUser = user
+  rememberUser(user)
 })
+
+// The signed-in user is also written down on this device, so the app still knows who you are with no internet (downloads belong to this id).
+// signOut() forgets it again.
+function rememberUser(id: string) {
+  if (id) localStorage.setItem('lastUser', id)
+}
+
+// Who is signed in right now, with no waiting (the id of the login, or the one written down on this device)
+const userNow = () => tokenUser || localStorage.getItem('lastUser') || ''
 
 // true = signed in, false = signed out, null = still checking
 export function useLoggedIn() {
-  const [loggedIn, setLoggedIn] = useState<boolean | null>(null)
+  // With no internet and a known learner, the app opens at once (the login cannot be renewed offline, but the downloads still play)
+  const [loggedIn, setLoggedIn] = useState<boolean | null>(() => (!navigator.onLine && localStorage.getItem('lastUser') ? true : null))
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setLoggedIn(Boolean(data.session)))
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => setLoggedIn(Boolean(session)))
+    supabase.auth.getSession().then(({ data }) => setLoggedIn((old) => (data.session || navigator.onLine ? Boolean(data.session) : old ?? false)))
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => setLoggedIn((old) => (session || navigator.onLine ? Boolean(session) : old ?? false)))
     return () => data.subscription.unsubscribe()
   }, [])
   return loggedIn
 }
 
 // ---------- Our backend ----------
+
+const NETWORK_PROBLEM = 'We could not reach the server. Check your internet and try again.'
+const OFFLINE_PROBLEM = "You're offline. Connect to the internet and try again."
+
+// Is this error only about the internet being gone? (then the work can wait until we are back online)
+export const isNetworkProblem = (error: unknown) => error instanceof Error && [NETWORK_PROBLEM, OFFLINE_PROBLEM].includes(error.message)
 
 // Calls the backend with the login token.
 async function call(method: string, path: string, body?: unknown) {
@@ -161,7 +185,7 @@ async function call(method: string, path: string, body?: unknown) {
   try {
     response = await fetch(API + path, { method, headers, body: raw ? body : body ? JSON.stringify(body) : undefined })
   } catch {
-    throw new Error('We could not reach the server. Check your internet and try again.')
+    throw new Error(navigator.onLine ? NETWORK_PROBLEM : OFFLINE_PROBLEM)
   }
   if (!response.ok) {
     const problem = await response.json().catch(() => ({}))
@@ -184,6 +208,7 @@ export async function send(method: string, path: string, body?: unknown) {
 // Asks the Guide (Ask Steppy) and shows the answer while it is being written: onText gets each new piece.
 // Returns the cards of the opportunities the answer names (they come from our database).
 export async function askGuide(message: string, lessonId: number | null, onText: (piece: string) => void, videoTime: number | null = null): Promise<{ reply: string; cards: Row[] }> {
+  if (!navigator.onLine) throw new Error("You're offline. Connect to ask Steppy.")
   await tokenReady
   let response: Response
   try {
@@ -263,6 +288,250 @@ export function onJumpVideo(listen: (seconds: number) => void) {
   const handler = (e: Event) => listen((e as CustomEvent).detail.seconds)
   window.addEventListener(JUMP_EVENT, handler)
   return () => window.removeEventListener(JUMP_EVENT, handler)
+}
+
+// ---------- Downloads for offline viewing ----------
+
+// A downloaded lesson lives in the browser's own Cache Storage (NO file goes to the phone's Downloads folder).
+// Each lesson has up to 3 entries under made-up addresses that hold the user id: /offline/<user>/<lesson>/video, /captions and /meta.
+// The meta (title, size, date, practice task) is saved last, so a half-finished download never shows in the list.
+const DOWNLOADS = 'skillstair-downloads-v1'
+const OUT_OF_SPACE = 'Your device is out of space. Delete a download or free some space, then try again.'
+
+export type Download = { lessonId: number; title: string; module: string; position: number; quality: 'normal' | 'low'; bytes: number; savedAt: string; practiceTask: string; hasQuiz: boolean; hasCaptions: boolean; minutes: number | null }
+type DownloadState = { items: Download[]; active: Map<number, number | null>; loaded: boolean } // active: lesson id -> percent (null = size unknown)
+
+let downloadState: DownloadState = { items: [], active: new Map(), loaded: false }
+const downloadControls = new Map<number, AbortController>() // lets Cancel stop a download
+const downloadListeners = new Set<() => void>()
+
+// Replaces the downloads state (a new object each time, so screens notice) and tells the screens
+function setDownloadState(change: Partial<DownloadState>) {
+  downloadState = { ...downloadState, ...change }
+  downloadListeners.forEach((listen) => listen())
+}
+
+// The list of downloads and the ones in progress. A screen using it updates by itself.
+export function useDownloads() {
+  const state = useSyncExternalStore(
+    (listen) => {
+      downloadListeners.add(listen)
+      return () => void downloadListeners.delete(listen)
+    },
+    () => downloadState,
+  )
+  useEffect(() => {
+    refreshDownloads().catch(() => undefined)
+  }, [])
+  return state
+}
+
+// Opens the downloads box (null when this browser cannot keep downloads)
+async function downloadBox() {
+  return 'caches' in window ? caches.open(DOWNLOADS) : null
+}
+
+// The made-up address of one part of a downloaded lesson
+const partKey = (user: string, lessonId: number, part: 'video' | 'captions' | 'meta') => `/offline/${user}/${lessonId}/${part}`
+
+// Reads the details of every lesson downloaded by the signed-in learner on this device
+export async function refreshDownloads() {
+  const box = await downloadBox().catch(() => null)
+  const user = userNow()
+  const items: Download[] = []
+  if (box && user) {
+    for (const request of await box.keys()) {
+      const path = new URL(request.url).pathname
+      if (!path.startsWith(`/offline/${user}/`) || !path.endsWith('/meta')) continue
+      const saved = await box.match(request)
+      if (saved) items.push(await saved.json().catch(() => null))
+    }
+  }
+  setDownloadState({ items: items.filter(Boolean).sort((a, b) => b.savedAt.localeCompare(a.savedAt)), loaded: true })
+}
+
+// Updates the progress of one download (the screens only hear about a whole-percent change)
+function setProgress(lessonId: number, percent: number | null) {
+  if (downloadState.active.get(lessonId) === percent && downloadState.active.has(lessonId)) return
+  setDownloadState({ active: new Map(downloadState.active).set(lessonId, percent) })
+}
+
+// Downloads a lesson (its video in the chosen quality, its captions and its practice task) into this browser. Gives "done" or "cancelled".
+// Throws a friendly message when it fails. The video is read piece by piece, so the progress circle can move.
+export async function downloadLesson(lesson: Row, videoUrl: string, quality: 'normal' | 'low') {
+  const id = lesson.id as number
+  const user = userNow()
+  const box = await downloadBox().catch(() => null)
+  if (!user) throw new Error('Please sign in to download lessons.')
+  if (!box) throw new Error('This browser cannot keep lessons for offline use.')
+  if (!navigator.onLine) throw new Error("You're offline. Connect to the internet to download.")
+  if (downloadControls.has(id)) return 'cancelled'
+  const control = new AbortController()
+  downloadControls.set(id, control)
+  setProgress(id, 0)
+  // Ask the browser to keep the downloads (so they are not cleared when space runs low). A "no" changes nothing.
+  Promise.resolve(navigator.storage?.persist?.()).catch(() => undefined)
+  try {
+    const response = await fetch(videoUrl, { signal: control.signal })
+    if (!response.ok || !response.body) throw new Error('bad answer')
+    const total = Number(response.headers.get('content-length')) || 0
+    const reader = response.body.getReader()
+    const pieces: BlobPart[] = []
+    let got = 0
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      pieces.push(value as BlobPart)
+      got += value.length
+      setProgress(id, total ? Math.min(99, Math.floor((got * 100) / total)) : null)
+    }
+    const video = new Blob(pieces, { type: 'video/mp4' })
+    // The captions come too (a problem with them never stops the video from being saved)
+    let captions = ''
+    if (lesson.captions_url) {
+      try {
+        const reply = await fetch(lesson.captions_url, { signal: control.signal })
+        if (reply.ok) captions = await reply.text()
+      } catch {
+        if (control.signal.aborted) throw new Error('cancelled')
+      }
+    }
+    await box.put(partKey(user, id, 'video'), new Response(video, { headers: { 'Content-Type': 'video/mp4' } }))
+    if (captions) await box.put(partKey(user, id, 'captions'), new Response(captions, { headers: { 'Content-Type': 'text/vtt' } }))
+    const meta: Download = {
+      lessonId: id, title: lesson.title, module: lesson.module, position: lesson.position, quality, bytes: video.size + new Blob([captions]).size,
+      savedAt: new Date().toISOString(), practiceTask: lesson.practice_task ?? '', hasQuiz: (lesson.questions ?? []).length > 0, hasCaptions: Boolean(captions), minutes: lesson.duration_min ?? null,
+    }
+    await box.put(partKey(user, id, 'meta'), new Response(JSON.stringify(meta), { headers: { 'Content-Type': 'application/json' } }))
+    return 'done'
+  } catch (err) {
+    // Take away anything half-saved
+    await Promise.all((['video', 'captions', 'meta'] as const).map((part) => box.delete(partKey(user, id, part)))).catch(() => undefined)
+    if (control.signal.aborted) return 'cancelled'
+    if (err instanceof DOMException && err.name === 'QuotaExceededError') throw new Error(OUT_OF_SPACE)
+    throw new Error('We could not download the lesson. Check your internet and try again.')
+  } finally {
+    downloadControls.delete(id)
+    const active = new Map(downloadState.active)
+    active.delete(id)
+    setDownloadState({ active })
+    await refreshDownloads()
+  }
+}
+
+// Stops a download that is in progress
+export function cancelDownload(lessonId: number) {
+  downloadControls.get(lessonId)?.abort()
+}
+
+// Deletes one downloaded lesson from this device
+export async function deleteDownload(lessonId: number) {
+  const box = await downloadBox()
+  const user = userNow()
+  await Promise.all((['video', 'captions', 'meta'] as const).map((part) => box?.delete(partKey(user, lessonId, part))))
+  await refreshDownloads()
+}
+
+// Deletes every download of this learner from this device (all lessons, or just those of one user id)
+export async function deleteAllDownloads(user = userNow()) {
+  const box = await downloadBox()
+  if (box && user) for (const request of await box.keys()) if (new URL(request.url).pathname.startsWith(`/offline/${user}/`)) await box.delete(request)
+  await refreshDownloads()
+}
+
+// Gets a downloaded lesson ready to play: the video (and captions) as temporary addresses inside this page. Call close() when done.
+export async function openDownload(lessonId: number) {
+  const box = await downloadBox()
+  const user = userNow()
+  const video = await box?.match(partKey(user, lessonId, 'video'))
+  if (!video) throw new Error('This lesson is not saved on this device any more. Download it again.')
+  const captions = await box?.match(partKey(user, lessonId, 'captions'))
+  const videoUrl = URL.createObjectURL(await video.blob())
+  const captionsUrl = captions ? URL.createObjectURL(new Blob([await captions.text()], { type: 'text/vtt' })) : ''
+  return { videoUrl, captionsUrl, close: () => [videoUrl, captionsUrl].forEach((url) => url && URL.revokeObjectURL(url)) }
+}
+
+// How much space the browser says is used and free (null when it does not say), and whether it promised to keep the downloads
+export async function storageInfo() {
+  const estimate = await navigator.storage?.estimate?.().catch(() => undefined)
+  const kept = await navigator.storage?.persisted?.().catch(() => undefined)
+  return { used: estimate?.usage ?? null, free: estimate?.quota != null && estimate.usage != null ? estimate.quota - estimate.usage : null, kept: kept ?? null }
+}
+
+// A size in words: "24.3 MB"
+export const sizeInWords = (bytes: number) =>
+  bytes >= 1_000_000_000 ? `${(bytes / 1_000_000_000).toFixed(1)} GB` : bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1000))} KB`
+
+// Lessons watched to the end in the offline player: id -> "pending" (a lesson with no quick check: its progress still has to be sent) or "kept".
+// It is kept on this device, so the quick check of a lesson you watched offline opens as soon as you are back online.
+function readWatched(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(`watched-${userNow()}`) ?? '{}')
+  } catch {
+    return {}
+  }
+}
+export const wasWatched = (lessonId: number) => String(lessonId) in readWatched()
+
+// Writes down that a lesson was watched to the end, and sends the progress when there is internet
+export function markWatched(lessonId: number, hasQuiz: boolean) {
+  const watched = readWatched()
+  if (!(String(lessonId) in watched)) localStorage.setItem(`watched-${userNow()}`, JSON.stringify({ ...watched, [lessonId]: hasQuiz ? 'kept' : 'pending' }))
+  syncWatched().catch(() => undefined)
+}
+
+// Sends the progress of lessons watched offline (only lessons with no quick check can be finished by watching). Runs when the app opens and when the internet comes back.
+export async function syncWatched() {
+  const watched = readWatched()
+  const waiting = Object.keys(watched).filter((id) => watched[id] === 'pending')
+  if (!waiting.length || !navigator.onLine || !userNow()) return
+  await tokenReady
+  for (const id of waiting) {
+    try {
+      await send('POST', `/api/chapters/${id}/done`)
+    } catch (err) {
+      if (isNetworkProblem(err)) return // still no internet: try again later
+    }
+    // Sent, or the server said it cannot be counted (for example the lesson is still locked): either way it is not "waiting" any more
+    localStorage.setItem(`watched-${userNow()}`, JSON.stringify({ ...readWatched(), [id]: 'kept' }))
+  }
+}
+window.addEventListener('online', () => syncWatched().catch(() => undefined))
+
+// true while the device has internet (the page updates when it changes)
+export function useOnline() {
+  return useSyncExternalStore(
+    (listen) => {
+      window.addEventListener('online', listen)
+      window.addEventListener('offline', listen)
+      return () => {
+        window.removeEventListener('online', listen)
+        window.removeEventListener('offline', listen)
+      }
+    },
+    () => navigator.onLine,
+  )
+}
+
+// Starts the service worker (public/sw.js) that keeps the app's own files, so the app opens with no internet.
+// A little later it tells the worker which files this page used (including every screen's code), so it keeps them all.
+export function registerOffline() {
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
+  window.addEventListener('load', () => {
+    navigator.serviceWorker
+      .register('/sw.js')
+      .then(() => navigator.serviceWorker.ready)
+      .then((worker) => {
+        window.setTimeout(() => {
+          const files = performance
+            .getEntriesByType('resource')
+            .map((entry) => entry.name)
+            .filter((url) => new URL(url).origin !== location.origin || !new URL(url).pathname.startsWith('/api/'))
+          worker.active?.postMessage({ type: 'keep', urls: [`${location.origin}/`, ...files] })
+        }, 2500)
+      })
+      .catch(() => undefined)
+  })
 }
 
 // ---------- The memory: every answer from the backend is kept here, so a screen you have seen opens at once ----------

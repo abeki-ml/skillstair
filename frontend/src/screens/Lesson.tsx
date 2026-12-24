@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { Captions, Check, ChevronLeft, Clock, Download, Lock, MessageCircle, Play, Minus, Plus, RotateCcw, RotateCw, Share2, SlidersHorizontal, SquareCheckBig, X, type LucideIcon } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { XP_PER_LESSON, XP_PER_MODULE, askAboutMoment, changeAll, hot, load, onJumpVideo, prefetch, restore, send, snapshot, useGet, type Row } from '../api'
+import { XP_PER_LESSON, XP_PER_MODULE, askAboutMoment, cancelDownload, changeAll, downloadLesson, hot, load, markWatched, onJumpVideo, prefetch, restore, send, sizeInWords, snapshot, useDownloads, useGet, useOnline, wasWatched, type Row } from '../api'
 import { CountUp, ModuleStairs } from './Learn'
 import { Steppy } from '../components/Steppy'
 import { ThemeToggle } from './Welcome'
@@ -187,7 +187,7 @@ function Celebration({ kind, module, level, onClose, onPath }: { kind: 'module' 
 }
 
 // One lesson in the outline: type icon, title, minutes and status
-function LessonRow({ lesson, current, fresh, justDone, onPick }: { lesson: Row; current: boolean; fresh: boolean; justDone: boolean; onPick: () => void }) {
+function LessonRow({ lesson, current, fresh, justDone, saved, onPick }: { lesson: Row; current: boolean; fresh: boolean; justDone: boolean; saved: boolean; onPick: () => void }) {
   const locked = lesson.state === 'locked'
   const done = lesson.state === 'done'
   const box = current ? 'bg-accent text-accent-ink' : done ? 'bg-sky text-link' : locked ? 'bg-soft text-muted' : 'bg-pale text-link'
@@ -201,6 +201,7 @@ function LessonRow({ lesson, current, fresh, justDone, onPick }: { lesson: Row; 
         {locked && lesson.minutes && <span className="block text-xs text-muted">Pass the previous quiz to unlock</span>}
       </span>
       <span className="relative flex shrink-0 items-center">
+        {saved && <span className="mr-2 flex items-center text-link" title="Downloaded for offline"><span className="sr-only">Downloaded for offline</span><Download size={14} aria-hidden="true" /><Check size={11} strokeWidth={3.5} aria-hidden="true" /></span>}
         {done && <span className="flex size-6 items-center justify-center rounded-full bg-brand text-white"><span className="sr-only">Done</span><Tick draw={justDone} size={13} /></span>}
         {!done && current && <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-accent-ink">Now</span>}
         {!done && !current && locked && !fresh && <span className="text-muted"><span className="sr-only">Locked</span><Lock size={18} aria-hidden="true" /></span>}
@@ -216,6 +217,8 @@ function LessonRow({ lesson, current, fresh, justDone, onPick }: { lesson: Row; 
 
 // The course outline: progress, the staircase, and the lessons grouped by module
 function Outline({ outline, course, currentId, freshId, justDoneId, onPick }: { outline: Row; course: string; currentId: number; freshId: number | null; justDoneId: number | null; onPick: () => void }) {
+  const { items: savedLessons } = useDownloads()
+  const savedIds = new Set(savedLessons.map((d) => d.lessonId)) // lessons downloaded on this device get a small icon
   const here = useRef<HTMLDivElement>(null)
   // Scroll the outline box (not the whole page) so the current lesson is in the middle (only when it is out of sight)
   useEffect(() => {
@@ -263,7 +266,7 @@ function Outline({ outline, course, currentId, freshId, justDoneId, onPick }: { 
           </div>
           {module.lessons.map((lesson: Row) => (
             <div key={lesson.id} ref={lesson.id === currentId ? here : undefined}>
-              <LessonRow lesson={lesson} current={lesson.id === currentId} fresh={lesson.id === freshId} justDone={lesson.id === justDoneId} onPick={onPick} />
+              <LessonRow lesson={lesson} current={lesson.id === currentId} fresh={lesson.id === freshId} justDone={lesson.id === justDoneId} saved={savedIds.has(lesson.id)} onPick={onPick} />
             </div>
           ))}
         </section>
@@ -283,14 +286,30 @@ function Tool({ label, onClick, disabled, icon: Glyph, sub, expanded, pressed }:
   )
 }
 
+// The download button. Three looks: "Download for offline"; a progress circle with a Cancel button while it downloads;
+// and "Downloaded ✓" (it opens the Downloads page). percent is null while the file size is not known.
+function DownloadTool({ downloading, percent, saved, size, disabled, onStart, onCancel, onOpen }: { downloading: boolean; percent: number | null; saved: string | null; size: number | null; disabled: boolean; onStart: () => void; onCancel: () => void; onOpen: () => void }) {
+  if (downloading) {
+    return (
+      <button type="button" onClick={onCancel} aria-label={`Downloading${percent === null ? '' : `, ${percent} percent`}. Cancel the download`} className="lift flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-brand bg-pale text-xs font-semibold text-link">
+        <span role="progressbar" aria-label="Download progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent ?? undefined} className="relative flex size-9 items-center justify-center">
+          <svg viewBox="0 0 36 36" className={`absolute inset-0 -rotate-90 ${percent === null ? 'animate-spin' : ''}`} aria-hidden="true">
+            <circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" className="stroke-soft" />
+            <circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" strokeLinecap="round" className="stroke-brand" strokeDasharray={`${((percent ?? 25) / 100) * 94.2} 94.2`} />
+          </svg>
+          <span className="relative text-[10px] font-bold">{percent === null ? '' : `${percent}%`}</span>
+        </span>
+        Cancel
+      </button>
+    )
+  }
+  if (saved) return <Tool label="Downloaded ✓" sub={`${saved} · open Downloads`} onClick={onOpen} pressed icon={Download} />
+  return <Tool label="Download for offline" sub={size ? sizeInWords(size) : undefined} onClick={onStart} disabled={disabled} icon={Download} />
+}
+
 // A short phone buzz when the quick check is passed (only on phones that can, and never with "reduce motion")
 function buzz() {
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) navigator.vibrate?.(50)
-}
-
-// A file size in words: "24.3 MB"
-function formatSize(bytes: number) {
-  return bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1000))} KB`
 }
 
 // Grey placeholder boxes, shown only while the very first lesson of a visit is loading
@@ -347,11 +366,16 @@ function stateOf(outline: Row | undefined, lessonId: number | null) {
 // The lesson area: video, quick check and practice. It starts fresh (answers, retry...) for every lesson because the page gives it a new key.
 function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { lesson: Row; justDoneId: number | null; onTick: (nextId: number | null) => void; onUntick: () => void; onCelebrate: (result: Row) => void }) {
   const video = useRef<HTMLVideoElement>(null)
-  const [ended, setEnded] = useState(false)
+  const [ended, setEnded] = useState(() => wasWatched(lesson.id as number)) // watched to the end before (for example offline)
   const [answers, setAnswers] = useState<Record<number, number>>({})
   const [retry, setRetry] = useState(false)
   const [problem, setProblem] = useState('')
   const [note, setNote] = useState('')
+  const [saveProblem, setSaveProblem] = useState('')
+  const navigate = useNavigate()
+  const { items: savedLessons, active: downloading } = useDownloads()
+  const savedCopy = savedLessons.find((d) => d.lessonId === lesson.id)
+  const percent = downloading.get(lesson.id as number) // a number while downloading (null = size unknown), undefined when not
   const [misses, setMisses] = useState(0)
   const [checked, setChecked] = useState(false)
   const [busy, setBusy] = useState('')
@@ -513,22 +537,15 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
     })
   }, [])
 
-  // Fetches the MP4 and saves it on the learner's device (needs CORS on the R2 bucket)
-  async function download() {
-    setProblem('')
-    setNote(size ? `Downloading ${formatSize(size)}...` : 'Downloading the video...')
+  // Saves the lesson INSIDE the app (video in the chosen quality, captions, practice task) so it plays with no internet. No file goes to the Downloads folder.
+  async function startDownload() {
+    setSaveProblem('')
+    setNote('')
     try {
-      const response = await fetch(videoSrc)
-      if (!response.ok) throw new Error('bad answer')
-      const link = document.createElement('a')
-      link.href = URL.createObjectURL(await response.blob())
-      link.download = `${lesson.title.replace(/[^a-z0-9]+/gi, '-')}${videoSrc === lesson.video_url_low ? '-360p' : ''}.mp4`
-      link.click()
-      URL.revokeObjectURL(link.href)
-      setNote('Saved to your device.')
-    } catch {
-      setNote('')
-      setProblem('We could not download the video. Check your internet and try again.')
+      const result = await downloadLesson(lesson, videoSrc, quality)
+      if (result === 'done') setNote('Downloaded ✓ It plays with no internet, with captions. Find it in Downloads.')
+    } catch (err) {
+      setSaveProblem((err as Error).message)
     }
   }
 
@@ -546,6 +563,10 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
   // Sends all answers to be marked. The button says "Checking..." at once, and the result goes straight into the memory (no second request).
   async function check() {
     setProblem('')
+    if (!navigator.onLine) {
+      setProblem("You're offline. Connect to take the quiz.")
+      return
+    }
     setBusy('checking')
     try {
       const result = await send('POST', `/api/chapters/${lessonId}/quiz`, { answers })
@@ -577,6 +598,11 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
   // Marks a lesson without a quick check as done. The tick, the progress and the open next lesson show at once; if the server says no, it is all undone.
   async function markDone() {
     setProblem('')
+    if (!navigator.onLine) {
+      markWatched(lessonId, false) // written down on this device, sent by itself when the internet is back
+      setProblem("You're offline. We saved that you watched this lesson, and your progress updates by itself when you are back online.")
+      return
+    }
     setBusy('saving')
     const undo = snapshot()
     showFinished(lessonId)
@@ -663,7 +689,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
         <Tool label="Forward 10s" onClick={() => skip(10)} disabled={!hasVideo} icon={RotateCw} />
         {hasLow && <Tool label="Quality" sub={quality === 'low' ? '360p' : '720p'} onClick={() => setMenu(!menu)} expanded={menu} icon={SlidersHorizontal} />}
         <Tool label="Ask Steppy" sub="about this moment" onClick={askAboutThis} disabled={!hasVideo} icon={MessageCircle} />
-        <Tool label="Download" sub={size ? formatSize(size) : undefined} onClick={download} disabled={!hasVideo} icon={Download} />
+        <DownloadTool downloading={downloading.has(lessonId)} percent={percent ?? null} saved={savedCopy ? (savedCopy.quality === 'low' ? '360p' : '720p') : null} size={size} disabled={!hasVideo} onStart={startDownload} onCancel={() => cancelDownload(lessonId)} onOpen={() => navigate('/downloads')} />
         <Tool label="Share" onClick={share} icon={Share2} />
         {menu && (
           <div role="menu" aria-label="Video quality" className="absolute top-full right-0 left-0 z-10 mt-2 flex flex-col gap-1 rounded-2xl border-2 border-line-dark bg-card p-2 shadow-xl sm:left-auto sm:w-72">
@@ -677,6 +703,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
         )}
       </div>
       <p role="status" className="-mt-4 min-h-5 text-center text-sm text-muted">{note}</p>
+      {saveProblem && <p role="alert" className="-mt-4 rounded-xl bg-accent-tint p-3 text-center text-sm font-semibold text-accent-text">{saveProblem}</p>}
 
       <details className="card group p-0 lg:p-0">
         <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 font-heading text-base font-bold lg:px-5">
@@ -776,6 +803,7 @@ function LessonPage({ id }: { id: number }) {
   const [freshId, setFreshId] = useState<number | null>(null)
   const [celebration, setCelebration] = useState<{ kind: 'module' | 'course'; module: string; thenCourse: boolean; level?: LevelUp } | null>(null)
 
+  const online = useOnline()
   const { data: me } = useGet('/api/me')
   const saver = Boolean(me?.data_saver)
   const outline: Row | undefined = data?.outline
@@ -893,6 +921,7 @@ function LessonPage({ id }: { id: number }) {
           {error ? (
             <div className="flex flex-col gap-4">
               <p role="alert" className="card text-accent-text">{error}</p>
+              {!online && <Link to="/downloads" className="btn-orange w-auto self-start px-6">Open your downloads</Link>}
               <Link to="/learn" className="btn-blue w-auto self-start px-6">Back to the path</Link>
             </div>
           ) : !data ? (
