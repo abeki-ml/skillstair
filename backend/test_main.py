@@ -157,6 +157,80 @@ def test_seed_loads_content_once():
         assert db.query(QuizQuestion).filter(QuizQuestion.chapter_id.is_not(None)).count() == sum(len(lesson["quiz"]) for lesson in lessons + sample_lessons)
 
 
+# Seeding is an upsert: a lesson that already exists gets ALL its new fields, a new lesson is added,
+# running it twice changes nothing more, and learners' progress and quiz answers are never touched
+def test_seed_updates_existing_lessons_and_keeps_progress(monkeypatch):
+    import json
+    import seed as seed_module
+    seed()
+    with SessionLocal() as db:
+        # an old copy of lesson 5 (no video yet), and a learner who passed lesson 4
+        old = db.query(Chapter).filter_by(code="ml-m1-l5").one()
+        old.video_url, old.duration_min, old.practice_task, old.transcript = "", None, "", ""
+        db.query(QuizQuestion).filter_by(chapter_id=old.id).delete()
+        db.add(Profile(id="seed-learner", full_name="Seed Learner", track_id="machine-learning"))
+        l4 = db.query(Chapter).filter_by(code="ml-m1-l4").one()
+        db.add(ChapterProgress(user_id="seed-learner", chapter_id=l4.id))
+        db.add(QuizAttempt(user_id="seed-learner", track_id="machine-learning", chapter_id=l4.id, answers={"1": 0}, score=100))
+        db.commit()
+        l4_id, old_id = l4.id, old.id
+
+    real = json.loads((Path(seed_module.__file__).parent / "content.json").read_text(encoding="utf-8"))
+    first = seed_content()
+    again = seed_content()
+    lessons = [(m["title"], lesson) for t in real["tracks"] for m in t.get("modules", []) for lesson in m["lessons"]]
+    lesson5 = next(lesson for _, lesson in lessons if lesson["id"] == "ml-m1-l5")
+    with SessionLocal() as db:
+        chapter = db.query(Chapter).filter_by(code="ml-m1-l5").one()
+        assert chapter.id == old_id  # the same row was updated, not a second one added
+        assert (chapter.video_url, chapter.duration_min, chapter.practice_task, chapter.transcript) == (
+            lesson5["video_url"], lesson5["duration_min"], lesson5["practice_task"], lesson5.get("transcript", ""))
+        assert db.query(QuizQuestion).filter_by(chapter_id=old_id).count() == len(lesson5["quiz"])
+        assert db.query(Chapter).filter_by(code="ml-m1-l5").count() == 1
+        # progress and quiz answers survived
+        assert db.query(ChapterProgress).filter_by(user_id="seed-learner", chapter_id=l4_id).count() == 1
+        assert db.query(QuizAttempt).filter_by(user_id="seed-learner", chapter_id=l4_id).one().answers == {"1": 0}
+    # the first run reported the change; the second run found nothing new to do
+    reports = [r for _, _, report, _ in first["summary"] for r in report]
+    assert "updated" in reports or "new" in reports
+    assert all(r == "same" for _, _, report, _ in again["summary"] for r in report)
+
+
+# The seed warns (but does not stop) when a lesson says "ready" without a video, or has a video without saying "ready"
+def test_seed_lesson_warnings():
+    from seed import is_ready, lesson_warnings
+    assert lesson_warnings({"id": "a", "status": "ready", "video_url": "https://x/a.mp4", "quiz": [1]}) == []
+    assert any("no video_url" in w for w in lesson_warnings({"id": "b", "status": "ready", "video_url": "", "quiz": [1]}))
+    assert any("no quiz" in w for w in lesson_warnings({"id": "c", "status": "ready", "video_url": "https://x/c.mp4", "quiz": []}))
+    assert any("WILL show" in w for w in lesson_warnings({"id": "d", "status": "not_ready", "video_url": "https://x/d.mp4", "quiz": []}))
+    assert is_ready({"video_url": "https://x/a.mp4", "quiz": [1]}) and not is_ready({"video_url": "", "quiz": [1]})
+
+
+# The real Module 1 lessons: lesson 4 opens only after the lesson 3 quick check is passed, and lesson 5 after lesson 4's.
+# Both have their video after seeding.
+def test_real_lessons_3_4_5_unlock_in_order():
+    seed()
+    nia = login_as("nia")
+    nia.put("/api/me/track", json={"track_id": "machine-learning"})
+    with SessionLocal() as db:
+        ids = {c.code: c.id for c in db.query(Chapter).filter(Chapter.code.in_(["ml-m1-l1", "ml-m1-l2", "ml-m1-l3", "ml-m1-l4", "ml-m1-l5"]))}
+        for code in ("ml-m1-l1", "ml-m1-l2"):
+            db.add(ChapterProgress(user_id="nia", chapter_id=ids[code]))  # like the learner who finished lessons 1 and 2
+        db.commit()
+    state = lambda: {c["id"]: c["open"] for step in nia.get("/api/learn").json()["steps"] if step["kind"] == "module" for c in step["chapters"]}
+    assert (state()[ids["ml-m1-l3"]], state()[ids["ml-m1-l4"]], state()[ids["ml-m1-l5"]]) == (True, False, False)
+    assert nia.get(f"/api/chapters/{ids['ml-m1-l4']}").status_code == 403  # locked until lesson 3 is passed
+    assert pass_quiz(nia, ids["ml-m1-l3"])["passed"]
+    assert (state()[ids["ml-m1-l4"]], state()[ids["ml-m1-l5"]]) == (True, False)
+    l4 = nia.get(f"/api/chapters/{ids['ml-m1-l4']}").json()
+    assert l4["video_url"].endswith("ml-m1-l4.mp4") and len(l4["questions"]) == 3
+    assert nia.get(f"/api/chapters/{ids['ml-m1-l5']}").status_code == 403  # locked until lesson 4 is passed
+    assert pass_quiz(nia, ids["ml-m1-l4"])["passed"]
+    l5 = nia.get(f"/api/chapters/{ids['ml-m1-l5']}").json()
+    assert l5["video_url"].endswith("ml-m1-l5.mp4") and len(l5["questions"]) == 3 and l5["practice_task"]
+    logout()
+
+
 # ---------- Stage 3: login and track ----------
 
 

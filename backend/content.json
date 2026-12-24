@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 8,
   "tracks": [
     {
       "slug": "machine-learning",
@@ -146,21 +146,85 @@
               "order": 4,
               "id": "ml-m1-l4",
               "title": "The ML workflow, from question to model",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://pub-fdd45229d12546569884603664257108.r2.dev/ml-m1-l4.mp4",
+              "duration_min": 7,
+              "practice_task": "Pick one problem from Lesson 3's practice list (for example, \"Predict how many customers will visit a restaurant on Saturday\"). Write all 9 workflow steps for it: 1) your exact question, 2) the data you'd need and where you'd get it, 3) one thing you'd explore, 4) one thing that might need cleaning, 5) which type of model (regression, classification or clustering), 6) how you'd test it, 7) one way to improve it, 8) where it would be used (deploy), 9) what you'd watch after launch (monitor).",
+              "quiz": [
+                {
+                  "question": "Which step comes first in an ML project?",
+                  "options": [
+                    "Train the model",
+                    "Define the question",
+                    "Clean the data"
+                  ],
+                  "answer": 1,
+                  "explanation": "Everything starts with a clear question. It tells you what data you need and which type of model fits."
+                },
+                {
+                  "question": "Why do we test a model on data it has never seen?",
+                  "options": [
+                    "To make training faster",
+                    "To remove missing values",
+                    "To check it works on new cases, not just ones it memorised"
+                  ],
+                  "answer": 2,
+                  "explanation": "Testing on unseen data is like a new exam: it shows whether the model really learned the pattern."
+                },
+                {
+                  "question": "Why do we keep monitoring a model after it's deployed?",
+                  "options": [
+                    "The world changes, so its accuracy can drop over time",
+                    "Models delete themselves after a month",
+                    "Monitoring makes the model learn faster"
+                  ],
+                  "answer": 0,
+                  "explanation": "Prices, habits and situations change, so a model trained on old data can get worse and need retraining."
+                }
+              ],
+              "transcript": "Welcome back to Skillstair. You now know the main types of machine learning. But how do people actually build a machine learning project from start to finish? Today you'll learn the workflow: the steps every ML project follows, in order. Once you know these steps, every project in this track will feel familiar.\n\nQuick recap of the last lesson. Regression predicts a number, like a house price. Classification predicts a category, like spam or not spam. Clustering finds groups when the data has no answers. Today we zoom out and look at the whole journey of a project, whichever type it uses.\n\nThink about cooking jollof rice. You don't put raw rice in the pot before washing it, or serve it before tasting it. The order matters, and if you skip a step, the result suffers. Machine learning is the same. A workflow is simply a list of steps in the right order, so you don't forget anything important.\n\nHere are the nine steps. One: define the question. Two: get the data. Three: explore it. Four: clean it. Five: train a model. Six: evaluate it. Seven: improve it. Eight: deploy it, which means putting it into a real app. And nine: monitor it. Like a staircase, you climb one step at a time. Let's walk through each one.\n\nEvery project starts with a clear question. What exactly do we want to predict, and why does it matter? \"Which customers will stop using our app next month?\" is a good question. It's specific, and you already know it's classification: yes or no. \"Use AI to grow the business\" is too vague, because you can't build a model for it. A clear question saves you weeks of work.\n\nNext, you need data that can answer your question. It can come from a company's own records, from forms and surveys, from sensors, or from free open datasets on sites like Kaggle. One important rule: data is often about real people. Make sure you're allowed to use it, and protect their privacy. Good data is the foundation of everything that follows.\n\nBefore building anything, look at your data. How many rows are there? What does each column mean? What do the numbers look like on a chart? Exploring is like walking around a house before you buy it. You notice patterns, and you also spot problems, like missing values or strange numbers. In Module 2, you'll learn to do this with Python.\n\nReal data is messy. Some values are missing, some rows appear twice, and some numbers are saved as text. Cleaning fixes these problems. People in ML often say \"garbage in, garbage out\": if you train a model on messy data, you get a messy model. Cleaning isn't glamorous, but it's often the step that matters most.\n\nNow the exciting part: training. You choose the type of model that fits your question, and you show it examples so it can learn the patterns. One key habit: keep some of your data hidden from the model during training. You'll use it in the next step to test the model fairly. You'll practise this properly in Module 3.\n\nHow good is your model? To find out, test it on the data you kept aside, data it has never seen. It's like a teacher giving a new exam instead of the same past questions. Then compare the result with a simple guess, called a baseline. If your model can't beat a simple guess, it isn't ready yet.\n\nYour first model is rarely your best one. To improve it, you might collect more data, create better features, or try a different type of model. This often means going back a few steps: maybe you need to clean more, or explore again. That's normal. The ML workflow isn't a straight line; it's a loop you go around until the model is good enough.\n\nWhen the model is good enough, you deploy it. That means putting it into a real app or website where people can use it. But the work doesn't stop there. You monitor it, because the world changes. For example, prices rise, or customers behave differently, and a model trained on old data slowly gets worse. When that happens, you retrain it with fresh data.\n\nLet's run one example through all nine steps. Question: what will a house in Ilorin sell for? Data: records of past sales. Explore and clean them. Train a regression model, because the answer is a number. Evaluate it on houses it hasn't seen. Improve it. Deploy it in a property app. Then monitor it as prices change. You'll build a project just like this in Module 3.\n\nTo wrap up: every ML project follows the same nine steps, starting with a clear question and ending with monitoring the model in the real world. And remember, it's a loop: you go back and improve. Now do the practice task and the quick check below this video. In the next lesson, we'll set up Google Colab, the free tool where you'll write your first code. See you there."
             },
             {
               "order": 5,
               "id": "ml-m1-l5",
               "title": "Setting up: Google Colab, free and in the browser",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://pub-fdd45229d12546569884603664257108.r2.dev/ml-m1-l5.mp4",
+              "duration_min": 7,
+              "practice_task": "1) Create a new Colab notebook named why-i-am-learning-ml.ipynb. 2) Add a text cell with the heading \"# Why I am learning ML\". 3) Add a code cell that stores your name in a variable and prints it, e.g. name = \"Your Name\" then print(\"My name is\", name). 4) Add another code cell that prints one sentence about why you are learning machine learning. 5) Run both cells, then share the notebook link (Anyone with the link, Viewer).",
+              "quiz": [
+                {
+                  "question": "Which keyboard shortcut runs the selected cell in Colab?",
+                  "options": [
+                    "Ctrl + S",
+                    "Ctrl + Z",
+                    "Shift + Enter"
+                  ],
+                  "answer": 2,
+                  "explanation": "Shift + Enter runs the cell, like clicking the play button."
+                },
+                {
+                  "question": "What does print(\"Hello, Skillstair!\") show?",
+                  "options": [
+                    "Hello, Skillstair!",
+                    "\"Hello, Skillstair!\" (with the quotes)",
+                    "An error"
+                  ],
+                  "answer": 0,
+                  "explanation": "print shows the text inside the quotes. The quotes themselves are not shown."
+                },
+                {
+                  "question": "Where does Colab save your notebooks?",
+                  "options": [
+                    "On the Skillstair website",
+                    "In your Google Drive, in a folder called Colab Notebooks",
+                    "Only on your laptop's desktop"
+                  ],
+                  "answer": 1,
+                  "explanation": "Colab saves automatically to your Google Drive, in the Colab Notebooks folder."
+                }
+              ],
+              "transcript": "Welcome back to Skillstair. This is the last lesson of Module 1, and it's a special one: today you'll write and run your first line of code. We'll use Google Colab, a free tool that runs in your browser. You don't need to install anything, and you don't need a powerful laptop. Let's set it up together.\n\nGoogle Colab is a free online notebook where you can write and run Python, the language we use for machine learning. The code runs on Google's computers, not yours, so even an older laptop works fine. And everything you make is saved in your Google Drive. All you need is a Google account and an internet connection.\n\nA notebook is like an exercise book where some boxes hold code and other boxes hold notes. Each box is called a cell. A code cell holds Python that you can run, and the result appears right under it. A text cell holds your notes, like headings and explanations. Mixing both makes your work easy to read and easy to share.\n\nLet's open it. In your browser, go to colab dot research dot google dot com, and sign in with your Google account. You'll see a welcome page like this one. Don't worry about everything on it yet. We only need one button to get started.\n\nClick File, then New notebook in Drive. A new, empty notebook opens. At the top left, it has a name like Untitled zero dot ipynb. Click that name and change it to my-first-notebook dot ipynb. The ending, dot ipynb, just means it's a notebook file. Good names help you find your work later.\n\nNow click inside the grey code cell and type this: print, open bracket, quote, Hello comma Skillstair exclamation mark, close quote, close bracket. print is a Python command that shows text on the screen. The text goes inside quotes, so Python knows it's words, not code. Type it exactly as you see it.\n\nTo run the cell, click the round play button on its left, or press Shift and Enter together. The very first time, Colab takes a few seconds to connect to Google's computers, so be patient. After that, cells run almost instantly. Let's see what happens.\n\nAnd there it is: Hello, Skillstair! appears right under the cell. That's called the output. You just wrote and ran your first line of Python. Notice the output shows the words without the quotes. The quotes were only there to tell Python where the text starts and ends. Congratulations, you're officially writing code!\n\nLet's try one more. Click the plus Code button to add a new cell, and type these two lines. The first line stores the word Amina in a box called name. That box is called a variable. The second line prints \"My name is\", then whatever is inside the name box. Run it, and you get: My name is Amina. Try it with your own name.\n\nColab is also a calculator. Here we store a price of two thousand five hundred naira and a quantity of three. The star means multiply. When the last line of a cell is a calculation, Colab shows the answer automatically, even without print. The output is seven thousand five hundred. Machine learning is built on calculations like this, just many more of them.\n\nNow let's make a mistake on purpose. If you type Print with a capital P, Python shows a red error: NameError, name Print is not defined. Python is case-sensitive, so capital P and small p are different. The fix is simple: use a small p. Every programmer sees errors every day. Read the last line of the error, and it usually tells you what's wrong.\n\nNotebooks are for explaining, too. Click the plus Text button to add a text cell. Type a hash sign, a space, and My first notebook. The hash turns it into a big heading. Use text cells to describe what your code does, so anyone reading your notebook, including future you, understands it.\n\nColab saves your notebook automatically in your Google Drive, in a folder called Colab Notebooks. To share it, click Share at the top right, change access to Anyone with the link, keep it as Viewer so nobody can change your work, and copy the link. You'll share notebooks like this for your practice tasks and projects.\n\nWell done! You've finished Module 1. You set up Google Colab, ran your first Python code, stored information in a variable, did a calculation, and even fixed an error. Now do the practice task and the quick check below. In Module 2, we'll learn the Python skills every machine learning project uses. Keep climbing, see you there!"
             }
           ]
         },

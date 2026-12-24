@@ -198,6 +198,7 @@ function LessonRow({ lesson, current, fresh, justDone, onPick }: { lesson: Row; 
       <span className="relative min-w-0 flex-1">
         <span className={`block text-[15px] leading-snug ${current ? 'font-bold' : 'font-semibold'}`}>{lesson.title}</span>
         <span className="block text-xs text-muted">{lesson.minutes ? `${lesson.minutes} min` : 'Coming soon'}{lesson.has_quiz && ' · Quiz'}</span>
+        {locked && lesson.minutes && <span className="block text-xs text-muted">Pass the previous quiz to unlock</span>}
       </span>
       <span className="relative flex shrink-0 items-center">
         {done && <span className="flex size-6 items-center justify-center rounded-full bg-brand text-white"><span className="sr-only">Done</span><Tick draw={justDone} size={13} /></span>}

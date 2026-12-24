@@ -12,7 +12,7 @@ You need two terminals.
 python3 -m venv venv
 ./venv/bin/pip install -r requirements.txt
 cp .env.example .env        # then fill in the values (see "Settings")
-./venv/bin/python seed.py   # loads content.json into the database. Run it again after you edit content.json
+./venv/bin/python seed.py   # loads content.json into the database (adds new lessons, updates old ones, never deletes). Run it again after you edit content.json and SAVE the file
 ./venv/bin/uvicorn main:app --reload --port 8000
 ```
 Check it: open http://localhost:8000/api/health. You should see `{"status":"ok"}`.
