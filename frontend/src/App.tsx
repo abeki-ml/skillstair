@@ -1,7 +1,7 @@
 import { Suspense, use, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react'
 import { BookOpen, Briefcase, Check, ChevronUp, Download, Eye, House, Layers, LogOut, MessageCircle, Moon, Smartphone, Sun, WifiOff, type LucideIcon } from 'lucide-react'
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
-import { applyUpdate, deleteAllDownloads, hot, onAskMoment, setScreenLoader, setTheme, setViewAsLearner, signOut, useDownloads, viewingAsLearner, useGet, useLoggedIn, useOnline, useTheme, useUpdateAvailable, type Theme } from './api'
+import { applyUpdate, deleteAllDownloads, hot, screenChanged, onAskMoment, setScreenLoader, setTheme, setViewAsLearner, signOut, useDownloads, viewingAsLearner, useGet, useLoggedIn, useOnline, useTheme, useUpdateAvailable, type Theme } from './api'
 import Welcome, { Avatar, ThemeToggle } from './screens/Welcome'
 import { Steppy } from './components/Steppy'
 
@@ -362,6 +362,7 @@ export default function App() {
   const online = useOnline()
   const newRelease = useUpdateAvailable()
   useKeepScroll(pathname)
+  useEffect(() => screenChanged(pathname), [pathname])
 
   // When the page is quiet, fetch the code of every screen, so no click waits for it
   useEffect(() => {

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'motion/react'
-import { Captions, Check, ChevronLeft, ClipboardCheck, Clock, Download, Lock, MessageCircle, Play, RotateCcw, RotateCw, Share2, SlidersHorizontal, SquareCheckBig, X, type LucideIcon } from 'lucide-react'
+import { Captions, Check, ChevronLeft, ClipboardCheck, Clock, Download, ListVideo, Lock, MessageCircle, Play, RotateCcw, RotateCw, Share2, SlidersHorizontal, SquareCheckBig, X, type LucideIcon } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { XP_PER_LESSON, XP_PER_MODULE, askAboutMoment, cancelDownload, changeAll, downloadLesson, hot, load, markWatched, onJumpVideo, prefetch, restore, send, sizeInWords, snapshot, useDownloads, useGet, useOnline, wasWatched, type Row } from '../api'
+import type Hls from 'hls.js'
+import { XP_PER_LESSON, XP_PER_MODULE, askAboutMoment, cancelDownload, changeAll, clockOf, downloadLesson, hot, load, markWatched, onJumpVideo, prefetch, restore, send, sizeInWords, snapshot, useDownloads, useGet, useOnline, wasWatched, type Row } from '../api'
 import { CountUp, ModuleStairs } from './Learn'
 import { Steppy } from '../components/Steppy'
 import { ThemeToggle } from './Welcome'
@@ -285,7 +286,83 @@ function Outline({ outline, course, currentId, freshId, justDoneId, onPick }: { 
   )
 }
 
+// Shows or hides one caption track
+function showTrack(track: TextTrack, on: boolean) {
+  track.mode = on ? 'showing' : 'hidden'
+}
+
 // A small outline button with an icon, used under the video. "sub" is a small second line (for example a file size).
+// How a lesson video plays: "mp4" (the plain file, as always), "native" (the browser plays the stream itself: Safari and iPhones) or "hlsjs" (the hls.js player, loaded only when needed)
+type PlayMode = 'mp4' | 'native' | 'hlsjs'
+// The quality choice: "auto" (the stream picks), "normal" (720p) or "low" (360p, Data saver)
+type Level = 'auto' | 'normal' | 'low'
+type VideoChapter = { start: number; title: string }
+
+// Should this browser play the stream (HLS) by itself? Yes on Safari and iPhones (Apple's own player is best there).
+// Other browsers use hls.js, which lets us start small, step up and pick the quality, even when a new Chrome could also play HLS alone.
+function canPlayNativeHls() {
+  const canPlay = document.createElement('video').canPlayType('application/vnd.apple.mpegurl') !== ''
+  const apple = navigator.vendor.includes('Apple')
+  return canPlay && (apple || !('MediaSource' in window))
+}
+
+// Adds up the lengths in a stream playlist ("#EXTINF:6.0,") to get the length of the video in seconds, without loading any video
+function lengthOfPlaylist(text: string) {
+  return [...text.matchAll(/#EXTINF:([0-9.]+)/g)].reduce((sum, found) => sum + Number(found[1]), 0)
+}
+
+// The chapters of a video as a bar under it: one piece for each chapter (like YouTube), the name of the chapter now playing and the time.
+// Tap or click a piece to jump there; point at it (or tap it) to see its title. It listens to the video itself, so the rest of the page does not redraw while the video plays.
+function ChapterBar({ video, chapters, guessLength, onJump }: { video: React.RefObject<HTMLVideoElement | null>; chapters: VideoChapter[]; guessLength: number | null; onJump: (seconds: number) => void }) {
+  const [time, setTime] = useState(0)
+  const [length, setLength] = useState(0)
+  const [tip, setTip] = useState<number | null>(null)
+  useEffect(() => {
+    const v = video.current
+    if (!v) return
+    // Reads the time and the length from the video
+    const update = () => {
+      setTime(v.currentTime)
+      setLength(Number.isFinite(v.duration) ? v.duration : 0)
+    }
+    update()
+    const events = ['timeupdate', 'durationchange', 'loadedmetadata', 'seeked', 'emptied']
+    events.forEach((name) => v.addEventListener(name, update))
+    return () => events.forEach((name) => v.removeEventListener(name, update))
+  }, [video])
+  useEffect(() => {
+    if (tip === null) return
+    const timer = window.setTimeout(() => setTip(null), 2500)
+    return () => window.clearTimeout(timer)
+  }, [tip])
+
+  const total = length || guessLength || 0
+  const endOf = (i: number) => chapters[i + 1]?.start ?? (total > chapters[i].start ? total : chapters[i].start + 1)
+  const now = chapters.reduce((found, c, i) => (time + 0.25 >= c.start ? i : found), 0)
+  return (
+    <section aria-label="Video chapters" className="-mt-3 flex flex-col gap-1 rounded-2xl border border-line bg-card px-3 pt-2 shadow-card">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="min-w-0 truncate text-sm font-semibold"><span className="text-muted">Chapter {now + 1} of {chapters.length}: </span>{chapters[now].title}</p>
+        <p className="shrink-0 text-sm text-muted tabular-nums">{clockOf(time)}{total ? ` / ${clockOf(total)}` : ''}</p>
+      </div>
+      <div className="flex gap-0.5">
+        {chapters.map((c, i) => {
+          const part = Math.min(1, Math.max(0, (time - c.start) / (endOf(i) - c.start)))
+          return (
+            <button key={c.start} type="button" style={{ flexGrow: endOf(i) - c.start }} aria-label={`${c.title}. Starts at ${clockOf(c.start)}. Jump to it`} aria-current={i === now ? 'true' : undefined}
+              onClick={() => { onJump(c.start); setTip(i) }} onPointerEnter={() => setTip(i)} onPointerLeave={() => setTip(null)} onFocus={() => setTip(i)} onBlur={() => setTip(null)} className="group relative flex min-h-11 min-w-3 basis-0 items-center">
+              <span aria-hidden="true" className="h-2.5 w-full origin-center scale-y-60 overflow-hidden rounded-full bg-soft transition-transform group-hover:scale-y-100 group-focus-visible:scale-y-100">
+                <span className="block h-full origin-left bg-accent" style={{ transform: `scaleX(${part})` }} />
+              </span>
+              {tip === i && <span role="tooltip" className={`absolute bottom-full z-10 mb-1 w-max max-w-56 rounded-xl bg-night px-3 py-1.5 text-left text-xs font-semibold text-white shadow-pop ${i > chapters.length * 0.6 ? 'right-0' : 'left-0'}`}>{c.title} · {clockOf(c.start)}</span>}
+            </button>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
 function Tool({ label, onClick, disabled, icon: Glyph, sub, expanded, pressed }: { label: string; onClick: () => void; disabled?: boolean; icon: LucideIcon; sub?: string; expanded?: boolean; pressed?: boolean }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled} aria-expanded={expanded} aria-pressed={pressed} className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-semibold transition-colors hover:bg-pale active:bg-sky disabled:opacity-50 ${pressed ? 'bg-pale text-link' : ''}`}>
@@ -483,31 +560,122 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
   const calm = useReducedMotion()
   const lessonId = lesson.id as number
 
-  // Video quality: "normal" (720p) or "low" (360p data saver, only when the lesson has that video)
+  // How this lesson plays: an adaptive stream (HLS) when the lesson has an hls_url and this browser can play it, otherwise the plain MP4 exactly as before.
+  // If the stream fails for any reason, the page switches to the MP4 by itself and carries on from the same second.
+  const hlsUrl: string = lesson.hls_url ?? ''
+  const [firstMode] = useState<PlayMode>(() => (!hlsUrl ? 'mp4' : canPlayNativeHls() ? 'native' : 'MediaSource' in window || 'ManagedMediaSource' in window ? 'hlsjs' : 'mp4'))
+  const [streamFailed, setStreamFailed] = useState(false)
+  const mode: PlayMode = streamFailed ? 'mp4' : firstMode
+  const streaming = mode !== 'mp4'
+  const player = useRef<Hls | null>(null) // the hls.js player (only in "hlsjs" mode)
+  const [levelsReady, setLevelsReady] = useState(false)
+  const [streamLength, setStreamLength] = useState<number | null>(null) // the length of the video, read from the stream's playlist (known before the learner presses play)
+  const chapters: VideoChapter[] = lesson.video_url || hlsUrl ? lesson.chapters ?? [] : []
+
+  // Video quality. A stream has three choices: Auto, 720p and 360p (Data saver). A plain MP4 has two: normal (720p) and Data saver (360p, only when the lesson has that file).
   const { data: me } = useGet('/api/me')
   const hasLow = Boolean(lesson.video_url_low)
-  const [picked, setPicked] = useState<'normal' | 'low' | null>(null) // what the learner chose on this page
-  const [menu, setMenu] = useState(false)
+  const [picked, setPicked] = useState<Level | null>(null) // what the learner chose on this page
+  const [menu, setMenu] = useState<'' | 'quality' | 'chapters'>('')
+  // A menu that opens near the bottom bar of a phone is scrolled into view, so no row hides behind the bar
+  useEffect(() => {
+    if (menu) document.querySelector('[data-video-menu]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [menu])
   const [tipSeen, setTipSeen] = useState(() => localStorage.getItem('dataSaverTip') === '1')
   const [sizeOf, setSizeOf] = useState<{ url: string; bytes: number } | null>(null)
-  // The quality in use: the pick, else the saved profile, else what this browser remembers (so a new page starts right)
+  // The level in use: the pick, else Data saver when the profile (or what this browser remembers) says so, else Auto for a stream and normal for an MP4
   const saverPref = me ? me.data_saver : null
-  const quality: 'normal' | 'low' = picked ?? ((saverPref ?? localStorage.getItem('dataSaver') === '1') ? 'low' : 'normal')
+  const saver = saverPref ?? localStorage.getItem('dataSaver') === '1'
+  const level: Level = picked ?? (saver ? 'low' : streaming ? 'auto' : 'normal')
+  const quality: 'normal' | 'low' = level === 'low' ? 'low' : 'normal' // used for the MP4 and for downloads (which always use the MP4)
   const resume = useRef<{ time: number; play: boolean } | null>(null)
   const videoSrc: string = hasLow && quality === 'low' ? lesson.video_url_low : lesson.video_url
+  // In "native" mode the quality is the stream's own playlist for that quality (made by tools/prepare_video.py)
+  const streamBase = hlsUrl.slice(0, hlsUrl.lastIndexOf('/') + 1)
+  const nativeSrc = level === 'low' ? `${streamBase}360p/index.m3u8` : level === 'normal' ? `${streamBase}720p/index.m3u8` : hlsUrl
 
   // The learner picks a quality from the menu: remember it in the browser and in the profile.
-  // The place in the video and play/pause are kept, and put back when the new file is ready.
-  function chooseQuality(next: 'normal' | 'low') {
-    setMenu(false)
-    if (next === quality) return
+  // When the video file changes, the place in the video and play/pause are kept, and put back when the new file is ready.
+  function chooseQuality(next: Level) {
+    setMenu('')
+    if (next === level) return
     const v = video.current
-    resume.current = v ? { time: v.currentTime, play: !v.paused && !v.ended } : null
+    resume.current = v && mode !== 'hlsjs' ? { time: v.currentTime, play: !v.paused && !v.ended } : null
     setPicked(next)
     localStorage.setItem('dataSaver', next === 'low' ? '1' : '0')
     changeAll('/api/me', (data) => ({ ...data, data_saver: next === 'low' }))
     send('PUT', '/api/me', { data_saver: next === 'low' }).catch(() => undefined)
   }
+
+  // Jumps to a second of the video and plays (used by the chapters)
+  function jumpTo(seconds: number) {
+    const v = video.current
+    if (!v) return
+    v.currentTime = seconds
+    v.play().catch(() => undefined)
+  }
+
+  // The stream with hls.js (only in "hlsjs" mode; the player's code is loaded now, not before). It starts on the smallest picture so it begins fast, then steps up by itself.
+  // It only reads the playlists until the learner presses play (or moves in the timeline), so a lesson that is only opened costs almost no data.
+  useEffect(() => {
+    const v = video.current
+    if (mode !== 'hlsjs' || !v) return
+    let stopped = false
+    let instance: Hls | null = null
+    let wanted = false // the learner already pressed play
+    let parsed = false
+    // The learner pressed play or moved in the timeline: now the video pieces are loaded
+    const begin = () => {
+      wanted = true
+      if (parsed) instance?.startLoad()
+    }
+    // The stream cannot be played: carry on with the MP4 from the same second
+    const giveUp = () => {
+      if (stopped) return
+      resume.current = { time: v.currentTime, play: !v.paused && !v.ended }
+      setStreamFailed(true)
+    }
+    // The "light" build of hls.js (smaller: no subtitles or ads). It ships without its own types, so we say what it is.
+    // @ts-expect-error hls.js/light has no type file of its own
+    const loading = import('hls.js/light') as Promise<{ default: typeof Hls }>
+    loading.then(
+      ({ default: HlsPlayer }) => {
+        if (stopped) return
+        if (!HlsPlayer.isSupported()) return giveUp()
+        const made: Hls = new HlsPlayer({ autoStartLoad: false, startLevel: 0, capLevelToPlayerSize: true, maxBufferLength: 30 })
+        instance = made
+        player.current = made
+        made.on(HlsPlayer.Events.MANIFEST_PARSED, () => {
+          parsed = true
+          setLevelsReady(true)
+          if (wanted) made.startLoad()
+          // The length of the video, from the smallest picture's playlist (a few lines of text)
+          const smallest = made.levels[0]?.uri
+          if (smallest) fetch(smallest).then((reply) => reply.text()).then((text) => !stopped && setStreamLength(lengthOfPlaylist(text) || null)).catch(() => undefined)
+        })
+        made.on(HlsPlayer.Events.ERROR, (_event, problem) => problem.fatal && giveUp())
+        made.attachMedia(v)
+        made.loadSource(hlsUrl)
+      },
+      () => giveUp(),
+    )
+    v.addEventListener('play', begin)
+    v.addEventListener('seeking', begin)
+    return () => {
+      stopped = true
+      v.removeEventListener('play', begin)
+      v.removeEventListener('seeking', begin)
+      instance?.destroy()
+      player.current = null
+      setLevelsReady(false)
+    }
+  }, [mode, hlsUrl])
+
+  // The stream follows the quality choice: Auto lets it decide, 720p is the biggest picture, 360p the smallest
+  useEffect(() => {
+    const current = player.current
+    if (current && levelsReady) current.currentLevel = level === 'auto' ? -1 : level === 'low' ? 0 : current.levels.length - 1
+  }, [level, levelsReady])
 
   // The new video file is ready: go back to where the learner was
   function restorePlace() {
@@ -524,10 +692,10 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
     if (saverPref !== null) localStorage.setItem('dataSaver', saverPref ? '1' : '0')
   }, [saverPref])
 
-  // Escape closes the quality menu
+  // Escape closes the quality or chapters menu
   useEffect(() => {
     if (!menu) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false)
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenu('')
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [menu])
@@ -551,7 +719,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
   // A slow or limited connection: suggest the data saver once (never switch without asking)
   const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
   const slow = Boolean(connection?.saveData) || ['2g', '3g'].includes(connection?.effectiveType ?? '')
-  const showTip = hasLow && slow && quality === 'normal' && !tipSeen
+  const showTip = hasLow && slow && quality === 'normal' && level !== 'auto' && !tipSeen
 
   // Captions (only when the lesson has a .vtt file). On or off is remembered in this browser.
   const hasCaptions = Boolean(lesson.captions_url)
@@ -564,7 +732,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
     const tracks = video.current?.textTracks
     const track = tracks?.[0]
     if (!hasCaptions || !tracks || !track) return
-    track.mode = captionsOn ? 'showing' : 'hidden'
+    showTrack(track, captionsOn)
     const follow = () => {
       const showing = track.mode === 'showing'
       setCaptionsOn(showing)
@@ -612,7 +780,9 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
     if (checked && banner.current) banner.current.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' })
   }, [checked, misses, calm, lesson.quiz.right, lesson.done])
 
-  const hasVideo = Boolean(lesson.video_url)
+  const hasVideo = Boolean(lesson.video_url || hlsUrl)
+  const showQuality = hasLow || streaming
+  const toolCount = 5 + (showQuality ? 1 : 0) + (hasVideo && chapters.length > 0 ? 1 : 0)
   const questions: Row[] = lesson.questions
   const hasQuiz = questions.length > 0
   const { need, right, total } = lesson.quiz
@@ -755,7 +925,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
       )}
       {hasVideo ? (
         <div className="relative">
-          <video ref={video} controls playsInline preload="metadata" controlsList="nodownload" crossOrigin={hasCaptions ? 'anonymous' : undefined} src={videoSrc} onLoadedMetadata={restorePlace} onEnded={() => setEnded(true)} className="aspect-video w-full rounded-3xl bg-black shadow-pop ring-1 ring-night/15">
+          <video ref={video} controls playsInline preload="metadata" controlsList="nodownload" crossOrigin={hasCaptions ? 'anonymous' : undefined} src={mode === 'mp4' ? videoSrc : mode === 'native' ? nativeSrc : undefined} onLoadedMetadata={restorePlace} onEnded={() => setEnded(true)} className="aspect-video w-full rounded-3xl bg-black shadow-pop ring-1 ring-night/15">
             {hasCaptions && <track kind="captions" srcLang="en" label="English" src={lesson.captions_url} />}
           </video>
           <button type="button" onClick={toggleCaptions} aria-pressed={captionsOn && hasCaptions && !captionsBroken}
@@ -774,19 +944,35 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
         </div>
       )}
 
-      <div className={`relative grid gap-1 rounded-2xl border border-line bg-card p-1.5 shadow-card ${hasLow ? 'grid-cols-3 sm:grid-cols-6' : 'grid-cols-3 sm:grid-cols-5'}`} role="group" aria-label="Video tools">
+      {hasVideo && chapters.length > 0 && <ChapterBar video={video} chapters={chapters} guessLength={streamLength} onJump={jumpTo} />}
+
+      <div className={`relative grid gap-1 rounded-2xl border border-line bg-card p-1.5 shadow-card ${toolCount >= 7 ? 'grid-cols-4 sm:grid-cols-7' : toolCount === 6 ? 'grid-cols-3 sm:grid-cols-6' : 'grid-cols-3 sm:grid-cols-5'}`} role="group" aria-label="Video tools">
         <Tool label="Back 10s" onClick={() => skip(-10)} disabled={!hasVideo} icon={RotateCcw} />
         <Tool label="Forward 10s" onClick={() => skip(10)} disabled={!hasVideo} icon={RotateCw} />
-        {hasLow && <Tool label="Quality" sub={quality === 'low' ? '360p' : '720p'} onClick={() => setMenu(!menu)} expanded={menu} icon={SlidersHorizontal} />}
+        {showQuality && <Tool label="Quality" sub={level === 'auto' ? 'Auto' : level === 'low' ? '360p' : '720p'} onClick={() => setMenu(menu === 'quality' ? '' : 'quality')} expanded={menu === 'quality'} icon={SlidersHorizontal} />}
+        {hasVideo && chapters.length > 0 && <Tool label="Chapters" sub={String(chapters.length)} onClick={() => setMenu(menu === 'chapters' ? '' : 'chapters')} expanded={menu === 'chapters'} icon={ListVideo} />}
         <Tool label="Ask Steppy" sub="about this moment" onClick={askAboutThis} disabled={!hasVideo} icon={MessageCircle} />
         <DownloadTool downloading={downloading.has(lessonId)} percent={percent ?? null} saved={savedCopy ? (savedCopy.quality === 'low' ? '360p' : '720p') : null} size={size} disabled={!hasVideo} onStart={startDownload} onCancel={() => cancelDownload(lessonId)} onOpen={() => navigate('/downloads')} />
         <Tool label="Share" onClick={share} icon={Share2} />
-        {menu && (
-          <div role="menu" aria-label="Video quality" className="absolute top-full right-0 left-0 z-10 mt-2 flex flex-col gap-1 rounded-2xl border-2 border-line-dark bg-card p-2 shadow-xl sm:left-auto sm:w-72">
-            {([['normal', 'Normal (720p)', 'Best picture'], ['low', 'Data saver (360p)', 'Uses much less data']] as const).map(([key, name, hint]) => (
-              <button key={key} type="button" role="menuitemradio" aria-checked={quality === key} onClick={() => chooseQuality(key)} className={`flex min-h-12 items-center gap-3 rounded-xl px-3 text-left ${quality === key ? 'bg-pale' : 'hover:bg-pale'}`}>
-                <span className={`flex size-5 shrink-0 items-center justify-center rounded-full border-2 ${quality === key ? 'border-brand' : 'border-line-dark'}`}>{quality === key && <span className="size-2.5 rounded-full bg-brand" />}</span>
+        {menu === 'quality' && (
+          <div role="menu" data-video-menu aria-label="Video quality" className="scroll-mb-24 absolute top-full right-0 left-0 z-10 mt-2 flex flex-col gap-1 rounded-2xl border-2 border-line-dark bg-card p-2 shadow-xl sm:left-auto sm:w-72">
+            {(streaming
+              ? ([['auto', 'Auto', 'Starts small, then gets sharper by itself'], ['normal', '720p', 'Best picture'], ['low', '360p (Data saver)', 'Uses much less data']] as const)
+              : ([['normal', 'Normal (720p)', 'Best picture'], ['low', 'Data saver (360p)', 'Uses much less data']] as const)
+            ).map(([key, name, hint]) => (
+              <button key={key} type="button" role="menuitemradio" aria-checked={level === key} onClick={() => chooseQuality(key)} className={`flex min-h-12 items-center gap-3 rounded-xl px-3 text-left ${level === key ? 'bg-pale' : 'hover:bg-pale'}`}>
+                <span className={`flex size-5 shrink-0 items-center justify-center rounded-full border-2 ${level === key ? 'border-brand' : 'border-line-dark'}`}>{level === key && <span className="size-2.5 rounded-full bg-brand" />}</span>
                 <span><span className="block text-[15px] font-semibold">{name}</span><span className="block text-xs text-muted">{hint}</span></span>
+              </button>
+            ))}
+          </div>
+        )}
+        {menu === 'chapters' && (
+          <div role="menu" data-video-menu aria-label="Video chapters" className="scroll-mb-24 absolute top-full right-0 left-0 z-10 mt-2 flex max-h-80 flex-col gap-1 overflow-y-auto rounded-2xl border-2 border-line-dark bg-card p-2 shadow-xl sm:left-auto sm:w-80">
+            {chapters.map((c) => (
+              <button key={c.start} type="button" role="menuitem" onClick={() => { setMenu(''); jumpTo(c.start) }} className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-left hover:bg-pale">
+                <span className="w-12 shrink-0 text-sm font-bold text-link tabular-nums">{clockOf(c.start)}</span>
+                <span className="text-[15px] font-semibold">{c.title}</span>
               </button>
             ))}
           </div>

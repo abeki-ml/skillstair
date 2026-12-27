@@ -6,3 +6,5 @@ backend/venv/
 captions-venv/
 __pycache__/
 .pytest_cache/
+/hls-output/
+/videos/

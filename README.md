@@ -37,6 +37,9 @@ cd frontend && npm run lint && npm run build
 - The database has indexes on the columns the backend filters by. A new index is added to an older database by the backend when it starts (safe, additive).
 - Database connection settings (pool size, pooler-friendly mode) are in `database.py`. They use no secrets.
 
+- **Speed job (details in AGENT_LOG.md):** the build STOPS if the app grows past its size budget (`frontend/vite.config.ts`: 170 KB of JavaScript for a first visit, 20 KB of CSS, 130 KB for any piece that loads later). Fonts are our own files in `frontend/public/fonts/`. `python seed.py` also writes `frontend/public/course.json` (the public lessons, no answers): **commit that file after every seed**, so the website can show a lesson before the backend answers. `GET /api/health/speed` (admins) shows how long each endpoint takes. SQL files for Supabase are in `backend/migrations/` (optional: the backend adds columns and indexes by itself when it starts).
+- **Speed numbers while you work:** `npm run dev`, open the browser console (F12), move between screens: one `[web-vitals]` line is written for each screen (LCP, INP, CLS). Nothing is sent anywhere.
+
 ## Look and feel (staircase, dark mode, pictures)
 
 - **Dark mode:** a sun/moon button is always on screen: in the top bar on a phone, bottom of the sidebar on a laptop (and in the Admin and lesson screens, the landing page, sign-up and choose-a-track). One tap flips to the opposite of what you see. Your profile menu (the round initials button) has "Appearance" with Phone setting, Light and Dark, and Home, then Settings, then "Look" has the same three buttons with small pictures. By default the app follows your phone. Once you tap Light or Dark it stays that way, even if the phone changes; "Phone setting" (in the menu or in Settings) is the only way back to following the phone. The choice is kept on that device only, so there is nothing to set up.
@@ -202,6 +205,51 @@ update profiles p set created_at = u.created_at from auth.users u where u.id::te
 ```
 
 Notes: the backend only accepts a photo address that points into the learner's own folder of the `avatars` bucket. The bucket must be named exactly `avatars` (the website and the backend both use that name). A public portfolio shows the learner's photo (the learner turns the portfolio on themselves).
+
+## Prepare a lesson video for fast streaming (HLS) and chapters
+
+`tools/prepare_video.py` turns a lesson MP4 into a stream that starts fast and adapts to the learner's connection (720p and 360p in 6 second pieces), uploads it to R2, finds the slide changes (for chapters) and makes the captions. It runs only on your laptop, not in the app. A lesson WITHOUT a stream keeps playing its MP4 exactly as before, so you can do this lesson by lesson.
+
+**One-time setup (about 10 minutes):**
+
+1. Install ffmpeg: `sudo apt install ffmpeg`
+2. Log in to Cloudflare once: `npx wrangler login` (a browser opens, press Allow). This needs Node.js (you already have it for the website).
+3. For the captions step: `python3 -m venv captions-venv && captions-venv/bin/pip install faster-whisper` (skip it if `captions-venv` already exists from the captions steps above).
+4. In R2 (Settings > CORS Policy) the policy from the next section must be on the bucket, because the player reads the stream with a normal web request. Without it the stream cannot play and the page falls back to the MP4 by itself.
+
+**For each lesson** (from the project root; `ml-m1-l1` is the lesson id from `backend/content.json`):
+
+```bash
+python tools/prepare_video.py ml-m1-l1
+```
+
+It uses `videos/ml-m1-l1.mp4` if you have that file, otherwise it downloads the MP4 from R2 (and deletes the download at the end). The files go to `hls-output/ml-m1-l1/` on your laptop and to R2 under `hls/ml-m1-l1/`. The captions go to `captions/ml-m1-l1.vtt`. Both folders `videos/` and `hls-output/` are in `.gitignore`.
+
+**How long it takes:** the streaming files take about as long as the video (a 10 minute video: about 10 minutes on a laptop). The upload depends on your internet (a 10 minute lesson is about 60 MB). The captions take a few minutes the first time (the speech model, about 500 MB, is downloaded once). Extra options: `--no-upload` (only make the files on your laptop), `--no-captions`, `--scene 0.1` (smaller number = finds more slide changes).
+
+**At the end it prints** the streaming link, the captions link and the slides, for example `slide 1 0:00, slide 2 0:28`. Paste them into the lesson in `backend/content.json` (it is your file; I never write lesson content):
+
+```json
+"hls_url": "https://pub-xxxx.r2.dev/hls/ml-m1-l1/master.m3u8",
+"captions_url": "https://pub-xxxx.r2.dev/captions/ml-m1-l1.vtt",
+"chapters": [ { "start": 0, "title": "What is a model?" }, { "start": 28, "title": "Training data" } ]
+```
+
+- **Keep `video_url`** (the MP4) in the lesson: it is the fallback if streaming fails, and "Download for offline" uses it.
+- The chapter titles it prints are only "Slide 1", "Slide 2"...: **rename each one yourself.** `start` is in seconds. Starts must go up and the first should be 0 (`python seed.py` warns if not).
+- Then run `./venv/bin/python seed.py`, and commit the new `frontend/public/course.json`.
+
+**Common errors**
+
+| Message | What to do |
+|---|---|
+| `ffmpeg is not installed` | `sudo apt install ffmpeg` |
+| `wrangler is not set up` or `not logged in` | `npx wrangler login`, then run again |
+| `I could not download the video` | Check your internet, or put the MP4 at `videos/<lesson-id>.mp4` |
+| `N files could not be uploaded` | Run the same command again (it is safe to repeat; it uploads everything again) |
+| `faster-whisper is not set up` | The command is printed; run it, then run the tool again (everything else is already done) |
+| `The speech model could not be downloaded` | The internet is slow or off. The streaming part is done; run again later for the captions |
+| The lesson plays the MP4, not the stream | Open the browser console (F12). A red CORS message means the R2 CORS policy is missing or does not list your website address exactly |
 
 ## Cloudflare R2 settings for lesson videos
 

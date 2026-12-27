@@ -120,6 +120,8 @@ class Chapter(Base):
     transcript: Mapped[str] = mapped_column(default="")
     video_url_low: Mapped[str] = mapped_column(default="")  # the 360p "data saver" video (optional)
     captions_url: Mapped[str] = mapped_column(default="")  # the WebVTT (.vtt) caption file (optional)
+    hls_url: Mapped[str] = mapped_column(default="")  # the adaptive stream (master.m3u8 on R2, made by tools/prepare_video.py). Empty = play the MP4 (video_url) as before.
+    video_chapters: Mapped[list] = mapped_column(JSON, default=list)  # the chapters of the video: [{"start": seconds, "title": "..."}], in order (optional)
 
 
 # chapter_id is empty for the track's final quiz questions
@@ -240,7 +242,8 @@ class Certificate(Base):
 
 # Columns added after the first version. create_tables adds any that an older database is missing (safe: it only adds, never deletes).
 NEW_COLUMNS = {
-    "chapters": {"transcript": "TEXT NOT NULL DEFAULT ''", "video_url_low": "TEXT NOT NULL DEFAULT ''", "captions_url": "TEXT NOT NULL DEFAULT ''"},
+    "chapters": {"transcript": "TEXT NOT NULL DEFAULT ''", "video_url_low": "TEXT NOT NULL DEFAULT ''", "captions_url": "TEXT NOT NULL DEFAULT ''",
+                 "hls_url": "TEXT NOT NULL DEFAULT ''", "video_chapters": "JSON NOT NULL DEFAULT '[]'"},
     "profiles": {"data_saver": "BOOLEAN NOT NULL DEFAULT FALSE", "goal": "TEXT NOT NULL DEFAULT ''", "hours_per_week": "INTEGER",
                  "avatar_url": "TEXT NOT NULL DEFAULT ''", "created_at": "TIMESTAMP"},
     "opportunities": {"event_date": "DATE", "event_time": "TEXT NOT NULL DEFAULT ''"},

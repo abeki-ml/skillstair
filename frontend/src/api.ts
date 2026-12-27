@@ -850,7 +850,7 @@ function placeholderFor(path: string): Saved | null {
     const stateOf = (c: Row) => (c.done ? 'done' : c.open ? 'open' : 'locked')
     const data = {
       id, title: lesson.title, course: learn.track.title, module: lesson.module, position: lesson.position, total: learn.total,
-      video_url: lesson.video_url, video_url_low: lesson.video_url_low, captions_url: lesson.captions_url, duration_min: lesson.duration_min, practice_task: lesson.practice_task,
+      video_url: lesson.video_url, video_url_low: lesson.video_url_low, captions_url: lesson.captions_url, hls_url: lesson.hls_url ?? '', chapters: lesson.chapters ?? [], duration_min: lesson.duration_min, practice_task: lesson.practice_task,
       done: false, pending: true,
       questions: lesson.questions.map((q: Row) => ({ ...q, chosen: null, correct_index: null, explanation: null })),
       quiz: { need: Math.ceil((lesson.questions.length * 2) / 3), right: null, total: lesson.questions.length },
@@ -1077,4 +1077,44 @@ export function useToast() {
     return () => clearTimeout(timer)
   }, [toast])
   return [toast, show] as const
+}
+
+// ---------- Web Vitals (how fast the app felt to real learners) ----------
+
+// PostHog and Sentry are not set up, so nothing is sent anywhere. While you work on your computer (npm run dev), the three numbers that matter are written in
+// the browser console, one line for each screen you leave: LCP (how soon the main content showed, aim for under 2.5 s), INP (how fast it reacted to taps, under 200 ms)
+// and CLS (how much the page jumped, under 0.1). No personal data is ever in them, only the screen address (/lesson/3 is written as /lesson/:id).
+// Later, when PostHog or Sentry is set up, send the same line from sendVitals() below.
+const vitals = { lcp: 0, inp: 0, cls: 0 }
+let vitalsScreen = ''
+
+// Writes one line for the screen being left, then the numbers start again for the next screen
+function sendVitals() {
+  const name = vitalsScreen.replace(/\/\d+/g, '/:id')
+  console.info(`[web-vitals] ${name}  LCP ${Math.round(vitals.lcp)} ms  INP ${Math.round(vitals.inp)} ms  CLS ${vitals.cls.toFixed(3)}`)
+  vitals.inp = 0
+  vitals.cls = 0
+}
+
+// App.tsx tells us when the learner moves to another screen
+export function screenChanged(path: string) {
+  if (!import.meta.env.DEV) return
+  if (vitalsScreen && path !== vitalsScreen) sendVitals()
+  vitalsScreen = path
+}
+
+export function watchWebVitals() {
+  if (!import.meta.env.DEV || typeof PerformanceObserver === 'undefined') return
+  // Starts one kind of measurement (a browser that does not know it is simply skipped)
+  function watch(type: string, use: (entry: PerformanceEntry & Row) => void, extra: Row = {}) {
+    try {
+      new PerformanceObserver((list) => list.getEntries().forEach((entry) => use(entry as PerformanceEntry & Row))).observe({ type, buffered: true, ...extra })
+    } catch {
+      // This browser cannot measure it
+    }
+  }
+  watch('largest-contentful-paint', (entry) => (vitals.lcp = entry.startTime))
+  watch('layout-shift', (entry) => !entry.hadRecentInput && (vitals.cls += entry.value))
+  watch('event', (entry) => (vitals.inp = Math.max(vitals.inp, entry.duration)), { durationThreshold: 40 })
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && sendVitals())
 }

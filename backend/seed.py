@@ -35,6 +35,29 @@ def is_ready(lesson):
     return bool(lesson.get("video_url")) and bool(lesson.get("quiz"))
 
 
+# The chapters of a video as written in content.json: [{"start": seconds, "title": "..."}]. Returns the good list, and a list of problems (nothing invented).
+# A chapter needs a start (seconds, 0 or more) and a title; the starts must go up; the first chapter should start at 0.
+def check_chapters(chapters):
+    if not chapters:
+        return [], []
+    if not isinstance(chapters, list):
+        return [], ["chapters must be a list like [{\"start\": 0, \"title\": \"Intro\"}]."]
+    good, problems, last = [], [], -1
+    for i, chapter in enumerate(chapters, start=1):
+        start = chapter.get("start") if isinstance(chapter, dict) else None
+        title = chapter.get("title") if isinstance(chapter, dict) else None
+        if isinstance(start, bool) or not isinstance(start, (int, float)) or start < 0 or not isinstance(title, str) or not title.strip():
+            problems.append(f"chapter {i} needs a start (seconds, 0 or more) and a title.")
+        elif start <= last:
+            problems.append(f"chapter {i} starts at {start}s, but the one before starts at {last}s. Starts must go up.")
+        else:
+            good.append({"start": start, "title": title.strip()})
+            last = start
+    if good and good[0]["start"] != 0:
+        problems.append("the first chapter should start at 0 seconds.")
+    return good, problems
+
+
 # Checks one lesson of content.json and returns a list of friendly warnings (nothing is changed)
 def lesson_warnings(lesson):
     warnings = []
@@ -44,6 +67,12 @@ def lesson_warnings(lesson):
         warnings.append(f'{lesson["id"]} says "ready" but has no quiz questions.')
     if lesson.get("status") != "ready" and lesson.get("video_url"):
         warnings.append(f'{lesson["id"]} has a video_url but its status is not "ready". The video WILL show to learners (the status word is only a note for you).')
+    if lesson.get("hls_url") and not lesson.get("video_url"):
+        warnings.append(f'{lesson["id"]} has an hls_url but no video_url. Keep the MP4 link too: it is the fallback when streaming fails, and "Download for offline" uses it.')
+    if lesson.get("chapters") and not lesson.get("hls_url") and not lesson.get("video_url"):
+        warnings.append(f'{lesson["id"]} has chapters but no video, so they will not show.')
+    for problem in check_chapters(lesson.get("chapters"))[1]:
+        warnings.append(f'{lesson["id"]}: {problem}')
     return warnings
 
 
@@ -68,7 +97,8 @@ def seed():
                     chapter = upsert(db, Chapter, {"code": lesson["id"]}, {
                         "track_id": t["slug"], "module": module["title"], "position": position, "title": lesson["title"],
                         "video_url": lesson["video_url"], "duration_min": lesson["duration_min"], "practice_task": lesson["practice_task"],
-                        "transcript": lesson.get("transcript", ""), "video_url_low": lesson.get("video_url_low", ""), "captions_url": lesson.get("captions_url", "")}, report)
+                        "transcript": lesson.get("transcript", ""), "video_url_low": lesson.get("video_url_low", ""), "captions_url": lesson.get("captions_url", ""),
+                        "hls_url": lesson.get("hls_url", ""), "video_chapters": check_chapters(lesson.get("chapters"))[0]}, report)
                     save_quiz(db, t["slug"], chapter.id, lesson["quiz"])
                     old = db.query(QuizQuestion).filter(QuizQuestion.chapter_id == chapter.id, QuizQuestion.position > len(lesson["quiz"])).count()
                     if old:
@@ -102,7 +132,8 @@ def build_course_file(content_version=None):
             lessons = []
             for c in db.query(Chapter).filter_by(track_id=track.id).order_by(Chapter.position):
                 lessons.append({"id": c.id, "code": c.code, "module": c.module, "position": c.position, "title": c.title, "duration_min": c.duration_min,
-                                "video_url": c.video_url, "video_url_low": c.video_url_low, "captions_url": c.captions_url, "practice_task": c.practice_task,
+                                "video_url": c.video_url, "video_url_low": c.video_url_low, "captions_url": c.captions_url, "hls_url": c.hls_url, "chapters": c.video_chapters or [],
+                                "practice_task": c.practice_task,
                                 "questions": questions.get(c.id, [])})
             tracks.append({"id": track.id, "title": track.title, "status": track.status, "level": track.level, "device": track.device, "summary": track.summary, "lessons": lessons})
     body = json.dumps(tracks, sort_keys=True, separators=(",", ":"))

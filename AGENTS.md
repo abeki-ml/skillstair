@@ -11,7 +11,7 @@ AI: Groq (model names and keys go in backend/.env, never in code)
 
 Approved libraries ONLY:
 
-Frontend: react-router-dom, tailwindcss, @tailwindcss/vite, motion (Framer Motion, MIT licence; for animations only, everything else uses CSS/Tailwind), lucide-react (icons, ISC licence; added at Faridat's request in the "catchy and memorable" job)
+Frontend: react-router-dom, tailwindcss, @tailwindcss/vite, motion (Framer Motion, MIT licence; for animations only, everything else uses CSS/Tailwind), hls.js (Apache-2.0 licence; plays adaptive HLS video on browsers that cannot do it themselves; loaded ONLY when a lesson has an hls_url; asked for in the speed job), lucide-react (icons, ISC licence; added at Faridat's request in the "catchy and memorable" job)
 (@supabase/supabase-js was REMOVED in the speed job: it was a third of our JavaScript. api.ts now calls Supabase login and Storage directly with fetch.)
 Backend: fastapi, uvicorn, sqlalchemy, psycopg, pydantic-settings, pyjwt[crypto], httpx, pytest Ask me before adding any other library.
 Files (keep it small)
@@ -50,6 +50,8 @@ render.yaml and frontend/vercel.json (Stage 9 only),
 design/ (reference only, never edit),
 docs/design-research.md (design research notes)
 tools/make_captions.py (helper script for Faridat's laptop only, NOT part of the app: makes .vtt captions with faster-whisper)
+tools/prepare_video.py (helper script for Faridat's laptop only, NOT part of the app: makes the HLS stream of a lesson video, uploads it to R2, finds slide changes and makes captions; added in the speed job)
+hls-output/ and videos/ (her laptop's working folders for prepare_video.py; both are in .gitignore and never committed)
 
 Never create any other file or folder without asking me first. No extra component, helper or utils files: if a piece repeats, make a small function inside the same file.
 

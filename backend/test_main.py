@@ -1663,3 +1663,108 @@ def test_main_answers_stay_under_a_query_budget():
         used = count_queries(lambda: ola.get(path))
         assert used <= most, f"{path} made {used} queries (budget {most})"
     logout()
+
+
+# ---------- Speed job, part 5: streaming (HLS) and video chapters ----------
+
+
+# The chapters in content.json are checked: good ones are kept, bad ones are reported (nothing is invented or guessed)
+def test_check_chapters():
+    from seed import check_chapters
+    assert check_chapters(None) == ([], []) and check_chapters([]) == ([], [])
+    good, problems = check_chapters([{"start": 0, "title": " Intro "}, {"start": 28.5, "title": "Slides"}])
+    assert good == [{"start": 0, "title": "Intro"}, {"start": 28.5, "title": "Slides"}] and problems == []
+    good, problems = check_chapters([{"start": 5, "title": "Late start"}, {"start": 5, "title": "Same time"}, {"start": -1, "title": "Negative"}, {"start": 9, "title": ""}, "nope"])
+    assert [c["title"] for c in good] == ["Late start"]
+    assert len(problems) == 5 and any("first chapter should start at 0" in p for p in problems) and any("Starts must go up" in p for p in problems)
+    assert check_chapters("not a list")[0] == []
+
+
+# The seed accepts hls_url and chapters, saves them, the lesson answer and the public course file carry them; a lesson without them plays the MP4 as before
+def test_seed_accepts_hls_url_and_chapters(monkeypatch, tmp_path):
+    import json as jsonlib
+    import seed as seed_module
+    from seed import build_course_file
+    seed()
+    real = jsonlib.loads((Path(seed_module.__file__).parent / "content.json").read_text(encoding="utf-8"))
+    lesson = real["tracks"][0]["modules"][0]["lessons"][0]
+    code = lesson["id"]
+    streamed = {**real, "tracks": [{**real["tracks"][0], "modules": [{**real["tracks"][0]["modules"][0], "lessons": [
+        {**lesson, "hls_url": "https://videos.example/hls/x/master.m3u8", "chapters": [{"start": 0, "title": "Intro"}, {"start": 40, "title": "Main idea"}, {"start": 30, "title": "Out of order"}]}]
+        + real["tracks"][0]["modules"][0]["lessons"][1:]}] + real["tracks"][0]["modules"][1:]}] + real["tracks"][1:]}
+    fake = tmp_path / "content.json"
+    fake.write_text(jsonlib.dumps(streamed), encoding="utf-8")
+    monkeypatch.setattr(seed_module, "Path", lambda *a: type("P", (), {"parent": tmp_path})() if a and "seed" in str(a[0]) else Path(*a))
+    result = seed_content()
+    assert any("chapter 3 starts at 30s" in w for w in result["warnings"])  # reported, not hidden
+    with SessionLocal() as db:
+        row = db.query(Chapter).filter_by(code=code).one()
+        assert row.hls_url == "https://videos.example/hls/x/master.m3u8" and row.video_chapters == [{"start": 0, "title": "Intro"}, {"start": 40, "title": "Main idea"}]
+        assert row.video_url == lesson["video_url"]  # the MP4 is still there (fallback and downloads)
+        other = db.query(Chapter).filter_by(track_id=row.track_id).order_by(Chapter.position).all()[1]
+        assert other.hls_url == "" and other.video_chapters == []  # no stream = the MP4 as before
+        chapter_id, other_id = row.id, other.id
+    ana = login_as("ana-stream")
+    ana.put("/api/me/track", json={"track_id": row.track_id})
+    answer = ana.get(f"/api/chapters/{chapter_id}").json()
+    assert answer["hls_url"].endswith("master.m3u8") and answer["chapters"][1] == {"start": 40, "title": "Main idea"} and answer["video_url"]
+    ana.post(f"/api/chapters/{chapter_id}/done")
+    for_two = ana.get(f"/api/chapters/{other_id}")
+    if for_two.status_code == 200:
+        assert for_two.json()["hls_url"] == "" and for_two.json()["chapters"] == []
+    logout()
+    course = build_course_file("t")
+    lessons = next(t for t in course["tracks"] if t["id"] == row.track_id)["lessons"]
+    assert lessons[0]["hls_url"].endswith("master.m3u8") and lessons[0]["chapters"][0]["title"] == "Intro" and lessons[1]["hls_url"] == ""
+    monkeypatch.undo()
+    seed_content()  # puts the real content back
+
+
+# A lesson with an hls_url but no MP4 gets a warning (the MP4 is the fallback and the download)
+def test_hls_without_mp4_warns():
+    from seed import lesson_warnings
+    warnings = lesson_warnings({"id": "x-1", "hls_url": "https://v/master.m3u8", "video_url": "", "quiz": [{}], "status": "draft"})
+    assert any("hls_url but no video_url" in w for w in warnings)
+    assert not any("hls_url" in w for w in lesson_warnings({"id": "x-2", "hls_url": "https://v/master.m3u8", "video_url": "https://v/x.mp4", "status": "ready", "quiz": [{}]}))
+
+
+# The old database gets the two new columns by itself
+def test_new_video_columns_are_added_to_old_databases():
+    with engine.begin() as connection:
+        connection.execute(text("ALTER TABLE chapters DROP COLUMN hls_url"))
+        connection.execute(text("ALTER TABLE chapters DROP COLUMN video_chapters"))
+    create_tables()
+    have = [c["name"] for c in inspect(engine).get_columns("chapters")]
+    assert "hls_url" in have and "video_chapters" in have
+
+
+# tools/prepare_video.py: the slide finder ignores changes less than 3 seconds apart and always starts at 0
+def test_prepare_video_slide_list():
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+    import prepare_video as pv
+    text_from_ffmpeg = "[Parsed_showinfo_1 @ 0x1] n:0 pts:672 pts_time:28 pos:1\n[Parsed_showinfo_1 @ 0x1] n:1 pts:700 pts_time:29.5 pos:2\n[Parsed_showinfo_1 @ 0x1] n: 2 pts_time:71.25 pos:3\n"
+    times = pv.parse_scene_times(text_from_ffmpeg)
+    assert times == [28.0, 29.5, 71.25]
+    starts = pv.slides_from_times(times)
+    assert starts == [0.0, 28.0, 71.25]  # 29.5 is only 1.5 s after 28
+    assert pv.slides_from_times([1.0, 2.0, 3.0]) == [0.0, 3.0]  # a change 1 s in is ignored (less than 3 s after slide 1)
+    assert pv.slides_from_times([]) == [0.0]
+    assert pv.format_slides(starts, 200) == "slide 1 0:00, slide 2 0:28, slide 3 1:11\nTotal duration 3:20"
+    assert pv.clock(3725) == "1:02:05" and pv.clock(59.9) == "0:59"
+    assert pv.chapters_json([0.0, 28.0]).replace(" ", "").replace("\n", "") == '[{"start":0,"title":"Slide1"},{"start":28,"title":"Slide2"}]'
+
+
+# tools/prepare_video.py: content types and the R2 names of the files it uploads
+def test_prepare_video_upload_plan(tmp_path):
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+    import prepare_video as pv
+    (tmp_path / "720p").mkdir()
+    for name in ("master.m3u8", "720p/index.m3u8", "720p/seg_000.ts"):
+        (tmp_path / name).write_text("x")
+    plan = pv.plan_uploads("ml-m1-l1", tmp_path)
+    assert {key: kind for _, key, kind in plan} == {"hls/ml-m1-l1/master.m3u8": "application/vnd.apple.mpegurl", "hls/ml-m1-l1/720p/index.m3u8": "application/vnd.apple.mpegurl", "hls/ml-m1-l1/720p/seg_000.ts": "video/mp2t"}
+    assert pv.content_type_of("ml-m1-l1.vtt") == "text/vtt"
+    assert pv.UPLOADS_AT_ONCE == 8 and pv.TRIES == 3 and pv.BUCKET == "skillstair-videos" and pv.SEGMENT_SECONDS == 6
+    assert [name for name, *_ in pv.RENDITIONS] == ["720p", "360p"]

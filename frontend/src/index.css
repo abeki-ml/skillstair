@@ -18,7 +18,7 @@
 }
 @font-face {
   font-family: 'Inter Fallback';
-  src: local('Arial');
+  src: local('Arial'), local('Liberation Sans'), local('Helvetica');
   size-adjust: 107.4%;
   ascent-override: 90.2%;
   descent-override: 22.5%;
@@ -26,7 +26,7 @@
 }
 @font-face {
   font-family: 'Plus Jakarta Sans Fallback';
-  src: local('Arial');
+  src: local('Arial'), local('Liberation Sans'), local('Helvetica');
   size-adjust: 104%;
   ascent-override: 98%;
   descent-override: 24%;
