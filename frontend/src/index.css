@@ -582,7 +582,7 @@ video::cue {
   }
 }
 
-/* The four small demos. Each one is a single timeline (every part uses the same length so they stay in step).
+/* The five small demos. Each one is a single timeline (every part uses the same length so they stay in step).
    The plain style of every part is the LAST picture of its demo, so with "reduce motion" (animation off) you see the finished picture.
    Before the demo is first seen, and whenever it is off screen, it is paused; the page sets data-live="1" while it is on screen. */
 .demo [class*='dm-'] {
@@ -657,7 +657,17 @@ video::cue {
 @keyframes dm-seal { 0%, 32% { opacity: 0; transform: scale(0.5); } 40% { opacity: 1; transform: scale(1.12); } 46%, 92% { opacity: 1; transform: none; } 98%, 100% { opacity: 0; } }
 @keyframes dm-id { 0%, 40% { opacity: 0; } 50%, 92% { opacity: 1; } 98%, 100% { opacity: 0; } }
 @keyframes dm-shine { 0%, 52% { opacity: 0; transform: translateX(-130%); } 56% { opacity: 1; } 76% { opacity: 1; transform: translateX(130%); } 80%, 100% { opacity: 0; transform: translateX(130%); } }
+/* 5: Ask Steppy. The question "types" (a cover of the bubble's own colour slides away in steps), three dots, then the answer */
+.dm-qbub { animation-name: dm-qbub; }
+.dm-type { animation-name: dm-type; animation-timing-function: steps(30, end) !important; }
+.dm-dots { animation-name: dm-dots; }
+.dm-answer { animation-name: dm-answer; }
+@keyframes dm-qbub { 0%, 4% { opacity: 0; transform: translateY(8px); } 8%, 92% { opacity: 1; transform: none; } 98%, 100% { opacity: 0; } }
+@keyframes dm-type { 0%, 10% { transform: scaleX(1); } 36%, 100% { transform: scaleX(0); } }
+@keyframes dm-dots { 0%, 40% { opacity: 0; } 44%, 56% { opacity: 1; } 60%, 100% { opacity: 0; } }
+@keyframes dm-answer { 0%, 58% { opacity: 0; transform: translateY(8px); } 66%, 92% { opacity: 1; transform: none; } 98%, 100% { opacity: 0; } }
 /* The plain (no animation) style of each demo part = the finished picture */
-.dm-cap1, .dm-cap2, .dm-shut, .dm-wave, .dm-tag-shut { opacity: 0; }
+.dm-cap1, .dm-cap2, .dm-shut, .dm-wave, .dm-tag-shut, .dm-dots { opacity: 0; }
+.dm-type { transform: scaleX(0); }
 .dm-bar { transform: scaleX(0.78); }
 .dm-hop { transform: translate(100%, -18px); }

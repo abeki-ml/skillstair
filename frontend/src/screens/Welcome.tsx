@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom'
 import { useRef, useState } from 'react'
-import { Check, Flame, Lock, LockOpen, Moon, MousePointer2, Play, Plus, Sun, Zap } from 'lucide-react'
+import { BookOpen, Briefcase, Check, Flame, House, Layers, Lock, LockOpen, MessageCircle, Moon, MousePointer2, Play, Plus, Sun, Zap } from 'lucide-react'
 import { m } from 'motion/react'
 import { setTheme, useGet, useInView, useTheme, type Row } from '../api'
-import { Steppy, SteppySays } from '../components/Steppy'
+import { Steppy } from '../components/Steppy'
 
 // The tracks. Only the first one is open for now.
 const tracks = [
@@ -92,7 +92,7 @@ export function Logo({ light }: { light?: boolean }) {
 // One section of the page: a small label, a title, then the content
 function Section({ id, label, title, tint, children }: { id: string; label: string; title: string; tint?: boolean; children: React.ReactNode }) {
   return (
-    <section id={id} className={`scroll-mt-16 py-16 lg:py-24 ${tint ? 'bg-pale' : 'bg-card'}`}>
+    <section id={id} className={`scroll-mt-16 py-16 lg:py-24 ${tint ? 'bg-wash' : 'bg-card'}`}>
       <div className="wrap flex flex-col gap-8 lg:gap-12">
         <m.div {...reveal()} className="flex max-w-2xl flex-col gap-2">
           <p className="eyebrow">{label}</p>
@@ -124,13 +124,13 @@ export function ProgressMock({ className = '' }: { className?: string }) {
         </div>
         <div className="flex flex-col items-end gap-1.5">
           <span className="chip min-h-8 bg-accent-tint text-accent-text"><Flame size={16} />5-day streak</span>
-          <span className="chip min-h-8 bg-pale text-link"><Zap size={16} />240 XP</span>
+          <span className="chip min-h-8 bg-accent-tint text-accent-text"><Zap size={16} />240 XP</span>
         </div>
       </div>
       <div className="relative" style={{ height: 172 }}>
         <div className="absolute inset-x-0 bottom-0 flex items-end gap-1" style={{ height: 114 }}>
           {heights.map((h, i) => (
-            <div key={h} style={{ height: h }} className={`flex flex-1 items-start justify-center rounded-t-lg pt-1.5 font-heading text-sm font-bold ${i < 2 ? 'bg-accent text-accent-ink' : i === 2 ? 'bg-accent-tint text-accent-text ring-2 ring-accent' : 'bg-soft text-muted'}`}>{i + 1}</div>
+            <div key={h} style={{ height: h }} className={`flex flex-1 items-start justify-center rounded-t-lg pt-1.5 font-heading text-sm font-bold ${i < 2 ? 'bg-brand text-white' : i === 2 ? 'bg-pale text-link ring-2 ring-brand' : 'bg-soft text-muted'}`}>{i + 1}</div>
           ))}
         </div>
         <div className="absolute flex justify-center" style={{ left: '40%', width: '20%', bottom: heights[2] - 2 }}>
@@ -140,6 +140,55 @@ export function ProgressMock({ className = '' }: { className?: string }) {
       <div className="flex flex-col gap-1.5">
         <div className="flex justify-between text-sm font-semibold"><span>Up next: Where ML is used</span><span className="text-link">40%</span></div>
         <div className="h-2.5 overflow-hidden rounded-full bg-soft"><div className="h-full w-2/5 rounded-full bg-brand" /></div>
+      </div>
+    </div>
+  )
+}
+
+// The hero picture: a small copy of the real Home screen inside an app window (greeting, the "Continue where you left off" card, staircase, week). Decoration only.
+function HomeMock() {
+  const nav: [typeof House, string][] = [[House, 'Home'], [BookOpen, 'Learn'], [Layers, 'Build'], [Briefcase, 'Opportunities'], [MessageCircle, 'Ask Steppy']]
+  const heights = [28, 40, 52, 64, 76]
+  return (
+    <div aria-hidden="true" className="mx-auto flex w-full max-w-4xl overflow-hidden rounded-t-2xl border border-b-0 border-white/40 bg-card text-left text-ink shadow-pop">
+      <div className="hidden w-48 shrink-0 flex-col gap-1 border-r border-line p-4 md:flex">
+        <Logo />
+        <div className="mt-4 flex flex-col gap-1">
+          {nav.map(([Icon, name], i) => (
+            <span key={name} className={`flex h-10 items-center gap-2.5 rounded-xl px-3 text-sm font-semibold ${i === 0 ? 'bg-pale text-link' : 'text-muted'}`}><Icon size={18} />{name}</span>
+          ))}
+        </div>
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-4 p-4 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-heading text-xl font-extrabold tracking-tight sm:text-2xl">Good afternoon, Amina 👋</p>
+          <span className="flex gap-2">
+            <span className="chip min-h-8 bg-accent-tint text-accent-text"><Flame size={16} />2-day streak</span>
+            <span className="chip hidden min-h-8 bg-accent-tint text-accent-text sm:inline-flex"><Zap size={16} />20 XP</span>
+          </span>
+        </div>
+        <div className="deep rounded-2xl p-4 text-white sm:p-5">
+          <p className="text-[11px] font-bold tracking-widest text-onblue uppercase">Continue where you left off</p>
+          <p className="mt-1.5 font-heading text-lg leading-snug font-extrabold sm:text-xl">Types of ML: supervised and unsupervised</p>
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/20"><div className="h-full w-[30%] rounded-full bg-white" /></div>
+          <span className="mt-4 inline-flex h-11 items-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-[#0e47a0]"><Play size={16} fill="currentColor" />Continue lesson</span>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-2xl border border-line p-3 sm:p-4">
+            <p className="eyebrow">Your staircase</p>
+            <div className="relative mt-2 flex h-[88px] items-end gap-1">
+              {heights.map((h, i) => <div key={h} style={{ height: h }} className={`flex-1 rounded-t-md ${i < 2 ? 'bg-brand' : i === 2 ? 'bg-pale ring-2 ring-brand' : 'bg-soft'}`} />)}
+              <div className="absolute" style={{ left: '40%', width: '20%', bottom: 50 }}><Steppy mood="wave" decorative still className="mx-auto h-10" /></div>
+            </div>
+          </div>
+          <div className="hidden rounded-2xl border border-line p-4 sm:block">
+            <p className="eyebrow">This week</p>
+            <div className="mt-3 flex gap-2">
+              {['M', 'T', 'W', 'T', 'F'].map((d, i) => <span key={i} className={`flex size-8 items-center justify-center rounded-full text-xs font-bold ${i < 2 ? 'bg-brand text-white' : 'bg-soft text-muted'}`}>{d}</span>)}
+            </div>
+            <p className="mt-3 text-xs text-muted">2 of 5 study days</p>
+          </div>
+        </div>
       </div>
     </div>
   )
@@ -165,7 +214,7 @@ function PlayerMock() {
   const caption = 'col-start-1 row-start-1 rounded-md bg-black/80 px-2.5 py-1 text-center text-sm font-semibold text-white sm:text-base'
   return (
     <div className="card flex w-full max-w-md flex-col gap-3 p-3 shadow-pop lg:p-4">
-      <div className="relative aspect-video overflow-hidden rounded-2xl bg-linear-to-br from-[#2447b0] via-[#14286b] to-night">
+      <div className="relative aspect-video overflow-hidden rounded-2xl bg-linear-to-br from-[#1c63d6] via-[#0f3f9e] to-night">
         <span className="absolute top-3 right-3 rounded-full border-2 border-white/70 bg-black/40 px-3 py-0.5 text-xs font-bold text-white">CC</span>
         <span className="absolute inset-0 flex items-center justify-center"><span className="flex size-14 items-center justify-center rounded-full bg-white/15 text-white"><Play size={26} fill="currentColor" aria-hidden="true" /></span></span>
         <div className="absolute inset-x-3 bottom-8 grid justify-items-center">
@@ -173,7 +222,7 @@ function PlayerMock() {
           <span className={`dm-cap2 ${caption}`}>You show it many photos of mangoes.</span>
           <span className={`dm-cap3 ${caption}`}>Soon it can tell which ones are ripe.</span>
         </div>
-        <div className="absolute inset-x-3 bottom-3 h-1.5 overflow-hidden rounded-full bg-white/25"><div className="dm-bar h-full w-full rounded-full bg-accent" /></div>
+        <div className="absolute inset-x-3 bottom-3 h-1.5 overflow-hidden rounded-full bg-white/25"><div className="dm-bar h-full w-full rounded-full bg-white" /></div>
       </div>
       <div className="flex flex-wrap items-center gap-2 px-1">
         <span className="font-heading text-base font-bold">What is machine learning?</span>
@@ -207,7 +256,7 @@ function QuizMock() {
           <span className="relative">Examples in data</span>
           <span className="dm-cursor absolute top-3 right-10 z-10 flex items-start">
             <MousePointer2 size={26} className="fill-ink text-card" aria-hidden="true" />
-            <span className="-ml-1 mt-5 rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-accent-ink shadow-sm">You</span>
+            <span className="-ml-1 mt-5 rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-white shadow-sm">You</span>
           </span>
         </div>
         <div className={row}><span className="size-5 shrink-0 rounded-full border-2 border-line-dark" />A list of fixed rules</div>
@@ -234,13 +283,13 @@ function UnlockMock() {
         </span>
         <span className="grid">
           <span className="dm-tag-shut chip col-start-1 row-start-1 min-h-8 bg-soft text-muted">Locked</span>
-          <span className="dm-tag-open chip col-start-1 row-start-1 min-h-8 bg-accent-tint text-accent-text">Open</span>
+          <span className="dm-tag-open chip col-start-1 row-start-1 min-h-8 bg-sky text-link">Open</span>
         </span>
       </div>
       <div className="relative" style={{ height: 150 }}>
         <div className="absolute inset-x-0 bottom-0 flex items-end gap-1" style={{ height: 90 }}>
           {heights.map((h, i) => (
-            <div key={h} style={{ height: h }} className={`flex flex-1 items-start justify-center rounded-t-lg pt-1.5 font-heading text-sm font-bold ${i === 3 ? 'dm-step bg-accent-tint text-accent-text ring-2 ring-accent' : 'bg-accent text-accent-ink'}`}>{i + 1}</div>
+            <div key={h} style={{ height: h }} className={`flex flex-1 items-start justify-center rounded-t-lg pt-1.5 font-heading text-sm font-bold ${i === 3 ? 'dm-step bg-pale text-link ring-2 ring-brand' : 'bg-brand text-white'}`}>{i + 1}</div>
           ))}
         </div>
         <div className="dm-hop absolute flex justify-center" style={{ left: '50%', width: '25%', bottom: heights[2] - 2 }}>
@@ -271,21 +320,50 @@ function CertificateMock() {
       <p className="mt-5 text-sm text-muted">Awarded to</p>
       <p className="dm-name font-heading text-3xl font-extrabold">Your Name</p>
       <p className="mt-1 text-muted">Machine Learning</p>
-      <p className="dm-id mt-5 inline-block rounded-lg bg-accent-tint px-3 py-1.5 text-sm font-semibold text-accent-text">ID: SKL-XXXXXXXX</p>
+      <p className="dm-id mt-5 inline-block rounded-lg bg-sky px-3 py-1.5 text-sm font-semibold text-link">ID: SKL-XXXXXXXX</p>
       <span className="pointer-events-none absolute inset-0"><span className="dm-shine block h-full w-1/2 -skew-x-12 bg-linear-to-r from-transparent via-white/60 to-transparent dark:via-white/15" /></span>
     </div>
   )
 }
 
-// The four steps, zig-zag: the words on one side and a gradient panel with a small demo of the real app on the other
+// Demo 5: a question types itself, Steppy "thinks" for a moment, then an answer from the lessons appears
+function AskMock() {
+  return (
+    <div className="card flex w-full max-w-md flex-col gap-4 shadow-pop lg:p-5">
+      <div className="flex items-center gap-3">
+        <Steppy mood="wave" decorative still className="h-11" />
+        <div>
+          <p className="font-heading text-base leading-tight font-bold">Ask Steppy</p>
+          <p className="text-xs text-muted">Answers from the Skillstair lessons</p>
+        </div>
+      </div>
+      <div className="dm-qbub relative ml-auto w-fit max-w-[88%] overflow-hidden rounded-2xl rounded-br-md bg-brand px-4 py-2.5 text-[15px] font-semibold text-white">
+        What is a model in machine learning?
+        <span className="dm-type absolute inset-0 origin-right bg-brand" />
+      </div>
+      <div className="grid">
+        <div className="dm-dots col-start-1 row-start-1 flex h-11 w-16 items-center justify-center gap-1.5 self-start rounded-2xl rounded-bl-md bg-pale">
+          <span className="size-2 rounded-full bg-link" /><span className="size-2 rounded-full bg-link/70" /><span className="size-2 rounded-full bg-link/40" />
+        </div>
+        <div className="dm-answer col-start-1 row-start-1 max-w-[94%] self-start rounded-2xl rounded-bl-md bg-pale px-4 py-3 text-[15px] leading-relaxed">
+          A model is a program that learned patterns from examples. Show it many mango photos and it learns to spot the ripe ones.
+          <span className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-link"><BookOpen size={14} aria-hidden="true" />From Lesson 1: What is machine learning?</span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// The five steps, zig-zag: the words on one side and a gradient panel with a small demo of the real app on the other
 const how = [
   { title: 'Watch short lessons', text: 'Each lesson is a short video with captions you can switch on, inside Skillstair on your phone or laptop.', label: 'Demo: a lesson video where the caption line changes as the teacher speaks', Mock: PlayerMock },
   { title: 'Pass a quick check', text: 'Answer three questions after each video. Get two right to pass, and try again as often as you like.', label: 'Demo: a quiz where a cursor called You picks the right answer and the card says Passed 3 of 3', Mock: QuizMock },
   { title: 'Unlock the next step', text: 'Passing opens the next lesson and Steppy climbs one more step up your staircase.', label: 'Demo: a padlock opens, a new step appears on the staircase and Steppy cheers', Mock: UnlockMock },
   { title: 'Earn your certificate', text: 'Finish the course and your projects to earn a certificate with an ID that anyone can check.', label: 'Demo: a certificate appears with Your Name on it', Mock: CertificateMock },
+  { title: 'Ask Steppy when you are stuck', text: 'Type a question in your own words. Steppy answers from the Skillstair lessons, not from the internet.', label: 'Demo: a question types itself and Steppy answers from the lessons', Mock: AskMock },
 ]
 
-// How it works: four steps, zig-zag
+// How it works: five steps, zig-zag
 function HowSteps() {
   return (
     <ol className="flex flex-col gap-12 lg:gap-24">
@@ -336,7 +414,7 @@ function TryQuestion() {
         <img src="/illustrations/learner-laptop.svg" alt="" width="320" height="240" loading="lazy" className="mx-auto hidden w-full max-w-sm lg:block" />
         <form onSubmit={(e) => { e.preventDefault(); if (picked !== null) setChecked(true) }} className="card flex flex-col gap-4 lg:p-6">
           <fieldset className="flex flex-col gap-3" disabled={checked}>
-            <legend className="mb-1 text-xs font-semibold tracking-widest text-accent-text uppercase">From lesson 1: {q.lesson}</legend>
+            <legend className="mb-1 text-xs font-semibold tracking-widest text-link uppercase">From lesson 1: {q.lesson}</legend>
             <p className="font-heading text-xl leading-snug font-bold">{q.question}</p>
             {q.options.map((option: string, i: number) => (
               <label key={i} className={`option ${checked && i === q.correct ? 'border-brand bg-pale' : ''}`}>
@@ -348,7 +426,7 @@ function TryQuestion() {
           {!checked && <button type="submit" disabled={picked === null} className="btn-blue">Check my answer</button>}
           {checked && (
             <div role="status" className="flex flex-col gap-3">
-              <p className={`flex items-center gap-2 rounded-xl p-3 text-base font-semibold ${right ? 'bg-sky text-link' : 'bg-accent-tint text-accent-text'}`}>
+              <p className={`flex items-center gap-2 rounded-xl p-3 text-base font-semibold ${right ? 'bg-sky text-link' : 'bg-danger-tint text-danger-text'}`}>
                 {right ? <Check size={20} aria-hidden="true" /> : null}{right ? 'Right!' : `Not quite. The right answer is: ${q.options[q.correct]}`}
               </p>
               <p className="leading-relaxed text-muted">{q.explanation}</p>
@@ -371,10 +449,10 @@ function OpportunityStrip() {
   const card = (o: Row, hidden: boolean) => (
     <li key={`${hidden ? 'copy' : 'real'}-${o.id}`} className={`w-64 shrink-0 ${hidden ? 'motion-reduce:hidden' : ''}`} aria-hidden={hidden || undefined}>
       <Link to="/signup" tabIndex={hidden ? -1 : undefined} className="card lift flex h-full flex-col gap-1 hover:border-line-dark">
-        <span className="text-[11px] font-semibold tracking-widest text-accent-text uppercase">{o.type}</span>
+        <span className="text-[11px] font-semibold tracking-widest text-link uppercase">{o.type}</span>
         <span className="font-heading text-lg leading-snug font-bold">{o.title}</span>
         <span className="text-sm text-muted">{o.organisation}</span>
-        <span className="text-sm font-semibold text-accent-text">{o.event_text || (o.deadline_text ? `Closes ${o.deadline_text}` : 'No deadline')}</span>
+        <span className="text-sm font-semibold text-ink">{o.event_text || (o.deadline_text ? `Closes ${o.deadline_text}` : 'No deadline')}</span>
       </Link>
     </li>
   )
@@ -422,37 +500,32 @@ export default function Welcome() {
           </nav>
           <div className="flex items-center gap-0.5 sm:gap-2">
             <ThemeToggle />
-            <Link to="/signup" className="link px-2 text-[15px] whitespace-nowrap sm:px-3">Sign in</Link>
+            <Link to="/signup?mode=in" className="link px-2 text-[15px] whitespace-nowrap sm:px-3">Sign in</Link>
             <Link to="/signup" className="btn-blue h-11 min-h-11 w-auto px-4 text-[15px] whitespace-nowrap sm:px-5">Get started</Link>
           </div>
         </div>
       </header>
 
-      <Fluid className="text-white">
-        <div className="wrap relative grid items-center gap-12 py-16 lg:grid-cols-2 lg:gap-16 lg:py-24">
-          <div className="flex flex-col gap-6">
-            <m.p {...enter(0.05)} className="text-xs font-semibold tracking-widest text-onblue uppercase">Free to start · Works on your phone</m.p>
-            <m.h1 {...enter(0.15)} className="display">Learn one digital skill. Build real projects. Get hired.</m.h1>
-            <m.p {...enter(0.25)} className="max-w-xl text-lg leading-relaxed text-onblue">Skillstair is a learning app for young people in Nigeria. Pick one track, learn step by step, build 3 portfolio projects with an AI coach, and find opportunities that a person has checked.</m.p>
-            <m.div {...enter(0.35)} className="flex flex-col gap-3 sm:flex-row">
-              <Link to="/signup" className="btn-blue h-14 text-lg sm:w-auto sm:px-10">Get started</Link>
-              <a href="#how" className="flex min-h-14 items-center justify-center rounded-2xl border-2 border-white/40 px-8 text-lg font-semibold text-white hover:bg-white/10">See how it works</a>
-            </m.div>
-          </div>
-          <div className="relative mx-auto flex w-full max-w-sm flex-col items-center gap-4 lg:mr-0 lg:ml-auto lg:max-w-md lg:items-end">
-            <m.div {...enter(0.45)} className="w-full">
-              <div className="float-y"><ProgressMock className="max-w-none" /></div>
-            </m.div>
-            <m.div {...enter(0.7)} className="w-full lg:-mt-6 lg:mr-auto lg:-ml-16 lg:w-[88%]">
-              <SteppySays mood="wave" steppyClass="h-24 lg:h-28" className="gap-3">Hi! I'm Steppy. Let's climb to your dream job, one step at a time.</SteppySays>
-            </m.div>
-          </div>
+      <section className="bg-card pt-12 lg:pt-20">
+        <div className="wrap flex flex-col items-center gap-6 text-center">
+          <m.p {...enter(0.05)} className="chip bg-sky text-link">Free to start · Works on your phone</m.p>
+          <m.h1 {...enter(0.15)} className="display max-w-4xl text-balance">Learn one digital skill. Build real projects. <span className="whitespace-nowrap text-link">Get hired.</span></m.h1>
+          <m.p {...enter(0.25)} className="max-w-2xl text-lg leading-relaxed text-balance text-muted">Skillstair is a learning app for young people in Nigeria: pick one track, build 3 portfolio projects with an AI coach, and find opportunities that a person has checked.</m.p>
+          <m.div {...enter(0.35)} className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+            <Link to="/signup" className="btn-blue h-14 text-lg sm:w-auto sm:px-10">Start learning free</Link>
+            <Link to="/signup?mode=in" className="btn-outline h-14 text-lg sm:w-auto sm:px-8">I have an account</Link>
+          </m.div>
         </div>
-      </Fluid>
+        <div className="wrap mt-12 lg:mt-16">
+          <Fluid className="rounded-3xl px-4 pt-6 shadow-lift sm:px-10 sm:pt-12 lg:px-16 lg:pt-16">
+            <m.div {...enter(0.45)}><HomeMock /></m.div>
+          </Fluid>
+        </div>
+      </section>
 
       <TryQuestion />
 
-      <Section id="how" label="How it works" title="Four small steps from beginner to hireable">
+      <Section id="how" label="How it works" title="Five small steps from beginner to hireable">
         <HowSteps />
       </Section>
 
@@ -461,7 +534,7 @@ export default function Welcome() {
           {tracks.map((t, i) => (
             <m.li key={t.name} {...reveal(i)} className={t.open ? 'lg:col-span-4' : ''}>
               <div {...lean()} className={`tilt card flex h-full flex-col gap-2 lg:p-6 ${t.open ? 'border-2 border-brand' : ''}`}>
-                <span className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${t.open ? 'bg-accent text-accent-ink' : 'bg-soft text-muted'}`}>{t.open ? 'Open now' : 'Coming soon'}</span>
+                <span className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${t.open ? 'bg-brand text-white' : 'bg-soft text-muted'}`}>{t.open ? 'Open now' : 'Coming soon'}</span>
                 <h3 className="h2 lg:text-2xl">{t.name}</h3>
                 {t.text && <p className="max-w-2xl leading-relaxed text-muted">{t.text}</p>}
               </div>
@@ -473,7 +546,7 @@ export default function Welcome() {
       <Section id="projects" label="Portfolio projects" title="Finish with 3 projects you can show">
         <ul className="grid gap-4 lg:grid-cols-3 lg:gap-6">
           {projects.map((p, i) => (
-            <m.li key={p.name} {...reveal(i)} className={`card lift flex flex-col gap-3 lg:p-6 ${p.capstone ? 'bg-pale' : ''}`}>
+            <m.li key={p.name} {...reveal(i)} className={`card lift flex flex-col gap-3 lg:p-6 ${p.capstone ? 'border-brand' : ''}`}>
               <p className="eyebrow">Project {i + 1}{p.capstone ? ' · Capstone' : ''}</p>
               <h3 className="h2 lg:text-2xl">{p.name}</h3>
               <p className="leading-relaxed text-muted">{p.text}</p>
@@ -491,12 +564,12 @@ export default function Welcome() {
           </div>
           <div {...lean()} className="tilt">
             <m.div {...reveal(1)} className="shine stair-pattern-light relative rounded-3xl border border-line-dark bg-card p-8 text-center shadow-sm shadow-night/5" role="img" aria-label="Sample certificate with a name and an ID">
-              <span className="absolute top-4 right-4 rounded-full bg-accent-tint px-3 py-1 text-xs font-bold tracking-widest text-accent-text uppercase">Sample</span>
+              <span className="absolute top-4 right-4 rounded-full bg-sky px-3 py-1 text-xs font-bold tracking-widest text-link uppercase">Sample</span>
               <p className="eyebrow">Certificate of completion</p>
               <p className="mt-6 text-sm text-muted">Awarded to</p>
               <p className="font-heading text-3xl font-extrabold">Your name</p>
               <p className="mt-2 text-muted">Machine Learning</p>
-              <p className="mt-6 inline-block rounded-lg bg-accent-tint px-3 py-1.5 text-sm font-semibold text-accent-text">ID: SKL-XXXXXXXX</p>
+              <p className="mt-6 inline-block rounded-lg bg-sky px-3 py-1.5 text-sm font-semibold text-link">ID: SKL-XXXXXXXX</p>
             </m.div>
           </div>
         </div>
@@ -506,7 +579,7 @@ export default function Welcome() {
         <ul className="grid gap-4 lg:grid-cols-3 lg:gap-6">
           {checks.map((c, i) => (
             <m.li key={c} {...reveal(i)} className="card flex gap-3 lg:p-6">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-tint text-accent-text" aria-hidden="true"><Check size={18} /></span>
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sky text-link" aria-hidden="true"><Check size={18} /></span>
               <p className="leading-relaxed">{c}</p>
             </m.li>
           ))}
@@ -528,11 +601,15 @@ export default function Welcome() {
         </div>
       </Section>
 
-      <section className="bg-brand py-16 text-white lg:py-20">
-        <m.div {...reveal()} className="wrap flex flex-col items-start gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <h2 className="max-w-xl font-heading text-[28px] leading-tight font-extrabold tracking-tight lg:text-4xl">Ready to climb your first step?</h2>
-          <Link to="/signup" className="btn-blue h-14 lg:w-auto lg:px-8">Get started</Link>
-        </m.div>
+      <section className="bg-card py-16 lg:py-24">
+        <div className="wrap">
+          <m.div {...reveal()}>
+            <Fluid className="flex flex-col items-start gap-6 rounded-3xl p-8 text-white shadow-lift lg:flex-row lg:items-center lg:justify-between lg:p-14">
+              <h2 className="max-w-xl font-heading text-[28px] leading-tight font-extrabold tracking-tight lg:text-4xl">Ready to climb your first step?</h2>
+              <Link to="/signup" className="btn-light h-14 text-lg lg:w-auto lg:px-10">Start learning free</Link>
+            </Fluid>
+          </m.div>
+        </div>
       </section>
 
       <footer className="bg-night py-10 text-sm text-onblue">
@@ -542,7 +619,7 @@ export default function Welcome() {
             <a href="#how" className="flex min-h-11 items-center hover:text-white">How it works</a>
             <a href="#tracks" className="flex min-h-11 items-center hover:text-white">Tracks</a>
             <a href="#faq" className="flex min-h-11 items-center hover:text-white">FAQ</a>
-            <Link to="/signup" className="flex min-h-11 items-center hover:text-white">Sign in</Link>
+            <Link to="/signup?mode=in" className="flex min-h-11 items-center hover:text-white">Sign in</Link>
           </nav>
           <p>© Skillstair</p>
         </div>
