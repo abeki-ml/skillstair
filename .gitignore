@@ -2,5 +2,7 @@
 node_modules/
 dist/
 venv/
+backend/venv/
+captions-venv/
 __pycache__/
 .pytest_cache/
