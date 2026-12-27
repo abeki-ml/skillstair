@@ -30,7 +30,8 @@
         gradient.rel = 'preload'
         gradient.as = 'image'
         gradient.type = 'image/avif'
-        gradient.href = '/illustrations/fluid-dark.avif'
+        // the sign-in page shows the tall panel on a laptop and the wide one on a phone
+        gradient.href = location.pathname === '/signup' && innerWidth >= 1024 ? '/illustrations/fluid-tall.avif' : '/illustrations/fluid-wide.avif'
         gradient.setAttribute('fetchpriority', 'low')
         document.head.appendChild(gradient)
       }

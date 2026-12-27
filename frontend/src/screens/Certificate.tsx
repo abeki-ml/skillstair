@@ -3,12 +3,12 @@ import { Check } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { send, useGet, type Row } from '../api'
 
-// The Skillstair logo (blocks and word) for the certificate
-function Logo() {
+// The Skillstair logo (blocks and word) for the certificate; "light" is the white version for the blue header
+function Logo({ light }: { light?: boolean }) {
   return (
     <div className="flex items-center gap-2.5">
       <svg viewBox="0 0 100 100" width="30" height="30" className="text-link" role="img" aria-label="Skillstair logo">
-        <g fill="currentColor">
+        <g fill={light ? '#FFFFFF' : 'currentColor'}>
           <rect x="16" y="64" width="20" height="20" rx="5" />
           <rect x="40" y="64" width="20" height="20" rx="5" />
           <rect x="64" y="64" width="20" height="20" rx="5" />
@@ -17,7 +17,7 @@ function Logo() {
         </g>
         <rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" />
       </svg>
-      <span className="font-heading text-2xl font-extrabold tracking-tighter">skillstair</span>
+      <span className={`font-heading text-2xl font-extrabold tracking-tighter ${light ? 'text-white' : ''}`}>skillstair</span>
     </div>
   )
 }
@@ -55,10 +55,13 @@ export default function Certificate() {
 
       {cert && (
         <section className="shine rise stair-pattern-light overflow-hidden rounded-3xl border-2 border-line-dark bg-card shadow-sm shadow-night/5">
-          <div className="h-3 bg-brand" />
+          {/* The blue gradient header (print-color-adjust keeps it when the certificate is printed) */}
+          <div className="fluid text-white [print-color-adjust:exact] flex items-center justify-between gap-3 px-6 py-5 lg:px-10 lg:py-7">
+            <Logo light />
+            <p className="text-xs font-bold tracking-widest text-onblue uppercase">Certificate of completion</p>
+          </div>
           <div className="flex flex-col gap-3 p-6 lg:p-10">
-            <Logo />
-            <p className="eyebrow mt-3">Certificate of completion</p>
+            <p className="eyebrow">This certifies that</p>
             <p className="font-heading text-4xl leading-tight font-extrabold tracking-tight lg:text-5xl">{data.name}</p>
             <p className="text-lg leading-normal text-muted">has completed the <b className="text-ink">{data.track}</b> track and built 3 portfolio projects.</p>
             <div className="mt-3 flex justify-between text-base text-muted">
@@ -66,7 +69,6 @@ export default function Certificate() {
               <span>ID: {cert.id}</span>
             </div>
           </div>
-          <div className="h-3 bg-brand" />
         </section>
       )}
 

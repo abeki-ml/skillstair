@@ -105,11 +105,11 @@ function Section({ id, label, title, tint, children }: { id: string; label: stri
 }
 
 // A panel with the soft flowing gradient behind it (the picture is in public/illustrations, the slow drift is in index.css).
-// "auto" follows light and dark mode; without it the panel is always deep navy. The drift runs only while the panel is on screen.
-export function Fluid({ auto, className = '', children }: { auto?: boolean; className?: string; children: React.ReactNode }) {
+// "shape" picks the picture: wide (default), tall or card. The panel is deep blue in light and dark mode. The drift runs only while the panel is on screen.
+export function Fluid({ shape = 'wide', className = '', children }: { shape?: 'wide' | 'tall' | 'card'; className?: string; children: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null)
   const seen = useInView(box, 0.01)
-  return <div ref={box} data-live={seen ? '1' : '0'} className={`${auto ? 'fluid-auto' : 'fluid'} ${className}`}>{children}</div>
+  return <div ref={box} data-live={seen ? '1' : '0'} className={`fluid ${shape === 'wide' ? '' : 'fluid-' + shape} ${className}`}>{children}</div>
 }
 
 // A picture of the Home progress card (your staircase, streak and XP), built from the same pieces as the real Home screen. Decoration only.
@@ -296,7 +296,7 @@ function HowSteps() {
             <h3 className="font-heading text-[26px] leading-tight font-extrabold tracking-tight lg:text-4xl">{step.title}</h3>
             <p className="max-w-md text-lg leading-relaxed text-muted">{step.text}</p>
           </m.div>
-          <Fluid auto className="rounded-3xl p-4 shadow-card sm:p-8 lg:p-10">
+          <Fluid className="rounded-3xl p-4 shadow-card sm:p-8 lg:p-10">
             <Demo label={step.label}><step.Mock /></Demo>
           </Fluid>
         </li>

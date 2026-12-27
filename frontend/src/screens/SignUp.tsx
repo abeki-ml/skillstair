@@ -47,7 +47,7 @@ export default function SignUp() {
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-2">
       {/* Laptop: the gradient panel with a floating Home progress card (Steppy, staircase, streak and XP) */}
-      <Fluid className="hidden text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
+      <Fluid shape="tall" className="hidden text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
         <Link to="/" aria-label="Skillstair home" className="flex min-h-11 w-fit items-center"><Logo light /></Link>
         <div className="mx-auto flex w-full max-w-sm flex-col gap-8 py-10">
           <div className="float-y"><ProgressMock /></div>

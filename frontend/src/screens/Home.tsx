@@ -182,8 +182,6 @@ export default function Home() {
       )}
 
       <section className="hero rise p-5 lg:p-10" aria-label="Continue where you left off">
-        <span aria-hidden="true" className="stair-pattern pointer-events-none absolute inset-0" />
-        <span aria-hidden="true" className="pointer-events-none absolute -top-24 -right-16 size-80 rounded-full bg-white/10 blur-3xl" />
         <div className="relative grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-center lg:gap-12">
           {learn.next && <div className="lg:order-last"><LessonThumb to={nextTo} position={learn.next.position} minutes={nextMinutes} /></div>}
           <div className="flex flex-col gap-5">
@@ -194,7 +192,7 @@ export default function Home() {
             </div>
             <div>
               <div className="h-3 overflow-hidden rounded-full bg-white/20">
-                <div className="fill h-full rounded-full bg-brand" style={{ width: `${Math.max(learn.percent, 2)}%` }} />
+                <div className="fill h-full rounded-full bg-white" style={{ width: `${Math.max(learn.percent, 2)}%` }} />
               </div>
               <div className="mt-2 flex justify-between text-sm text-onblue">
                 <span>{learn.done} of {learn.total} chapters</span>
@@ -204,7 +202,7 @@ export default function Home() {
             {learn.next && (estimate
               ? <p className="text-sm text-onblue">{estimate}</p>
               : <p className="text-sm text-onblue">Want to know how long it could take? <button type="button" onClick={() => document.getElementById('settings')?.scrollIntoView()} className="inline-flex min-h-11 items-center font-semibold underline">Set your study hours</button>.</p>)}
-            <Link to={nextTo} {...hot(nextTo)} className="btn-blue h-14 text-lg lg:w-auto lg:self-start lg:px-10">
+            <Link to={nextTo} {...hot(nextTo)} className="btn-light h-14 text-lg lg:w-auto lg:self-start lg:px-10">
               <Play size={18} aria-hidden="true" fill="currentColor" strokeWidth={0} />
               {learn.next ? 'Continue lesson' : 'See your certificate'}
             </Link>

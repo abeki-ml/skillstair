@@ -165,7 +165,7 @@ body {
   }
   /* The signature surface: a rounded panel of deep blue "liquid light" (the picture is public/illustrations/fluid-*.avif; see the .fluid rules at the bottom) */
   .hero {
-    @apply relative overflow-hidden rounded-3xl text-white shadow-lift;
+    @apply rounded-3xl text-white shadow-lift;
   }
   /* The deep blue surface for pictures that are drawn with CSS (lesson placeholder, profile cover) */
   .deep {
@@ -178,6 +178,10 @@ body {
   /* The ONE main button of a screen: the brand blue with a soft glow */
   .btn-blue {
     @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-b-4 border-black/25 px-4 text-base font-semibold bg-brand text-white hover:bg-brand-dark active:border-b-2 disabled:border-transparent disabled:bg-soft disabled:text-muted;
+  }
+  /* The main button when it sits ON a blue gradient panel: white with blue text (a blue button would vanish on blue) */
+  .btn-light {
+    @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-b-4 border-black/20 bg-white px-4 text-base font-semibold text-[#0e47a0] hover:bg-[#eef4fe] active:border-b-2;
   }
   .btn-outline {
     @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-b-4 border-line-dark px-4 text-base font-semibold bg-card text-ink hover:bg-pale active:border-b-2;
@@ -244,12 +248,12 @@ body {
   }
 
   /* Motion: gentle lift on hover, and a glow that fades in (opacity only) */
-  :is(.btn-blue, .btn-outline, .lift) {
+  :is(.btn-blue, .btn-light, .btn-outline, .lift) {
     position: relative;
     isolation: isolate;
     transition: translate 0.15s ease-out;
   }
-  :is(.btn-blue, .btn-outline, .lift)::before {
+  :is(.btn-blue, .btn-light, .btn-outline, .lift)::before {
     content: '';
     position: absolute;
     inset: 0;
@@ -260,13 +264,13 @@ body {
     transition: opacity 0.2s;
     box-shadow: 0 10px 22px -8px var(--glow, rgb(21 112 239 / 0.35));
   }
-  :is(.btn-blue, .btn-outline, .lift):hover:not(:disabled) {
+  :is(.btn-blue, .btn-light, .btn-outline, .lift):hover:not(:disabled) {
     translate: 0 -2px;
   }
-  :is(.btn-blue, .btn-outline, .lift):hover:not(:disabled)::before {
+  :is(.btn-blue, .btn-light, .btn-outline, .lift):hover:not(:disabled)::before {
     opacity: 1;
   }
-  :is(.btn-blue, .btn-outline):active:not(:disabled) {
+  :is(.btn-blue, .btn-light, .btn-outline):active:not(:disabled) {
     translate: 0 2px;
   }
   /* The main button has ONE soft glow that is always there and grows a little on hover (opacity only) */
@@ -528,34 +532,34 @@ video::cue {
   }
 }
 
-/* ===== The "product story" look: soft flowing gradients and small demos of the real app =====
-   The gradient is one small picture each (public/illustrations/fluid-dark and fluid-light, as AVIF about 5 KB with a WebP copy), painted once and not drawn by the phone.
-   "fluid" is always the deep navy one; "fluid-auto" follows light and dark mode. The very slow drift moves only transform, and only while the panel is on screen. */
+/* ===== The signature look: deep blue "liquid light" =====
+   Three small pictures (public/illustrations/fluid-wide, fluid-tall and fluid-card, AVIF 3 to 8 KB with a WebP copy) are painted once by a script,
+   so the phone never draws a gradient. They are used ONLY inside rounded panels on white pages (never behind body text on a whole page).
+   ".fluid" = wide panel (also on .hero cards), ".fluid-tall" = tall panel, ".fluid-card" = small card. The panel is deep blue in light AND dark mode.
+   The very slow drift moves only transform, and only while the panel is on screen. */
 .fluid,
-.fluid-auto {
+.hero {
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  background-color: #0a1f55;
 }
-.fluid,
-:root.dark .fluid-auto {
-  background-color: #0b1533;
-}
-.fluid-auto {
-  background-color: #eaf0ff;
-}
-/* AVIF first (about 5 KB); a browser that cannot read image-set() with a type keeps the WebP line above it */
+/* AVIF first; a browser that cannot read image-set() with a type keeps the WebP line above it */
 .fluid::before,
-:root.dark .fluid-auto::before {
-  background: url('/illustrations/fluid-dark.webp') center / cover no-repeat;
-  background: image-set(url('/illustrations/fluid-dark.avif') type('image/avif'), url('/illustrations/fluid-dark.webp') type('image/webp')) center / cover no-repeat;
+.hero::before {
+  background: url('/illustrations/fluid-wide.webp') center / cover no-repeat;
+  background: image-set(url('/illustrations/fluid-wide.avif') type('image/avif'), url('/illustrations/fluid-wide.webp') type('image/webp')) center / cover no-repeat;
 }
-.fluid-auto::before {
-  background: url('/illustrations/fluid-light.webp') center / cover no-repeat;
-  background: image-set(url('/illustrations/fluid-light.avif') type('image/avif'), url('/illustrations/fluid-light.webp') type('image/webp')) center / cover no-repeat;
+.fluid-tall::before {
+  background: url('/illustrations/fluid-tall.webp') center / cover no-repeat;
+  background: image-set(url('/illustrations/fluid-tall.avif') type('image/avif'), url('/illustrations/fluid-tall.webp') type('image/webp')) center / cover no-repeat;
+}
+.fluid-card::before {
+  background: url('/illustrations/fluid-card.webp') center / cover no-repeat;
+  background: image-set(url('/illustrations/fluid-card.avif') type('image/avif'), url('/illustrations/fluid-card.webp') type('image/webp')) center / cover no-repeat;
 }
 .fluid::before,
-.fluid-auto::before {
+.hero::before {
   content: '';
   position: absolute;
   inset: -8%;
@@ -570,8 +574,7 @@ video::cue {
   to { transform: translateY(-8px); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .fluid[data-live='1']::before,
-  .fluid-auto[data-live='1']::before {
+  .fluid[data-live='1']::before {
     animation: fluid-drift 40s ease-in-out infinite alternate;
   }
   .float-y {

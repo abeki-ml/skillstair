@@ -641,3 +641,9 @@ White on brand 4.57 (dark mode 4.63), link on white 6.66, muted on white 7.69, l
 ### 5. Checks
 Backend 89 passed; `tsc` and lint clean; build passes the speed budget (first-visit JS 138.7 KB of 170, CSS 14.3 KB of 20).
 `.hero` has no background yet: Part 2 gives it the new gradient picture.
+
+## Part 2: Fluid gradient ("liquid light")
+- Three pictures painted by code (Pillow: a deep navy-to-blue base, soft glows, and wavy ribbons of light with a blurred wide glow and a thin bright core; no WebGL, no live drawing), exported as AVIF and WebP: `fluid-wide` (1280x800: 8.1 KB avif, 16.7 KB webp), `fluid-tall` (720x1200: 7.1 / 13.6 KB), `fluid-card` (640x400: 3.6 / 7.0 KB). All far under 80 KB. The painting script is a laptop-only helper in my scratch folder (not part of the app, not committed: AGENTS.md lists the only allowed files). The picture is kept deep on purpose: the brightest background is about #2A6EE6, so white text on a panel passes AA.
+- CSS: `.fluid` (wide), `.fluid-tall`, `.fluid-card`, and `.hero` (the Home and Build cards) use the pictures; a very slow drift (transform only, only while on screen, off with reduce motion). Used only inside rounded panels on white pages, never behind body text on a whole page.
+- Home hero card is now on the gradient, with a white progress fill and a new `.btn-light` (white button, blue text 6.7:1) because a blue button would vanish on blue. Certificate has a gradient header (kept when printed). `index.html` preloads the wide AVIF on `/` and the tall one on `/signup` laptop.
+- **By hand (I did not delete files, as AGENTS.md says):** the old `frontend/public/illustrations/fluid-dark.*` and `fluid-light.*` (navy and orange) are no longer used. Delete them when you like: `git rm frontend/public/illustrations/fluid-dark.* frontend/public/illustrations/fluid-light.*`.
