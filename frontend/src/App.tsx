@@ -1,7 +1,7 @@
 import { Suspense, use, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react'
 import { BookOpen, Briefcase, Check, ChevronUp, Download, Eye, House, Layers, LogOut, MessageCircle, Moon, Smartphone, Sun, WifiOff, type LucideIcon } from 'lucide-react'
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
-import { deleteAllDownloads, hot, onAskMoment, setScreenLoader, setTheme, setViewAsLearner, signOut, useDownloads, viewingAsLearner, useGet, useLoggedIn, useOnline, useTheme, type Theme } from './api'
+import { applyUpdate, deleteAllDownloads, hot, onAskMoment, setScreenLoader, setTheme, setViewAsLearner, signOut, useDownloads, viewingAsLearner, useGet, useLoggedIn, useOnline, useTheme, useUpdateAvailable, type Theme } from './api'
 import Welcome, { Avatar, ThemeToggle } from './screens/Welcome'
 import { Steppy } from './components/Steppy'
 
@@ -61,6 +61,8 @@ function loadPiece(to: string) {
   if (name in pieces) pieces[name as keyof typeof pieces].start().catch(() => undefined)
 }
 setScreenLoader(loadPiece)
+// Right away, before anything is drawn: start loading the code of the screen at the address that was opened
+loadPiece(window.location.pathname)
 
 // The five main places. "tab" is the short name shown on the phone.
 const tabs = [
@@ -358,6 +360,7 @@ export default function App() {
   const { pathname } = useLocation()
   const loggedIn = useLoggedIn()
   const online = useOnline()
+  const newRelease = useUpdateAvailable()
   useKeepScroll(pathname)
 
   // When the page is quiet, fetch the code of every screen, so no click waits for it
@@ -404,6 +407,12 @@ export default function App() {
           <WifiOff size={16} aria-hidden="true" />
           You're offline.
           {pathname !== '/downloads' && <Link to="/downloads" {...hot('/downloads')} className="flex min-h-11 items-center underline">Open your downloads</Link>}
+        </div>
+      )}
+      {newRelease && (
+        <div role="status" className="flex shrink-0 flex-wrap items-center justify-center gap-x-3 bg-pale px-4 py-1 text-sm font-semibold text-link print:hidden">
+          New version available.
+          <button type="button" onClick={applyUpdate} className="flex min-h-11 items-center underline">Refresh</button>
         </div>
       )}
       {loggedIn && viewingAsLearner() && (

@@ -1,4 +1,3 @@
-import { createClient } from '@supabase/supabase-js'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
 // Server answers are plain objects, so we keep their type simple
@@ -7,7 +6,6 @@ export type Row = Record<string, any>
 
 // Live site: /api is forwarded to the backend by vercel.json. Local work: VITE_API_URL.
 const API = import.meta.env.PROD ? '' : (import.meta.env.VITE_API_URL ?? 'http://localhost:8000')
-const supabase = createClient(import.meta.env.VITE_SUPABASE_URL || 'http://localhost', import.meta.env.VITE_SUPABASE_ANON_KEY || 'missing')
 
 // XP rules: 10 XP for each finished lesson and a 50 XP bonus for each finished module. XP is worked out from real progress, never stored.
 export const XP_PER_LESSON = 10
@@ -74,7 +72,23 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () 
 // A change made in another tab of the app shows here too
 window.addEventListener('storage', (e) => e.key === 'theme' && applyTheme())
 
-// ---------- Login (Supabase) ----------
+// ---------- Login (Supabase Auth) ----------
+
+// We talk to Supabase's login service directly with fetch. The big supabase-js library is not used: it was about a third of all our
+// JavaScript, and we only need these few calls (sign up, sign in, sign out, reset password, keep the login fresh, upload a photo).
+// The login is kept in localStorage under the same name and in the same shape supabase-js used, so people who are signed in stay signed in.
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'http://localhost'
+const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'missing'
+const SESSION_KEY = `sb-${new URL(SUPABASE_URL).hostname.split('.')[0]}-auth-token`
+
+type Session = { access_token: string; refresh_token: string; expires_at: number; user: { id: string; email?: string } }
+type SessionListener = (session: Session | null) => void
+const sessionListeners = new Set<SessionListener>()
+let refreshTimer = 0
+
+// The links in the emails ("confirm your email", "reset your password") bring the login in the address after the "#"
+const linkParams = new URLSearchParams(window.location.hash.slice(1))
+export const recoveryLink = linkParams.get('type') === 'recovery'
 
 // Turns Supabase error words into friendly sentences
 function friendly(message: string) {
@@ -86,55 +100,163 @@ function friendly(message: string) {
   return 'Something went wrong. Please try again.'
 }
 
-// Runs a Supabase login action and turns its error into a friendly one
-async function auth<R extends { error: { message: string } | null }>(action: Promise<R>) {
-  const result = await action
-  if (result.error) throw new Error(friendly(result.error.message))
-  return result
+// Asks Supabase's login service. A problem comes back as an Error with the answer's words and its status (0 = could not reach it).
+async function authCall(method: string, path: string, body?: unknown, bearer = ''): Promise<Row> {
+  let response: Response
+  try {
+    response = await fetch(`${SUPABASE_URL}/auth/v1${path}`, {
+      method,
+      headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    })
+  } catch {
+    throw Object.assign(new Error('fetch failed'), { status: 0 })
+  }
+  const answer = await response.json().catch(() => ({}))
+  if (!response.ok) throw Object.assign(new Error(answer.msg || answer.message || answer.error_description || answer.error || ''), { status: response.status })
+  return answer
 }
+
+// The login saved on this device (null when nobody is signed in)
+function readSession(): Session | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null')
+    return saved?.access_token && saved?.refresh_token ? saved : null
+  } catch {
+    return null
+  }
+}
+
+// Saves a new login (or forgets it with null), plans the renewal a little before it runs out, and tells whoever is listening
+function keepSession(session: Session | null) {
+  if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session))
+  else localStorage.removeItem(SESSION_KEY)
+  window.clearTimeout(refreshTimer)
+  if (session) refreshTimer = window.setTimeout(() => getSession().catch(() => undefined), Math.max(Math.min((session.expires_at - 90) * 1000 - Date.now(), 2_000_000_000), 5000))
+  sessionListeners.forEach((listen) => listen(session))
+}
+
+// Builds a login from Supabase's answer
+function sessionFrom(answer: Row): Session {
+  return { access_token: answer.access_token, refresh_token: answer.refresh_token, expires_at: answer.expires_at ?? Math.floor(Date.now() / 1000) + (answer.expires_in ?? 3600), user: answer.user }
+}
+
+let renewing: Promise<Session | null> | null = null
+
+// The login of this device. When it is about to run out, it is renewed first. With no internet the old one is kept (it still opens the downloads).
+export function getSession(): Promise<Session | null> {
+  const session = readSession()
+  if (!session || session.expires_at - Date.now() / 1000 > 60) return Promise.resolve(session)
+  renewing ??= authCall('POST', '/token?grant_type=refresh_token', { refresh_token: session.refresh_token })
+    .then(
+      (answer) => {
+        const fresh = sessionFrom(answer)
+        keepSession(fresh)
+        return fresh
+      },
+      (error) => {
+        // Supabase said no (the login is over): sign out here. If we just could not reach it, keep the old login.
+        if (error.status >= 400 && error.status < 500) {
+          keepSession(null)
+          return null
+        }
+        return session
+      },
+    )
+    .finally(() => {
+      renewing = null
+    })
+  return renewing
+}
+
+// Lets the app hear about a sign in, a sign out or a renewed login (returns a function that stops listening)
+function onSession(listen: SessionListener) {
+  sessionListeners.add(listen)
+  return () => void sessionListeners.delete(listen)
+}
+
+// When the learner opens the link from the email, the login is in the address: take it, then clean the address
+async function sessionFromLink() {
+  const access = linkParams.get('access_token')
+  const refresh = linkParams.get('refresh_token')
+  if (!access || !refresh) return
+  try {
+    const user = await authCall('GET', '/user', undefined, access)
+    const expires = Number(linkParams.get('expires_at')) || Math.floor(Date.now() / 1000) + (Number(linkParams.get('expires_in')) || 3600)
+    keepSession({ access_token: access, refresh_token: refresh, expires_at: expires, user: user as Session['user'] })
+  } catch {
+    // The link is old or broken: the learner can ask for a new one on the sign in page
+  }
+  window.history.replaceState(null, '', window.location.pathname + window.location.search)
+}
+
+// A sign in or sign out in another tab of the app shows here too, and a phone that was asleep renews its login when it wakes up
+window.addEventListener('storage', (e) => e.key === SESSION_KEY && sessionListeners.forEach((listen) => listen(readSession())))
+document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && getSession().catch(() => undefined))
 
 // Creates an account. Returns true when the learner is signed in straight away.
 export async function signUp(name: string, email: string, password: string) {
   clearCache()
-  const { data } = await auth(supabase.auth.signUp({ email, password, options: { data: { full_name: name } } }))
-  return Boolean(data.session)
+  try {
+    const answer = await authCall('POST', '/signup', { email, password, data: { full_name: name } })
+    if (answer.access_token) keepSession(sessionFrom(answer))
+    return Boolean(answer.access_token)
+  } catch (err) {
+    throw new Error(friendly((err as Error).message))
+  }
 }
 
 export async function signIn(email: string, password: string) {
   clearCache()
-  await auth(supabase.auth.signInWithPassword({ email, password }))
+  try {
+    keepSession(sessionFrom(await authCall('POST', '/token?grant_type=password', { email, password })))
+  } catch (err) {
+    throw new Error(friendly((err as Error).message))
+  }
 }
 
 export async function signOut() {
   clearCache()
   localStorage.removeItem('lastUser')
   // If Supabase cannot be reached (no internet), still sign out on this device
-  const { error } = await supabase.auth.signOut()
-  if (error) await supabase.auth.signOut({ scope: 'local' })
+  const session = readSession()
+  if (session) await authCall('POST', '/logout', undefined, session.access_token).catch(() => undefined)
+  keepSession(null)
 }
 
 // Sends the "reset your password" email
 export async function resetPassword(email: string) {
-  await auth(supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/signup` }))
+  try {
+    await authCall('POST', `/recover?redirect_to=${encodeURIComponent(`${window.location.origin}/signup`)}`, { email })
+  } catch (err) {
+    throw new Error(friendly((err as Error).message))
+  }
 }
 
 // Saves a new password (after the learner opened the reset email)
 export async function setNewPassword(password: string) {
-  await auth(supabase.auth.updateUser({ password }))
+  const session = await getSession()
+  try {
+    await authCall('PUT', '/user', { password }, session?.access_token ?? '')
+  } catch (err) {
+    throw new Error(friendly((err as Error).message))
+  }
 }
 
 // The login token is kept in a variable, so a request never has to wait for Supabase.
-// It is filled once at the start, and updated whenever Supabase signs in, signs out or refreshes it.
+// It is filled once at the start, and updated whenever the learner signs in, signs out or the login is renewed.
 let token = ''
 let tokenUser = ''
-const tokenReady = supabase.auth.getSession().then(({ data }) => {
-  token = data.session?.access_token ?? ''
-  tokenUser = data.session?.user.id ?? ''
-  rememberUser(tokenUser)
-  refreshDownloads().catch(() => undefined)
-  syncWatched().catch(() => undefined)
-})
-supabase.auth.onAuthStateChange((_event, session) => {
+const tokenReady = sessionFromLink()
+  .then(getSession)
+  .then((session) => {
+    token = session?.access_token ?? ''
+    tokenUser = session?.user.id ?? ''
+    rememberUser(tokenUser)
+    refreshDownloads().catch(() => undefined)
+    syncWatched().catch(() => undefined)
+  })
+onSession((session) => {
   token = session?.access_token ?? ''
   const user = session?.user.id ?? ''
   // A different person (or nobody) is signed in now: forget what the last person saw.
@@ -157,11 +279,11 @@ const userNow = () => tokenUser || localStorage.getItem('lastUser') || ''
 // true = signed in, false = signed out, null = still checking
 export function useLoggedIn() {
   // With no internet and a known learner, the app opens at once (the login cannot be renewed offline, but the downloads still play)
-  const [loggedIn, setLoggedIn] = useState<boolean | null>(() => (!navigator.onLine && localStorage.getItem('lastUser') ? true : null))
+  // A login saved on this device means "signed in" right away (no "Loading..." screen); it is checked and renewed in the background below
+  const [loggedIn, setLoggedIn] = useState<boolean | null>(() => (linkParams.get('access_token') ? null : readSession() !== null || (!navigator.onLine && Boolean(localStorage.getItem('lastUser')))))
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setLoggedIn((old) => (data.session || navigator.onLine ? Boolean(data.session) : old ?? false)))
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => setLoggedIn((old) => (session || navigator.onLine ? Boolean(session) : old ?? false)))
-    return () => data.subscription.unsubscribe()
+    getSession().then((session) => setLoggedIn((old) => (session || navigator.onLine ? Boolean(session) : old ?? false)))
+    return onSession((session) => setLoggedIn((old) => (session || navigator.onLine ? Boolean(session) : old ?? false)))
   }, [])
   return loggedIn
 }
@@ -525,20 +647,61 @@ export function useOnline() {
   )
 }
 
-// Starts the service worker (public/sw.js) that keeps the app's own files, so the app opens with no internet.
+// A new release of the app waits here until the learner presses "Refresh"
+let waitingWorker: ServiceWorker | null = null
+let applying = false
+const updateListeners = new Set<() => void>()
+
+// Remembers that a new release is ready and tells the screen
+function updateReady(worker: ServiceWorker) {
+  waitingWorker = worker
+  updateListeners.forEach((listen) => listen())
+}
+
+// true when a new release of the app has been downloaded and waits for the learner ("New version available")
+export function useUpdateAvailable() {
+  return useSyncExternalStore(
+    (listen) => {
+      updateListeners.add(listen)
+      return () => void updateListeners.delete(listen)
+    },
+    () => waitingWorker !== null,
+  )
+}
+
+// The "Refresh" button: the new release takes over, and the page reloads once it has
+export function applyUpdate() {
+  applying = true
+  waitingWorker?.postMessage({ type: 'skip' })
+}
+
+// Starts the service worker (public/sw.js) that keeps the app's own files, so the app opens at once and with no internet.
 // A little later it tells the worker which files this page used (including every screen's code), so it keeps them all.
+// When a new release of the worker is found, the learner is told (see useUpdateAvailable) and decides when to refresh.
 export function registerOffline() {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
+  // The new worker took over after "Refresh": load the new release (a first-ever install also "takes over", but that must not reload the page)
+  navigator.serviceWorker.addEventListener('controllerchange', () => applying && window.location.reload())
   window.addEventListener('load', () => {
     navigator.serviceWorker
       .register('/sw.js')
-      .then(() => navigator.serviceWorker.ready)
+      .then((registration) => {
+        // A release that is already waiting, or one that is found later
+        if (registration.waiting && navigator.serviceWorker.controller) updateReady(registration.waiting)
+        registration.addEventListener('updatefound', () => {
+          const worker = registration.installing
+          worker?.addEventListener('statechange', () => worker.state === 'installed' && navigator.serviceWorker.controller && updateReady(worker))
+        })
+        // A long-open app looks for a new release when it is opened again
+        document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && registration.update().catch(() => undefined))
+        return navigator.serviceWorker.ready
+      })
       .then((worker) => {
         window.setTimeout(() => {
           const files = performance
             .getEntriesByType('resource')
             .map((entry) => entry.name)
-            .filter((url) => new URL(url).origin !== location.origin || !new URL(url).pathname.startsWith('/api/'))
+            .filter((url) => new URL(url).origin === location.origin && !new URL(url).pathname.startsWith('/api/'))
           worker.active?.postMessage({ type: 'keep', urls: [`${location.origin}/`, ...files] })
         }, 2500)
       })
@@ -548,7 +711,7 @@ export function registerOffline() {
 
 // ---------- The memory: every answer from the backend is kept here, so a screen you have seen opens at once ----------
 
-type Saved = { data: Row; at: number }
+type Saved = { data: Row; at: number; early?: boolean } // early: built from the public course file, not yet from the backend
 const memory = new Map<string, Saved>() // path -> the last answer and when it came
 const running = new Map<string, Promise<Row>>() // paths being loaded right now (so two screens share one request)
 const listeners = new Set<() => void>()
@@ -643,6 +806,69 @@ function refreshQuietly() {
   }
 }
 
+// ---------- The public course file (/course.json) ----------
+
+// The lessons, video links, practice tasks and quiz questions (without the right answers) are the same for everybody, so they live in ONE file that the
+// website's own CDN serves (fast, close to the learner, no backend needed). The backend only answers personal things (progress, locks, quiz results).
+// seed.py writes the file. If it is missing or broken, nothing breaks: screens just wait for the backend as before.
+let courseFile: Row | null = null
+
+// Loads /course.json once (the service worker keeps a copy, so it is there at once on the next visit)
+function loadCourse() {
+  if (courseFile) return
+  fetch('/course.json')
+    .then((reply) => (reply.ok && (reply.headers.get('content-type') ?? '').includes('json') ? reply.json() : null))
+    .then((file) => {
+      if (file?.tracks) {
+        courseFile = file
+        tell()
+      }
+    })
+    .catch(() => undefined)
+}
+// Everyone's lessons are loaded as soon as we know somebody is signed in
+tokenReady.then(() => userNow() && loadCourse()).catch(() => undefined)
+
+const placeholders = new Map<string, { learn: Row; course: Row; value: Saved | null }>() // path -> the last placeholder (so the same object comes back until something changes)
+
+// A lesson page the learner may open, built from the course file + the learning path in the memory, so it shows while the backend is still answering.
+// It is flagged pending: the personal parts (quiz results, saving) wait for the real answer. Null when we are not sure (a locked or finished lesson, or no course file).
+function placeholderFor(path: string): Saved | null {
+  const found = /^\/api\/chapters\/(\d+)$/.exec(path)
+  const learn = memory.get('/api/learn')?.data
+  if (!found || !courseFile || !learn?.steps) return null
+  const old = placeholders.get(path)
+  if (old && old.learn === learn && old.course === courseFile) return old.value
+  const id = Number(found[1])
+  const lessons: Row[] = courseFile.tracks.find((t: Row) => t.id === learn.track?.id)?.lessons ?? []
+  const index = lessons.findIndex((l) => l.id === id)
+  const modules: Row[] = learn.steps.filter((step: Row) => step.kind === 'module')
+  const mine = modules.flatMap((step) => step.chapters).find((c: Row) => c.id === id)
+  let value: Saved | null = null
+  if (index >= 0 && mine?.open && !mine.done) {
+    const lesson = lessons[index]
+    const stateOf = (c: Row) => (c.done ? 'done' : c.open ? 'open' : 'locked')
+    const data = {
+      id, title: lesson.title, course: learn.track.title, module: lesson.module, position: lesson.position, total: learn.total,
+      video_url: lesson.video_url, video_url_low: lesson.video_url_low, captions_url: lesson.captions_url, duration_min: lesson.duration_min, practice_task: lesson.practice_task,
+      done: false, pending: true,
+      questions: lesson.questions.map((q: Row) => ({ ...q, chosen: null, correct_index: null, explanation: null })),
+      quiz: { need: Math.ceil((lesson.questions.length * 2) / 3), right: null, total: lesson.questions.length },
+      next_id: lessons[index + 1]?.id ?? null, previous_id: lessons[index - 1]?.id ?? null,
+      outline: {
+        done: learn.done, total: learn.total, percent: learn.percent,
+        modules: modules.map((step) => ({
+          title: step.title, done: step.done, complete: step.done === step.total,
+          lessons: step.chapters.map((c: Row) => ({ id: c.id, title: c.title, position: c.position, minutes: c.duration_min, has_quiz: (lessons.find((l) => l.id === c.id)?.questions.length ?? 0) > 0, state: stateOf(c) })),
+        })),
+      },
+    }
+    value = { data, at: 0, early: true }
+  }
+  placeholders.set(path, { learn, course: courseFile, value })
+  return value
+}
+
 // ---------- Getting ready before a click ----------
 
 // The data each screen needs, by its address
@@ -657,7 +883,7 @@ function dataFor(to: string): string[] {
   if (to === '/certificate') return ['/api/certificate']
   if (to === '/portfolio') return ['/api/portfolio']
   if (to === '/profile') return ['/api/me', '/api/tracks']
-  if (part[1] === 'lesson' && part[2]) return [`/api/chapters/${part[2]}`]
+  if (part[1] === 'lesson' && part[2]) return [`/api/chapters/${part[2]}`, '/api/learn', '/api/me']
   if (part[1] === 'project' && part[2]) return [`/api/projects/${part[2]}`]
   if (part[1] === 'opportunities' && part[2]) return [`/api/opportunities/${part[2]}`, '/api/tracks']
   return []
@@ -716,12 +942,25 @@ export function warmUp() {
   }, () => undefined)
 }
 
+// The first page: as soon as we know the learner is signed in, start asking for the data of the address that was opened, while its code is still arriving
+// (the code is started in App.tsx). So the code and the data travel at the same time instead of one after the other.
+tokenReady
+  .then(() => {
+    if (!userNow()) return
+    if (window.location.pathname === '/home') warmUp()
+    else dataFor(window.location.pathname).forEach(prefetch)
+  })
+  .catch(() => undefined)
+
 // ---------- Screens ask for data here ----------
 
 // Loads data when a screen opens. It shows what is in the memory at once and checks for news in the background.
 // Pass null to wait. With keepPrevious, the last answer stays on screen while the next one loads (used when switching lessons).
 export function useGet(path: string | null, keepPrevious = false) {
-  const saved = useSyncExternalStore(subscribe, () => (path ? memory.get(path) : undefined))
+  // What is remembered for this path, or (for a lesson not seen yet) a lesson built from the public course file
+  const found = useSyncExternalStore(subscribe, () => (path ? (memory.get(path) ?? placeholderFor(path) ?? undefined) : undefined))
+  const early = Boolean(found?.early)
+  const saved = early ? undefined : found
   const [failure, setFailure] = useState({ path: '', message: '' })
   // The last answer we had, kept for keepPrevious (updating state while rendering is the allowed way to do this)
   const [last, setLast] = useState<Row | null>(null)
@@ -732,13 +971,13 @@ export function useGet(path: string | null, keepPrevious = false) {
     load(path).catch((e) => setFailure({ path, message: e.message }))
   }, [path])
 
-  const data = saved?.data ?? (keepPrevious ? last : null)
+  const data = saved?.data ?? found?.data ?? (keepPrevious ? last : null)
   // An error only matters when there is nothing to show (a failed quiet refresh keeps the old data on screen)
   const error = !saved && failure.path === path ? failure.message : ''
   return {
     data,
     error,
-    switching: !saved && Boolean(path) && data !== null && !error,
+    switching: !found && Boolean(path) && data !== null && !error,
     reload: () => (path ? load(path, true).catch(() => undefined) : Promise.resolve()),
   }
 }
@@ -747,8 +986,8 @@ export function useGet(path: string | null, keepPrevious = false) {
 
 // Who is signed in: the user id and the sign-in email (they come from the login, not from our database)
 export async function whoAmI() {
-  const { data } = await supabase.auth.getSession()
-  return { id: data.session?.user.id ?? '', email: data.session?.user.email ?? '' }
+  const session = await getSession()
+  return { id: session?.user.id ?? '', email: session?.user.email ?? '' }
 }
 
 // Saves a change to my profile. The screen shows it at once; if the server says no, the old values come back and the error is thrown.
@@ -767,6 +1006,25 @@ export async function saveProfile(change: Row) {
 const PHOTOS = 'avatars' // the Supabase Storage bucket for profile photos
 const PHOTO_FAILED = "We couldn't save your photo, so nothing was changed. Please try again."
 
+// Photos are kept in Supabase Storage. These two calls do what supabase-js did: upload one file (as a form, with a one year cache time), delete files by name.
+async function storageCall(method: 'POST' | 'DELETE', path: string, body: FormData | string) {
+  const session = await getSession()
+  const headers: Record<string, string> = { apikey: SUPABASE_KEY, Authorization: `Bearer ${session?.access_token ?? SUPABASE_KEY}` }
+  if (method === 'POST') headers['x-upsert'] = 'false'
+  else headers['Content-Type'] = 'application/json'
+  const response = await fetch(`${SUPABASE_URL}/storage/v1/object/${path}`, { method, headers, body })
+  if (!response.ok) throw new Error('storage problem')
+}
+const uploadPhoto = (name: string, photo: Blob) => {
+  const form = new FormData()
+  form.append('cacheControl', '31536000')
+  form.append('', photo)
+  return storageCall('POST', `${PHOTOS}/${name}`, form)
+}
+const deletePhoto = (name: string) => storageCall('DELETE', PHOTOS, JSON.stringify({ prefixes: [name] }))
+// The public address of a stored photo
+const photoAddress = (name: string) => `${SUPABASE_URL}/storage/v1/object/public/${PHOTOS}/${name}`
+
 // The file name of a stored photo, from its public address (the part after ".../avatars/")
 const photoName = (url: string) => url.split(`/object/public/${PHOTOS}/`)[1] ?? ''
 
@@ -777,19 +1035,17 @@ export async function savePhoto(photo: Blob, oldUrl: string) {
   if (!id) throw new Error('Please sign in again.')
   const name = `${id}/photo-${Date.now()}.${photo.type === 'image/webp' ? 'webp' : 'jpg'}`
   try {
-    const { error } = await supabase.storage.from(PHOTOS).upload(name, photo, { contentType: photo.type, cacheControl: '31536000' })
-    if (error) throw error
-    const url = supabase.storage.from(PHOTOS).getPublicUrl(name).data.publicUrl
+    await uploadPhoto(name, photo)
     try {
-      await saveProfile({ avatar_url: url })
+      await saveProfile({ avatar_url: photoAddress(name) })
     } catch (err) {
-      await supabase.storage.from(PHOTOS).remove([name])
+      await deletePhoto(name)
       throw err
     }
   } catch {
     throw new Error(PHOTO_FAILED)
   }
-  if (photoName(oldUrl)) await supabase.storage.from(PHOTOS).remove([photoName(oldUrl)]).catch(() => undefined)
+  if (photoName(oldUrl)) await deletePhoto(photoName(oldUrl)).catch(() => undefined)
 }
 
 // Goes back to initials: clears the address in my profile, then deletes the stored file
@@ -799,7 +1055,7 @@ export async function removePhoto(oldUrl: string) {
   } catch {
     throw new Error("We couldn't remove your photo. Please try again.")
   }
-  if (photoName(oldUrl)) await supabase.storage.from(PHOTOS).remove([photoName(oldUrl)]).catch(() => undefined)
+  if (photoName(oldUrl)) await deletePhoto(photoName(oldUrl)).catch(() => undefined)
 }
 
 // ---------- Choices shared by sign-up, Settings and the Profile page ----------

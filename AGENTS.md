@@ -11,13 +11,16 @@ AI: Groq (model names and keys go in backend/.env, never in code)
 
 Approved libraries ONLY:
 
-Frontend: react-router-dom, tailwindcss, @tailwindcss/vite, @supabase/supabase-js, motion (Framer Motion, MIT licence; for animations only, everything else uses CSS/Tailwind), lucide-react (icons, ISC licence; added at Faridat's request in the "catchy and memorable" job)
+Frontend: react-router-dom, tailwindcss, @tailwindcss/vite, motion (Framer Motion, MIT licence; for animations only, everything else uses CSS/Tailwind), lucide-react (icons, ISC licence; added at Faridat's request in the "catchy and memorable" job)
+(@supabase/supabase-js was REMOVED in the speed job: it was a third of our JavaScript. api.ts now calls Supabase login and Storage directly with fetch.)
 Backend: fastapi, uvicorn, sqlalchemy, psycopg, pydantic-settings, pyjwt[crypto], httpx, pytest Ask me before adding any other library.
 Files (keep it small)
 
 Only these files may exist, plus the setup files Vite creates (package.json, vite.config.ts, tsconfig files, index.html, public/):
 
 frontend/public/sw.js   the service worker: keeps the app's own files so the app opens with no internet (added in the "offline downloads" job; it never keeps videos or backend answers)
+frontend/public/fonts/   our own font files (.woff2, Latin letters only): Inter and Plus Jakarta Sans, both free under the SIL Open Font Licence (added in the speed job; no Google Fonts links)
+frontend/public/course.json   the PUBLIC course content (lessons, video links, quiz questions without answers), written by backend/seed.py (added in the speed job)
 frontend/public/illustrations/   our SVG pictures for the landing page, empty states and the level-up screen (added in the "catchy and memorable" job)
 frontend/src/
   main.tsx          app starts here (Vite creates it)
@@ -36,7 +39,8 @@ backend/
   ai.py             AI Guide + Project Coach
   content.json      ALL lesson content: tracks, modules, chapters, video
                     links, practice tasks, quizzes (Faridat updates it)
-  seed.py           loads content.json into the database
+  seed.py           loads content.json into the database, then writes frontend/public/course.json
+  migrations/       plain SQL files to run in Supabase by hand (001_speed_indexes.sql; added in the speed job)
   test_main.py      tests
   requirements.txt
   .env.example      names of the settings needed (no real values)

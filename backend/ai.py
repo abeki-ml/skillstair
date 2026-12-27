@@ -65,6 +65,10 @@ def check_limit(db: Session, user: Profile):
         raise HTTPException(429, "You have asked a lot of questions this hour. Please take a short break and try again later.")
 
 
+# ONE connection pool for every Groq call (it is made once and reused, so each question skips the new-connection and handshake time)
+groq_client = httpx.Client(timeout=httpx.Timeout(30, connect=5), limits=httpx.Limits(max_keepalive_connections=5, keepalive_expiry=60))
+
+
 # Asks Groq: the main model twice, then the fallback model once. Returns the reply message.
 def ask_groq(messages: list, tools: list | None = None):
     if not ai_ready():
@@ -73,7 +77,7 @@ def ask_groq(messages: list, tools: list | None = None):
     problem = (503, BUSY)
     for model in [settings.groq_model, settings.groq_model, settings.groq_fallback_model]:
         try:
-            response = httpx.post(settings.groq_url, headers={"Authorization": f"Bearer {settings.groq_api_key}"}, json={**body, "model": model}, timeout=30)
+            response = groq_client.post(settings.groq_url, headers={"Authorization": f"Bearer {settings.groq_api_key}"}, json={**body, "model": model})
             response.raise_for_status()
             return response.json()["choices"][0]["message"]
         except (httpx.HTTPError, KeyError, ValueError) as error:
@@ -223,8 +227,8 @@ def stream_groq(messages: list):
     for model in [settings.groq_model, settings.groq_model, settings.groq_fallback_model]:
         started = False
         try:
-            with httpx.stream("POST", settings.groq_url, headers={"Authorization": f"Bearer {settings.groq_api_key}"},
-                              json={"messages": messages, "model": model, "stream": True}, timeout=30) as response:
+            with groq_client.stream("POST", settings.groq_url, headers={"Authorization": f"Bearer {settings.groq_api_key}"},
+                                    json={"messages": messages, "model": model, "stream": True}) as response:
                 try:
                     response.raise_for_status()
                 except httpx.HTTPStatusError:

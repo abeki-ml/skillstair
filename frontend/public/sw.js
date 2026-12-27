@@ -1,16 +1,31 @@
-// Skillstair service worker: it keeps the app's own files (the page, the code, the styles, the fonts) so the app opens with no internet.
+// Skillstair service worker: it keeps the app's own files (the page, the code, the styles, the fonts, the course file) so the app opens at once and with no internet.
 // It never keeps lesson videos: those are saved by the page itself, in the "skillstair-downloads-v1" box, when a learner presses
-// "Download for offline". It never touches the backend (/api/...), so answers are never old.
+// "Download for offline". It never touches the backend (/api/...), so answers are never old, and it never touches other websites (the videos come from Cloudflare R2).
 
-const SHELL = 'skillstair-shell-v1'
-const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com']
+// BUILD is replaced by vite.config.ts when the app is built, so every release has its own box. A new release is installed in the background and waits:
+// the page shows "New version available - refresh", and only when the learner presses it does the new worker take over. Old boxes are thrown away then.
+const SHELL = 'skillstair-shell-__BUILD_ID__'
 
-// Install: keep the first page (the app starts from it for every address), then start working at once
+// Install: keep the first page and the files it uses (the code, the styles, the fonts), so the app can open with no internet. It does NOT take over by itself.
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(SHELL).then((box) => box.add('/')).then(() => self.skipWaiting()))
+  event.waitUntil(
+    caches.open(SHELL).then(async (box) => {
+      const page = await fetch('/', { cache: 'reload' })
+      await box.put('/', page.clone())
+      const html = await page.text()
+      const files = [...html.matchAll(/(?:src|href)="(\/(?:assets|fonts)\/[^"]+)"/g)].map((found) => found[1])
+      await Promise.all(files.map((file) => box.add(file).catch(() => undefined)))
+    }),
+  )
 })
 
-// Activate: take over the open pages, and throw away boxes of older versions of this worker
+// The page can ask a waiting worker to start working now (the "Refresh" button)
+self.addEventListener('message', (event) => {
+  if (event.data?.type === 'skip') self.skipWaiting()
+})
+
+// Activate: take over the open pages, and throw away boxes of older releases.
+// The downloads box ("skillstair-downloads-v1", the lessons saved for offline) does not start with "skillstair-shell-", so it is never touched here.
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
@@ -30,7 +45,7 @@ self.addEventListener('message', (event) => {
           try {
             const url = new URL(address)
             const mine = url.origin === self.location.origin
-            if (!mine && !FONT_HOSTS.includes(url.hostname)) return
+            if (!mine) return
             if (await box.match(url.pathname === '/' && mine ? '/' : address)) return
             const reply = await fetch(address, { mode: mine ? 'same-origin' : 'no-cors' })
             if (reply.ok || reply.type === 'opaque') await box.put(url.pathname === '/' && mine ? '/' : address, reply)
@@ -49,8 +64,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url)
   const mine = url.origin === self.location.origin
   if (request.method !== 'GET' || request.headers.has('range')) return
-  if (!mine && !FONT_HOSTS.includes(url.hostname)) return
-  if (mine && (url.pathname.startsWith('/api/') || url.pathname === '/sw.js')) return
+  if (!mine || url.pathname.startsWith('/api/') || url.pathname === '/sw.js') return
   event.respondWith(request.mode === 'navigate' ? openPage(request) : openFile(event, request))
 })
 

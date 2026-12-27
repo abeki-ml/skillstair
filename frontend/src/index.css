@@ -1,5 +1,38 @@
 @import 'tailwindcss';
 
+/* Fonts are our own files (public/fonts, Latin letters only, one variable file per family that covers every weight we use), so no other website is asked for them.
+   font-display: swap shows the text at once in a plain font and swaps when the file arrives. The "Fallback" faces make the plain font the same size, so the swap does not move the page. */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/inter-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 600 800;
+  font-display: swap;
+  src: url('/fonts/plus-jakarta-sans-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial');
+  size-adjust: 107.4%;
+  ascent-override: 90.2%;
+  descent-override: 22.5%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans Fallback';
+  src: local('Arial');
+  size-adjust: 104%;
+  ascent-override: 98%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+
 /* Skillstair colours and fonts (from AGENTS.md) */
 @theme {
   --color-brand: #1e3a8a;
@@ -22,8 +55,8 @@
   --color-soft: #e8ecf5;
   --color-sky: #dbe4ff;
   --color-pale: #eef2ff;
-  --font-heading: 'Plus Jakarta Sans', Arial, sans-serif;
-  --font-sans: 'Inter', Arial, sans-serif;
+  --font-heading: 'Plus Jakarta Sans', 'Plus Jakarta Sans Fallback', Arial, sans-serif;
+  --font-sans: 'Inter', 'Inter Fallback', Arial, sans-serif;
 
   /* ===== Skillstair design system =====
      SPACING: an 8px grid. Use gap/padding/margin of 2 (8px), 4 (16px), 6 (24px), 8 (32px), 12 (48px), 16 (64px). Half steps (1 = 4px, 3 = 12px) only inside small controls.

@@ -1,3 +1,4 @@
+import hashlib
 import json
 from pathlib import Path
 
@@ -84,6 +85,37 @@ def seed():
     return {"version": content.get("version"), "summary": summary, "warnings": warnings}
 
 
+# Where the public course file goes: the website serves it as /course.json (fast, from the CDN, no backend needed)
+COURSE_FILE = Path(__file__).resolve().parent.parent / "frontend" / "public" / "course.json"
+
+
+# Builds the PUBLIC course content from the database: tracks, lessons (video links, practice task) and quiz questions WITHOUT the right answers
+# (the backend checks answers; the explanations and right answers only come back after a learner tries). Nothing personal is in it.
+# "version" changes whenever the content changes, so the website knows when its saved copy is old.
+def build_course_file(content_version=None):
+    with SessionLocal() as db:
+        questions: dict = {}
+        for q in db.query(QuizQuestion).filter(QuizQuestion.chapter_id.isnot(None)).order_by(QuizQuestion.chapter_id, QuizQuestion.position):
+            questions.setdefault(q.chapter_id, []).append({"id": q.id, "question": q.question, "options": q.options})
+        tracks = []
+        for track in db.query(Track).order_by(Track.id):
+            lessons = []
+            for c in db.query(Chapter).filter_by(track_id=track.id).order_by(Chapter.position):
+                lessons.append({"id": c.id, "code": c.code, "module": c.module, "position": c.position, "title": c.title, "duration_min": c.duration_min,
+                                "video_url": c.video_url, "video_url_low": c.video_url_low, "captions_url": c.captions_url, "practice_task": c.practice_task,
+                                "questions": questions.get(c.id, [])})
+            tracks.append({"id": track.id, "title": track.title, "status": track.status, "level": track.level, "device": track.device, "summary": track.summary, "lessons": lessons})
+    body = json.dumps(tracks, sort_keys=True, separators=(",", ":"))
+    return {"version": f"{content_version}-{hashlib.sha1(body.encode()).hexdigest()[:8]}", "tracks": tracks}
+
+
+# Writes the public course file (compact JSON). Returns the file's version.
+def write_course_file(content_version=None, path=COURSE_FILE):
+    course = build_course_file(content_version)
+    path.write_text(json.dumps(course, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    return course["version"]
+
+
 # Prints what seed() did, then re-reads the database to prove it holds the lessons (not just what we tried to write)
 def print_report(result):
     print(f'content.json version {result["version"]}')
@@ -110,4 +142,5 @@ if __name__ == "__main__":
     except OperationalError:
         raise SystemExit("Could not reach the database. Check your internet, then run python seed.py again. Nothing was changed.")
     print_report(result)
+    print(f"Public course file written: {COURSE_FILE.relative_to(COURSE_FILE.parents[2])} (version {write_course_file(result['version'])}). Commit it with your other changes so the website serves it.")
     print("\nSeed done. If the backend is already running, wait up to a minute (it keeps a short memory of the course) or restart it.")

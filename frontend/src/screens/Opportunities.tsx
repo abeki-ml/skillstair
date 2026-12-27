@@ -54,7 +54,7 @@ export default function Opportunities() {
       <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
       {list?.map((o: Row, n: number) => (
         <Link key={o.id} to={`/opportunities/${o.id}`} {...hot(`/opportunities/${o.id}`)} style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }} className="card lift-card rise flex gap-4 p-4 lg:p-5">
-          {o.flyer_url ? <img src={o.flyer_url} alt="" className="size-18 shrink-0 rounded-2xl object-cover" /> : (() => { const Glyph = typeIcons[o.type] ?? Briefcase; return <div aria-hidden="true" className="flex size-18 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-accent-tint to-pale text-accent-text"><Glyph size={30} /></div> })()}
+          {o.flyer_url ? <img src={o.flyer_url} alt="" width="72" height="72" loading="lazy" decoding="async" className="size-18 shrink-0 rounded-2xl object-cover" /> : (() => { const Glyph = typeIcons[o.type] ?? Briefcase; return <div aria-hidden="true" className="flex size-18 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-accent-tint to-pale text-accent-text"><Glyph size={30} /></div> })()}
           <div className="min-w-0 flex-1">
             <p className="eyebrow">{o.type}{o.location && ` · ${o.location}`}</p>
             <p className="h3 mt-0.5 leading-snug">{o.title}</p>

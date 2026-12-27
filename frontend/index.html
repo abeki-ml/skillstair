@@ -4,21 +4,11 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- The fonts load without blocking the first paint (the page shows at once in a plain font, then swaps) -->
-    <link
-      rel="preload"
-      as="style"
-      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap"
-      onload="this.onload=null;this.rel='stylesheet'"
-    />
-    <noscript>
-      <link
-        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap"
-        rel="stylesheet"
-      />
-    </noscript>
+    <!-- The fonts are our own files (public/fonts). The body font is asked for at once, before the stylesheet has even been read. -->
+    <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low" />
+    <!-- Start the connection to the places we fetch from early: the lesson videos (Cloudflare R2) and the login/photos (Supabase) -->
+    <link rel="preconnect" href="https://pub-fdd45229d12546569884603664257108.r2.dev" crossorigin />
+    <link rel="preconnect" href="%VITE_SUPABASE_URL%" crossorigin />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#F8FAFF" />
     <!-- Dark mode is chosen before the first paint, so the page never flashes white. It reads the choice saved on this device

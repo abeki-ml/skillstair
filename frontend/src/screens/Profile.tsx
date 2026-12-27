@@ -154,7 +154,7 @@ export default function Profile() {
         <div className="-mt-16 flex flex-col items-center gap-4 text-center sm:flex-row sm:items-start sm:text-left lg:-mt-20">
           <div className="flex flex-col items-center gap-2 rounded-full">
             {preview ? (
-              <img src={preview.url} alt={`New profile photo of ${name || 'you'}, not saved yet`} className="size-28 rounded-full object-cover ring-4 ring-brand" />
+              <img src={preview.url} width="112" height="112" alt={`New profile photo of ${name || 'you'}, not saved yet`} className="size-28 rounded-full object-cover ring-4 ring-brand" />
             ) : (
               <button type="button" onClick={() => fileInput.current?.click()} aria-label="Change profile photo" className="relative rounded-full ring-4 ring-card">
                 <Avatar name={name} url={me.avatar_url} size={112} />

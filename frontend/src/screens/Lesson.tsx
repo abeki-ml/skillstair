@@ -275,7 +275,7 @@ function Outline({ outline, course, currentId, freshId, justDoneId, onPick }: { 
             )}
           </div>
           {module.lessons.map((lesson: Row) => (
-            <div key={lesson.id} ref={lesson.id === currentId ? here : undefined}>
+            <div key={lesson.id} ref={lesson.id === currentId ? here : undefined} className="-m-1 p-1 [contain-intrinsic-size:auto_64px] [content-visibility:auto]">
               <LessonRow lesson={lesson} previousTitle={order[order.findIndex((l: Row) => l.id === lesson.id) - 1]?.title ?? 'the lesson before it'} current={lesson.id === currentId} fresh={lesson.id === freshId} justDone={lesson.id === justDoneId} saved={savedIds.has(lesson.id)} onPick={onPick} />
             </div>
           ))}
@@ -859,7 +859,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
           {!reviewing && (
             <div className="flex flex-col gap-2">
               <p className="small text-center text-muted" role="status">{Object.keys(answers).length} of {total} answered</p>
-              <button type="button" disabled={Object.keys(answers).length < total || busy === 'checking'} onClick={check} className="btn-blue h-14 text-lg">{busy === 'checking' ? 'Checking...' : 'Check my answers'}</button>
+              <button type="button" disabled={Object.keys(answers).length < total || busy === 'checking' || Boolean(lesson.pending)} onClick={check} className="btn-blue h-14 text-lg">{busy === 'checking' ? 'Checking...' : 'Check my answers'}</button>
             </div>
           )}
           {reviewing && !passed && <button type="button" onClick={tryAgain} className="btn-blue h-13">Try again</button>}
@@ -875,7 +875,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
           ) : (
             <>
               <p className="text-base text-muted">{hasVideo ? 'Watch the video to the end, then mark this lesson complete.' : 'This lesson can be marked complete when its video is ready.'}</p>
-              <button type="button" disabled={!(hasVideo && ended) || busy === 'saving'} onClick={markDone} className="btn-blue h-13">{busy === 'saving' ? 'Saving...' : 'Mark complete'}</button>
+              <button type="button" disabled={!(hasVideo && ended) || busy === 'saving' || Boolean(lesson.pending)} onClick={markDone} className="btn-blue h-13">{busy === 'saving' ? 'Saving...' : 'Mark complete'}</button>
             </>
           )}
         </section>

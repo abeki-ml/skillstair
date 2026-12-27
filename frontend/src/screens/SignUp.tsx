@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronLeft } from 'lucide-react'
-import { resetPassword, setNewPassword, signIn, signUp } from '../api'
+import { recoveryLink, resetPassword, setNewPassword, signIn, signUp } from '../api'
 import { SteppySays } from '../components/Steppy'
 import { ThemeToggle } from './Welcome'
 
@@ -10,7 +10,7 @@ export default function SignUp() {
   const navigate = useNavigate()
   // When someone who is not signed in opens a private page, they arrive here with that page's address (so we can return them to it)
   const from = (useLocation().state as { from?: string } | null)?.from
-  const [mode, setMode] = useState(window.location.hash.includes('type=recovery') ? 'new' : from ? 'in' : 'up')
+  const [mode, setMode] = useState(recoveryLink ? 'new' : from ? 'in' : 'up')
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [busy, setBusy] = useState(false)

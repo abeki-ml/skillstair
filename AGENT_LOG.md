@@ -496,3 +496,53 @@ Pictures: `before` vs `r3` folders (names `<screen>__phone_light.png`, `__phone_
 - **Profile:** gradient cover, photo lifted over it, stats row (lessons, streak, XP).
 - **Certificate, Portfolio, Downloads, Admin, Sign up, Choose track:** same cards, radius, shadows and buttons everywhere; Steppy in the empty states; orange main buttons.
 - **Everywhere:** one type scale, 8px grid, 16/24px radius, three shadows, one orange glow, light gradient background, skeleton loading, hover and press effects; only transform and opacity animate; "reduce motion" respected; light and dark both checked.
+
+## Speed job (parts 0 to 7): fast on slow 4G and cheap Android phones
+Builds on the earlier speed job (memory cache, stale-while-revalidate, optimistic UI, hover prefetch, lazy screens, 5-query quiz). Nothing of that was undone.
+
+### Part 0: how I measure (so the before/after is honest)
+- **Phone test:** Playwright + Chrome, 390px wide, Slow 4G (1.6 Mbit/s down, 150 ms round trip, via Chrome DevTools throttling), 4x slower CPU, an empty cache every time, API answers delayed 150 ms, median of 3 runs. Pages: landing, Home, track (Learn), lesson. Served by a small static server that gzips like Vercel does (`vite preview` does not compress). The test numbers come from the built app talking to my test server; signed in with a pretend login.
+- **Fonts in the "before" run:** Google Fonts were blocked in the test (so the before numbers are a little BETTER than a real phone, which also waits for Google).
+- **INP** is the slowest click or tap reaction I saw while tapping the first button and link of each page (a proxy for real INP). **CLS** is from the layout-shift observer.
+- **Lighthouse:** not installed on this laptop and the network was too slow to download it, so the Lighthouse score could not be measured here (see the table at the end for what I did instead).
+- **Backend:** 11 most used endpoints, 40 calls each, on this laptop with a test database (SQLite). Real Supabase adds network time I cannot measure from here (I never read `.env`), so I also count database queries (tests guard those).
+
+**BEFORE (start of this job):**
+
+| Page | LCP | FCP | CLS | INP (proxy) | Downloaded | Files |
+|---|---|---|---|---|---|---|
+| Landing | 1696 ms | 1524 ms | 0 | 40 ms | 209 KB | 33 |
+| Home | 2416 ms | 1640 ms | 0 | 0 ms | 223 KB | 32 |
+| Track (Learn) | 2236 ms | 1688 ms | 0 | 0 ms | 215 KB | 31 |
+| Lesson | 2152 ms | 1576 ms | 0 | 32 ms | 215 KB | 33 |
+
+First-visit JavaScript before: 198 KB gzipped for the main file alone (budget was 170 KB). Backend median per call: /api/me 1.5 ms, /api/learn 3.0, /api/bootstrap 6.1, /api/chapters/{id} 3.5, /api/tracks 1.1, /api/projects 2.8, /api/opportunities 3.0, /api/guide 2.2, POST quiz 3.3, /api/certificate 3.7, /api/portfolio 4.1 (all far under 150 ms).
+
+### Part 0: the speed budget (the build fails when it is passed)
+`frontend/vite.config.ts` has a small plugin: after every build it measures the gzipped size of the JavaScript a first visit needs (the main file and everything it loads at once) and the CSS, and stops the build with a clear message when the JavaScript is over **170 KB**, the CSS over **20 KB**, or any one lazy piece over **130 KB**. It prints the numbers every build ("Speed budget: first-visit JS 140.5 KB of 170 KB, CSS 13.0 KB of 20 KB").
+
+### Part 1: smaller, smarter frontend
+- **Every library by size** (source size inside the main file, before): react-dom 620 KB, @supabase/auth-js 429 KB, react-router 370 KB, motion-dom 344 KB, our own code 126 KB, @supabase storage/postgrest/realtime/phoenix 387 KB, framer-motion 97 KB. supabase-js was the heaviest thing we could replace.
+- **Replaced `@supabase/supabase-js`** (uninstalled) with about 150 lines in `api.ts` that call Supabase Auth and Storage with `fetch` (sign up, sign in, sign out, reset password, renew the login, the link in the email, upload and delete a photo). The login is saved under the same name and shape as before, so people who are signed in stay signed in. Main JavaScript: **198 KB -> 140.5 KB gzipped** (-29%). Checked by 19 browser tests against a pretend Supabase (wrong password, right password, expired login renewed, reset-password link, sign up, sign out, photo upload).
+- **Kept (looked at, not replaced):** `motion` (34 KB gzipped; four screens use springs, path drawing and scroll-driven motion, so a CSS rewrite would be risky; I tried loading its features later, which did not split), `react-router-dom`, `lucide-react` (already one file per icon).
+- Lazy screens, hover/focus/touch prefetch of code and data, next-lesson prefetch, stale-while-revalidate and optimistic UI were already there and still work. New: the code and the DATA of the opened address now start at the same moment (App.tsx starts the screen's code before anything is drawn; api.ts starts its data as soon as the login is read), and there is no "Loading..." screen at start any more when a login is saved on the phone.
+- **Not added, on purpose:** `React.memo` (the lesson page has no state that changes while the video plays, so nothing re-renders; I would be guessing) and list virtualization (the longest list is 41 short rows). Instead the course outline uses `content-visibility: auto`, so the browser skips drawing rows that are off screen.
+- Animations: only transform/opacity, and "reduce motion" stays honoured (unchanged).
+
+### Part 2: fonts, images, icons
+- **Self-hosted fonts** in `frontend/public/fonts/`: `inter-latin.woff2` (48 KB, one variable file, weights 400-700) and `plus-jakarta-sans-latin.woff2` (27 KB, weights 600-800), Latin letters only, `font-display: swap`, the body font preloaded (with low priority so the JavaScript arrives first). All Google Fonts links are gone. Both fonts are free under the **SIL Open Font Licence 1.1** (Inter: The Inter Project Authors; Plus Jakarta Sans: Tokotype), which allows self-hosting. Fallback faces ("Inter Fallback", "Plus Jakarta Sans Fallback", sized like the real fonts) keep the text from jumping when the real font arrives (CLS stays 0). Latin-extended letters (for example Yoruba dots under letters) fall back to the phone's own font.
+- **Images:** the app has almost no pictures: Steppy and every icon are inline SVG and the logo is SVG. The pictures that can exist are opportunity flyers and profile photos from Supabase Storage (photos are already shrunk to small WebP before upload). Flyers now have `width`/`height`, `loading="lazy"` and `decoding="async"` in lists, and the big flyer on the detail page is eager with `fetchpriority="high"`. There is no hero image on the landing page (it is SVG), so there was nothing to convert to AVIF.
+- **Preconnect** hints for the R2 video domain and for Supabase (`%VITE_SUPABASE_URL%` is filled in at build time).
+
+### Part 3: caching and the CDN
+- **Public course file:** `backend/seed.py` now also writes `frontend/public/course.json` (tracks, lessons, video links, practice tasks, quiz questions WITHOUT answers or explanations, and a `version` that changes with the content). It runs whenever you run `python seed.py`. A test checks that no secret field (`correct`, `explanation`, `transcript`, `answer`) is ever in it. The website loads it once (the service worker keeps it) and uses it to show a lesson page at once while the backend answers (the personal parts, like quiz results and saving, wait for the real answer: the buttons stay disabled for that moment). I generated the first copy from the real database with a read-only call (it only READS).
+- **vercel.json** now has the cache headers: `/assets/*` and `/fonts/*` 1 year immutable; `index.html`, `/`, every app page and `/sw.js` no-cache; `/course.json` 5 minutes in the browser, 1 year on the CDN (Vercel clears the CDN copy at every deploy) with stale-while-revalidate; `/api/*` private, no-store; `/api/public/*` 60 seconds. The backend sets the same words itself on every API answer (a test checks both).
+- **Service worker (PWA):** each release now has its own box (`skillstair-shell-<fingerprint>`, stamped by `vite.config.ts`). A new release installs in the background and WAITS; the page shows "New version available. Refresh"; pressing it makes the new worker take over and reloads. Old boxes are deleted at that moment. It keeps the first page, the code, the fonts and the course file, and never keeps videos or API answers. The offline downloads box (`skillstair-downloads-v1`) is never touched. 14 browser checks: the shell is filled, the app opens offline, a downloaded lesson is listed and plays offline from a blob, a new release shows the banner and waits, Refresh swaps the boxes, the downloads survive the update.
+
+### Part 4: fast backend
+- GZip was already on (Brotli needs an extra library, which is not on the approved list; Vercel compresses for the browser anyway).
+- **N+1:** a new test counts the queries of the main answers and fails if one goes over its budget (`/api/learn` 6, `/api/bootstrap` 14, a lesson 8, and so on). All pass.
+- **Indexes:** the old ones stay; new ones for `chapter_progress (user_id, completed_at)`, `projects (track_id, position)`, `quiz_questions (track_id)`, `chat_messages (user_id, created_at)`, `opportunities (status, created_at)`. The backend creates missing indexes by itself when it starts. **You do not have to run SQL**; `backend/migrations/001_speed_indexes.sql` is there if you want them at once (Supabase -> SQL Editor -> paste -> Run; safe to run many times).
+- **Connection pool** was already set for the Supabase pooler (5 + 5, pre-ping, recycle 300 s, no prepared statements). **One reused HTTP client for Groq** (`ai.groq_client`, keep-alive) instead of a new connection per question.
+- The 60-second content cache stays; the lesson answer no longer needs anything extra.
+- **`GET /api/health/speed`** (admins only): average and slowest time per endpoint since the server started (tests: admin only, sorted, counts calls).

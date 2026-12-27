@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 from contextvars import ContextVar
 import re
 import secrets
+import time
 from datetime import date, timedelta
 from math import ceil
 
@@ -50,6 +51,40 @@ viewing_as_learner: ContextVar[bool] = ContextVar("viewing_as_learner", default=
 async def read_view_as(request: Request, call_next):
     viewing_as_learner.set(request.headers.get("X-View-As", "").lower() == "learner")
     return await call_next(request)
+
+
+# ---------- Speed: cache headers and a response time report ----------
+
+# How the browser and the CDN may keep an answer. Things everybody sees the same (the track list, the first page's samples, certificate checks) may be kept for a minute.
+# Everything personal is "private, no-store": no shared cache ever keeps it, and the browser does not keep a copy either.
+PUBLIC_CACHE = "public, max-age=60, s-maxage=60, stale-while-revalidate=300"
+PRIVATE_CACHE = "private, no-store"
+
+
+# The Cache-Control words for a request
+def cache_control_for(method: str, path: str):
+    public = path.startswith(("/api/public/", "/api/verify/")) or path == "/api/tracks"
+    return PUBLIC_CACHE if method == "GET" and public else PRIVATE_CACHE
+
+
+# How long each kind of request took: "GET /api/learn" -> [how many, total milliseconds, slowest]. Lives in memory (one number set for each running server), reset at restart.
+response_times: dict = {}
+
+
+# Times every API request, and puts the Cache-Control header on its answer
+@app.middleware("http")
+async def time_and_cache(request: Request, call_next):
+    started = time.perf_counter()
+    response = await call_next(request)
+    if request.url.path.startswith("/api/"):
+        if "cache-control" not in response.headers:
+            response.headers["Cache-Control"] = cache_control_for(request.method, request.url.path)
+        route = request.scope.get("route")
+        key = f"{request.method} {route.path if route else request.url.path}"
+        millis = (time.perf_counter() - started) * 1000
+        count, total, slowest = response_times.get(key, (0, 0.0, 0.0))
+        response_times[key] = (count + 1, total + millis, max(slowest, millis))
+    return response
 
 
 # True when this person may act as an admin right now (an admin who switched to "View as learner" may not)
@@ -107,6 +142,13 @@ def admin_user(user: Profile = Depends(current_user)):
 @app.get("/api/health")
 def health():
     return {"status": "ok", "ai_configured": ai.ai_ready(), "ai_model": settings.groq_model, "ai_missing": ai.ai_missing()}
+
+
+# Admin only: the average and slowest answer time of each kind of request since the server started (slowest average first)
+@app.get("/api/health/speed")
+def speed_report(user: Profile = Depends(admin_user)):
+    rows = [{"endpoint": key, "calls": count, "average_ms": round(total / count, 1), "slowest_ms": round(slowest, 1)} for key, (count, total, slowest) in response_times.items()]
+    return {"endpoints": sorted(rows, key=lambda row: row["average_ms"], reverse=True)}
 
 
 # All tracks (shown on the Choose track screen)

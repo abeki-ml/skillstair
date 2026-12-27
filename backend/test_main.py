@@ -664,7 +664,7 @@ def test_coach(monkeypatch):
 def test_coach_when_ai_is_down(monkeypatch):
     import ai, httpx
     monkeypatch.setattr(ai.settings, "groq_api_key", "x")
-    monkeypatch.setattr(ai.httpx, "post", lambda *a, **k: (_ for _ in ()).throw(httpx.ConnectError("down")))
+    monkeypatch.setattr(ai.groq_client, "post", lambda *a, **k: (_ for _ in ()).throw(httpx.ConnectError("down")))
     finish_up_to("karl", "ml-m3-l5")
     karl = login_as("karl")
     pid = karl.get("/api/projects").json()[0]["id"]
@@ -954,7 +954,7 @@ def test_guide_stream(monkeypatch):
 def test_guide_stream_limit_and_errors(monkeypatch):
     import ai, httpx, json as jsonlib
     monkeypatch.setattr(ai.settings, "groq_api_key", "x")
-    monkeypatch.setattr(ai.httpx, "stream", lambda *a, **k: (_ for _ in ()).throw(httpx.ConnectError("down")))
+    monkeypatch.setattr(ai.groq_client, "stream", lambda *a, **k: (_ for _ in ()).throw(httpx.ConnectError("down")))
     zoe = login_as("zoe")
     response = zoe.post("/api/guide/stream", json={"message": "hello"})
     events = [jsonlib.loads(line[6:]) for line in response.text.splitlines() if line.startswith("data: ")]
@@ -991,7 +991,7 @@ def test_stream_uses_the_fallback_model(monkeypatch):
     def fake_stream(method, url, headers=None, json=None, timeout=None):
         tried.append(json["model"])
         return Fake(json["model"])
-    monkeypatch.setattr(ai.httpx, "stream", fake_stream)
+    monkeypatch.setattr(ai.groq_client, "stream", fake_stream)
     assert "".join(ai.stream_groq([{"role": "user", "content": "hi"}])) == "Hello"
     assert tried == ["main-model", "main-model", "backup-model"]
 
@@ -1392,7 +1392,7 @@ def groq_answers(monkeypatch, status, words=""):
     request = httpx.Request("POST", "http://groq.test")
     def post(*args, **kwargs):
         return httpx.Response(status, json={"error": {"message": words}}, request=request)
-    monkeypatch.setattr(ai.httpx, "post", post)
+    monkeypatch.setattr(ai.groq_client, "post", post)
 
 
 # Each kind of Groq failure gives its own honest message, not "not set up"
@@ -1419,11 +1419,11 @@ def test_groq_setup_timeout_and_network_messages(monkeypatch):
     assert "GROQ_API_KEY" in caught.value.detail and caught.value.status_code == 503
     monkeypatch.setattr(ai.settings, "groq_api_key", "x")
     monkeypatch.setattr(ai.settings, "groq_model", "m")
-    monkeypatch.setattr(ai.httpx, "post", lambda *a, **k: (_ for _ in ()).throw(httpx.ReadTimeout("slow")))
+    monkeypatch.setattr(ai.groq_client, "post", lambda *a, **k: (_ for _ in ()).throw(httpx.ReadTimeout("slow")))
     with pytest.raises(HTTPException) as caught:
         ai.ask_groq([])
     assert "too long" in caught.value.detail
-    monkeypatch.setattr(ai.httpx, "post", lambda *a, **k: (_ for _ in ()).throw(httpx.ConnectError("down")))
+    monkeypatch.setattr(ai.groq_client, "post", lambda *a, **k: (_ for _ in ()).throw(httpx.ConnectError("down")))
     with pytest.raises(HTTPException) as caught:
         ai.ask_groq([])
     assert "could not reach the AI" in caught.value.detail
@@ -1439,7 +1439,7 @@ def test_groq_wrong_key_stops_at_once_but_fallback_still_works(monkeypatch):
     def post(url, headers=None, json=None, timeout=None):
         calls.append(json["model"])
         return httpx.Response(401, json={"error": {"message": "Invalid API Key"}}, request=request)
-    monkeypatch.setattr(ai.httpx, "post", post)
+    monkeypatch.setattr(ai.groq_client, "post", post)
     with pytest.raises(HTTPException):
         ai.ask_groq([])
     assert calls == ["main-model"]
@@ -1449,7 +1449,7 @@ def test_groq_wrong_key_stops_at_once_but_fallback_still_works(monkeypatch):
         if json["model"] != "backup-model":
             return httpx.Response(429, json={"error": {"message": "limit"}}, request=request)
         return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}]}, request=request)
-    monkeypatch.setattr(ai.httpx, "post", post_then_fallback)
+    monkeypatch.setattr(ai.groq_client, "post", post_then_fallback)
     assert ai.ask_groq([])["content"] == "ok" and calls == ["main-model", "main-model", "backup-model"]
 
 
@@ -1464,7 +1464,7 @@ def test_guide_stream_shows_wrong_key_message(monkeypatch):
             return httpx.Response(401, json={"error": {"message": "Invalid API Key"}}, request=request)
         def __exit__(self, *args):
             return False
-    monkeypatch.setattr(ai.httpx, "stream", lambda *a, **k: Refused())
+    monkeypatch.setattr(ai.groq_client, "stream", lambda *a, **k: Refused())
     response = login_as("zed").post("/api/guide/stream", json={"message": "hello"})
     events = [jsonlib.loads(line[6:]) for line in response.text.splitlines() if line.startswith("data: ")]
     assert len(events) == 1 and "key was not accepted" in events[0]["error"]
@@ -1569,4 +1569,97 @@ def test_guide_route_video_time(monkeypatch):
     assert "<moment>" in seen["system"]
     assert client.post("/api/guide", json={"message": "hi", "lesson_id": one, "video_time": -5}).status_code == 422
     assert client.post("/api/guide", json={"message": "hi", "lesson_id": one, "video_time": 99999999}).status_code == 422
+    logout()
+
+
+# ---------- Speed job: caching, the course file, the speed report, query budgets ----------
+
+
+# Public answers may be kept for a minute; everything personal is private and never stored
+def test_cache_headers():
+    one, _, _ = sample_ids()
+    kim = login_as("kim")
+    kim.put("/api/me/track", json={"track_id": "sample-course"})
+    assert "public" in kim.get("/api/tracks").headers["cache-control"] and "max-age=60" in kim.get("/api/tracks").headers["cache-control"]
+    assert "public" in kim.get("/api/public/opportunities").headers["cache-control"]
+    for path in ("/api/me", "/api/learn", f"/api/chapters/{one}", "/api/projects", "/api/bootstrap", "/api/guide"):
+        assert kim.get(path).headers["cache-control"] == "private, no-store", path
+    assert kim.put("/api/me", json={"goal": "Get a job"}).headers["cache-control"] == "private, no-store"
+    assert "public" not in TestClient(app).get("/api/me").headers["cache-control"]  # even an error (401) is never kept
+    logout()
+
+
+# vercel.json says the same thing for the website: hashed files for a year, the pages never, the course file with a CDN lifetime, the API private
+def test_vercel_json_cache_rules():
+    import json as jsonlib
+    config = jsonlib.loads((Path(__file__).resolve().parent.parent / "frontend" / "vercel.json").read_text(encoding="utf-8"))
+    rules = {rule["source"]: rule["headers"][0]["value"] for rule in config["headers"]}
+    assert rules["/assets/(.*)"] == "public, max-age=31536000, immutable"
+    assert rules["/fonts/(.*)"] == "public, max-age=31536000, immutable"
+    assert rules["/index.html"] == "no-cache" and rules["/sw.js"] == "no-cache" and rules["/"] == "no-cache"
+    assert "s-maxage=31536000" in rules["/course.json"] and "stale-while-revalidate" in rules["/course.json"]
+    assert rules["/api/(.*)"] == "private, no-store"
+    assert "max-age=60" in rules["/api/public/(.*)"] and "public" in rules["/api/public/(.*)"]
+    # the pages that are not files (like /home) are no-cache too, and the catch-all must not catch the long-lived files
+    catch_all = next(source for source, value in rules.items() if source.startswith("/((?!"))
+    assert rules[catch_all] == "no-cache" and all(word in catch_all for word in ("assets/", "fonts/", "api/", "course"))
+    assert config["rewrites"][-1]["destination"] == "/index.html"
+
+
+# The public course file has the lessons and the questions, but never the right answers, and its version changes when the content changes
+def test_public_course_file(tmp_path):
+    from seed import build_course_file, write_course_file
+    import json as jsonlib
+    one, _, _ = sample_ids()
+    course = build_course_file("t1")
+    sample = next(t for t in course["tracks"] if t["id"] == "sample-course")
+    lesson = sample["lessons"][0]
+    assert lesson["id"] == one and lesson["title"] and lesson["practice_task"] and len(lesson["questions"]) == 3
+    assert set(lesson["questions"][0]) == {"id", "question", "options"}  # no "correct", no "explanation"
+    # no field anywhere in the file is a secret one (we look at the names of the fields, not at the lesson words)
+    def field_names(thing):
+        if isinstance(thing, dict):
+            return set(thing) | set().union(*(field_names(v) for v in thing.values()), set())
+        if isinstance(thing, list):
+            return set().union(*(field_names(v) for v in thing), set())
+        return set()
+    assert not field_names(course) & {"transcript", "correct", "explanation", "answer"}
+    written = write_course_file("t1", tmp_path / "course.json")
+    assert jsonlib.loads((tmp_path / "course.json").read_text(encoding="utf-8"))["version"] == written == course["version"]
+    with SessionLocal() as db:
+        db.query(Chapter).filter_by(id=one).update({"title": "A new title"})
+        db.commit()
+    assert build_course_file("t1")["version"] != written  # new content, new version
+    with SessionLocal() as db:
+        db.query(Chapter).filter_by(id=one).update({"title": "How a Skillstair lesson works"})
+        db.commit()
+
+
+# Only admins read the speed report, and it lists each kind of request with its average time
+def test_speed_report_is_admin_only():
+    one, _, _ = sample_ids()
+    zed = login_as("zed")
+    zed.get("/api/me")
+    assert zed.get("/api/health/speed").status_code == 403
+    boss = login_as("speedboss", admin=True)
+    boss.get("/api/me")
+    boss.get(f"/api/chapters/{one}")
+    report = boss.get("/api/health/speed").json()["endpoints"]
+    by_name = {row["endpoint"]: row for row in report}
+    assert by_name["GET /api/chapters/{chapter_id}"]["calls"] >= 1 and by_name["GET /api/me"]["average_ms"] >= 0
+    assert [row["average_ms"] for row in report] == sorted((row["average_ms"] for row in report), reverse=True)
+    logout()
+    assert TestClient(app).get("/api/health/speed").status_code == 401
+
+
+# No request may do a database query for each lesson or each row (that is the "N+1" slowness): every main answer stays under a small budget
+def test_main_answers_stay_under_a_query_budget():
+    one, two, three = sample_ids()
+    ola = login_as("ola")
+    ola.put("/api/me/track", json={"track_id": "sample-course"})
+    ola.get("/api/learn")  # the first look fills the in-memory copy of the course
+    budget = {"/api/me": 2, "/api/learn": 6, "/api/projects": 6, f"/api/chapters/{one}": 8, "/api/bootstrap": 14, "/api/opportunities?limit=3": 6, "/api/certificate": 6, "/api/portfolio": 8, "/api/guide": 3}
+    for path, most in budget.items():
+        used = count_queries(lambda: ola.get(path))
+        assert used <= most, f"{path} made {used} queries (budget {most})"
     logout()

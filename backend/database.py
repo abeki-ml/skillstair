@@ -125,7 +125,7 @@ class Chapter(Base):
 # chapter_id is empty for the track's final quiz questions
 class QuizQuestion(Base):
     __tablename__ = "quiz_questions"
-    __table_args__ = (Index("ix_quiz_questions_chapter", "chapter_id"),)
+    __table_args__ = (Index("ix_quiz_questions_chapter", "chapter_id"), Index("ix_quiz_questions_track", "track_id"))
     id: Mapped[int] = mapped_column(primary_key=True)
     track_id: Mapped[str] = mapped_column(ForeignKey("tracks.id"))
     chapter_id: Mapped[int | None] = mapped_column(ForeignKey("chapters.id"))
@@ -151,7 +151,7 @@ class QuizAttempt(Base):
 
 class ChapterProgress(Base):
     __tablename__ = "chapter_progress"
-    __table_args__ = (UniqueConstraint("user_id", "chapter_id"),)
+    __table_args__ = (UniqueConstraint("user_id", "chapter_id"), Index("ix_chapter_progress_user_completed", "user_id", "completed_at"))
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("profiles.id"))
     chapter_id: Mapped[int] = mapped_column(ForeignKey("chapters.id"))
@@ -162,6 +162,7 @@ class ChapterProgress(Base):
 # marking = points for each part (only the capstone has it).
 class Project(Base):
     __tablename__ = "projects"
+    __table_args__ = (Index("ix_projects_track_position", "track_id", "position"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     track_id: Mapped[str] = mapped_column(ForeignKey("tracks.id"))
     position: Mapped[int]
@@ -190,7 +191,7 @@ class ProjectProgress(Base):
 # One chat message. kind is "coach" (with project_id) or "guide".
 class ChatMessage(Base):
     __tablename__ = "chat_messages"
-    __table_args__ = (Index("ix_chat_messages_user_kind_project", "user_id", "kind", "project_id"),)
+    __table_args__ = (Index("ix_chat_messages_user_kind_project", "user_id", "kind", "project_id"), Index("ix_chat_messages_user_created", "user_id", "created_at"))
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("profiles.id"))
     kind: Mapped[str]
@@ -202,6 +203,7 @@ class ChatMessage(Base):
 
 class Opportunity(Base):
     __tablename__ = "opportunities"
+    __table_args__ = (Index("ix_opportunities_status_created", "status", "created_at"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str]
     organisation: Mapped[str]

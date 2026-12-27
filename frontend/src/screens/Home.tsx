@@ -262,7 +262,7 @@ export default function Home() {
           </Link>
           {firstMatch ? (
             <Link to={`/opportunities/${firstMatch.id}`} {...hot(`/opportunities/${firstMatch.id}`)} className="card lift-card rise flex flex-col gap-3" style={{ animationDelay: '0.1s' }}>
-              {firstMatch.flyer_url ? <img src={firstMatch.flyer_url} alt="" className="size-12 rounded-2xl object-cover" /> : <span className="flex size-12 items-center justify-center rounded-2xl bg-pale text-link"><Zap size={24} aria-hidden="true" /></span>}
+              {firstMatch.flyer_url ? <img src={firstMatch.flyer_url} alt="" width="48" height="48" loading="lazy" decoding="async" className="size-12 rounded-2xl object-cover" /> : <span className="flex size-12 items-center justify-center rounded-2xl bg-pale text-link"><Zap size={24} aria-hidden="true" /></span>}
               <span>
                 <span className="eyebrow block text-muted">Matched for you · {firstMatch.type}</span>
                 <span className="h3 mt-1 block">{firstMatch.title}</span>
@@ -288,7 +288,7 @@ export default function Home() {
           <div className="grid gap-3 lg:grid-cols-2 lg:gap-4">
             {matched.slice(1).map((o: Row, n: number) => (
               <Link key={o.id} to={`/opportunities/${o.id}`} {...hot(`/opportunities/${o.id}`)} style={{ animationDelay: `${n * 0.05}s` }} className="card lift-card rise flex items-center gap-4 p-4 lg:p-4">
-                {o.flyer_url ? <img src={o.flyer_url} alt="" className="size-14 shrink-0 rounded-2xl object-cover" /> : <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-accent-tint text-accent-text"><Zap size={22} aria-hidden="true" /></span>}
+                {o.flyer_url ? <img src={o.flyer_url} alt="" width="56" height="56" loading="lazy" decoding="async" className="size-14 shrink-0 rounded-2xl object-cover" /> : <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-accent-tint text-accent-text"><Zap size={22} aria-hidden="true" /></span>}
                 <span className="min-w-0 flex-1">
                   <span className="eyebrow block text-muted">{o.type}{o.location && ` · ${o.location}`}</span>
                   <span className="block text-base font-semibold">{o.title}</span>
