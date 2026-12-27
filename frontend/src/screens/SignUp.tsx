@@ -122,9 +122,9 @@ export default function SignUp() {
             <p id="hint" className="text-[13px] text-muted">At least 8 characters</p>
           </div>
         )}
-        {error && <p role="alert" className="rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent-text">{error}</p>}
+        {error && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{error}</p>}
         {info && <p role="status" className="rounded-xl bg-sky p-3 text-sm font-semibold text-link">{info}</p>}
-        <button type="submit" disabled={busy} className="btn-orange h-13">
+        <button type="submit" disabled={busy} className="btn-blue h-13">
           {busy ? 'Please wait...' : { up: 'Create account', in: 'Sign in', reset: 'Send reset link', new: 'Save new password' }[mode]}
         </button>
       </form>

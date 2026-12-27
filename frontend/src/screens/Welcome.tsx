@@ -352,7 +352,7 @@ function TryQuestion() {
                 {right ? <Check size={20} aria-hidden="true" /> : null}{right ? 'Right!' : `Not quite. The right answer is: ${q.options[q.correct]}`}
               </p>
               <p className="leading-relaxed text-muted">{q.explanation}</p>
-              <Link to="/signup" className="btn-orange">Start learning free</Link>
+              <Link to="/signup" className="btn-blue">Start learning free</Link>
               <button type="button" onClick={() => { setPicked(null); setChecked(false) }} className="link self-start">Try again</button>
             </div>
           )}
@@ -423,7 +423,7 @@ export default function Welcome() {
           <div className="flex items-center gap-0.5 sm:gap-2">
             <ThemeToggle />
             <Link to="/signup" className="link px-2 text-[15px] whitespace-nowrap sm:px-3">Sign in</Link>
-            <Link to="/signup" className="btn-orange h-11 min-h-11 w-auto px-4 text-[15px] whitespace-nowrap sm:px-5">Get started</Link>
+            <Link to="/signup" className="btn-blue h-11 min-h-11 w-auto px-4 text-[15px] whitespace-nowrap sm:px-5">Get started</Link>
           </div>
         </div>
       </header>
@@ -435,7 +435,7 @@ export default function Welcome() {
             <m.h1 {...enter(0.15)} className="display">Learn one digital skill. Build real projects. Get hired.</m.h1>
             <m.p {...enter(0.25)} className="max-w-xl text-lg leading-relaxed text-onblue">Skillstair is a learning app for young people in Nigeria. Pick one track, learn step by step, build 3 portfolio projects with an AI coach, and find opportunities that a person has checked.</m.p>
             <m.div {...enter(0.35)} className="flex flex-col gap-3 sm:flex-row">
-              <Link to="/signup" className="btn-orange h-14 text-lg sm:w-auto sm:px-10">Get started</Link>
+              <Link to="/signup" className="btn-blue h-14 text-lg sm:w-auto sm:px-10">Get started</Link>
               <a href="#how" className="flex min-h-14 items-center justify-center rounded-2xl border-2 border-white/40 px-8 text-lg font-semibold text-white hover:bg-white/10">See how it works</a>
             </m.div>
           </div>
@@ -531,7 +531,7 @@ export default function Welcome() {
       <section className="bg-brand py-16 text-white lg:py-20">
         <m.div {...reveal()} className="wrap flex flex-col items-start gap-6 lg:flex-row lg:items-center lg:justify-between">
           <h2 className="max-w-xl font-heading text-[28px] leading-tight font-extrabold tracking-tight lg:text-4xl">Ready to climb your first step?</h2>
-          <Link to="/signup" className="btn-orange h-14 lg:w-auto lg:px-8">Get started</Link>
+          <Link to="/signup" className="btn-blue h-14 lg:w-auto lg:px-8">Get started</Link>
         </m.div>
       </section>
 

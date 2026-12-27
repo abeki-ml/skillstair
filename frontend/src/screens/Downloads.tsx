@@ -53,7 +53,7 @@ function OfflinePlayer({ item, videoUrl, captionsUrl, onClose }: { item: Downloa
         </video>
         {captionsUrl && (
           <button type="button" onClick={toggleCaptions} aria-pressed={captionsOn} aria-label={captionsOn ? 'Captions are on. Turn them off' : 'Captions are off. Turn them on'}
-            className={`absolute top-3 right-3 z-1 flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3.5 text-sm font-extrabold shadow-lg ${captionsOn ? 'bg-accent text-accent-ink' : 'border-2 border-white bg-black/75 text-white hover:bg-black'}`}>
+            className={`absolute top-3 right-3 z-1 flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3.5 text-sm font-extrabold shadow-lg ${captionsOn ? 'bg-brand text-white' : 'border-2 border-white bg-black/75 text-white hover:bg-black'}`}>
             <Captions size={20} aria-hidden="true" />
             CC
           </button>
@@ -66,7 +66,7 @@ function OfflinePlayer({ item, videoUrl, captionsUrl, onClose }: { item: Downloa
             : online ? 'Watched to the end ✓ Your progress is saved.' : "Watched to the end ✓ You're offline, so we will save your progress when you are back online."}
         </p>
       )}
-      {watched && item.hasQuiz && online && <Link to={`/lesson/${item.lessonId}`} className="btn-orange w-auto self-start px-6">Take the knowledge check</Link>}
+      {watched && item.hasQuiz && online && <Link to={`/lesson/${item.lessonId}`} className="btn-blue w-auto self-start px-6">Take the knowledge check</Link>}
       {item.practiceTask && (
         <div className="rounded-2xl bg-pale p-4">
           <h3 className="font-heading text-base font-bold">Practice task</h3>
@@ -130,7 +130,7 @@ export default function Downloads() {
       <p className="-mt-2 text-base text-muted">Lessons saved on this device. They play with no internet, with captions, and no file goes to your Downloads folder.</p>
 
       {!online && (
-        <p role="status" className="flex items-center gap-2 rounded-2xl bg-accent-tint p-3.5 text-[15px] font-semibold text-accent-text">
+        <p role="status" className="flex items-center gap-2 rounded-2xl bg-sky p-3.5 text-[15px] font-semibold text-link">
           <WifiOff size={18} aria-hidden="true" className="shrink-0" />
           You're offline. Your downloaded lessons still play.
         </p>
@@ -165,7 +165,7 @@ export default function Downloads() {
                 <p className="text-[15px] text-muted">{sizeInWords(item.bytes)} · {item.quality === 'low' ? 'Data saver (360p)' : 'Normal (720p)'} · Saved {dateInWords(item.savedAt)}{item.hasCaptions && ' · With captions'}</p>
               </div>
               <div className="flex gap-2">
-                <button type="button" onClick={() => play(item)} className="btn-orange w-auto px-6"><Play size={18} fill="currentColor" strokeWidth={0} aria-hidden="true" />Play<span className="sr-only"> {item.title}</span></button>
+                <button type="button" onClick={() => play(item)} className="btn-blue w-auto px-6"><Play size={18} fill="currentColor" strokeWidth={0} aria-hidden="true" />Play<span className="sr-only"> {item.title}</span></button>
                 <button type="button" onClick={() => remove(item)} className="btn-outline w-auto px-5"><Trash2 size={18} aria-hidden="true" />Delete<span className="sr-only"> {item.title}</span></button>
               </div>
             </li>
@@ -175,11 +175,11 @@ export default function Downloads() {
 
       {items.length > 0 && !confirmAll && <button type="button" onClick={() => setConfirmAll(true)} className="link flex min-h-11 items-center self-start text-sm">Delete all downloads</button>}
       {confirmAll && (
-        <div role="alertdialog" aria-labelledby="delete-all-title" className="card flex flex-col gap-3 border-2 border-accent">
+        <div role="alertdialog" aria-labelledby="delete-all-title" className="card flex flex-col gap-3 border-2 border-danger-text">
           <h2 id="delete-all-title" className="h3">Delete all {items.length} downloads?</h2>
           <p className="text-base text-muted">They are removed from this device. You can download them again any time you have internet.</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={removeAll} className="btn-orange w-auto px-6">Yes, delete all</button>
+            <button type="button" onClick={removeAll} className="btn-blue w-auto px-6">Yes, delete all</button>
             <button type="button" onClick={() => setConfirmAll(false)} autoFocus className="btn-outline w-auto px-6">Keep them</button>
           </div>
         </div>

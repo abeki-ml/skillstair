@@ -42,26 +42,26 @@ export default function Opportunities() {
         <button type="button" aria-pressed={soon} onClick={() => setSoon(!soon)} className={chip(soon)}>Closing soon</button>
       </div>
 
-      {error && <p role="alert" className="card text-accent-text">{error}</p>}
+      {error && <p role="alert" className="card text-danger-text">{error}</p>}
       {!list && !error && <div className="grid gap-4 lg:grid-cols-2 lg:gap-6" role="status" aria-label="Loading"><div className="h-36 rounded-3xl skeleton" /><div className="h-36 rounded-3xl skeleton" /><div className="h-36 rounded-3xl skeleton" /><div className="h-36 rounded-3xl skeleton" /></div>}
       {list?.length === 0 && (
         <div className="card flex flex-col items-center gap-3 py-10 text-center">
           <Steppy mood="sleepy" size={144} />
           <p className="max-w-sm text-base text-muted">Nothing new yet. Check back soon, or keep learning!</p>
-          <Link to="/learn" {...hot('/learn')} className="btn-orange w-auto px-6">Continue learning</Link>
+          <Link to="/learn" {...hot('/learn')} className="btn-blue w-auto px-6">Continue learning</Link>
         </div>
       )}
       <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
       {list?.map((o: Row, n: number) => (
         <Link key={o.id} to={`/opportunities/${o.id}`} {...hot(`/opportunities/${o.id}`)} style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }} className="card lift-card rise flex gap-4 p-4 lg:p-5">
-          {o.flyer_url ? <img src={o.flyer_url} alt="" width="72" height="72" loading="lazy" decoding="async" className="size-18 shrink-0 rounded-2xl object-cover" /> : (() => { const Glyph = typeIcons[o.type] ?? Briefcase; return <div aria-hidden="true" className="flex size-18 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-accent-tint to-pale text-accent-text"><Glyph size={30} /></div> })()}
+          {o.flyer_url ? <img src={o.flyer_url} alt="" width="72" height="72" loading="lazy" decoding="async" className="size-18 shrink-0 rounded-2xl object-cover" /> : (() => { const Glyph = typeIcons[o.type] ?? Briefcase; return <div aria-hidden="true" className="flex size-18 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-sky to-pale text-link"><Glyph size={30} /></div> })()}
           <div className="min-w-0 flex-1">
             <p className="eyebrow">{o.type}{o.location && ` · ${o.location}`}</p>
             <p className="h3 mt-0.5 leading-snug">{o.title}</p>
             <p className="text-[15px] text-muted">{o.organisation}</p>
             {o.event_text && <p className="text-base font-semibold">{o.event_text}</p>}
             <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-              <span className={o.deadline_text ? 'font-bold text-accent-text' : 'text-muted'}>{o.deadline_text ? `Closes ${o.deadline_text}` : 'No deadline'}</span>
+              <span className={o.deadline_text ? 'font-bold text-link' : 'text-muted'}>{o.deadline_text ? `Closes ${o.deadline_text}` : 'No deadline'}</span>
               <span className="flex items-center gap-1 font-semibold text-link"><BadgeCheck size={16} aria-hidden="true" />Checked</span>
             </p>
           </div>

@@ -67,7 +67,7 @@ export default function Profile() {
     }
   }, [preview])
 
-  if (error) return <p role="alert" className="card text-accent-text">{error}</p>
+  if (error) return <p role="alert" className="card text-danger-text">{error}</p>
   if (!me || !tracks) return <div className="flex flex-col gap-3" role="status" aria-label="Loading"><div className="h-40 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
   const name: string = me.full_name || ''
   const track = tracks.find((t: Row) => t.id === me.track_id)
@@ -150,7 +150,7 @@ export default function Profile() {
       <h1 className="h1">Your profile</h1>
 
       <section className="card rise flex flex-col gap-5" aria-label="Profile details">
-        <div aria-hidden="true" className="stair-pattern -mx-4 -mt-4 h-24 rounded-t-3xl bg-linear-to-br from-[#2447b0] via-brand to-[#14286b] lg:-mx-6 lg:-mt-6 lg:h-28" />
+        <div aria-hidden="true" className="stair-pattern -mx-4 -mt-4 h-24 rounded-t-3xl deep lg:-mx-6 lg:-mt-6 lg:h-28" />
         <div className="-mt-16 flex flex-col items-center gap-4 text-center sm:flex-row sm:items-start sm:text-left lg:-mt-20">
           <div className="flex flex-col items-center gap-2 rounded-full">
             {preview ? (
@@ -170,7 +170,7 @@ export default function Profile() {
                 <label htmlFor="full-name" className="text-sm font-semibold">Full name</label>
                 <input id="full-name" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={60} autoFocus autoComplete="name" aria-describedby="name-rule" className="input" />
                 <p id="name-rule" className="text-[13px] text-muted">2 to 60 characters.</p>
-                {nameProblem && <p role="alert" className="text-sm font-semibold text-accent-text">{nameProblem}</p>}
+                {nameProblem && <p role="alert" className="text-sm font-semibold text-danger-text">{nameProblem}</p>}
                 <div className="flex gap-2">
                   <button type="submit" disabled={nameBusy} className="btn-blue w-auto px-6">Save</button>
                   <button type="button" onClick={() => { setEditing(false); setNameProblem('') }} className="btn-outline w-auto px-6">Cancel</button>
@@ -200,7 +200,7 @@ export default function Profile() {
                 </>
               )}
             </div>
-            {photoProblem && <p role="alert" className="rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent-text">{photoProblem}</p>}
+            {photoProblem && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{photoProblem}</p>}
             {!preview && !me.avatar_url && <p className="text-[13px] text-muted">JPG, PNG or WebP, up to 5 MB. We make it small and round for you.</p>}
           </div>
         </div>
@@ -211,7 +211,7 @@ export default function Profile() {
           {[
             { icon: BookCheck, value: learn.done, label: 'Lessons done', tint: 'bg-pale text-link' },
             { icon: Flame, value: learn.streak, label: 'Day streak', tint: 'bg-accent-tint text-accent-text' },
-            { icon: Zap, value: xpOf(learn.done, learn.steps.filter((step: Row) => step.kind === 'module' && step.status === 'done').length), label: 'XP', tint: 'bg-sky text-link' },
+            { icon: Zap, value: xpOf(learn.done, learn.steps.filter((step: Row) => step.kind === 'module' && step.status === 'done').length), label: 'XP', tint: 'bg-accent-tint text-accent-text' },
           ].map(({ icon: Glyph, value, label, tint }) => (
             <div key={label} className="card flex flex-col items-center gap-1 p-3 text-center lg:p-4">
               <span className={`flex size-10 items-center justify-center rounded-2xl ${tint}`}><Glyph size={20} aria-hidden="true" /></span>

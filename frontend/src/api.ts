@@ -39,7 +39,7 @@ function applyTheme(fade = false) {
   function change() {
     document.documentElement.classList.toggle('dark', dark)
     document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', dark ? 'dark' : 'light')
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0b1220' : '#F8FAFF')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0a1224' : '#FFFFFF')
     themeChanged()
   }
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches

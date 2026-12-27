@@ -95,13 +95,13 @@ function Settings({ me }: { me: Row }) {
 // A tiny picture of how a look will appear: a light card, a dark card, or one split half and half.
 // The colours are written out here (not tokens) because each picture must always show its own look.
 function LookPreview({ value }: { value: 'system' | 'light' | 'dark' }) {
-  const light = '#F8FAFF'
-  const dark = '#0B1220'
+  const light = '#FFFFFF'
+  const dark = '#0A1224'
   const background = value === 'light' ? light : value === 'dark' ? dark : `linear-gradient(135deg, ${light} 50%, ${dark} 50%)`
   return (
     <span aria-hidden="true" className="flex h-9 w-full flex-col justify-end gap-1 rounded-lg border border-line-dark p-1.5" style={{ background }}>
-      <span className="h-1.5 w-2/3 rounded-full" style={{ background: value === 'dark' ? '#93C5FD' : '#1E3A8A' }} />
-      <span className="h-1.5 w-1/2 rounded-full bg-accent" />
+      <span className="h-1.5 w-2/3 rounded-full" style={{ background: value === 'dark' ? '#7DB2FF' : '#101828' }} />
+      <span className="h-1.5 w-1/2 rounded-full bg-brand" />
     </span>
   )
 }
@@ -109,11 +109,11 @@ function LookPreview({ value }: { value: 'system' | 'light' | 'dark' }) {
 // The big lesson picture on the hero card (like "continue watching"). It is drawn with CSS, so it costs no data.
 function LessonThumb({ to, position, minutes }: { to: string; position: number; minutes: number | null }) {
   return (
-    <Link to={to} {...hot(to)} tabIndex={-1} aria-hidden="true" className="lift-card group relative block aspect-video overflow-hidden rounded-2xl bg-linear-to-br from-[#0b1533] via-[#14286b] to-[#2447b0] shadow-pop ring-1 ring-white/20">
+    <Link to={to} {...hot(to)} tabIndex={-1} aria-hidden="true" className="lift-card group relative block aspect-video overflow-hidden rounded-2xl deep shadow-pop ring-1 ring-white/20">
       <span className="stair-pattern absolute inset-0" />
       <span className="chip absolute top-3 left-3 bg-white/15 text-white">Chapter {position}</span>
       <span className="absolute inset-0 grid place-items-center">
-        <span className="grid size-16 place-items-center rounded-full bg-accent text-accent-ink shadow-(--glow-accent) transition-transform duration-200 group-hover:scale-110 lg:size-20">
+        <span className="grid size-16 place-items-center rounded-full bg-white text-brand shadow-pop transition-transform duration-200 group-hover:scale-110 lg:size-20">
           <Play size={28} fill="currentColor" strokeWidth={0} className="translate-x-0.5" />
         </span>
       </span>
@@ -135,7 +135,7 @@ export default function Home() {
   const { data: projects } = useGet('/api/projects')
   const { data: matched } = useGet('/api/opportunities?limit=3')
 
-  if (error) return <p role="alert" className="card text-accent-text">{error}</p>
+  if (error) return <p role="alert" className="card text-danger-text">{error}</p>
   if (!learn || !me || !projects || !matched) return <div className="flex flex-col gap-6" role="status" aria-label="Loading"><div className="h-10 w-2/3 rounded-xl skeleton" /><div className="h-64 rounded-3xl skeleton" /><div className="h-48 rounded-3xl skeleton" /></div>
   if (!learn.track) return <Navigate to="/track" replace />
   const stairs: Row[] = learn.steps.filter((step: Row) => step.kind === 'module')
@@ -167,7 +167,7 @@ export default function Home() {
             <Flame size={18} aria-hidden="true" className="flicker" />
             <span><Tally value={learn.streak} name={`streak:${me.id}`} />-day streak</span>
           </div>
-          <div className="chip bg-pale text-link shadow-card">
+          <div className="chip bg-accent-tint text-accent-text shadow-card">
             <Zap size={18} aria-hidden="true" />
             <span><Tally value={xp} name={`xp:${me.id}`} /> XP</span>
           </div>
@@ -177,7 +177,7 @@ export default function Home() {
       {learn.streak > 0 && !learn.studied_today && learn.next && (
         <section className="card rise flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" aria-label="Streak reminder">
           <SteppySays mood="sleepy" size={88}>Zzz… your streak misses you!</SteppySays>
-          <Link to={`/lesson/${learn.next.id}`} {...hot(`/lesson/${learn.next.id}`)} className="btn-orange sm:w-auto sm:px-6">Do one lesson today</Link>
+          <Link to={`/lesson/${learn.next.id}`} {...hot(`/lesson/${learn.next.id}`)} className="btn-blue sm:w-auto sm:px-6">Do one lesson today</Link>
         </section>
       )}
 
@@ -194,7 +194,7 @@ export default function Home() {
             </div>
             <div>
               <div className="h-3 overflow-hidden rounded-full bg-white/20">
-                <div className="fill h-full rounded-full bg-accent" style={{ width: `${Math.max(learn.percent, 2)}%` }} />
+                <div className="fill h-full rounded-full bg-brand" style={{ width: `${Math.max(learn.percent, 2)}%` }} />
               </div>
               <div className="mt-2 flex justify-between text-sm text-onblue">
                 <span>{learn.done} of {learn.total} chapters</span>
@@ -204,7 +204,7 @@ export default function Home() {
             {learn.next && (estimate
               ? <p className="text-sm text-onblue">{estimate}</p>
               : <p className="text-sm text-onblue">Want to know how long it could take? <button type="button" onClick={() => document.getElementById('settings')?.scrollIntoView()} className="inline-flex min-h-11 items-center font-semibold underline">Set your study hours</button>.</p>)}
-            <Link to={nextTo} {...hot(nextTo)} className="btn-orange h-14 text-lg lg:w-auto lg:self-start lg:px-10">
+            <Link to={nextTo} {...hot(nextTo)} className="btn-blue h-14 text-lg lg:w-auto lg:self-start lg:px-10">
               <Play size={18} aria-hidden="true" fill="currentColor" strokeWidth={0} />
               {learn.next ? 'Continue lesson' : 'See your certificate'}
             </Link>
@@ -242,13 +242,13 @@ export default function Home() {
         <h2 className="h2">Your next steps</h2>
         <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
           <Link to="/build" {...hot('/build')} className="card lift-card rise flex flex-col gap-3">
-            <span className="flex size-12 items-center justify-center rounded-2xl bg-accent-tint text-accent-text"><Layers size={24} aria-hidden="true" /></span>
+            <span className="flex size-12 items-center justify-center rounded-2xl bg-sky text-link"><Layers size={24} aria-hidden="true" /></span>
             <span>
               <span className="eyebrow block text-muted">Portfolio · {projects.filter((p: Row) => p.status === 'reviewed').length} of {projects.length} ready</span>
               <span className="h3 mt-1 block">{nextProject ? nextProject.title : 'All projects done'}</span>
             </span>
             <span className="grid grid-cols-3 gap-1.5" aria-hidden="true">
-              {projects.map((p: Row) => <span key={p.id} className={`fill h-2 rounded-full ${p.status === 'reviewed' ? 'bg-brand' : p.status === 'locked' ? 'bg-soft' : 'bg-accent'}`} />)}
+              {projects.map((p: Row) => <span key={p.id} className={`fill h-2 rounded-full ${p.status === 'reviewed' ? 'bg-brand' : p.status === 'locked' ? 'bg-soft' : 'bg-brand/45'}`} />)}
             </span>
             <span className="small text-muted">{nextProject?.status === 'locked' ? nextProject.unlock_text : 'Build a real project for your portfolio.'}</span>
           </Link>
@@ -288,7 +288,7 @@ export default function Home() {
           <div className="grid gap-3 lg:grid-cols-2 lg:gap-4">
             {matched.slice(1).map((o: Row, n: number) => (
               <Link key={o.id} to={`/opportunities/${o.id}`} {...hot(`/opportunities/${o.id}`)} style={{ animationDelay: `${n * 0.05}s` }} className="card lift-card rise flex items-center gap-4 p-4 lg:p-4">
-                {o.flyer_url ? <img src={o.flyer_url} alt="" width="56" height="56" loading="lazy" decoding="async" className="size-14 shrink-0 rounded-2xl object-cover" /> : <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-accent-tint text-accent-text"><Zap size={22} aria-hidden="true" /></span>}
+                {o.flyer_url ? <img src={o.flyer_url} alt="" width="56" height="56" loading="lazy" decoding="async" className="size-14 shrink-0 rounded-2xl object-cover" /> : <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-sky text-link"><Zap size={22} aria-hidden="true" /></span>}
                 <span className="min-w-0 flex-1">
                   <span className="eyebrow block text-muted">{o.type}{o.location && ` · ${o.location}`}</span>
                   <span className="block text-base font-semibold">{o.title}</span>

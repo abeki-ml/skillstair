@@ -52,7 +52,7 @@ function Inline({ text, onJump }: { text: string; onJump?: (seconds: number) => 
         if (jump) {
           const seconds = Number(jump[1]) * 60 + Number(jump[2])
           return onJump
-            ? <button key={i} type="button" onClick={() => onJump(seconds)} className="mx-1 my-1 inline-flex min-h-11 items-center gap-1.5 rounded-full border-b-4 border-black/25 bg-accent px-4 text-[15px] font-bold text-accent-ink hover:brightness-95"><Play size={14} fill="currentColor" strokeWidth={0} aria-hidden="true" />Jump to {clockOf(seconds)}</button>
+            ? <button key={i} type="button" onClick={() => onJump(seconds)} className="mx-1 my-1 inline-flex min-h-11 items-center gap-1.5 rounded-full border-b-4 border-black/25 bg-brand px-4 text-[15px] font-bold text-white hover:bg-brand-dark"><Play size={14} fill="currentColor" strokeWidth={0} aria-hidden="true" />Jump to {clockOf(seconds)}</button>
             : <b key={i}>{clockOf(seconds)}</b>
         }
         return part.startsWith('`') && part.endsWith('`') && part.length > 2 ? <code key={i} className="rounded bg-soft px-1.5 py-0.5 text-[0.9em]">{part.slice(1, -1)}</code>
@@ -75,7 +75,7 @@ function MessageText({ text, onJump }: { text: string; onJump?: (seconds: number
 function OpportunityCard({ o }: { o: Row }) {
   return (
     <div className="mt-3 rounded-2xl border border-line bg-page p-3.5">
-      <p className="text-xs font-semibold tracking-widest text-accent-text uppercase">{o.type}{o.location && ` · ${o.location}`}</p>
+      <p className="text-xs font-semibold tracking-widest text-link uppercase">{o.type}{o.location && ` · ${o.location}`}</p>
       <p className="mt-1 text-lg leading-snug font-semibold">{o.title}</p>
       <p className="text-sm text-muted">{o.organisation}{o.event_text ? ` · ${o.event_text}` : o.deadline_text ? ` · Closes ${o.deadline_text}` : ''}</p>
       <Link to={`/opportunities/${o.id}`} {...hot(`/opportunities/${o.id}`)} className="link mt-1 inline-flex">See details</Link>
@@ -131,8 +131,8 @@ function GuideChat({ variant, lessonId, prefill, onJump }: { variant: 'page' | '
   }, [count, pending?.text.length, calm, variant])
 
   // No internet and nothing remembered yet: say so plainly (with answers already remembered, the chat opens and sending says it)
-  if ((!history || !me) && !online) return <p role="alert" className="card m-4 text-accent-text">You're offline. Connect to ask Steppy.</p>
-  if (error) return <p role="alert" className="card text-accent-text">{error}</p>
+  if ((!history || !me) && !online) return <p role="alert" className="card m-4 text-danger-text">You're offline. Connect to ask Steppy.</p>
+  if (error) return <p role="alert" className="card text-danger-text">{error}</p>
   if (!history || !me) return <div className="flex flex-col gap-3 p-1" role="status" aria-label="Loading"><div className="h-16 w-3/4 rounded-3xl skeleton" /><div className="h-24 rounded-3xl skeleton" /></div>
   const firstName = (me.full_name ?? '').split(' ')[0] || 'there'
   const greeting = `Hi ${firstName}! I'm Steppy. I can explain lessons, help with your code, suggest where to start, and find grants, internships and tech events from our own list. What do you need?`
@@ -164,7 +164,7 @@ function GuideChat({ variant, lessonId, prefill, onJump }: { variant: 'page' | '
     box.current?.focus()
   }
 
-  const bubble = (role: string) => `max-w-[92%] px-4 py-3.5 text-base leading-snug shadow-card ${role === 'user' ? 'self-end rounded-3xl rounded-br-md bg-linear-to-br from-[#2447b0] to-brand text-white' : 'min-w-0 max-w-full rounded-3xl rounded-bl-md border border-line bg-card'}`
+  const bubble = (role: string) => `max-w-[92%] px-4 py-3.5 text-base leading-snug shadow-card ${role === 'user' ? 'self-end rounded-3xl rounded-br-md bg-brand text-white' : 'min-w-0 max-w-full rounded-3xl rounded-bl-md border border-line bg-card'}`
 
   // A message from Steppy: his face stands next to the bubble (he is thinking while an answer is being written)
   const fromSteppy = (key: string | number, thinking: boolean, body: React.ReactNode) => (
@@ -205,7 +205,7 @@ function GuideChat({ variant, lessonId, prefill, onJump }: { variant: 'page' | '
       </div>
 
       <div className={variant === 'panel' ? 'border-t border-line bg-card p-3' : 'sticky -bottom-21 z-10 flex flex-col gap-3 rounded-3xl border border-line bg-card/95 p-3 shadow-lg backdrop-blur-sm lg:-bottom-16'}>
-        {problem && <p role="alert" className="mb-2 rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent-text">{problem}</p>}
+        {problem && <p role="alert" className="mb-2 rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{problem}</p>}
         <div className="mb-2.5 flex gap-2 overflow-x-auto pb-1 lg:flex-wrap lg:overflow-visible" role="group" aria-label="Starter questions">
           {chips.map((c) => (
             <button key={c.text} type="button" onClick={() => pick(c)} disabled={busy} className="min-h-11 shrink-0 rounded-full border border-line-dark bg-card px-4 text-[15px] font-semibold shadow-card hover:bg-pale active:translate-y-px disabled:opacity-50">{c.text}</button>
@@ -216,7 +216,7 @@ function GuideChat({ variant, lessonId, prefill, onJump }: { variant: 'page' | '
           <textarea ref={box} id={`ask-${variant}`} value={text} rows={text.includes('\n') ? 4 : 1} maxLength={6000} onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(text) } }}
             placeholder="Ask about a lesson, your code, or opportunities..." className="input max-h-48 min-h-13 flex-1 resize-none rounded-2xl" />
-          <button type="submit" disabled={busy || !text.trim()} aria-label="Send" className="flex size-13 shrink-0 items-center justify-center rounded-2xl border-b-4 border-black/20 bg-accent text-accent-ink shadow-(--glow-accent) hover:brightness-95 active:translate-y-0.5 disabled:opacity-50 disabled:shadow-none">
+          <button type="submit" disabled={busy || !text.trim()} aria-label="Send" className="flex size-13 shrink-0 items-center justify-center rounded-2xl border-b-4 border-black/20 bg-brand text-white shadow-(--glow-brand) hover:bg-brand-dark active:translate-y-0.5 disabled:opacity-50 disabled:shadow-none">
             <Send size={22} aria-hidden="true" />
           </button>
         </form>

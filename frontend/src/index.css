@@ -46,28 +46,33 @@
   line-gap-override: 0%;
 }
 
-/* Skillstair colours and fonts (from AGENTS.md) */
+/* Skillstair colours and fonts (see AGENTS.md and the palette table in AGENT_LOG.md).
+   The blue is the Health ID blue (#1570EF, read from healthidentitydirectory.com). Orange is only for Steppy, XP, streaks and celebrations. */
 @theme {
-  --color-brand: #1e3a8a;
-  --color-brand-dark: #172554;
+  --color-brand: #1570ef; /* main buttons, progress, selected: white text on it is 4.6:1 */
+  --color-brand-dark: #125fd0; /* hover */
+  --color-brand-press: #0f4fb0; /* pressed */
   /* Colours that change in dark mode (see the .dark block below) */
   --color-card: #ffffff;
-  --color-night: #0b1533;
-  --color-link: #1e3a8a;
-  --color-link-dark: #172554;
-  --color-onblue: #dbe4ff;
-  --color-accent: #f97316;
+  --color-night: #0a1a3f; /* deep blue: the gradient base, the footer, tooltips */
+  --color-link: #1156c4; /* blue TEXT on white and on pale blue (6.7:1 on white) */
+  --color-link-dark: #0e47a0;
+  --color-onblue: #dce8ff; /* text on the deep blue gradient */
+  --color-accent: #f97316; /* orange: Steppy, XP, streaks, celebrations only */
   --color-accent-ink: #431407;
   --color-accent-tint: #ffedd5;
   --color-accent-text: #9a3412;
-  --color-ink: #0b1533;
-  --color-muted: #4b5675;
-  --color-page: #f8faff;
-  --color-line: #e1e6f0;
-  --color-line-dark: #c9d2e3;
-  --color-soft: #e8ecf5;
-  --color-sky: #dbe4ff;
-  --color-pale: #eef2ff;
+  --color-danger-tint: #fef3f2; /* mistakes and warnings are red, never orange */
+  --color-danger-text: #b42318;
+  --color-ink: #101828;
+  --color-muted: #475467;
+  --color-page: #ffffff;
+  --color-wash: #f7f8fa; /* very light grey sections */
+  --color-line: #eaecf0;
+  --color-line-dark: #d0d5dd;
+  --color-soft: #eef1f6;
+  --color-sky: #ddeafd; /* soft blue background */
+  --color-pale: #eef4fe; /* paler blue background */
   --font-heading: 'Plus Jakarta Sans', 'Plus Jakarta Sans Fallback', Arial, sans-serif;
   --font-sans: 'Inter', 'Inter Fallback', Arial, sans-serif;
 
@@ -75,15 +80,15 @@
      SPACING: an 8px grid. Use gap/padding/margin of 2 (8px), 4 (16px), 6 (24px), 8 (32px), 12 (48px), 16 (64px). Half steps (1 = 4px, 3 = 12px) only inside small controls.
      TYPE SCALE: .display (landing hero), .h1 (screen title), .h2 (section title), .h3 (card title), body (16px), .small (14px), .eyebrow (12px label).
      RADIUS: 16px for controls (buttons, inputs, chips: rounded-2xl), 24px for cards and panels (rounded-3xl or .card), full for pills and avatars.
-     DEPTH: soft layered shadows (shadow-card for resting cards, shadow-lift for hover, shadow-pop for menus and panels) and ONE glow, on the main orange button.
+     DEPTH: soft layered shadows (shadow-card for resting cards, shadow-lift for hover, shadow-pop for menus and panels) and ONE glow, on the main blue button.
      MOTION: only transform and opacity, 0.15s for presses and hovers, 0.25s for things that appear, always ease-out (--ease-smooth), nothing blocks a tap, and "reduce motion" turns it all off. */
   --radius-card: 1.5rem;
   --radius-control: 1rem;
   --ease-smooth: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --shadow-card: 0 1px 2px rgb(11 21 51 / 0.04), 0 4px 12px -2px rgb(11 21 51 / 0.06), 0 14px 28px -14px rgb(11 21 51 / 0.1);
-  --shadow-lift: 0 2px 4px rgb(11 21 51 / 0.05), 0 10px 24px -6px rgb(11 21 51 / 0.12), 0 28px 48px -20px rgb(30 58 138 / 0.22);
-  --shadow-pop: 0 4px 8px rgb(11 21 51 / 0.06), 0 18px 40px -8px rgb(11 21 51 / 0.2), 0 40px 80px -30px rgb(11 21 51 / 0.25);
-  --glow-accent: 0 10px 28px -6px rgb(249 115 22 / 0.55);
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 4px 12px -2px rgb(16 24 40 / 0.06), 0 14px 28px -14px rgb(16 24 40 / 0.08);
+  --shadow-lift: 0 2px 4px rgb(16 24 40 / 0.05), 0 10px 24px -6px rgb(16 24 40 / 0.1), 0 28px 48px -20px rgb(21 112 239 / 0.22);
+  --shadow-pop: 0 4px 8px rgb(16 24 40 / 0.06), 0 18px 40px -8px rgb(16 24 40 / 0.16), 0 40px 80px -30px rgb(10 26 63 / 0.25);
+  --glow-brand: 0 10px 24px -8px rgb(21 112 239 / 0.55);
 }
 
 /* Dark mode: the class "dark" is put on <html> (by index.html and the switch). Only the colour names change, so every screen follows.
@@ -94,25 +99,29 @@
 @custom-variant dark (&:where(.dark, .dark *));
 :root.dark {
   color-scheme: dark;
-  --color-page: #0b1220;
-  --color-card: #131d33;
-  --color-ink: #eaf0ff;
-  --color-muted: #aab5d1;
-  --color-line: #27334f;
-  --color-line-dark: #3d4d73;
-  --color-soft: #1c2742;
-  --color-sky: #22305a;
-  --color-pale: #18233f;
-  --color-brand: #3556c7;
-  --color-brand-dark: #2a46a8;
-  --color-link: #a5bdff;
-  --color-link-dark: #cddaff;
+  --color-page: #0a1224;
+  --color-card: #101a30;
+  --color-ink: #eaf0fa;
+  --color-muted: #a8b3c9;
+  --color-line: #22304a;
+  --color-line-dark: #34456a;
+  --color-wash: #0d162b;
+  --color-soft: #17233d;
+  --color-sky: #14315f;
+  --color-pale: #0f1d38;
+  --color-brand: #1f6feb; /* the same blue; white text on it is 4.6:1 */
+  --color-brand-dark: #1a5fcf;
+  --color-brand-press: #174fb0;
+  --color-link: #7db2ff; /* the same blue, brighter, for text on the dark background (8:1) */
+  --color-link-dark: #a9cbff;
   --color-accent-tint: #3a2414;
   --color-accent-text: #fdba74;
+  --color-danger-tint: #3a1717;
+  --color-danger-text: #fda29b;
   --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 20px -6px rgb(0 0 0 / 0.45);
   --shadow-lift: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 2px 4px rgb(0 0 0 / 0.35), 0 16px 32px -8px rgb(0 0 0 / 0.55);
   --shadow-pop: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 8px 16px rgb(0 0 0 / 0.4), 0 32px 64px -16px rgb(0 0 0 / 0.7);
-  --glow-accent: 0 10px 30px -6px rgb(249 115 22 / 0.45);
+  --glow-brand: 0 10px 28px -8px rgb(31 111 235 / 0.6);
 }
 
 html {
@@ -121,20 +130,14 @@ html {
 
 body {
   background-color: var(--color-page);
-  /* a very light gradient mesh: a hint of blue at the top right, a hint of orange at the top left */
-  background-image: radial-gradient(48rem 32rem at 100% -8%, rgb(30 58 138 / 0.07), transparent 65%), radial-gradient(36rem 26rem at -6% 4%, rgb(249 115 22 / 0.06), transparent 65%);
-  background-repeat: no-repeat;
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
-:root.dark body {
-  background-image: radial-gradient(48rem 32rem at 100% -8%, rgb(53 86 199 / 0.16), transparent 65%), radial-gradient(36rem 26rem at -6% 4%, rgb(249 115 22 / 0.07), transparent 65%);
-}
 
 /* One clear focus ring everywhere (keyboard users) */
 :focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--color-brand);
   outline-offset: 2px;
   border-radius: 6px;
 }
@@ -160,22 +163,21 @@ body {
   .inset {
     @apply rounded-2xl bg-pale p-4;
   }
-  /* The blue hero surface: a deep blue gradient with the faint block pattern and a soft top highlight */
+  /* The signature surface: a rounded panel of deep blue "liquid light" (the picture is public/illustrations/fluid-*.avif; see the .fluid rules at the bottom) */
   .hero {
-    @apply relative overflow-hidden rounded-3xl bg-linear-to-br from-[#2447b0] via-brand to-[#14286b] text-white shadow-lift;
+    @apply relative overflow-hidden rounded-3xl text-white shadow-lift;
   }
-  :root.dark .hero {
-    @apply from-[#3f63d6] via-brand to-[#223a8f];
+  /* The deep blue surface for pictures that are drawn with CSS (lesson placeholder, profile cover) */
+  .deep {
+    background: linear-gradient(135deg, #1c63d6 0%, #0f3f9e 52%, #0a1a3f 100%);
   }
   /* A small round label: streak, XP, status */
   .chip {
     @apply inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-sm font-bold;
   }
+  /* The ONE main button of a screen: the brand blue with a soft glow */
   .btn-blue {
     @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-b-4 border-black/25 px-4 text-base font-semibold bg-brand text-white hover:bg-brand-dark active:border-b-2 disabled:border-transparent disabled:bg-soft disabled:text-muted;
-  }
-  .btn-orange {
-    @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-b-4 border-black/20 px-4 text-base font-bold bg-accent text-accent-ink hover:brightness-95 active:border-b-2 disabled:opacity-50;
   }
   .btn-outline {
     @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-b-4 border-line-dark px-4 text-base font-semibold bg-card text-ink hover:bg-pale active:border-b-2;
@@ -198,7 +200,7 @@ body {
     @apply text-sm leading-5;
   }
   .eyebrow {
-    @apply text-xs font-semibold tracking-widest text-accent-text uppercase;
+    @apply text-xs font-semibold tracking-widest text-link uppercase;
   }
   .input {
     @apply h-13 w-full rounded-xl border border-line-dark bg-card px-3.5 text-[15px] text-ink;
@@ -242,12 +244,12 @@ body {
   }
 
   /* Motion: gentle lift on hover, and a glow that fades in (opacity only) */
-  :is(.btn-blue, .btn-orange, .btn-outline, .lift) {
+  :is(.btn-blue, .btn-outline, .lift) {
     position: relative;
     isolation: isolate;
     transition: translate 0.15s ease-out;
   }
-  :is(.btn-blue, .btn-orange, .btn-outline, .lift)::before {
+  :is(.btn-blue, .btn-outline, .lift)::before {
     content: '';
     position: absolute;
     inset: 0;
@@ -256,29 +258,29 @@ body {
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.2s;
-    box-shadow: 0 10px 22px -8px var(--glow, rgb(30 58 138 / 0.35));
+    box-shadow: 0 10px 22px -8px var(--glow, rgb(21 112 239 / 0.35));
   }
-  :is(.btn-blue, .btn-orange, .btn-outline, .lift):hover:not(:disabled) {
+  :is(.btn-blue, .btn-outline, .lift):hover:not(:disabled) {
     translate: 0 -2px;
   }
-  :is(.btn-blue, .btn-orange, .btn-outline, .lift):hover:not(:disabled)::before {
+  :is(.btn-blue, .btn-outline, .lift):hover:not(:disabled)::before {
     opacity: 1;
   }
-  :is(.btn-blue, .btn-orange, .btn-outline):active:not(:disabled) {
+  :is(.btn-blue, .btn-outline):active:not(:disabled) {
     translate: 0 2px;
   }
-  /* The main button of a screen: orange, with ONE soft glow that is always there and grows a little on hover (opacity only) */
-  .btn-orange {
-    --glow: rgb(249 115 22 / 0.55);
+  /* The main button has ONE soft glow that is always there and grows a little on hover (opacity only) */
+  .btn-blue {
+    --glow: rgb(21 112 239 / 0.55);
   }
-  .btn-orange::before {
+  .btn-blue::before {
     opacity: 0.6;
-    box-shadow: var(--glow-accent);
+    box-shadow: var(--glow-brand);
   }
-  .btn-orange:hover:not(:disabled)::before {
+  .btn-blue:hover:not(:disabled)::before {
     opacity: 1;
   }
-  .btn-orange:disabled::before {
+  .btn-blue:disabled::before {
     opacity: 0;
   }
   /* A card that lifts when you point at it (transform and a shadow that fades in, both cheap) */

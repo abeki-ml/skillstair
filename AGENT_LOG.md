@@ -597,3 +597,47 @@ Things I learned on the way: (a) the gradient became the LCP element (the larges
 `story_checks` (browser, 34 checks): four labelled demos; none built or playing at the top; only the one on screen is live; it plays; off screen it pauses; only transform and opacity are animated (read from the browser's animation list); with "reduce motion" nothing runs and the last caption, "Passed 3/3", the open padlock, "Your Name" and a still gradient show; no sideways scroll at 390/800/1280; every control on sign-in is at least 44px; labels, tabs, panel shown only on laptops, no console errors. Old suites still pass: auth 19/19, early 8/8, job2 60/60, cc2 64/64, sw 14/14, hls 31/31, rollback 8/8. Backend 89 tests.
 Self-review with screenshots (also mid-animation, 5 moments per demo, light and dark, 390 and 1280) and my score out of 10: landing hero laptop light 9, dark 9, phone 8 (the progress card is below the first screen on a phone); demos laptop 9, phone 8 (the quiz card has an empty strip until "Passed 3/3" appears); sign-in laptop 9, phone 8. Things I fixed after looking: white-on-white heading in the progress card (it inherited the hero's white text), "Locked" tag showing "Open" before the padlock opens, the "Step 4 unlocked!" pill covering Steppy's head, a truncated lesson title at 390px, a 32px logo link on sign-in, the faint block pattern in the gradient. Nothing is below 8.
 **Known limits:** the landing CLS rose from 0.031 to 0.047 (still "good", under 0.05): it comes from the web font arriving. On phones that have no Arial (many Androids) the stand-in font is the phone's own, so a small shift can still happen there; I could not measure Roboto here. The sample "Your Name", the caption lines and the quiz question in the demos are made-up demo text, not lesson content.
+
+---
+
+# Rebrand job: premium blue-and-white design
+
+## Part 1: Colours
+
+### 1. The blue, read from healthidentitydirectory.com with Playwright (computed styles, `/patients` page)
+| Thing | Value read |
+|---|---|
+| "Get your Health ID" button | `linear-gradient(#5b9bf8 0%, #2a6ee6 48%, #1b54c4 100%)`, edge `#1a4fb8`, white text, weight 600 |
+| Their hover blue | `#6aa6fa → #3279ef → #1e5ad0` |
+| Solid brand blue ("Support chat", "Send request", links) | `#1570EF` |
+| Soft brand tint | `#3b8cff1f` (12% blue) |
+| Brighter blue for dark backgrounds | `#84b6ff`, hero accent `#5a9dff` |
+| Focus ring | `0 0 0 4px #086dd929` |
+| Headings / body / borders | `#101828` / `#475467` (also `#667085`) / `#EAECF0`, `#D0D5DD` |
+| Font | Inter |
+I used the flat solid blue `#1570EF` for buttons (a flat colour is cheaper to draw than their metal gradient and easier to check for contrast). Nothing was copied from their code, only the colour values.
+
+### 2. Our palette (tokens in `frontend/src/index.css`)
+| Token | Light | Dark |
+|---|---|---|
+| brand (main buttons, bars, rings) | #1570EF | #1F6FEB |
+| brand-dark (hover) / brand-press | #125FD0 / #0F4FB0 | #1A5FCF / #174FB0 |
+| link (blue TEXT) | #1156C4 | #7DB2FF |
+| page / card | #FFFFFF / #FFFFFF | #0A1224 / #101A30 |
+| wash (very light grey sections) | #F7F8FA | #0D162B |
+| ink / muted | #101828 / #475467 | #EAF0FA / #A8B3C9 |
+| line / line-dark | #EAECF0 / #D0D5DD | #22304A / #34456A |
+| sky / pale (soft blues) | #DDEAFD / #EEF4FE | #14315F / #0F1D38 |
+| night (deep navy for gradients) | #0A1A3F | same |
+| danger tint / text (errors, warnings) | #FEF3F2 / #B42318 | #3A1717 / #FDA29B |
+| ORANGE accent / ink / tint / text | #F97316 / #431407 / #FFEDD5 / #9A3412 | tint and text adjusted for dark |
+
+### 3. Orange policy
+Orange is used ONLY for: Steppy, XP (Home chip, Profile tile, "+XP" pill), streak chips, celebrations (confetti, "Badge earned", the just-unlocked padlock) and the top block of the logo (the logo shape is kept as asked). Main buttons (`btn-blue`), links, focus rings, progress bars, steps, the video player and the Play/CC buttons are blue. Errors and warnings are red (`danger-*`), never orange. `.btn-orange` was removed.
+
+### 4. Contrast (WCAG AA, checked with a script, every text pair)
+White on brand 4.57 (dark mode 4.63), link on white 6.66, muted on white 7.69, link on dark card 7.99. All text pairs pass 4.5:1. One thing I found: brand blue used AS TEXT on the dark page is only 4.03, so blue text always uses `text-link`, never `text-brand`.
+
+### 5. Checks
+Backend 89 passed; `tsc` and lint clean; build passes the speed budget (first-visit JS 138.7 KB of 170, CSS 14.3 KB of 20).
+`.hero` has no background yet: Part 2 gives it the new gradient picture.

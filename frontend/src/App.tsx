@@ -221,7 +221,7 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
         <Logo />
         <nav aria-label="Main" className="flex flex-col gap-1">
           {tabs.map((t) => (
-            <NavLink key={t.to} to={t.to} {...hot(t.to)} className={({ isActive }) => `relative flex min-h-12 items-center gap-3 rounded-2xl px-4 text-[15px] font-semibold ${isActive ? 'bg-pale text-link after:absolute after:inset-y-3 after:left-0 after:w-1 after:rounded-full after:bg-accent' : 'text-muted hover:bg-pale hover:text-ink'}`}>
+            <NavLink key={t.to} to={t.to} {...hot(t.to)} className={({ isActive }) => `relative flex min-h-12 items-center gap-3 rounded-2xl px-4 text-[15px] font-semibold ${isActive ? 'bg-pale text-link after:absolute after:inset-y-3 after:left-0 after:w-1 after:rounded-full after:bg-brand' : 'text-muted hover:bg-pale hover:text-ink'}`}>
               <t.icon size={20} aria-hidden="true" />
               {t.label}
             </NavLink>
@@ -253,7 +253,7 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
             <div role="alertdialog" aria-modal="true" aria-labelledby="leave-title" className="flex w-full max-w-md flex-col gap-3 rounded-3xl bg-card p-5 shadow-xl">
               <h2 id="leave-title" className="h2">Remove your downloads from this device?</h2>
               <p className="text-base text-muted">You have {downloads.length} downloaded {downloads.length === 1 ? 'lesson' : 'lessons'}. If you keep them, they are here when you sign in again.</p>
-              <button type="button" onClick={() => finishLeaving(true)} className="btn-orange">Remove them and sign out</button>
+              <button type="button" onClick={() => finishLeaving(true)} className="btn-blue">Remove them and sign out</button>
               <button type="button" onClick={() => finishLeaving(false)} className="btn-outline">Keep them and sign out</button>
               <button type="button" onClick={() => setAsking(false)} autoFocus className="link flex min-h-11 items-center justify-center text-sm">Cancel</button>
             </div>
@@ -300,7 +300,7 @@ function AskSteppy({ pathname }: { pathname: string }) {
     <div className="print:hidden">
       {!open && !onLesson && (
         <button type="button" onClick={() => setOpen(true)} onPointerEnter={() => GuidePanel.start().catch(() => undefined)} aria-label="Ask Steppy"
-          className="lift fixed right-8 bottom-8 z-30 hidden h-14 items-center justify-center gap-2 rounded-full bg-accent px-6 font-semibold text-accent-ink shadow-pop ring-4 ring-page/80 hover:brightness-95 lg:flex">
+          className="lift fixed right-8 bottom-8 z-30 hidden h-14 items-center justify-center gap-2 rounded-full bg-brand px-6 font-semibold text-white shadow-pop ring-4 ring-page/80 hover:bg-brand-dark lg:flex">
           <Steppy mood="avatar" size={36} decorative still />
           <span className="hidden lg:inline">Ask Steppy</span>
         </button>
@@ -404,7 +404,7 @@ export default function App() {
   return (
     <div className={framed ? 'flex h-dvh flex-col pt-[env(safe-area-inset-top)] print:block print:h-auto print:pt-0' : ''}>
       {loggedIn && !online && framed && (
-        <div role="status" className="flex shrink-0 flex-wrap items-center justify-center gap-x-2 bg-accent-tint px-4 py-1 text-sm font-semibold text-accent-text print:hidden">
+        <div role="status" className="flex shrink-0 flex-wrap items-center justify-center gap-x-2 bg-sky px-4 py-1 text-sm font-semibold text-link print:hidden">
           <WifiOff size={16} aria-hidden="true" />
           You're offline.
           {pathname !== '/downloads' && <Link to="/downloads" {...hot('/downloads')} className="flex min-h-11 items-center underline">Open your downloads</Link>}

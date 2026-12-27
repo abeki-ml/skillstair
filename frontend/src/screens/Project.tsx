@@ -14,7 +14,7 @@ export default function Project() {
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
 
-  if (error) return <div className="page-narrow"><p role="alert" className="card text-accent-text">{error}</p><Link to="/build" className="link">Back to Build</Link></div>
+  if (error) return <div className="page-narrow"><p role="alert" className="card text-danger-text">{error}</p><Link to="/build" className="link">Back to Build</Link></div>
   if (!project) return <div className="flex flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
   const messages = [...project.messages, ...chat]
   const reviewed = project.status === 'reviewed'
@@ -75,7 +75,7 @@ export default function Project() {
             <ol className="flex flex-col gap-3.5">
               {project.milestones.map((m: Row, i: number) => (
                 <li key={m.title} className="flex items-start gap-3 text-base">
-                  <span className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border-2 text-white ${m.status !== 'todo' ? 'border-brand bg-brand' : i === project.current ? 'border-accent bg-accent-tint' : 'border-line-dark'}`} aria-hidden="true">
+                  <span className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border-2 text-white ${m.status !== 'todo' ? 'border-brand bg-brand' : i === project.current ? 'border-brand bg-pale' : 'border-line-dark'}`} aria-hidden="true">
                     {m.status !== 'todo' && <Check size={16} aria-hidden="true" />}
                   </span>
                   <span>
@@ -121,7 +121,7 @@ export default function Project() {
             <div className="flex flex-col items-center gap-2 rounded-xl bg-pale p-4 text-center">
               <Steppy mood="think" size={130} />
               <p className="text-[15px] text-muted">No feedback yet. Let's think it through together: ask the coach for a hint, or paste your work to get it checked.</p>
-              <button type="button" onClick={() => { setText('Can I have a hint for my current milestone?'); document.getElementById('coach')?.focus() }} className="btn-orange w-auto px-6">Ask for a hint</button>
+              <button type="button" onClick={() => { setText('Can I have a hint for my current milestone?'); document.getElementById('coach')?.focus() }} className="btn-blue w-auto px-6">Ask for a hint</button>
             </div>
           )}
           <div className="flex max-h-96 flex-col gap-3 overflow-y-auto" aria-live="polite">
@@ -130,7 +130,7 @@ export default function Project() {
             ))}
             {busy && <p className="text-sm text-muted">The coach is thinking...</p>}
           </div>
-          {problem && <p role="alert" className="rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent-text">{problem}</p>}
+          {problem && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{problem}</p>}
           <form onSubmit={ask} className="flex gap-3">
             <label htmlFor="coach" className="sr-only">Message the Project Coach</label>
             <input id="coach" value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask the coach or paste your work" className="input flex-1 rounded-2xl" />

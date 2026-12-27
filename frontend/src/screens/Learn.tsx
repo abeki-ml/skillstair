@@ -60,7 +60,7 @@ export function ModuleStairs({ modules, height = 120, from, remember }: { module
     <div className="relative" style={{ height }} role="img" aria-label={`${done} of ${count} steps climbed`}>
       <div className="absolute inset-x-0 bottom-0 flex items-end gap-1" style={{ height: height - head + 4 }}>
         {modules.map((mod, i) => (
-          <div key={i} className={`relative flex flex-1 items-start justify-center rounded-t-lg pt-1.5 font-heading text-sm font-bold ${mod.status === 'done' ? 'bg-accent text-accent-ink' : mod.status === 'current' || i === standing ? 'step-glow bg-accent-tint text-accent-text ring-2 ring-accent' : 'bg-soft text-muted'}`} style={{ height: stepHeight(i) }}>
+          <div key={i} className={`relative flex flex-1 items-start justify-center rounded-t-lg pt-1.5 font-heading text-sm font-bold ${mod.status === 'done' ? 'bg-brand text-white' : mod.status === 'current' || i === standing ? 'step-glow bg-pale text-link ring-2 ring-brand' : 'bg-soft text-muted'}`} style={{ height: stepHeight(i) }}>
             {i + 1}
           </div>
         ))}
@@ -76,7 +76,7 @@ export function ModuleStairs({ modules, height = 120, from, remember }: { module
 
 // How each step looks: icon and circle colours
 const look: Record<string, { icon: LucideIcon; circle: string }> = {
-  project: { icon: Layers, circle: 'bg-accent-tint text-accent-text' },
+  project: { icon: Layers, circle: 'bg-sky text-link' },
   done: { icon: Check, circle: 'bg-brand text-white' },
   locked: { icon: Lock, circle: 'bg-soft text-muted' },
   quiz: { icon: ClipboardCheck, circle: 'bg-soft text-muted' },
@@ -103,7 +103,7 @@ function Ring({ percent }: { percent: number }) {
     <div className="relative size-24 shrink-0">
       <svg viewBox="0 0 100 100" className="size-24 -rotate-90" aria-hidden="true">
         <circle cx="50" cy="50" r="42" fill="none" className="stroke-line" strokeWidth="10" />
-        <m.circle cx="50" cy="50" r="42" fill="none" stroke="#F97316" strokeWidth="10" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: percent / 100 }} transition={{ duration: 0.9, delay: 0.15, ease: 'easeOut' }} />
+        <m.circle cx="50" cy="50" r="42" fill="none" stroke="var(--color-brand)" strokeWidth="10" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: percent / 100 }} transition={{ duration: 0.9, delay: 0.15, ease: 'easeOut' }} />
       </svg>
       <span className="absolute inset-0 flex items-center justify-center h2">{percent}%</span>
     </div>
@@ -119,7 +119,7 @@ function LockedChapter({ chapter, previousTitle }: { chapter: Row; previousTitle
         <span className="w-5"><Lock size={16} aria-hidden="true" /></span>
         <span className="min-w-0 flex-1">{chapter.position}. {chapter.title}<span className="block text-xs">Pass the previous quiz to unlock</span></span>
       </button>
-      {why && <p role="status" className="mb-2 rounded-xl bg-accent-tint p-3 text-sm text-accent-text">This lesson is locked. Pass the quiz of <strong>{previousTitle}</strong> (2 of 3 right) and it opens.</p>}
+      {why && <p role="status" className="mb-2 rounded-xl bg-sky p-3 text-sm text-link">This lesson is locked. Pass the quiz of <strong>{previousTitle}</strong> (2 of 3 right) and it opens.</p>}
     </>
   )
 }
@@ -138,7 +138,7 @@ function Path() {
   // every chapter in order (to name the lesson before a locked one)
   const order: Row[] = (data?.steps ?? []).filter((st: Row) => st.kind === 'module').flatMap((st: Row) => st.chapters)
 
-  if (error) return <p role="alert" className="card text-accent-text">{error}</p>
+  if (error) return <p role="alert" className="card text-danger-text">{error}</p>
   if (!data) return <div className="grid gap-6 lg:grid-cols-[320px_1fr]" role="status" aria-label="Loading"><div className="h-96 rounded-3xl skeleton" /><div className="flex flex-col gap-4"><div className="h-32 rounded-3xl skeleton" /><div className="h-32 rounded-3xl skeleton" /><div className="h-32 rounded-3xl skeleton" /></div></div>
   if (!data.track) return <Navigate to="/track" replace />
 
@@ -160,7 +160,7 @@ function Path() {
           <div className="fill h-full rounded-full bg-brand" style={{ width: `${data.percent}%` }} />
         </div>
         <ModuleStairs modules={data.steps.filter((step: Row) => step.kind === 'module')} height={170} remember={data.track.id} />
-        {data.next && <Link to={`/lesson/${data.next.id}`} {...hot(`/lesson/${data.next.id}`)} className="btn-orange">Continue chapter {data.next.position}</Link>}
+        {data.next && <Link to={`/lesson/${data.next.id}`} {...hot(`/lesson/${data.next.id}`)} className="btn-blue">Continue chapter {data.next.position}</Link>}
         <Link to="/track" {...hot('/track')} className="link text-sm">Change track</Link>
       </section>
 
@@ -177,7 +177,7 @@ function Path() {
           </li>
         ) : (
           <li key={step.title} className={`card rise relative flex items-start gap-4 ${step.status === 'current' ? 'border-brand shadow-lift ring-2 ring-brand' : ''}`} style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }}>
-            {step.status === 'current' ? <Dot icon={Play} circle="bg-accent text-accent-ink" /> : <Dot icon={look[step.status].icon} circle={look[step.status].circle} />}
+            {step.status === 'current' ? <Dot icon={Play} circle="bg-brand text-white" /> : <Dot icon={look[step.status].icon} circle={look[step.status].circle} />}
             <div className="min-w-0 flex-1">
               {step.status === 'current' && <p className="eyebrow text-link">In progress</p>}
               <h2 className="h3">{step.title}</h2>
@@ -234,7 +234,7 @@ function FinalQuiz() {
   const [result, setResult] = useState<Row | null>(null)
   const [problem, setProblem] = useState('')
 
-  if (error) return <p role="alert" className="card text-accent-text">{error}</p>
+  if (error) return <p role="alert" className="card text-danger-text">{error}</p>
   if (!quiz) return <div className="flex flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
 
   // Sends the answers to be marked
@@ -268,7 +268,7 @@ function FinalQuiz() {
         <>
           <p className="text-base text-muted">{quiz.questions.length} questions. You need {quiz.pass_percent}% to pass. You can try again, and your best score counts.{quiz.best !== null && ` Best score so far: ${quiz.best}%.`}</p>
           {/* Steppy thinks while you answer, then celebrates a pass or cheers you on (one Steppy, so he hops when his mood changes) */}
-          <div role="status" className={`flex items-center gap-3 rounded-xl p-4 text-lg font-semibold ${!result ? 'bg-pale text-ink' : result.score >= quiz.pass_percent ? 'bg-sky text-link' : 'bg-accent-tint text-accent-text'}`}>
+          <div role="status" className={`flex items-center gap-3 rounded-xl p-4 text-lg font-semibold ${!result ? 'bg-pale text-ink' : result.score >= quiz.pass_percent ? 'bg-sky text-link' : 'bg-danger-tint text-danger-text'}`}>
             <Steppy mood={!result ? 'think' : result.score >= quiz.pass_percent ? 'celebrate' : 'encourage'} size={88} decorative />
             <p>
               {!result && 'Take your time and think about each answer. You can try again, so no stress.'}
@@ -291,7 +291,7 @@ function FinalQuiz() {
                 </fieldset>
               )
             })}
-            {problem && <p role="alert" className="rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent-text">{problem}</p>}
+            {problem && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{problem}</p>}
             {result ? (
               <button type="button" onClick={retake} className="btn-blue h-13">Try again</button>
             ) : (

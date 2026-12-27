@@ -85,7 +85,7 @@ export default function Admin() {
       <main data-scroll className="relative min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-5 py-6 lg:px-12 lg:py-10">
         <div className="mx-auto max-w-4xl">
         <Link to="/home" className="link text-[15px]"><ChevronLeft size={18} aria-hidden="true" />Back to the app</Link>
-        {error && <p role="alert" className="card mt-3 text-accent-text">{error}</p>}
+        {error && <p role="alert" className="card mt-3 text-danger-text">{error}</p>}
         {message && <p role="status" className="mt-3 rounded-xl bg-sky p-3 text-sm font-semibold text-link">{message}</p>}
 
         {tab === 'reviews' ? <Reviews /> : !form ? (
@@ -97,7 +97,7 @@ export default function Admin() {
               </div>
               <button type="button" onClick={() => { setMessage(''); setForm(emptyForm) }} className="btn-blue w-auto px-6">Add an opportunity</button>
             </div>
-            {problem && <p role="alert" className="mt-3 rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent-text">{problem}</p>}
+            {problem && <p role="alert" className="mt-3 rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{problem}</p>}
             <ul className="mt-6 flex flex-col gap-3">
               {list?.length === 0 && <li className="card text-muted">No opportunities yet. Add the first one.</li>}
               {list?.map((o: Row) => (
@@ -178,10 +178,10 @@ export default function Admin() {
                   <input id="flyer" ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="input h-auto rounded-2xl border-dashed bg-pale py-6 text-sm" />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor="how_checked" className={label}>How you checked it <span className="text-accent-text">(required)</span></label>
+                  <label htmlFor="how_checked" className={label}>How you checked it <span className="text-danger-text">(required)</span></label>
                   <textarea id="how_checked" name="how_checked" rows={4} required placeholder="e.g. Found on the company's own LinkedIn page and opened the link" value={form.how_checked} onChange={change} className="input h-auto py-3" />
                 </div>
-                {problem && <p role="alert" className="rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent-text sm:col-span-2">{problem}</p>}
+                {problem && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text sm:col-span-2">{problem}</p>}
                 <div className="flex flex-wrap items-center justify-end gap-3 sm:col-span-2">
                   <button type="submit" value="draft" className="btn-outline w-auto px-6">Save draft</button>
                   <button type="submit" value="published" className="btn-blue w-auto px-8">Publish</button>
@@ -191,17 +191,17 @@ export default function Admin() {
               <aside className="flex flex-col gap-4">
                 <p className="text-xs font-semibold tracking-widest text-muted uppercase">Preview: what learners see</p>
                 <div className="flex gap-3.5 rounded-2xl border border-line bg-card p-3.5">
-                  <div className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-accent-tint text-[11px] text-accent-text">Flyer</div>
+                  <div className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-pale text-[11px] text-link">Flyer</div>
                   <div className="min-w-0">
-                    <p className="text-[11px] font-semibold tracking-widest text-accent-text uppercase">{preview.type} · {preview.location || 'Location'}</p>
+                    <p className="text-[11px] font-semibold tracking-widest text-link uppercase">{preview.type} · {preview.location || 'Location'}</p>
                     <p className="text-[15px] font-semibold">{preview.title || 'Title'}</p>
                     <p className="text-[13px] text-muted">{preview.organisation || 'Organisation'}</p>
-                    <p className="text-[13px] font-semibold text-accent-text">{preview.deadline ? `Closes ${preview.deadline}` : 'No deadline'}</p>
+                    <p className="text-[13px] font-semibold text-link">{preview.deadline ? `Closes ${preview.deadline}` : 'No deadline'}</p>
                   </div>
                 </div>
-                <div className="rounded-2xl bg-accent-tint p-4">
-                  <p className="text-lg font-semibold text-accent-text">Before you publish</p>
-                  <p className="mt-1 text-[15px] leading-normal text-accent-text">Open the official link. Check the deadline. Never post a job that asks learners to pay.</p>
+                <div className="rounded-2xl bg-danger-tint p-4">
+                  <p className="text-lg font-semibold text-danger-text">Before you publish</p>
+                  <p className="mt-1 text-[15px] leading-normal text-danger-text">Open the official link. Check the deadline. Never post a job that asks learners to pay.</p>
                 </div>
               </aside>
             </div>
@@ -234,7 +234,7 @@ function Reviews() {
     <>
       <h1 className="mt-2 heading">Project reviews</h1>
       <p className="mt-1 text-base text-muted">Read the work, then give a score from 0 to 100. The capstone needs its pass mark for the certificate.</p>
-      {(error || problem) && <p role="alert" className="card mt-3 text-accent-text">{error || problem}</p>}
+      {(error || problem) && <p role="alert" className="card mt-3 text-danger-text">{error || problem}</p>}
       {!reviews && !error && <p className="mt-4 text-muted">Loading...</p>}
       {reviews?.length === 0 && <p className="card mt-6 text-muted">No projects have been sent for review yet.</p>}
       <ul className="mt-6 flex flex-col gap-4">

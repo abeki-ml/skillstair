@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://pub-fdd45229d12546569884603664257108.r2.dev" crossorigin />
     <link rel="preconnect" href="%VITE_SUPABASE_URL%" crossorigin />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#F8FAFF" />
+    <meta name="theme-color" content="#FFFFFF" />
     <!-- Dark mode is chosen before the first paint, so the page never flashes white. It reads the choice saved on this device
          ("light" or "dark"); with no saved choice it follows the phone. It also sets the color-scheme (scrollbars, form fields) and the phone's top bar colour. -->
     <script>
@@ -19,7 +19,7 @@
         var dark = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
         if (dark) document.documentElement.classList.add('dark')
         document.querySelector('meta[name="color-scheme"]').setAttribute('content', dark ? 'dark' : 'light')
-        document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#0b1220' : '#F8FAFF')
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#0a1224' : '#FFFFFF')
       } catch (e) {}
     </script>
     <!-- The first page and the sign-in page paint a soft gradient picture (about 5 KB). It is asked for now, so it is already here when the page is drawn:
@@ -37,8 +37,8 @@
     </script>
     <!-- The page colour is known at once (before the main stylesheet arrives), so nothing flashes white in dark mode -->
     <style>
-      html { background: #f8faff; }
-      html.dark { background: #0b1220; }
+      html { background: #ffffff; }
+      html.dark { background: #0a1224; }
     </style>
     <title>Skillstair: learn, build, get hired</title>
   </head>

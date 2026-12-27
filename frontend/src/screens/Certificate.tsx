@@ -28,7 +28,7 @@ export default function Certificate() {
   const { data, error, reload } = useGet(id ? `/api/verify/${id}` : '/api/certificate')
   const [problem, setProblem] = useState('')
 
-  if (error) return <div className="page-narrow p-5"><p role="alert" className="card text-accent-text">{error}</p><Link to="/" className="link">Go to Skillstair</Link></div>
+  if (error) return <div className="page-narrow p-5"><p role="alert" className="card text-danger-text">{error}</p><Link to="/" className="link">Go to Skillstair</Link></div>
   if (!data) return <p className="p-5 text-muted">Loading...</p>
   const cert = id ? { id: id.toUpperCase(), date: data.date } : data.certificate
 
@@ -66,7 +66,7 @@ export default function Certificate() {
               <span>ID: {cert.id}</span>
             </div>
           </div>
-          <div className="h-3 bg-accent" />
+          <div className="h-3 bg-brand" />
         </section>
       )}
 
@@ -84,9 +84,9 @@ export default function Certificate() {
               ))}
             </ul>
           </section>
-          {problem && <p role="alert" className="rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent-text">{problem}</p>}
+          {problem && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{problem}</p>}
           {!cert && (data.earned
-            ? <button type="button" onClick={claim} className="btn-orange h-13">Get my certificate</button>
+            ? <button type="button" onClick={claim} className="btn-blue h-13">Get my certificate</button>
             : <p className="text-base leading-normal text-muted print:hidden">Keep going. When all three rules are met, your certificate appears here.</p>)}
           {cert && (
             <div className="flex flex-col gap-3 print:hidden">

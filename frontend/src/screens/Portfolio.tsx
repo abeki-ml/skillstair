@@ -10,7 +10,7 @@ export default function Portfolio() {
   const { data: page, error, reload } = useGet(id ? `/api/portfolio/${id}` : '/api/portfolio')
   const [problem, setProblem] = useState('')
 
-  if (error) return <p role="alert" className="m-5 rounded-xl bg-accent-tint p-4 text-accent-text">{error}</p>
+  if (error) return <p role="alert" className="m-5 rounded-xl bg-danger-tint p-4 text-danger-text">{error}</p>
   if (!page) return <p className="m-5 text-muted">Loading...</p>
   const link = `${window.location.origin}/portfolio/${page.id}`
 
@@ -34,7 +34,7 @@ export default function Portfolio() {
             <h1 className="h1">{page.name}</h1>
             <p className="mt-1 text-lg text-muted">{page.track} learner</p>
           </div>
-          {page.certificate_id && <span className="rounded-full bg-accent-tint px-3.5 py-2 text-base font-semibold text-accent-text">Skillstair certified · ID {page.certificate_id}</span>}
+          {page.certificate_id && <span className="rounded-full bg-sky px-3.5 py-2 text-base font-semibold text-link">Skillstair certified · ID {page.certificate_id}</span>}
           <button type="button" onClick={() => window.print()} className="btn-blue mt-1 print:hidden">Download CV</button>
         </section>
 
@@ -42,7 +42,7 @@ export default function Portfolio() {
           <section className="card flex flex-col gap-2 print:hidden">
             <p className="font-semibold">{page.public ? 'Your portfolio is public' : 'Your portfolio is private'}</p>
             <p className="text-sm [overflow-wrap:anywhere] text-muted">{page.public ? `Anyone with this link can see it: ${link}` : 'Only you can see it. Turn it on to share a link with employers.'}</p>
-            {problem && <p role="alert" className="text-sm font-semibold text-accent-text">{problem}</p>}
+            {problem && <p role="alert" className="text-sm font-semibold text-danger-text">{problem}</p>}
             <button type="button" onClick={toggle} className="btn-outline min-h-11">{page.public ? 'Make it private' : 'Turn on public link'}</button>
           </section>
         )}
@@ -53,7 +53,7 @@ export default function Portfolio() {
           <div className="card flex flex-col items-center gap-3 py-8 text-center print:hidden">
             <Steppy mood="sleepy" size={136} />
             <p className="max-w-sm text-base text-muted">Your portfolio is waiting for its first step. Finish a module and your first skill appears here.</p>
-            <Link to="/learn" className="btn-orange w-auto px-6">Continue learning</Link>
+            <Link to="/learn" className="btn-blue w-auto px-6">Continue learning</Link>
           </div>
         )}
         <section className="flex flex-col gap-3">

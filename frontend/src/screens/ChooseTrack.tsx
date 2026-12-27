@@ -54,7 +54,7 @@ export function Toast({ toast }: { toast: { ok: boolean; text: string } | null }
   if (!toast) return null
   return (
     <div className="pointer-events-none fixed inset-x-0 top-16 z-50 flex justify-center px-4 lg:top-6">
-      <p role={toast.ok ? 'status' : 'alert'} className={`rise rounded-full border border-white/25 px-5 py-3 text-sm font-semibold shadow-lg ${toast.ok ? 'bg-night text-white' : 'bg-accent-tint text-accent-text'}`}>{toast.text}</p>
+      <p role={toast.ok ? 'status' : 'alert'} className={`rise rounded-full border border-white/25 px-5 py-3 text-sm font-semibold shadow-lg ${toast.ok ? 'bg-night text-white' : 'bg-danger-tint text-danger-text'}`}>{toast.text}</p>
     </div>
   )
 }
@@ -74,7 +74,7 @@ export default function ChooseTrack() {
   const [goal, setGoal] = useState('')
   const [hours, setHours] = useState<number | null>(null)
 
-  if (loadError) return <p role="alert" className="m-5 rounded-xl bg-accent-tint p-4 text-accent-text">{loadError}</p>
+  if (loadError) return <p role="alert" className="m-5 rounded-xl bg-danger-tint p-4 text-danger-text">{loadError}</p>
   if (!tracks || !me) return <div className="m-5"><div className="flex flex-col gap-4" role="status" aria-label="Loading"><div className="h-10 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-3xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div></div>
   const open = tracks.filter((t: { status: string }) => t.status === 'active')
   const chosen = tracks.find((t: { id: string }) => t.id === (picked || open[0]?.id))
@@ -163,7 +163,7 @@ export default function ChooseTrack() {
               <span className="flex flex-col gap-0.5">
                 <span className="h3">{t.title}</span>
                 {soon ? (
-                  <span className="text-[13px] font-semibold text-accent-text">Coming soon</span>
+                  <span className="text-[13px] font-semibold text-muted">Coming soon</span>
                 ) : (
                   <>
                     <span className="text-[13px] text-muted">{t.level} · {t.device}</span>
@@ -175,14 +175,14 @@ export default function ChooseTrack() {
           )
         })}
       </div>}
-      {error && <p role="alert" className="rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent-text">{error}</p>}
+      {error && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{error}</p>}
 
       <div className="fixed inset-x-0 bottom-0 border-t border-line bg-card px-5 pt-3.5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <div className="mx-auto flex max-w-2xl flex-col items-center gap-1">
-          {step === 'track' && <button type="button" onClick={saveTrack} disabled={busy || !chosen} className="btn-orange h-14 text-lg">Continue with {chosen?.title}</button>}
+          {step === 'track' && <button type="button" onClick={saveTrack} disabled={busy || !chosen} className="btn-blue h-14 text-lg">Continue with {chosen?.title}</button>}
           {step !== 'track' && (
             <>
-              <button type="button" onClick={() => saveAnswer(step)} disabled={busy || (step === 'goal' ? !goal.trim() : !hours)} className="btn-orange h-14 text-lg">Continue</button>
+              <button type="button" onClick={() => saveAnswer(step)} disabled={busy || (step === 'goal' ? !goal.trim() : !hours)} className="btn-blue h-14 text-lg">Continue</button>
               <button type="button" onClick={() => next(step)} disabled={busy} className="link flex min-h-11 items-center">Skip for now</button>
             </>
           )}

@@ -70,8 +70,8 @@ Never read, print or change backend/.env or frontend/.env.local.
 Never run git push or deploy anything.
 Log every step in AGENT_LOG.md.
 Design
-Match the screens in design/ (PNG pictures + HTML code). The HTML has the exact colours, sizes and spacing.
-Colours: deep blue #1E3A8A (main), hover #172554, orange #F97316 (ALWAYS dark text #431407 on orange, never white), orange tint #FFEDD5, orange text #9A3412, navy text #0B1533, muted text #4B5675, background #F8FAFF, cards #FFFFFF, borders #E1E6F0.
+Match the layout of the screens in design/ (PNG pictures + HTML code). The colours changed in the rebrand job (below); the sizes and spacing still follow the HTML.
+Colours (the Health ID blue, rebrand job): primary blue #1570EF (hover #125FD0, pressed #0F4FB0), blue text #1156C4, deep navy #0A1A3F (gradients, footer), soft blue #DDEAFD / #EEF4FE, white background and cards #FFFFFF, very light grey sections #F7F8FA, text near-black #101828, grey text #475467, borders #EAECF0 / #D0D5DD. Dark mode: background #0A1224, cards #101A30, the same blue made brighter for text (#7DB2FF), buttons #1F6FEB. White text on blue buttons. ORANGE (#F97316, dark text #431407, tint #FFEDD5, text #9A3412) is ONLY for Steppy, XP, streaks and celebrations, NEVER for main buttons. Mistakes and warnings are red (#B42318 on #FEF3F2), never orange. All text pairs pass WCAG AA (checked, see AGENT_LOG.md).
 Fonts: Plus Jakarta Sans (headings + logo), Inter (text). Both are free (Google Fonts, open licence).
 Name: Skillstair. Logo: the building blocks in design/.
 Mobile-first (375px) and must also look good on a laptop (1280px).
