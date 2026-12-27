@@ -391,13 +391,13 @@ def sample_ids():
         return [c.id for c in db.query(Chapter).filter_by(track_id="sample-course").order_by(Chapter.position)]
 
 
-# The lesson page gets the outline (modules, lesson states, progress) and the transcript from the database
+# The lesson page gets the outline (modules, lesson states, progress) from the database. The transcript stays on the server (for Ask Steppy only)
 def test_outline_and_transcript():
     one, two, three = sample_ids()
     hana = login_as("hana")
     hana.put("/api/me/track", json={"track_id": "sample-course"})
     lesson = hana.get(f"/api/chapters/{one}").json()
-    assert lesson["course"] == "Sample course (for testing)" and lesson["transcript"].startswith("Sample transcript") and lesson["previous_id"] is None and lesson["next_id"] == two
+    assert lesson["course"] == "Sample course (for testing)" and "transcript" not in lesson and lesson["previous_id"] is None and lesson["next_id"] == two
     outline = lesson["outline"]
     assert (outline["done"], outline["total"], outline["percent"]) == (0, 3, 0)
     assert len(outline["modules"]) == 1 and outline["modules"][0]["complete"] is False
@@ -1121,6 +1121,23 @@ def test_caption_lines_fit_the_phone():
     assert " ".join(" ".join(rows) for _, _, rows in cues) == text
     vtt = tool.to_vtt(cues)
     assert vtt.startswith("WEBVTT\n\n00:00:00.000 --> ") and tool.timestamp(83.5) == "00:01:23.500"
+
+
+# --check finds captions that are too long to follow the voice (the whole text in one caption), and passes good files
+def test_caption_check_finds_long_captions(tmp_path, capsys, monkeypatch):
+    tool = load_captions_tool()
+    good = "WEBVTT\n\n00:00:01.000 --> 00:00:04.000\nMachine learning finds patterns\nin examples.\n\n00:00:04.500 --> 00:00:07.000\nFor example, spam.\n"
+    assert tool.check_vtt(good) == []
+    long_text = " ".join(["word"] * 60)
+    bad = f"WEBVTT\n\n00:00:00.000 --> 00:00:40.000\n{long_text}\n\n00:00:41.000 --> 00:00:44.000\na\nb\nc\n"
+    problems = tool.check_vtt(bad)
+    assert any("seconds" in p for p in problems) and any("characters" in p for p in problems) and any("3 rows" in p for p in problems)
+    (tmp_path / "good.vtt").write_text(good)
+    (tmp_path / "bad.vtt").write_text(bad)
+    monkeypatch.setattr("sys.argv", ["make_captions.py", "--check", str(tmp_path / "good.vtt"), str(tmp_path / "bad.vtt")])
+    assert tool.main() == 1
+    out = capsys.readouterr().out
+    assert "good.vtt: OK" in out and "bad.vtt: MAKE IT AGAIN" in out
 
 
 # A video with no speech makes no file (and a missing library gives a friendly message)

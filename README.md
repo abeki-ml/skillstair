@@ -50,7 +50,7 @@ cd frontend && npm run lint && npm run build
 All lessons, quizzes, projects and video links live in `backend/content.json`. Edit it, then run `./venv/bin/python seed.py` again.
 **Sample course:** `content.json` also has a track called "Sample course (for testing)" with one module and 3 sample lessons (ids `sample-1` to `sample-3`, no video). Choose it under "Change track" to try the lesson page: locks, passing the knowledge check, the saved progress, the module badge and the "top of the stairs" moment. It is not real course content. When you are ready to launch, change its `status` to `coming_soon` in `content.json` and run `seed.py` again.
 
-Each lesson can also have a `transcript` (plain text) in `content.json`. It shows under the video; empty means "coming soon". If your Supabase database was made before transcripts existed, the backend adds the new column by itself the next time it starts.
+Each lesson can also have a `transcript` (plain text) in `content.json`. It is **not shown to learners**: only Ask Steppy reads it (on the server), for lessons that have no caption file. If your Supabase database was made before transcripts existed, the backend adds the new column by itself the next time it starts.
 
 Videos are MP4 files on Cloudflare R2: paste each public MP4 link into the lesson's `video_url`. A lesson with an empty `video_url` shows "Video coming soon" and cannot be marked done.
 
@@ -100,12 +100,19 @@ It listens to the video with **faster-whisper** (free and open source, the "smal
 
    It prints its progress, which takes a few minutes for each video on a laptop. Then it creates `ml-m1-l3.vtt` next to the video and prints the **full text** at the end.
 3. **Check the spelling.** Compare the printed text with your speaker notes (names, tool names, numbers). Open the `.vtt` file in any text editor and fix any wrong words (keep the lines with `-->` as they are). If you want to start again, run the command with `--force` at the end (without it, the tool never replaces an existing `.vtt`).
-4. Upload the `.vtt` to R2 and paste its link into `captions_url`.
+4. **Check the file** (works on any `.vtt`, no speech model needed):
+
+   ```
+   python tools/make_captions.py --check path/to/ml-m1-l3.vtt
+   ```
+
+   It says `OK`, or `MAKE IT AGAIN` and lists the captions that are too long (more than 2 rows, more than 42 characters in a row, or on screen more than about 6 seconds). A caption file where all the words sit in one long caption cannot follow the voice: make that one again with `--force`.
+5. Upload the `.vtt` to R2 and paste its link into `captions_url`.
 
 **R2 and captions:** when a lesson has captions, the video is loaded with the `crossorigin` setting so the caption file can load from R2. That means the CORS policy below must allow your website for the MP4 files too (it already does if you pasted the policy below), and your `.vtt` must be in the same public bucket.
 
 ## Captions, "Ask Steppy about this moment" and offline downloads
-- **CC button:** when a lesson has a `captions_url`, a **CC** button sits on the video (top right). The captions are white on a dark box at the bottom. On or off is remembered on the device. **No lesson has a `captions_url` yet**, so no CC button shows until you make `.vtt` files (see "Make a 360p video and captions") and paste their links in `content.json`.
+- **CC button:** a **CC** button always sits on the video (top right). With a `captions_url` it turns the captions on and off (only the current caption, 1 or 2 short rows, at the bottom of the video, white on a dark box; the choice is remembered on the device). Without one it says "Captions for this lesson are coming soon." **No lesson has a `captions_url` yet**, so make `.vtt` files (see "Make a 360p video and captions") and paste their links in `content.json`. There is no transcript panel on the lesson page.
 - **Ask Steppy about this moment:** the button under the video pauses it and opens Steppy with "About 3:20: " typed in. The backend reads the lesson's caption file and gives Steppy the words from 30 seconds before to 15 seconds after that time, plus the lesson title. A lesson with no caption file uses its transcript instead (an estimate of the place). Steppy can answer with a "Jump to 3:20" button.
 - **Download for offline:** the button saves the video (Normal or Data saver, as chosen) and its captions and practice task INSIDE the app (the browser's Cache Storage; nothing goes to the phone's Downloads folder). The **Downloads** page (profile menu, and a card on the Profile page) lists them with Play and Delete, the space used and the free space. Lessons with a saved copy get a small download-tick in the lesson list. Downloads belong to the signed-in learner on that browser; signing out asks "Remove your downloads from this device?".
 - **Offline:** `frontend/public/sw.js` (a service worker) keeps the app's own files after the first visit, so the app opens with no internet and the Downloads page plays saved lessons with captions. It only runs in the live build (`npm run build`), not with `npm run dev`. Quizzes, Ask Steppy and progress need internet and say "You're offline. Connect to ...". A lesson watched offline is remembered; its progress (lessons with no quick check) is sent by itself when the internet is back, and a lesson with a quick check opens the check straight away.

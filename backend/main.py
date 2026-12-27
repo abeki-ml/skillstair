@@ -358,7 +358,7 @@ def review_of(questions: list, saved: dict):
     return review, {"need": pass_mark(len(questions)), "right": right, "total": len(questions)}
 
 
-# One chapter: video, quick check (with the last result) and practice task
+# One chapter: video, quick check (with the last result) and practice task. The transcript is NOT sent to the browser: only Ask Steppy reads it (on the server).
 @app.get("/api/chapters/{chapter_id}")
 def get_chapter(chapter_id: int, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     chapter, chapters, done = open_chapter(db, user, chapter_id)
@@ -366,7 +366,7 @@ def get_chapter(chapter_id: int, user: Profile = Depends(current_user), db: Sess
     after = [c for c in chapters if c.position == chapter.position + 1]
     before = [c for c in chapters if c.position == chapter.position - 1]
     return {"id": chapter.id, "title": chapter.title, "course": get_track(db, chapter.track_id).title, "module": chapter.module, "position": chapter.position, "total": len(chapters),
-            "video_url": chapter.video_url, "video_url_low": chapter.video_url_low, "captions_url": chapter.captions_url, "duration_min": chapter.duration_min, "practice_task": chapter.practice_task, "transcript": chapter.transcript,
+            "video_url": chapter.video_url, "video_url_low": chapter.video_url_low, "captions_url": chapter.captions_url, "duration_min": chapter.duration_min, "practice_task": chapter.practice_task,
             "done": chapter.id in done, "questions": questions, "quiz": quiz, "next_id": after[0].id if after else None,
             "previous_id": before[0].id if before else None, "outline": outline_of(db, chapters, done, open_ids_of(user, chapters, done))}
 

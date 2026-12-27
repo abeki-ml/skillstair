@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'motion/react'
-import { Captions, Check, ChevronLeft, Clock, Download, Lock, MessageCircle, Play, Minus, Plus, RotateCcw, RotateCw, Share2, SlidersHorizontal, SquareCheckBig, X, type LucideIcon } from 'lucide-react'
+import { Captions, Check, ChevronLeft, Clock, Download, Lock, MessageCircle, Play, RotateCcw, RotateCw, Share2, SlidersHorizontal, SquareCheckBig, X, type LucideIcon } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { XP_PER_LESSON, XP_PER_MODULE, askAboutMoment, cancelDownload, changeAll, downloadLesson, hot, load, markWatched, onJumpVideo, prefetch, restore, send, sizeInWords, snapshot, useDownloads, useGet, useOnline, wasWatched, type Row } from '../api'
 import { CountUp, ModuleStairs } from './Learn'
@@ -523,6 +523,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
   const hasCaptions = Boolean(lesson.captions_url)
   const [captionsOn, setCaptionsOn] = useState(() => localStorage.getItem('captions') === '1')
   const [captionsBroken, setCaptionsBroken] = useState(false)
+  const [captionHint, setCaptionHint] = useState('')
 
   // Shows or hides the caption track, and follows the video's own CC menu too
   useEffect(() => {
@@ -549,8 +550,13 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
     return () => element.removeEventListener('error', broken)
   }, [hasCaptions])
 
-  // The CC button: turns captions on or off and remembers it
+  // The CC button: turns captions on or off and remembers it. With no caption file (or one that did not load) it says why instead.
   function toggleCaptions() {
+    if (!hasCaptions || captionsBroken) {
+      setCaptionHint(hasCaptions ? 'The captions could not be loaded. Try again later.' : 'Captions for this lesson are coming soon.')
+      window.setTimeout(() => setCaptionHint(''), 4000)
+      return
+    }
     setCaptionsOn(!captionsOn)
     localStorage.setItem('captions', captionsOn ? '0' : '1')
   }
@@ -733,15 +739,14 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
           <video ref={video} controls playsInline preload="metadata" controlsList="nodownload" crossOrigin={hasCaptions ? 'anonymous' : undefined} src={videoSrc} onLoadedMetadata={restorePlace} onEnded={() => setEnded(true)} className="aspect-video w-full rounded-3xl bg-night">
             {hasCaptions && <track kind="captions" srcLang="en" label="English" src={lesson.captions_url} />}
           </video>
-          {hasCaptions && (
-            <button type="button" onClick={toggleCaptions} disabled={captionsBroken} aria-pressed={captionsOn && !captionsBroken}
-              aria-label={captionsBroken ? 'Captions are not available' : captionsOn ? 'Captions are on. Turn them off' : 'Captions are off. Turn them on'}
-              className={`absolute top-3 right-3 z-1 flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3.5 text-sm font-extrabold shadow-lg ${captionsOn && !captionsBroken ? 'bg-accent text-accent-ink' : 'border-2 border-white bg-black/75 text-white hover:bg-black'} disabled:opacity-60`}>
-              <Captions size={20} aria-hidden="true" />
-              CC
-              <span className="sr-only">{captionsBroken ? 'not available' : captionsOn ? 'on' : 'off'}</span>
-            </button>
-          )}
+          <button type="button" onClick={toggleCaptions} aria-pressed={captionsOn && hasCaptions && !captionsBroken}
+            aria-label={!hasCaptions ? 'Captions are coming soon for this lesson' : captionsBroken ? 'Captions are not available' : captionsOn ? 'Captions are on. Turn them off' : 'Captions are off. Turn them on'}
+            className={`absolute top-3 right-3 z-1 flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3.5 text-sm font-extrabold shadow-lg ${captionsOn && hasCaptions && !captionsBroken ? 'bg-accent text-accent-ink' : 'border-2 border-white bg-black/75 text-white hover:bg-black'} ${!hasCaptions || captionsBroken ? 'opacity-70' : ''}`}>
+            <Captions size={20} aria-hidden="true" />
+            CC
+            <span className="sr-only">{!hasCaptions ? 'coming soon' : captionsBroken ? 'not available' : captionsOn ? 'on' : 'off'}</span>
+          </button>
+          {captionHint && <p role="status" className="absolute top-16 right-3 left-3 z-1 ml-auto max-w-xs rounded-xl bg-black/85 px-3 py-2 text-sm font-semibold text-white">{captionHint}</p>}
         </div>
       ) : (
         <div className="flex aspect-video flex-col items-center justify-center gap-3 rounded-3xl bg-night text-white">
@@ -770,17 +775,6 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
       </div>
       <p role="status" className="-mt-4 min-h-5 text-center text-sm text-muted">{note}</p>
       {saveProblem && <p role="alert" className="-mt-4 rounded-xl bg-accent-tint p-3 text-center text-sm font-semibold text-accent-text">{saveProblem}</p>}
-
-      <details className="card group p-0 lg:p-0">
-        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 font-heading text-base font-bold lg:px-5">
-          Transcript
-          <Plus size={20} className="text-link group-open:hidden" aria-hidden="true" />
-          <Minus size={20} className="hidden text-link group-open:block" aria-hidden="true" />
-        </summary>
-        <div className="border-t border-line px-4 py-4 text-base leading-relaxed text-ink lg:px-5">
-          {lesson.transcript ? lesson.transcript : <p className="text-muted">The transcript for this lesson is coming soon.</p>}
-        </div>
-      </details>
 
       {hasQuiz && !unlocked && <p className="rounded-2xl bg-pale p-4 text-base text-muted">The knowledge check opens here when the video ends.</p>}
 

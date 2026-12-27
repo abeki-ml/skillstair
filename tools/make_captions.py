@@ -3,6 +3,10 @@
 Usage:   python tools/make_captions.py path/to/ml-m1-l3.mp4
 Result:  path/to/ml-m1-l3.vtt (next to the video), and the full text printed at the end so you can check the spelling.
 
+Check:   python tools/make_captions.py --check path/to/ml-m1-l3.vtt [more.vtt ...]
+Result:  says OK, or lists the captions that are too long (more than 2 rows, more than 42 characters a row, or more than 6 seconds).
+         A file with problems should be made again with --force.
+
 It uses faster-whisper (free, open source) with the "small" English model, on the CPU. See README.md for the install steps.
 """
 import sys
@@ -70,6 +74,55 @@ def to_vtt(cues: list):
     return "\n\n".join(blocks) + "\n"
 
 
+# "00:01:23.500" or "01:23.500" becomes 83.5 seconds
+def seconds_of(stamp: str):
+    parts = [float(p) for p in stamp.strip().split(":")]
+    total = 0.0
+    for part in parts:
+        total = total * 60 + part
+    return total
+
+
+# Reads a caption file and lists every caption that is too long to follow the voice. An empty list means the file is fine.
+def check_vtt(text: str):
+    problems = []
+    for block in text.replace("\r\n", "\n").split("\n\n"):
+        lines = [line for line in block.split("\n") if line.strip()]
+        timing = [i for i, line in enumerate(lines) if "-->" in line]
+        if not timing:
+            continue
+        start, end = (seconds_of(p.split()[0]) for p in lines[timing[0]].split("-->"))
+        rows = lines[timing[0] + 1:]
+        where = f"at {timestamp(start)[:8]}"
+        if len(rows) > MAX_ROWS:
+            problems.append(f"{where}: {len(rows)} rows (at most {MAX_ROWS})")
+        if any(len(row) > MAX_CHARS and " " in row for row in rows):
+            problems.append(f"{where}: a row is longer than {MAX_CHARS} characters")
+        if end - start > MAX_SECONDS + 0.5:
+            problems.append(f"{where}: stays on screen {end - start:.1f} seconds (at most about {MAX_SECONDS:.0f})")
+    return problems
+
+
+# python make_captions.py --check file.vtt ...  tells you if a caption file needs to be made again
+def check_files(paths: list):
+    worst = 0
+    for path in paths:
+        try:
+            problems = check_vtt(Path(path).read_text(encoding="utf-8"))
+        except OSError:
+            print(f"{path}: I cannot read this file.")
+            worst = 1
+            continue
+        if problems:
+            worst = 1
+            print(f"{path}: MAKE IT AGAIN ({len(problems)} captions too long)")
+            for line in problems[:5]:
+                print("   ", line)
+        else:
+            print(f"{path}: OK")
+    return worst
+
+
 # Listens to the video and returns the timed words and the full text (this is the slow part: a few minutes)
 def transcribe(video: Path):
     from faster_whisper import WhisperModel  # imported here, so the rest of this file works without it
@@ -87,6 +140,9 @@ def transcribe(video: Path):
 
 
 def main():
+    if "--check" in sys.argv:
+        files = [a for a in sys.argv[1:] if not a.startswith("--")]
+        return check_files(files) if files else print("Usage: python tools/make_captions.py --check file.vtt [more.vtt ...]") or 1
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     force = "--force" in sys.argv
     if len(args) != 1:
