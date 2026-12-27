@@ -187,7 +187,8 @@ function Celebration({ kind, module, level, onClose, onPath }: { kind: 'module' 
 }
 
 // One lesson in the outline: type icon, title, minutes and status
-function LessonRow({ lesson, current, fresh, justDone, saved, onPick }: { lesson: Row; current: boolean; fresh: boolean; justDone: boolean; saved: boolean; onPick: () => void }) {
+function LessonRow({ lesson, previousTitle, current, fresh, justDone, saved, onPick }: { lesson: Row; previousTitle: string; current: boolean; fresh: boolean; justDone: boolean; saved: boolean; onPick: () => void }) {
+  const [why, setWhy] = useState(false)
   const locked = lesson.state === 'locked'
   const done = lesson.state === 'done'
   const box = current ? 'bg-accent text-accent-ink' : done ? 'bg-sky text-link' : locked ? 'bg-soft text-muted' : 'bg-pale text-link'
@@ -198,7 +199,7 @@ function LessonRow({ lesson, current, fresh, justDone, saved, onPick }: { lesson
       <span className="relative min-w-0 flex-1">
         <span className={`block text-[15px] leading-snug ${current ? 'font-bold' : 'font-semibold'}`}>{lesson.title}</span>
         <span className="block text-xs text-muted">{lesson.minutes ? `${lesson.minutes} min` : 'Coming soon'}{lesson.has_quiz && ' · Quiz'}</span>
-        {locked && lesson.minutes && <span className="block text-xs text-muted">Pass the previous quiz to unlock</span>}
+        {locked && <span className="block text-xs text-muted">Pass the previous quiz to unlock</span>}
       </span>
       <span className="relative flex shrink-0 items-center">
         {saved && <span className="mr-2 flex items-center text-link" title="Downloaded for offline"><span className="sr-only">Downloaded for offline</span><Download size={14} aria-hidden="true" /><Check size={11} strokeWidth={3.5} aria-hidden="true" /></span>}
@@ -211,7 +212,15 @@ function LessonRow({ lesson, current, fresh, justDone, saved, onPick }: { lesson
     </>
   )
   const style = `relative flex min-h-14 w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left ${current ? 'bg-pale ring-2 ring-brand' : ''}`
-  if (locked) return <div aria-disabled="true" className={`${style} cursor-not-allowed opacity-80`}>{body}</div>
+  // A locked lesson never opens. Pressing it explains why.
+  if (locked) {
+    return (
+      <div>
+        <button type="button" onClick={() => setWhy(!why)} aria-expanded={why} className={`${style} opacity-80 hover:bg-pale`}>{body}</button>
+        {why && <p role="status" className="mx-2.5 mb-1 rounded-xl bg-accent-tint p-3 text-sm text-accent-text">This lesson is locked. Pass the quiz of <strong>{previousTitle}</strong> (2 of 3 right) and it opens.</p>}
+      </div>
+    )
+  }
   return <Link to={`/lesson/${lesson.id}`} {...hot(`/lesson/${lesson.id}`)} onClick={onPick} aria-current={current ? 'page' : undefined} className={`${style} ${current ? '' : 'hover:bg-pale'}`}>{body}</Link>
 }
 
@@ -229,7 +238,8 @@ function Outline({ outline, course, currentId, freshId, justDoneId, onPick }: { 
     const hidden = top < 0 || top + row.offsetHeight > box.clientHeight
     if (hidden || box.scrollTop === 0) box.scrollTop += top - box.clientHeight / 2 + row.offsetHeight / 2
   }, [currentId])
-  const climbedIndex = justDoneId === null ? -1 : outline.modules.flatMap((mod: Row) => mod.lessons).findIndex((l: Row) => l.id === justDoneId)
+  const order: Row[] = outline.modules.flatMap((mod: Row) => mod.lessons) // every lesson in order (to name the lesson before a locked one)
+  const climbedIndex = justDoneId === null ? -1 : order.findIndex((l: Row) => l.id === justDoneId)
 
   return (
     <div className="flex flex-col gap-5 p-4 lg:p-5">
@@ -266,7 +276,7 @@ function Outline({ outline, course, currentId, freshId, justDoneId, onPick }: { 
           </div>
           {module.lessons.map((lesson: Row) => (
             <div key={lesson.id} ref={lesson.id === currentId ? here : undefined}>
-              <LessonRow lesson={lesson} current={lesson.id === currentId} fresh={lesson.id === freshId} justDone={lesson.id === justDoneId} saved={savedIds.has(lesson.id)} onPick={onPick} />
+              <LessonRow lesson={lesson} previousTitle={order[order.findIndex((l: Row) => l.id === lesson.id) - 1]?.title ?? 'the lesson before it'} current={lesson.id === currentId} fresh={lesson.id === freshId} justDone={lesson.id === justDoneId} saved={savedIds.has(lesson.id)} onPick={onPick} />
             </div>
           ))}
         </section>
@@ -980,9 +990,18 @@ function LessonPage({ id }: { id: number }) {
           <div className="mx-auto w-full max-w-3xl px-4 pt-5 pb-24 lg:px-8 lg:pt-10">
           {error ? (
             <div className="flex flex-col gap-4">
-              <p role="alert" className="card text-accent-text">{error}</p>
+              {/* the backend refuses a locked lesson with a message about the quick check: show it as a friendly "locked" page */}
+              {error.includes('quick check') ? (
+                <div role="alert" className="card flex flex-col items-center gap-3 py-8 text-center">
+                  <span className="flex size-16 items-center justify-center rounded-full bg-accent-tint text-accent-text"><Lock size={28} aria-hidden="true" /></span>
+                  <h1 className="font-heading text-2xl font-extrabold">This lesson is locked</h1>
+                  <p className="max-w-md text-base text-muted">Lessons open one at a time. Pass the quiz of the lesson before this one (2 of 3 right) and this one opens.</p>
+                </div>
+              ) : (
+                <p role="alert" className="card text-accent-text">{error}</p>
+              )}
               {!online && <Link to="/downloads" className="btn-orange w-auto self-start px-6">Open your downloads</Link>}
-              <Link to="/learn" className="btn-blue w-auto self-start px-6">Back to the path</Link>
+              <Link to="/learn" className="btn-blue w-auto self-start px-6">{error.includes('quick check') ? 'Go to my next lesson' : 'Back to the path'}</Link>
             </div>
           ) : !data ? (
             <LessonSkeleton />

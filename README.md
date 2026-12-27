@@ -111,6 +111,10 @@ It listens to the video with **faster-whisper** (free and open source, the "smal
 
 **R2 and captions:** when a lesson has captions, the video is loaded with the `crossorigin` setting so the caption file can load from R2. That means the CORS policy below must allow your website for the MP4 files too (it already does if you pasted the policy below), and your `.vtt` must be in the same public bucket.
 
+## Lessons unlock in order, and "View as learner"
+- A normal learner opens lesson 1 only. Each next lesson opens when the quiz of the lesson before it is passed (2 of 3 right). The backend enforces this (`open_chapter`), so typing a locked lesson's address, or calling its quiz or "done", is refused. Locked lessons show a padlock and "Pass the previous quiz to unlock"; pressing one explains why.
+- Admins open everything. To see what learners see, open the profile menu and switch **View as learner** on (a blue banner reminds you; "Back to admin view" switches it off). In that view the normal locks apply and admin tools are hidden. It is only a view: nothing about your account changes.
+
 ## Captions, "Ask Steppy about this moment" and offline downloads
 - **CC button:** a **CC** button always sits on the video (top right). With a `captions_url` it turns the captions on and off (only the current caption, 1 or 2 short rows, at the bottom of the video, white on a dark box; the choice is remembered on the device). Without one it says "Captions for this lesson are coming soon." **No lesson has a `captions_url` yet**, so make `.vtt` files (see "Make a 360p video and captions") and paste their links in `content.json`. There is no transcript panel on the lesson page.
 - **Ask Steppy about this moment:** the button under the video pauses it and opens Steppy with "About 3:20: " typed in. The backend reads the lesson's caption file and gives Steppy the words from 30 seconds before to 15 seconds after that time, plus the lesson title. A lesson with no caption file uses its transcript instead (an estimate of the place). Steppy can answer with a "Jump to 3:20" button.

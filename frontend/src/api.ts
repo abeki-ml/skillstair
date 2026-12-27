@@ -174,10 +174,22 @@ const OFFLINE_PROBLEM = "You're offline. Connect to the internet and try again."
 // Is this error only about the internet being gone? (then the work can wait until we are back online)
 export const isNetworkProblem = (error: unknown) => error instanceof Error && [NETWORK_PROBLEM, OFFLINE_PROBLEM].includes(error.message)
 
+// "View as learner" (for admins): the profile menu switch keeps the choice on this device. While it is on, every request carries the header
+// X-View-As, and the backend treats the admin like a normal learner (the lesson locks apply). It can only take power away, never add any.
+export const viewingAsLearner = () => localStorage.getItem('viewAsLearner') === '1'
+const viewHeaders = (): Record<string, string> => (viewingAsLearner() ? { 'X-View-As': 'learner' } : {})
+
+// Turns "View as learner" on or off. The page reloads so every screen starts fresh with the new view.
+export function setViewAsLearner(on: boolean) {
+  if (on) localStorage.setItem('viewAsLearner', '1')
+  else localStorage.removeItem('viewAsLearner')
+  window.location.reload()
+}
+
 // Calls the backend with the login token.
 async function call(method: string, path: string, body?: unknown) {
   await tokenReady
-  const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {}
+  const headers: Record<string, string> = { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...viewHeaders() }
   const raw = body instanceof File
   if (body && !raw) headers['Content-Type'] = 'application/json'
   if (raw) headers['Content-Type'] = body.type
@@ -214,7 +226,7 @@ export async function askGuide(message: string, lessonId: number | null, onText:
   try {
     response = await fetch(API + '/api/guide/stream', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...viewHeaders() },
       body: JSON.stringify({ message, lesson_id: lessonId, video_time: videoTime }),
     })
   } catch {

@@ -1,7 +1,7 @@
 import { Suspense, use, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react'
-import { BookOpen, Briefcase, Check, ChevronUp, Download, House, Layers, LogOut, MessageCircle, Moon, Smartphone, Sun, WifiOff, type LucideIcon } from 'lucide-react'
+import { BookOpen, Briefcase, Check, ChevronUp, Download, Eye, House, Layers, LogOut, MessageCircle, Moon, Smartphone, Sun, WifiOff, type LucideIcon } from 'lucide-react'
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
-import { deleteAllDownloads, hot, onAskMoment, setScreenLoader, setTheme, signOut, useDownloads, useGet, useLoggedIn, useOnline, useTheme, type Theme } from './api'
+import { deleteAllDownloads, hot, onAskMoment, setScreenLoader, setTheme, setViewAsLearner, signOut, useDownloads, viewingAsLearner, useGet, useLoggedIn, useOnline, useTheme, type Theme } from './api'
 import Welcome, { Avatar, ThemeToggle } from './screens/Welcome'
 import { Steppy } from './components/Steppy'
 
@@ -112,7 +112,7 @@ const looks: { value: Theme; name: string; icon: LucideIcon }[] = [
 
 // The profile button and its menu: "My profile", "Appearance" (Phone setting, Light or Dark) and Sign out.
 // On a laptop (placement "up") it sits at the bottom of the sidebar and shows the name; on a phone it is a round button in the top bar.
-function ProfileMenu({ name, photo, onLeave, placement }: { name: string; photo: string; onLeave: () => void; placement: 'up' | 'down' }) {
+function ProfileMenu({ name, photo, onLeave, placement, adminAccount }: { name: string; photo: string; onLeave: () => void; placement: 'up' | 'down'; adminAccount: boolean }) {
   const { theme } = useTheme()
   const [open, setOpen] = useState(false)
   const wrap = useRef<HTMLDivElement>(null)
@@ -164,6 +164,13 @@ function ProfileMenu({ name, photo, onLeave, placement }: { name: string; photo:
             <Download size={18} aria-hidden="true" />
             Downloads
           </Link>
+          {adminAccount && (
+            <button type="button" role="menuitemcheckbox" aria-checked={viewingAsLearner()} onClick={() => setViewAsLearner(!viewingAsLearner())} className={row}>
+              <Eye size={18} aria-hidden="true" />
+              <span className="flex min-w-0 flex-1 flex-col leading-tight"><span>View as learner</span><span className="text-xs font-normal text-muted">{viewingAsLearner() ? 'On: normal lesson locks' : 'See the app like a learner does'}</span></span>
+              <span aria-hidden="true" className={`flex h-6 w-10 shrink-0 items-center rounded-full p-0.5 ${viewingAsLearner() ? 'bg-brand' : 'bg-line-dark'}`}><span className={`size-5 rounded-full bg-white shadow transition-transform ${viewingAsLearner() ? 'translate-x-4' : ''}`} /></span>
+            </button>
+          )}
           <div className="my-1.5 h-px bg-line" role="separator" />
           <p className="px-3 pt-1 pb-1 text-xs font-semibold tracking-widest text-muted uppercase">Appearance</p>
           {looks.map(({ value, name: label, icon: Glyph }) => (
@@ -221,7 +228,7 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
         </nav>
         <div className="mt-auto flex flex-col gap-2 p-2">
           <div className="flex items-center justify-between gap-1">
-            <ProfileMenu name={name} photo={photo} onLeave={leave} placement="up" />
+            <ProfileMenu name={name} photo={photo} onLeave={leave} placement="up" adminAccount={Boolean(me?.admin_account)} />
             <ThemeToggle tip="above" />
           </div>
           <button type="button" onClick={leave} className="link text-sm">Sign out</button>
@@ -233,7 +240,7 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
           <Link to="/home" {...hot('/home')} aria-label="Skillstair home"><Logo /></Link>
           <div className="flex items-center gap-1">
             <ThemeToggle />
-            <ProfileMenu name={name} photo={photo} onLeave={leave} placement="down" />
+            <ProfileMenu name={name} photo={photo} onLeave={leave} placement="down" adminAccount={Boolean(me?.admin_account)} />
           </div>
         </header>
         <main data-scroll className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-6 pb-24 lg:px-12 lg:pt-10 lg:pb-20 print:overflow-visible">
@@ -393,6 +400,12 @@ export default function App() {
           <WifiOff size={16} aria-hidden="true" />
           You're offline.
           {pathname !== '/downloads' && <Link to="/downloads" {...hot('/downloads')} className="flex min-h-11 items-center underline">Open your downloads</Link>}
+        </div>
+      )}
+      {loggedIn && viewingAsLearner() && (
+        <div role="status" className="flex shrink-0 flex-wrap items-center justify-center gap-x-3 bg-brand px-4 py-1 text-sm font-semibold text-white print:hidden">
+          <span className="flex items-center gap-2"><Eye size={16} aria-hidden="true" />You are viewing Skillstair as a learner. Lessons are locked in order and admin tools are hidden.</span>
+          <button type="button" onClick={() => setViewAsLearner(false)} className="flex min-h-11 items-center underline">Back to admin view</button>
         </div>
       )}
       {loggedIn && !hideAsk.some((p) => pathname === p || pathname.startsWith(p + '/')) && <AskSteppy pathname={pathname} />}

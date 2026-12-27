@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+from contextvars import ContextVar
 import re
 import secrets
 from datetime import date, timedelta
@@ -40,6 +41,22 @@ app.add_middleware(
 # Answers are sent compressed (gzip), which makes them much smaller on slow internet
 app.add_middleware(GZipMiddleware, minimum_size=500)
 
+# "View as learner" (for admins). The website sends the header "X-View-As: learner" and this request then treats the admin like a normal learner:
+# the lesson locks apply, project locks apply, and the admin routes are refused. The header can only TAKE AWAY power, it can never give any.
+viewing_as_learner: ContextVar[bool] = ContextVar("viewing_as_learner", default=False)
+
+
+@app.middleware("http")
+async def read_view_as(request: Request, call_next):
+    viewing_as_learner.set(request.headers.get("X-View-As", "").lower() == "learner")
+    return await call_next(request)
+
+
+# True when this person may act as an admin right now (an admin who switched to "View as learner" may not)
+def is_admin_now(user: Profile):
+    return bool(user.is_admin) and not viewing_as_learner.get()
+
+
 # Supabase publishes its public keys here; we use them to check login tokens
 jwks = jwt.PyJWKClient(f"{settings.supabase_url}/auth/v1/.well-known/jwks.json")
 
@@ -78,8 +95,8 @@ def current_user(claims: dict = Depends(read_token), db: Session = Depends(get_d
 
 # Admin routes use this: only admins pass
 def admin_user(user: Profile = Depends(current_user)):
-    if not user.is_admin:
-        raise HTTPException(403, "Admins only.")
+    if not is_admin_now(user):
+        raise HTTPException(403, "Admins only." if not user.is_admin else "Admins only. You are viewing as a learner: switch back in your profile menu.")
     return user
 
 
@@ -120,7 +137,7 @@ class TrackIn(BaseModel):
 
 # The profile as the website needs it
 def profile_json(user: Profile):
-    return {"id": user.id, "full_name": user.full_name, "track_id": user.track_id, "is_admin": user.is_admin, "portfolio_public": user.portfolio_public,
+    return {"id": user.id, "full_name": user.full_name, "track_id": user.track_id, "is_admin": is_admin_now(user), "admin_account": bool(user.is_admin), "portfolio_public": user.portfolio_public,
             "data_saver": user.data_saver, "goal": user.goal, "hours_per_week": user.hours_per_week, "avatar_url": user.avatar_url,
             "created_at": user.created_at.isoformat() if user.created_at else None}
 
@@ -240,9 +257,9 @@ def chapter_state(db: Session, user: Profile):
     return chapters, done, open_ids_of(user, chapters, done)
 
 
-# Learners go in order: a chapter opens when the one before it is done. Admins may open every chapter.
+# Learners go in order: a chapter opens when the one before it is done. Admins may open every chapter (unless they chose "View as learner").
 def open_ids_of(user: Profile, chapters: list, done: set):
-    return {c.id for i, c in enumerate(chapters) if user.is_admin or i == 0 or chapters[i - 1].id in done}
+    return {c.id for i, c in enumerate(chapters) if is_admin_now(user) or i == 0 or chapters[i - 1].id in done}
 
 
 # Progress in whole percent: done / total x 100, with .5 rounded up (the same as JavaScript Math.round)
@@ -443,7 +460,7 @@ def project_summary(db: Session, user: Profile, project: Project, chapters: list
     rows = my_project_rows(db, user).get(project.id, {})
     last = rows.get(len(project.milestones) - 1)
     unlock = next((c for c in chapters if c.code == project.unlock_after), None)
-    unlocked = user.is_admin or (unlock is not None and unlock.id in done)
+    unlocked = is_admin_now(user) or (unlock is not None and unlock.id in done)
     status = last.status if last and last.status in ("submitted", "reviewed") else "progress" if rows else "open" if unlocked else "locked"
     return {"id": project.id, "position": project.position, "title": project.title, "status": status, "steps_done": len(rows),
             "steps_total": len(project.milestones), "score": last.score if last else None, "pass_percent": project.pass_percent,

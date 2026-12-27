@@ -333,6 +333,83 @@ def test_order_and_video_rules():
     logout()
 
 
+# JOB 2: a normal learner cannot skip ahead by ANY route: not the lesson, not its quick check, not "done", not the Guide
+def test_skipping_ahead_is_blocked_everywhere():
+    one, two, three = prepare_chapters()
+    import main
+    ivor = login_as("ivor")
+    ivor.put("/api/me/track", json={"track_id": "machine-learning"})
+    # at the start only the first lesson is open
+    states = [lesson["state"] for module in ivor.get(f"/api/chapters/{one}").json()["outline"]["modules"] for lesson in module["lessons"]]
+    assert states[0] == "open" and set(states[1:]) == {"locked"}
+    rows = [c for step in ivor.get("/api/learn").json()["steps"] if step["kind"] == "module" for c in step["chapters"]]
+    assert [c["open"] for c in rows][0] is True and not any(c["open"] for c in rows[1:])
+    for locked in (two, three):
+        assert ivor.get(f"/api/chapters/{locked}").status_code == 403  # the lesson itself (and its video link)
+        assert ivor.post(f"/api/chapters/{locked}/quiz", json={"answers": answers_for(locked)}).status_code == 403  # passing its quiz without opening it
+        assert ivor.post(f"/api/chapters/{locked}/done").status_code == 403
+    with SessionLocal() as db:
+        assert db.query(ChapterProgress).filter_by(user_id="ivor").count() == 0  # none of that saved anything
+        # the Guide does not treat a locked lesson as open, and ignores the video time for it
+        context = main.guide_context(db, db.get(Profile, "ivor"), [], two, video_time=30)
+        assert "<moment>" not in context and "The lesson the learner has open now" not in context
+    # passing lesson 1 opens lesson 2 only, not lesson 3
+    assert pass_quiz(ivor, one)["passed"] is True
+    assert ivor.get(f"/api/chapters/{two}").status_code == 200
+    assert ivor.get(f"/api/chapters/{three}").status_code == 403
+    assert ivor.post(f"/api/chapters/{three}/quiz", json={"answers": answers_for(three)}).status_code == 403
+    logout()
+
+
+# JOB 2: typing a locked lesson's address gives a clear refusal and none of the lesson (no video link, no questions)
+def test_typed_lesson_address_is_blocked():
+    _, two, _ = prepare_chapters()
+    jon = login_as("jon")
+    jon.put("/api/me/track", json={"track_id": "machine-learning"})
+    reply = jon.get(f"/api/chapters/{two}")
+    assert reply.status_code == 403
+    assert "quick check" in reply.json()["detail"]
+    assert "video_url" not in reply.text and "questions" not in reply.text
+    assert jon.get("/api/chapters/999999").status_code == 404  # a made-up number
+    logout()
+    assert TestClient(app).get(f"/api/chapters/{two}").status_code == 401  # and nobody who is signed out gets in either
+
+
+# JOB 2: an admin opens everything, but with "View as learner" (the header the profile menu switch sends) the normal locks apply
+def test_admin_view_as_learner():
+    one, two, three = prepare_chapters()
+    boss = login_as("boss1", admin=True)
+    boss.put("/api/me/track", json={"track_id": "machine-learning"})
+    # normal admin view: everything open, admin routes work
+    assert boss.get(f"/api/chapters/{three}").status_code == 200
+    assert boss.get("/api/me").json()["is_admin"] is True
+    assert boss.get("/api/admin/opportunities").status_code == 200
+    # view as learner: the same account now sees the learner's locks
+    view = {"X-View-As": "learner"}
+    me = boss.get("/api/me", headers=view).json()
+    assert me["is_admin"] is False and me["admin_account"] is True  # the switch must stay available
+    assert boss.get(f"/api/chapters/{one}", headers=view).status_code == 200
+    assert boss.get(f"/api/chapters/{two}", headers=view).status_code == 403
+    assert boss.get(f"/api/chapters/{three}", headers=view).status_code == 403
+    assert boss.post(f"/api/chapters/{three}/quiz", json={"answers": answers_for(three)}, headers=view).status_code == 403
+    outline = boss.get(f"/api/chapters/{one}", headers=view).json()["outline"]
+    assert [lesson["state"] for lesson in outline["modules"][0]["lessons"]][:3] == ["open", "locked", "locked"]
+    rows = [c for step in boss.get("/api/learn", headers=view).json()["steps"] if step["kind"] == "module" for c in step["chapters"]]
+    assert [c["open"] for c in rows][:3] == [True, False, False]
+    assert boss.get("/api/projects", headers=view).json()[0]["unlocked"] is False
+    assert boss.get("/api/admin/opportunities", headers=view).status_code == 403  # admin tools are off in this view
+    # the header was only for those requests: without it the admin is back to normal
+    assert boss.get(f"/api/chapters/{three}").status_code == 200
+    assert boss.get("/api/me").json()["is_admin"] is True
+    # a normal learner sending the header gets nothing extra, and cannot become an admin by sending anything
+    pam = login_as("pam")
+    pam.put("/api/me/track", json={"track_id": "machine-learning"})
+    for value in ("learner", "admin", "true"):
+        assert pam.get(f"/api/chapters/{two}", headers={"X-View-As": value}).status_code == 403
+        assert pam.get("/api/admin/opportunities", headers={"X-View-As": value}).status_code == 403
+    logout()
+
+
 # The next lesson stays locked until the quick check is passed (2 of 3), and "done" cannot be used to skip it
 def test_next_lesson_locked_until_quiz_passed():
     one, two, _ = prepare_chapters()

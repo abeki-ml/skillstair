@@ -110,6 +110,20 @@ function Ring({ percent }: { percent: number }) {
   )
 }
 
+// A locked chapter in the list: a padlock and the way to unlock it. Pressing it explains why (it never opens).
+function LockedChapter({ chapter, previousTitle }: { chapter: Row; previousTitle: string }) {
+  const [why, setWhy] = useState(false)
+  return (
+    <>
+      <button type="button" onClick={() => setWhy(!why)} aria-expanded={why} className="flex min-h-11 w-full items-center gap-2 text-left text-[15px] text-muted hover:text-ink">
+        <span className="w-5"><Lock size={16} aria-hidden="true" /></span>
+        <span className="min-w-0 flex-1">{chapter.position}. {chapter.title}<span className="block text-xs">Pass the previous quiz to unlock</span></span>
+      </button>
+      {why && <p role="status" className="mb-2 rounded-xl bg-accent-tint p-3 text-sm text-accent-text">This lesson is locked. Pass the quiz of <strong>{previousTitle}</strong> (2 of 3 right) and it opens.</p>}
+    </>
+  )
+}
+
 // The learning path: a summary on the left (laptop) and the steps on the right
 function Path() {
   const { data, error } = useGet('/api/learn')
@@ -120,6 +134,9 @@ function Path() {
   useEffect(() => {
     sessionStorage.removeItem('justDone')
   }, [])
+
+  // every chapter in order (to name the lesson before a locked one)
+  const order: Row[] = (data?.steps ?? []).filter((st: Row) => st.kind === 'module').flatMap((st: Row) => st.chapters)
 
   if (error) return <p role="alert" className="card text-accent-text">{error}</p>
   if (!data) return <div className="flex flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
@@ -178,7 +195,7 @@ function Path() {
                           {savedIds.has(c.id) && <span className="ml-1 flex items-center text-link" title="Downloaded for offline"><span className="sr-only">Downloaded for offline</span><Download size={14} aria-hidden="true" /><Check size={11} strokeWidth={3.5} aria-hidden="true" /></span>}
                         </Link>
                       ) : (
-                        <span className="flex min-h-11 items-center gap-2 text-[15px] text-muted"><span className="w-5"><Lock size={16} aria-hidden="true" /></span>{c.position}. {c.title}</span>
+                        <LockedChapter chapter={c} previousTitle={order[order.findIndex((o: Row) => o.id === c.id) - 1]?.title ?? 'the lesson before it'} />
                       )}
                     </li>
                   ))}
