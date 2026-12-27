@@ -60,7 +60,7 @@ export default function Project() {
       </div>
 
       <div className="max-w-3xl">
-        <h1 className="heading">{project.title}</h1>
+        <h1 className="h1">{project.title}</h1>
         <p className="mt-2 text-base leading-normal text-muted">{project.brief}</p>
         {project.suggested_data && <p className="mt-3 rounded-xl bg-pale p-3 text-sm text-muted"><b className="text-ink">Suggested data:</b> {project.suggested_data}</p>}
       </div>
@@ -69,7 +69,7 @@ export default function Project() {
         <div className="flex flex-col gap-4 lg:gap-6">
           <section className="card">
             <div className="mb-3 flex items-baseline justify-between">
-              <h2 className="font-heading text-lg font-bold">Milestones</h2>
+              <h2 className="h3">Milestones</h2>
               <span className="text-[15px] text-muted">{project.steps_done} of {project.steps_total}</span>
             </div>
             <ol className="flex flex-col gap-3.5">
@@ -98,7 +98,7 @@ export default function Project() {
 
           {project.marking && (
             <section className="card">
-              <h2 className="font-heading text-lg font-bold">How the capstone is marked</h2>
+              <h2 className="h3">How the capstone is marked</h2>
               <p className="text-sm text-muted">You need {project.pass_percent}% to pass.</p>
               <ul className="mt-2 flex flex-col gap-1 text-[15px]">
                 {Object.entries(project.marking).map(([part, points]) => <li key={part} className="flex justify-between gap-3"><span>{part}</span><span className="text-muted">{String(points)} points</span></li>)}
@@ -113,7 +113,7 @@ export default function Project() {
               <MessageCircle size={20} aria-hidden="true" />
             </span>
             <div>
-              <h2 className="font-heading text-lg font-bold">Project Coach</h2>
+              <h2 className="h3">Project Coach</h2>
               <p className="text-sm text-muted">Hints and questions, never the full answer</p>
             </div>
           </div>

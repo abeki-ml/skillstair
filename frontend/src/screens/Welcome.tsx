@@ -112,7 +112,7 @@ function Logo({ light }: { light?: boolean }) {
         </g>
         <rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" />
       </svg>
-      <span className={`font-heading text-2xl font-extrabold tracking-tighter ${light ? 'text-white' : 'text-ink'}`}>skillstair</span>
+      <span className={`font-heading text-xl font-extrabold tracking-tighter sm:text-2xl ${light ? 'text-white' : 'text-ink'}`}>skillstair</span>
     </div>
   )
 }
@@ -124,7 +124,7 @@ function Section({ id, label, title, tint, children }: { id: string; label: stri
       <div className="wrap flex flex-col gap-8 lg:gap-12">
         <m.div {...reveal()} className="flex max-w-2xl flex-col gap-2">
           <p className="eyebrow">{label}</p>
-          <h2 className="font-heading text-[28px] leading-tight font-extrabold tracking-tight lg:text-4xl">{title}</h2>
+          <h2 className="h1">{title}</h2>
         </m.div>
         {children}
       </div>
@@ -160,7 +160,7 @@ function ClimbStory() {
       <ol ref={list} className="flex flex-col gap-10 lg:gap-24 lg:py-16">
         {steps.map((s, i) => (
           <li key={s.name} className={`card flex flex-col gap-3 transition-opacity duration-300 lg:p-6 ${i === now || calm ? 'opacity-100' : 'opacity-50'}`}>
-            <span className="flex size-10 items-center justify-center rounded-xl bg-brand font-heading text-lg font-bold text-white">{i + 1}</span>
+            <span className="flex size-10 items-center justify-center rounded-xl bg-brand h3 text-white">{i + 1}</span>
             <h3 className="font-heading text-2xl font-bold">{s.name}</h3>
             <p className="leading-relaxed text-muted">{s.text}</p>
           </li>
@@ -245,7 +245,7 @@ function OpportunityStrip() {
   )
   return (
     <div className="flex flex-col gap-3" aria-label="Latest opportunities">
-      <h3 className="font-heading text-xl font-bold">Open right now</h3>
+      <h3 className="h2">Open right now</h3>
       <div className="-mx-5 overflow-hidden px-5 motion-reduce:overflow-x-auto lg:mx-0 lg:px-0">
         <ul className={`flex w-max gap-4 pr-4 ${moving ? 'marquee' : ''}`}>
           {data.map((o: Row) => card(o, false))}
@@ -285,22 +285,25 @@ export default function Welcome() {
             <a href="#projects" className="flex min-h-11 items-center hover:text-link">Projects</a>
             <a href="#faq" className="flex min-h-11 items-center hover:text-link">FAQ</a>
           </nav>
-          <div className="flex items-center gap-1 sm:gap-2">
+          <div className="flex items-center gap-0.5 sm:gap-2">
             <ThemeToggle />
-            <Link to="/signup" className="link px-3 text-[15px]">Sign in</Link>
-            <Link to="/signup" className="btn-orange h-11 min-h-11 w-auto px-5 text-[15px]">Get started</Link>
+            <Link to="/signup" className="link px-2 text-[15px] whitespace-nowrap sm:px-3">Sign in</Link>
+            <Link to="/signup" className="btn-orange h-11 min-h-11 w-auto px-4 text-[15px] whitespace-nowrap sm:px-5">Get started</Link>
           </div>
         </div>
       </header>
 
-      <section className="stair-pattern bg-brand text-white">
-        <div className="wrap grid items-center gap-12 py-16 lg:grid-cols-2 lg:gap-16 lg:py-24">
+      <section className="stair-pattern relative overflow-hidden bg-linear-to-br from-[#2447b0] via-brand to-[#14286b] text-white dark:from-[#1f3a9a] dark:via-[#172a74] dark:to-[#0b1533]">
+        <span aria-hidden="true" className="pointer-events-none absolute -top-32 -left-24 size-96 rounded-full bg-accent/20 blur-3xl" />
+        <span aria-hidden="true" className="pointer-events-none absolute -right-24 -bottom-32 size-112 rounded-full bg-white/10 blur-3xl" />
+        <div className="wrap relative grid items-center gap-12 py-16 lg:grid-cols-2 lg:gap-16 lg:py-24">
           <div className="flex flex-col gap-6">
             <m.p {...enter(0.05)} className="text-xs font-semibold tracking-widest text-onblue uppercase">Free to start · Works on your phone</m.p>
-            <m.h1 {...enter(0.15)} className="font-heading text-[40px] leading-[1.08] font-extrabold tracking-tight lg:text-6xl">Learn one digital skill. Build real projects. Get hired.</m.h1>
+            <m.h1 {...enter(0.15)} className="display">Learn one digital skill. Build real projects. Get hired.</m.h1>
             <m.p {...enter(0.25)} className="max-w-xl text-lg leading-relaxed text-onblue">Skillstair is a learning app for young people in Nigeria. Pick one track, learn step by step, build 3 portfolio projects with an AI coach, and find opportunities that a person has checked.</m.p>
             <m.div {...enter(0.35)} className="flex flex-col gap-3 sm:flex-row">
-              <Link to="/signup" className="btn-orange h-14 sm:w-auto sm:px-8">Get started</Link>
+              <Link to="/signup" className="btn-orange h-14 text-lg sm:w-auto sm:px-10">Get started</Link>
+              <a href="#how" className="flex min-h-14 items-center justify-center rounded-2xl border-2 border-white/40 px-8 text-lg font-semibold text-white hover:bg-white/10">See how it works</a>
             </m.div>
           </div>
           <div className="flex flex-col items-center gap-4">
@@ -308,7 +311,7 @@ export default function Welcome() {
               <SteppySays mood="wave" steppyClass="h-32 lg:h-44" className="gap-4">Hi! I'm Steppy. Let's climb to your dream job, one step at a time.</SteppySays>
             </m.div>
             <BuildingLogo />
-            <m.p {...enter(1.5)} className="font-heading text-xl font-bold text-onblue">Learn · Build · Get hired</m.p>
+            <m.p {...enter(1.5)} className="h2 text-onblue">Learn · Build · Get hired</m.p>
           </div>
         </div>
       </section>
@@ -325,7 +328,7 @@ export default function Welcome() {
             <m.li key={t.name} {...reveal(i)} className={t.open ? 'lg:col-span-4' : ''}>
               <div {...lean()} className={`tilt card flex h-full flex-col gap-2 lg:p-6 ${t.open ? 'border-2 border-brand' : ''}`}>
                 <span className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${t.open ? 'bg-accent text-accent-ink' : 'bg-soft text-muted'}`}>{t.open ? 'Open now' : 'Coming soon'}</span>
-                <h3 className="font-heading text-xl font-bold lg:text-2xl">{t.name}</h3>
+                <h3 className="h2 lg:text-2xl">{t.name}</h3>
                 {t.text && <p className="max-w-2xl leading-relaxed text-muted">{t.text}</p>}
               </div>
             </m.li>
@@ -338,7 +341,7 @@ export default function Welcome() {
           {projects.map((p, i) => (
             <m.li key={p.name} {...reveal(i)} className={`card lift flex flex-col gap-3 lg:p-6 ${p.capstone ? 'bg-pale' : ''}`}>
               <p className="eyebrow">Project {i + 1}{p.capstone ? ' · Capstone' : ''}</p>
-              <h3 className="font-heading text-xl font-bold lg:text-2xl">{p.name}</h3>
+              <h3 className="h2 lg:text-2xl">{p.name}</h3>
               <p className="leading-relaxed text-muted">{p.text}</p>
             </m.li>
           ))}

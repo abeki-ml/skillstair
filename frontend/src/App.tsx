@@ -215,11 +215,11 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
 
   return (
     <div className="flex h-full print:block print:h-auto">
-      <aside className="hidden w-65 shrink-0 flex-col gap-7 overflow-y-auto border-r border-line bg-card p-4 py-6 lg:flex print:hidden">
+      <aside className="hidden w-65 shrink-0 flex-col gap-8 overflow-y-auto border-r border-line bg-card p-4 py-6 shadow-card lg:flex print:hidden">
         <Logo />
         <nav aria-label="Main" className="flex flex-col gap-1">
           {tabs.map((t) => (
-            <NavLink key={t.to} to={t.to} {...hot(t.to)} className={({ isActive }) => `flex min-h-12 items-center gap-3 rounded-xl px-3.5 text-[15px] font-semibold ${isActive ? 'bg-pale text-link' : 'text-muted hover:bg-pale'}`}>
+            <NavLink key={t.to} to={t.to} {...hot(t.to)} className={({ isActive }) => `relative flex min-h-12 items-center gap-3 rounded-2xl px-4 text-[15px] font-semibold ${isActive ? 'bg-pale text-link after:absolute after:inset-y-3 after:left-0 after:w-1 after:rounded-full after:bg-accent' : 'text-muted hover:bg-pale hover:text-ink'}`}>
               <t.icon size={20} aria-hidden="true" />
               {t.label}
             </NavLink>
@@ -236,7 +236,7 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col print:block">
-        <header className="flex shrink-0 items-center justify-between border-b border-line bg-card px-4 py-1 lg:hidden print:hidden">
+        <header className="flex shrink-0 items-center justify-between border-b border-line bg-card px-4 py-1 shadow-card lg:hidden print:hidden">
           <Link to="/home" {...hot('/home')} aria-label="Skillstair home"><Logo /></Link>
           <div className="flex items-center gap-1">
             <ThemeToggle />
@@ -249,7 +249,7 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
         {asking && (
           <div className="fixed inset-0 z-50 flex items-end justify-center bg-night/60 p-4 sm:items-center">
             <div role="alertdialog" aria-modal="true" aria-labelledby="leave-title" className="flex w-full max-w-md flex-col gap-3 rounded-3xl bg-card p-5 shadow-xl">
-              <h2 id="leave-title" className="font-heading text-xl font-bold">Remove your downloads from this device?</h2>
+              <h2 id="leave-title" className="h2">Remove your downloads from this device?</h2>
               <p className="text-base text-muted">You have {downloads.length} downloaded {downloads.length === 1 ? 'lesson' : 'lessons'}. If you keep them, they are here when you sign in again.</p>
               <button type="button" onClick={() => finishLeaving(true)} className="btn-orange">Remove them and sign out</button>
               <button type="button" onClick={() => finishLeaving(false)} className="btn-outline">Keep them and sign out</button>
@@ -259,11 +259,15 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
         )}
 
         {showTabs && (
-          <nav aria-label="Main" className="grid min-h-19 shrink-0 grid-cols-5 border-t border-line bg-card pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden print:hidden">
+          <nav aria-label="Main" className="grid min-h-19 shrink-0 grid-cols-5 border-t border-line bg-card shadow-pop pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden print:hidden">
             {tabs.map((t) => (
-              <NavLink key={t.to} to={t.to} {...hot(t.to)} className={({ isActive }) => `flex flex-col items-center justify-center gap-1 text-[11px] font-semibold ${isActive ? 'text-link' : 'text-muted'}`}>
-                <t.icon size={22} aria-hidden="true" />
-                {t.tab}
+              <NavLink key={t.to} to={t.to} {...hot(t.to)} className={({ isActive }) => `flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${isActive ? 'text-link' : 'text-muted'}`}>
+                {({ isActive }) => (
+                  <>
+                    <span className={`flex h-8 w-14 items-center justify-center rounded-full ${isActive ? 'bg-pale' : ''}`}><t.icon size={22} aria-hidden="true" /></span>
+                    {t.tab}
+                  </>
+                )}
               </NavLink>
             ))}
           </nav>
@@ -292,11 +296,11 @@ function AskSteppy({ pathname }: { pathname: string }) {
 
   return (
     <div className="print:hidden">
-      {!open && (
-        <button type="button" onClick={() => setOpen(true)} onPointerEnter={() => GuidePanel.start().catch(() => undefined)}
-          className={`fixed right-4 z-30 flex min-h-12 items-center gap-2 rounded-full border-b-4 border-black/25 bg-accent px-5 font-semibold text-accent-ink shadow-lg hover:brightness-95 lg:right-6 ${onLesson ? 'bottom-[calc(9.5rem+env(safe-area-inset-bottom))] lg:bottom-32' : 'bottom-[calc(6rem+env(safe-area-inset-bottom))] lg:bottom-6'}`}>
-          <Steppy mood="avatar" size={32} decorative still />
-          Ask Steppy
+      {!open && !onLesson && (
+        <button type="button" onClick={() => setOpen(true)} onPointerEnter={() => GuidePanel.start().catch(() => undefined)} aria-label="Ask Steppy"
+          className="lift fixed right-8 bottom-8 z-30 hidden h-14 items-center justify-center gap-2 rounded-full bg-accent px-6 font-semibold text-accent-ink shadow-pop ring-4 ring-page/80 hover:brightness-95 lg:flex">
+          <Steppy mood="avatar" size={36} decorative still />
+          <span className="hidden lg:inline">Ask Steppy</span>
         </button>
       )}
       {open && (

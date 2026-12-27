@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Camera, Pencil } from 'lucide-react'
-import { hot, removePhoto, savePhoto, saveProfile, useGet, useToast, whoAmI, type Row } from '../api'
+import { BookCheck, Camera, Flame, Pencil, Zap } from 'lucide-react'
+import { hot, removePhoto, savePhoto, saveProfile, useGet, useToast, whoAmI, xpOf, type Row } from '../api'
 import { GoalChoices, HoursChoices, Toast } from './ChooseTrack'
 import { Avatar } from './Welcome'
 
@@ -43,6 +43,7 @@ const memberSince = (iso: string | null) => (iso ? new Date(iso).toLocaleDateStr
 export default function Profile() {
   const { data: me, error } = useGet('/api/me')
   const { data: tracks } = useGet('/api/tracks')
+  const { data: learn } = useGet('/api/learn')
   const [email, setEmail] = useState('')
   const [toast, show] = useToast()
   const fileInput = useRef<HTMLInputElement>(null)
@@ -146,15 +147,16 @@ export default function Profile() {
 
   return (
     <div className="page max-w-2xl">
-      <h1 className="font-heading text-[28px] leading-tight font-extrabold tracking-tight lg:text-4xl">Your profile</h1>
+      <h1 className="h1">Your profile</h1>
 
       <section className="card rise flex flex-col gap-5" aria-label="Profile details">
-        <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-start sm:text-left">
-          <div className="flex flex-col items-center gap-2">
+        <div aria-hidden="true" className="stair-pattern -mx-4 -mt-4 h-24 rounded-t-3xl bg-linear-to-br from-[#2447b0] via-brand to-[#14286b] lg:-mx-6 lg:-mt-6 lg:h-28" />
+        <div className="-mt-16 flex flex-col items-center gap-4 text-center sm:flex-row sm:items-start sm:text-left lg:-mt-20">
+          <div className="flex flex-col items-center gap-2 rounded-full">
             {preview ? (
               <img src={preview.url} alt={`New profile photo of ${name || 'you'}, not saved yet`} className="size-28 rounded-full object-cover ring-4 ring-brand" />
             ) : (
-              <button type="button" onClick={() => fileInput.current?.click()} aria-label="Change profile photo" className="relative rounded-full">
+              <button type="button" onClick={() => fileInput.current?.click()} aria-label="Change profile photo" className="relative rounded-full ring-4 ring-card">
                 <Avatar name={name} url={me.avatar_url} size={112} />
                 <span aria-hidden="true" className="absolute right-0 bottom-0 flex size-9 items-center justify-center rounded-full border-2 border-card bg-brand text-white"><Camera size={18} /></span>
               </button>
@@ -162,7 +164,7 @@ export default function Profile() {
             <input ref={fileInput} id="photo-file" type="file" accept="image/jpeg,image/png,image/webp" onChange={pickPhoto} className="sr-only" tabIndex={-1} aria-label="Choose a profile photo (JPG, PNG or WebP, up to 5 MB)" />
           </div>
 
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <div className="flex min-w-0 flex-1 flex-col gap-2 sm:mt-16 lg:mt-20">
             {editing ? (
               <form onSubmit={saveName} onKeyDown={(e) => e.key === 'Escape' && setEditing(false)} className="flex flex-col gap-2">
                 <label htmlFor="full-name" className="text-sm font-semibold">Full name</label>
@@ -204,6 +206,22 @@ export default function Profile() {
         </div>
       </section>
 
+      {learn?.track && (
+        <section className="rise grid grid-cols-3 gap-3 lg:gap-4" aria-label="Your progress" style={{ animationDelay: '0.02s' }}>
+          {[
+            { icon: BookCheck, value: learn.done, label: 'Lessons done', tint: 'bg-pale text-link' },
+            { icon: Flame, value: learn.streak, label: 'Day streak', tint: 'bg-accent-tint text-accent-text' },
+            { icon: Zap, value: xpOf(learn.done, learn.steps.filter((step: Row) => step.kind === 'module' && step.status === 'done').length), label: 'XP', tint: 'bg-sky text-link' },
+          ].map(({ icon: Glyph, value, label, tint }) => (
+            <div key={label} className="card flex flex-col items-center gap-1 p-3 text-center lg:p-4">
+              <span className={`flex size-10 items-center justify-center rounded-2xl ${tint}`}><Glyph size={20} aria-hidden="true" /></span>
+              <span className="font-heading text-2xl leading-8 font-extrabold">{value}</span>
+              <span className="text-xs font-semibold text-muted">{label}</span>
+            </div>
+          ))}
+        </section>
+      )}
+
       <section className="card rise flex flex-col gap-4" aria-label="Account" style={{ animationDelay: '0.04s' }}>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="email" className="text-sm font-semibold">Email</label>
@@ -228,7 +246,7 @@ export default function Profile() {
       </section>
 
       <section className="card rise flex flex-col gap-5" aria-labelledby="goals-title" style={{ animationDelay: '0.08s' }}>
-        <h2 id="goals-title" className="font-heading text-lg font-bold">Goals and study time</h2>
+        <h2 id="goals-title" className="h3">Goals and study time</h2>
         <fieldset className="flex flex-col gap-2">
           <legend className="text-base font-semibold">My goal</legend>
           <p className="text-sm text-muted">{me.goal ? 'Steppy uses it to give you better advice. Tap again to clear.' : 'Choose a goal and Steppy can give you better advice.'}</p>

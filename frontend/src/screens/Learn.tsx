@@ -105,7 +105,7 @@ function Ring({ percent }: { percent: number }) {
         <circle cx="50" cy="50" r="42" fill="none" className="stroke-line" strokeWidth="10" />
         <m.circle cx="50" cy="50" r="42" fill="none" stroke="#F97316" strokeWidth="10" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: percent / 100 }} transition={{ duration: 0.9, delay: 0.15, ease: 'easeOut' }} />
       </svg>
-      <span className="absolute inset-0 flex items-center justify-center font-heading text-xl font-extrabold">{percent}%</span>
+      <span className="absolute inset-0 flex items-center justify-center h2">{percent}%</span>
     </div>
   )
 }
@@ -139,7 +139,7 @@ function Path() {
   const order: Row[] = (data?.steps ?? []).filter((st: Row) => st.kind === 'module').flatMap((st: Row) => st.chapters)
 
   if (error) return <p role="alert" className="card text-accent-text">{error}</p>
-  if (!data) return <div className="flex flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
+  if (!data) return <div className="grid gap-6 lg:grid-cols-[320px_1fr]" role="status" aria-label="Loading"><div className="h-96 rounded-3xl skeleton" /><div className="flex flex-col gap-4"><div className="h-32 rounded-3xl skeleton" /><div className="h-32 rounded-3xl skeleton" /><div className="h-32 rounded-3xl skeleton" /></div></div>
   if (!data.track) return <Navigate to="/track" replace />
 
   return (
@@ -147,7 +147,7 @@ function Path() {
       <section className="card flex flex-col gap-4 lg:sticky lg:top-10">
         <div>
           <p className="eyebrow">Your track</p>
-          <h1 className="heading">{data.track.title}</h1>
+          <h1 className="h1">{data.track.title}</h1>
         </div>
         <div className="flex items-center gap-4">
           <Ring percent={data.percent} />
@@ -164,26 +164,29 @@ function Path() {
         <Link to="/track" {...hot('/track')} className="link text-sm">Change track</Link>
       </section>
 
-      <ol className="flex flex-col gap-3">
+      <ol className="relative flex flex-col gap-4 before:absolute before:inset-y-8 before:left-9 lg:before:left-11 before:w-0.5 before:bg-line-dark/60">
         {data.steps.map((step: Row, n: number) => step.kind === 'project' ? (
-          <li key={`project-${step.id}`} className="card rise flex items-start gap-4" style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }}>
+          <li key={`project-${step.id}`} className="card rise relative flex items-start gap-4" style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }}>
             <Dot icon={look.project.icon} circle={look.project.circle} />
             <div>
               <p className="eyebrow">Project {step.position}</p>
-              <h2 className="font-heading text-lg font-bold">{step.title}</h2>
+              <h2 className="h3">{step.title}</h2>
               <p className="text-[15px] text-muted">{step.unlocked ? (step.status === 'reviewed' ? 'Done' : 'Ready to build') : step.unlock_text}</p>
               {step.unlocked && <Link to={`/project/${step.id}`} {...hot(`/project/${step.id}`)} className="link text-sm">Open project</Link>}
             </div>
           </li>
         ) : (
-          <li key={step.title} className={`card rise flex items-start gap-4 ${step.status === 'current' ? 'border-2 border-brand' : ''}`} style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }}>
+          <li key={step.title} className={`card rise relative flex items-start gap-4 ${step.status === 'current' ? 'border-brand shadow-lift ring-2 ring-brand' : ''}`} style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }}>
             {step.status === 'current' ? <Dot icon={Play} circle="bg-accent text-accent-ink" /> : <Dot icon={look[step.status].icon} circle={look[step.status].circle} />}
             <div className="min-w-0 flex-1">
               {step.status === 'current' && <p className="eyebrow text-link">In progress</p>}
-              <h2 className="font-heading text-lg font-bold">{step.title}</h2>
+              <h2 className="h3">{step.title}</h2>
               <p className="text-[15px] text-muted">
                 {step.status === 'current' && data.next ? `Chapter ${data.next.position} · ${data.next.title}` : `${step.done} of ${step.total} chapters${step.status === 'done' ? ' · Completed' : ''}`}
               </p>
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-soft" aria-hidden="true">
+                <div className="fill h-full rounded-full bg-brand" style={{ width: `${step.total ? Math.round((step.done / step.total) * 100) : 0}%` }} />
+              </div>
               <details open={step.chapters.some((c: Row) => String(c.id) === justDone)}>
                 <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-link">See chapters</summary>
                 <ul className="flex flex-col">
@@ -204,17 +207,17 @@ function Path() {
             </div>
           </li>
         ))}
-        <li className="card flex items-start gap-4">
+        <li className="card relative flex items-start gap-4">
           <Dot icon={look.quiz.icon} circle={look.quiz.circle} />
           <div>
-            <h2 className="font-heading text-lg font-bold">Final quiz</h2>
+            <h2 className="h3">Final quiz</h2>
             <Link to="/learn/quiz" className="link text-sm">Take the final quiz</Link>
           </div>
         </li>
-        <li className="card flex items-start gap-4">
+        <li className="card relative flex items-start gap-4">
           <Dot icon={look.certificate.icon} circle={look.certificate.circle} />
           <div>
-            <h2 className="font-heading text-lg font-bold">Certificate</h2>
+            <h2 className="h3">Certificate</h2>
             <p className="text-[15px] text-muted">Your chapters, final quiz and capstone</p>
             <Link to="/certificate" className="link text-sm">See your progress</Link>
           </div>
@@ -257,7 +260,7 @@ function FinalQuiz() {
       <Link to="/learn" className="link self-start"><ChevronLeft size={18} aria-hidden="true" />Back to the path</Link>
       <div>
         <p className="eyebrow">Learn</p>
-        <h1 className="heading">Final quiz</h1>
+        <h1 className="h1">Final quiz</h1>
       </div>
       {quiz.questions.length === 0 ? (
         <p className="card text-muted">The final quiz is coming soon.</p>

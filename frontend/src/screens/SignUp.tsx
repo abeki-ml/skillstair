@@ -68,7 +68,7 @@ export default function SignUp() {
       {(mode === 'up' || mode === 'in') && <SteppySays mood="wave" size={88}>Hi! I'm Steppy. Let's climb to your dream job, one step at a time.</SteppySays>}
 
       <div>
-        <h1 className="heading">{titles[mode]}</h1>
+        <h1 className="h1">{titles[mode]}</h1>
         <p className="mt-1.5 text-[15px] leading-normal text-muted">{from && mode === 'in' ? 'Please sign in to open that page.' : 'Your progress, projects and certificate are saved here.'}</p>
       </div>
 
@@ -104,7 +104,7 @@ export default function SignUp() {
         )}
         {error && <p role="alert" className="rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent-text">{error}</p>}
         {info && <p role="status" className="rounded-xl bg-sky p-3 text-sm font-semibold text-link">{info}</p>}
-        <button type="submit" disabled={busy} className="btn-blue h-13">
+        <button type="submit" disabled={busy} className="btn-orange h-13">
           {busy ? 'Please wait...' : { up: 'Create account', in: 'Sign in', reset: 'Send reset link', new: 'Save new password' }[mode]}
         </button>
       </form>

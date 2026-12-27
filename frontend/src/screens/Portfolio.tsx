@@ -31,7 +31,7 @@ export default function Portfolio() {
         <section className="card flex flex-col items-start gap-3">
           <Avatar name={page.name} url={page.avatar_url} size={80} />
           <div>
-            <h1 className="heading">{page.name}</h1>
+            <h1 className="h1">{page.name}</h1>
             <p className="mt-1 text-lg text-muted">{page.track} learner</p>
           </div>
           {page.certificate_id && <span className="rounded-full bg-accent-tint px-3.5 py-2 text-base font-semibold text-accent-text">Skillstair certified · ID {page.certificate_id}</span>}
@@ -57,7 +57,7 @@ export default function Portfolio() {
           </div>
         )}
         <section className="flex flex-col gap-3">
-          <h2 className="font-heading text-xl font-bold">Skills</h2>
+          <h2 className="h2">Skills</h2>
           {page.skills.length === 0 ? <p className="text-muted">Skills appear here when you finish a whole module.</p> : (
             <ul className="flex flex-wrap gap-2.5">
               {page.skills.map((s: string) => <li key={s} className="rounded-full border border-line bg-card px-4 py-2 text-base">{s}</li>)}
@@ -66,13 +66,13 @@ export default function Portfolio() {
         </section>
 
         <section className="flex flex-col gap-3">
-          <h2 className="font-heading text-xl font-bold">Projects</h2>
+          <h2 className="h2">Projects</h2>
           {page.projects.length === 0 ? <p className="text-muted">Finished and reviewed projects appear here.</p> : (
             <ul className="flex flex-col gap-3">
               {page.projects.map((p: Row) => (
                 <li key={p.title} className="card">
                   <p className="eyebrow">{p.capstone ? 'Capstone project' : 'Project'}</p>
-                  <p className="font-heading text-lg font-bold">{p.title}</p>
+                  <p className="h3">{p.title}</p>
                   <p className="mt-1 text-base text-muted">{p.brief}</p>
                   {p.submission && <p className="mt-2 text-sm break-words">Work: {p.submission}</p>}
                 </li>

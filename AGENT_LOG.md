@@ -424,3 +424,75 @@ Faridat's job: a quick dark-mode toggle that follows common best practice. Nothi
 - Typing a locked lesson's address shows a friendly "This lesson is locked" page (padlock, explanation, "Go to my next lesson"), with no video and no questions (the backend sends none).
 **Admin "View as learner":** a switch in the profile menu (only for admin accounts). While it is on, the website sends the header `X-View-As: learner` and the backend treats that request like a normal learner's: the lesson locks and project locks apply, `/api/me` says `is_admin: false` (so the Admin link disappears) and `admin_account: true` (so the switch stays), and the admin routes answer 403 with a hint. A blue banner on every screen says "You are viewing Skillstair as a learner" with a "Back to admin view" button. The header can only take power away: a learner who sends it (or "admin", or anything) gets nothing extra. Backend: `viewing_as_learner` (a request-scoped flag set by a small middleware) and `is_admin_now(user)`.
 **Tests:** 77 backend tests (new: `test_skipping_ahead_is_blocked_everywhere`, `test_typed_lesson_address_is_blocked`, `test_admin_view_as_learner`). Browser `job2.mjs`, 60 checks at 390px and 1280px, light and dark, for learners and an admin: locked rows are 44px+ buttons with the line, pressing one explains and does not open or request it, typed address shows the locked page, the Learn page list explains too, the admin opens lesson 3, the switch turns on, the banner shows, lesson 3 and the outline are locked, and "Back to admin view" restores everything.
+
+## Job 3: a premium design (research, system, screens)
+### Research (inspiration only, nothing copied)
+I read about the apps below with web searches, and opened their home pages with Playwright where the network allowed (Linear and Arc loaded and I looked at them; Duolingo, Brilliant, Codecademy, Coursera, Notion and Headspace pages timed out on this slow network, so for those I only had the written sources). Some sources are third-party write-ups, not the companies' own documents, and I treated their numbers with care.
+- **Duolingo** ([Duolingo design analysis](https://blakecrosley.com/guides/design/duolingo), [Behind the Design: Duolingo](https://developer.apple.com/news/?id=jhkvppla), [Creative Bloq on the mascot](https://creativebloq.com/news/duolingos-redesigned-mascot-is-a-hoot)): chunky buttons with a thick darker bottom edge that feel pressable; rounded geometry; a mascot treated like a game character; the streak and XP exist to bring people back. *We kept:* the pressable button edge (it is already Skillstair's own look), Steppy as the character, streak and XP up top. *We added:* a clear single main action per screen.
+- **Linear** ([how we redesigned the Linear UI](https://linear.app/now/how-we-redesigned-the-linear-ui), [a design reset](https://linear.app/now/a-design-reset)): I saw the page: very large tight headline type, calm layered surfaces, pill buttons, and the real product shown as the hero. They changed the look in small steps, behind switches, comparing old and new, with care for speed and accessibility. *Our version:* a strict type scale, layered soft shadows for depth, and the real lesson thumbnail as the hero of Home.
+- **Brilliant** ([ustwo case study](https://ustwo.com/work/brilliant), [Rive on Brilliant](https://rive.app/blog/how-brilliant-org-motivates-learners-with-rive-animations)): a balance of art, UI and motion that is playful but keeps focus; interactive, visual lessons that reduce reading. *Our version:* a focused video "stage" first, then a short quiz card, then a practice checklist; motion only for feedback.
+- **Headspace** ([Figma story](https://www.figma.com/customers/building-a-design-system-that-breathes-with-headspace/), [It's Nice That](https://itsnicethat.com/articles/italic-studio-headspace-graphic-design-project-250424)): a design system driven by tokens (colours and sizes defined once), and characters more recognisable than the logo; slow easing for calm. *Our version:* all sizes, radii, shadows and easing live as tokens in `index.css`; Steppy shows up in empty states and next to the main actions.
+- **Notion** ([the thinking behind the brand campaign](https://www.notion.com/blog/the-thinking-behind-our-latest-brand-campaign)): whitespace, simple typography, hide advanced things until needed, illustration with personality. *Our version:* generous spacing on the 8px grid, fewer boxes per screen.
+- **Arc** ([Inverse interview](https://www.inverse.com/input/design/the-browser-company-arc-design-interview)): "when was the last time your browser made you smile?" Delight as a goal; colour and personality. I saw their page: big friendly serif display type and lots of personality. *Our version:* small moments of delight (the glow on the main button, Steppy's reactions, the lesson thumbnail) rather than decoration.
+- **Codecademy and Coursera:** no useful written sources came back and the pages timed out, so I did not use them. Honest gap.
+
+### The design system (all in `frontend/src/index.css`, one place)
+- **Spacing:** an 8px grid (steps of 8, 16, 24, 32, 48, 64; half steps only inside small controls). Page and card gaps are 16 phone / 24 laptop.
+- **Type scale:** `.display` (landing hero 40/60px), `.h1` (screen title 28/36), `.h2` (section 20/24), `.h3` (card title 18), body 16, `.small` 14, `.eyebrow` 12. The old ad-hoc heading sizes were replaced by these across all screens.
+- **Radius:** 16px for controls (buttons, inputs, chips), 24px for cards and panels (`.card`), full for pills and avatars.
+- **Depth:** three soft layered shadows as tokens (`shadow-card`, `shadow-lift`, `shadow-pop`) with deeper versions in dark mode, and ONE glow (`--glow-accent`), used on the main orange button.
+- **Background:** a very light gradient mesh (a hint of blue top right, a hint of orange top left), painted once, not fixed, so it is cheap on small phones.
+- **Motion:** one style: ease-out `--ease-smooth`, 0.15s for presses and hovers, 0.25s for things that appear; only transform and opacity animate (the card lift and the glow use a pseudo-element whose opacity fades); everything stops with "reduce motion".
+- **New shared classes:** `.hero` (blue gradient surface with a top highlight), `.chip`, `.inset`, `.lift-card` (a card that rises when pointed at), `.check` and `.radio` (tick boxes that look right in dark mode), a clear orange focus ring everywhere.
+### Screens changed in this job (details in the before/after section at the end)
+App shell (sidebar with an orange marker on the active item, phone tab bar with a pill, floating Ask Steppy now laptop only: on phones the "Steppy" tab does the same job and the button used to cover the video and main buttons); Home (hero "Continue where you left off" with a lesson thumbnail, progress and one main button; staircase with Steppy; streak and XP; "next steps" cards); lesson page (the video first as a stage, one tool bar under it, a compact how-it-works strip, quiz card, practice as a tick-off checklist); Ask Steppy panel; Learn (module cards with a progress bar and a path line); Opportunities (type icons instead of "Flyer" boxes, "Checked" mark, search icon); Profile (cover band and stats); Build; Choose track; landing page (gradient hero, second button, tidier phone header).
+
+### Self-review (Playwright, 19 screens x 390px phone / 1280px laptop x light / dark)
+Folders (kept outside the project, in the session scratchpad): `shots/before` (old look), `shots/r1`, `shots/r2`, `shots/r3` (final). Each round: look at every screen in all four versions, score 1-10, fix anything under 8, shoot again.
+
+**Round 1 (after the design system and first screens)** found: Home hierarchy weak (fixed: hero "Continue where you left off"), Profile flat (6-7), Build flat (7), Learn plain (7), floating Ask Steppy covering the phone tab bar and content (fixed: laptop only), landing phone header too wide (fixed).
+
+**Round 2** found (all fixed before round 3):
+- Profile: the name sat on top of the blue cover band on the laptop (text moved below the band).
+- Opportunity detail: a big empty box with the word "Flyer" (now a soft gradient tile with the type icon).
+- Downloads empty state had only an icon (now sleepy Steppy).
+- Landing hero in dark mode was brighter than in light mode (now a deep navy gradient).
+- Sign up and Choose track main button was blue (now the orange main button with the glow, like the rest of the app).
+
+**Round 3 scores (final)** - hierarchy / spacing / alignment / contrast / consistency / delight:
+
+| Screen | Hier. | Space | Align | Contr. | Consist. | Delight |
+|---|---|---|---|---|---|---|
+| Landing | 9 | 8 | 9 | 9 | 9 | 9 |
+| Sign up | 8 | 8 | 9 | 9 | 9 | 8 |
+| Choose track | 8 | 8 | 9 | 9 | 9 | 8 |
+| Home | 9 | 9 | 9 | 9 | 9 | 9 |
+| Learn (track page) | 8 | 8 | 9 | 9 | 9 | 8 |
+| Lesson (video, quiz, practice) | 9 | 8 | 9 | 9 | 9 | 8 |
+| Ask Steppy (panel + page) | 8 | 8 | 9 | 9 | 9 | 9 |
+| Build | 8 | 8 | 9 | 9 | 9 | 8 |
+| Project | 8 | 8 | 8 | 9 | 9 | 8 |
+| Opportunities | 8 | 8 | 9 | 9 | 9 | 8 |
+| Opportunity detail | 8 | 8 | 9 | 9 | 9 | 8 |
+| Profile | 8 | 8 | 9 | 9 | 9 | 8 |
+| Certificate | 9 | 8 | 9 | 9 | 9 | 8 |
+| Portfolio | 8 | 8 | 8 | 9 | 9 | 8 |
+| Downloads | 8 | 8 | 9 | 9 | 9 | 9 |
+| Admin | 8 | 8 | 8 | 9 | 9 | 7 |
+
+My own scores (a machine cannot judge taste; Faridat's eyes decide). Admin "delight" is 7 on purpose: it is a work screen for one person, so I kept it calm. The Portfolio and Project screens are the plainest ones and are the best next candidates.
+
+**Checks after the redesign:** backend tests, lint and build clean; browser suites for captions (64 checks) and lessons-in-order / view-as-learner (60 checks) pass on the new design; all 19 screens x 4 versions shot with no failed screens (I looked at them; I did not run an automatic overflow check).
+
+### Before / after (what changed per screen)
+Pictures: `before` vs `r3` folders (names `<screen>__phone_light.png`, `__phone_dark`, `__laptop_light`, `__laptop_dark`).
+- **Landing:** flat white hero -> blue gradient hero with soft light blobs and the stair pattern, big tight headline, a second button "See how it works", phone header fits.
+- **Home:** list of cards -> hero "Continue where you left off" (lesson picture, progress, time estimate, one orange button), staircase with Steppy, streak and XP chips, "This week", three "Your next steps" cards.
+- **Learn:** plain list -> progress ring + staircase card, a path line through the modules, the current module highlighted with a ring and a progress bar, locked ones quiet.
+- **Lesson:** a cinema-style video with depth, one neat tool bar, the lesson list beside it on laptop, a roomy quiz card ("N of M answered", big Check button), practice task as a tick-off checklist that remembers your ticks.
+- **Ask Steppy:** nicer bubbles (your messages blue, Steppy's with a border), chips with depth, orange Send button, gradient header; the floating button is laptop only.
+- **Build / Project:** blue progress banner, rounded project cards that rise when pointed at.
+- **Opportunities:** type icons instead of "Flyer" boxes, a "Checked" mark, search with icon, grid skeleton; detail page has a type tile.
+- **Profile:** gradient cover, photo lifted over it, stats row (lessons, streak, XP).
+- **Certificate, Portfolio, Downloads, Admin, Sign up, Choose track:** same cards, radius, shadows and buttons everywhere; Steppy in the empty states; orange main buttons.
+- **Everywhere:** one type scale, 8px grid, 16/24px radius, three shadows, one orange glow, light gradient background, skeleton loading, hover and press effects; only transform and opacity animate; "reduce motion" respected; light and dark both checked.

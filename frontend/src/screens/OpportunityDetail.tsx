@@ -1,7 +1,11 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Bookmark, Check, ChevronLeft, Share2 } from 'lucide-react'
+import { Award, Bookmark, Briefcase, CalendarDays, Check, ChevronLeft, GraduationCap, Share2 } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { send, useGet } from '../api'
+
+// A picture for each kind of opportunity, used when there is no flyer
+const typeIcons: Record<string, LucideIcon> = { Job: Briefcase, Internship: GraduationCap, Training: GraduationCap, Grant: Award, Event: CalendarDays }
 
 // Opportunity details: facts, how it was checked, apply link
 export default function OpportunityDetail() {
@@ -10,6 +14,7 @@ export default function OpportunityDetail() {
   const { data: tracks } = useGet('/api/tracks')
   const [saved, setSaved] = useState<boolean | null>(null)
   const [problem, setProblem] = useState('')
+  const Glyph = typeIcons[o?.type ?? ''] ?? Briefcase
 
   if (error) return <div className="page-narrow"><p role="alert" className="card text-accent-text">{error}</p><Link to="/opportunities" className="link">Back to opportunities</Link></div>
   if (!o || !tracks) return <div className="flex flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
@@ -51,7 +56,7 @@ export default function OpportunityDetail() {
       </div>
 
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[2fr_3fr] lg:items-start lg:gap-8">
-        {o.flyer_url ? <img src={o.flyer_url} alt={`Flyer for ${o.title}`} className="max-h-110 w-full rounded-3xl object-contain" /> : <div className="flex h-55 items-center justify-center rounded-3xl bg-accent-tint text-base text-accent-text lg:h-80">Flyer</div>}
+        {o.flyer_url ? <img src={o.flyer_url} alt={`Flyer for ${o.title}`} className="max-h-110 w-full rounded-3xl object-contain" /> : <div aria-hidden="true" className="stair-pattern flex h-40 items-center justify-center rounded-3xl bg-linear-to-br from-accent-tint to-pale text-accent-text lg:h-80"><Glyph size={56} /></div>}
 
         <div className="flex flex-col gap-4 lg:gap-6">
           <div>
@@ -75,7 +80,7 @@ export default function OpportunityDetail() {
               <Check size={20} aria-hidden="true" />
             </span>
             <div>
-              <h2 className="font-heading text-lg font-bold">How we checked it</h2>
+              <h2 className="h3">How we checked it</h2>
               <p className="text-base text-muted">{o.how_checked || 'Checked by the Skillstair team.'}</p>
               <p className="mt-2 text-sm font-semibold">Apply only on the official page. Never pay to apply.</p>
             </div>

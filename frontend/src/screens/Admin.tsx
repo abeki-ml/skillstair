@@ -92,7 +92,7 @@ export default function Admin() {
           <>
             <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
               <div>
-                <h1 className="heading">Opportunities</h1>
+                <h1 className="h1">Opportunities</h1>
                 <p className="mt-1 text-base text-muted">Only add what you have checked yourself. Learners trust every listing.</p>
               </div>
               <button type="button" onClick={() => { setMessage(''); setForm(emptyForm) }} className="btn-blue w-auto px-6">Add an opportunity</button>

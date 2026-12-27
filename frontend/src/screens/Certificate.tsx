@@ -48,7 +48,7 @@ export default function Certificate() {
       {!id && (
         <div className="print:hidden">
           <p className="eyebrow">Proof of your work</p>
-          <h1 className="heading">Your certificate</h1>
+          <h1 className="h1">Your certificate</h1>
         </div>
       )}
       {id && <p role="status" className="rounded-xl bg-sky p-3 text-sm font-semibold text-link print:hidden">This certificate is real. It was checked on the Skillstair verify page.</p>}
@@ -73,7 +73,7 @@ export default function Certificate() {
       {!id && (
         <>
           <section className="card print:hidden">
-            <h2 className="mb-3 font-heading text-lg font-bold">How you earn it</h2>
+            <h2 className="mb-3 h3">How you earn it</h2>
             <ul className="flex flex-col gap-3">
               {data.checks.map((c: Row) => (
                 <li key={c.label} className="flex items-center gap-3 text-base lg:text-lg">

@@ -1,3 +1,4 @@
+import { Steppy } from '../components/Steppy'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Captions, Download as DownloadIcon, Play, Trash2, WifiOff, X } from 'lucide-react'
@@ -40,7 +41,7 @@ function OfflinePlayer({ item, videoUrl, captionsUrl, onClose }: { item: Downloa
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="eyebrow">{item.module} · Lesson {item.position}</p>
-          <h2 className="font-heading text-xl font-bold [overflow-wrap:anywhere]">{item.title}</h2>
+          <h2 className="h2 [overflow-wrap:anywhere]">{item.title}</h2>
         </div>
         <button type="button" onClick={onClose} aria-label="Close the player" className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-pale">
           <X size={22} aria-hidden="true" />
@@ -69,7 +70,7 @@ function OfflinePlayer({ item, videoUrl, captionsUrl, onClose }: { item: Downloa
       {item.practiceTask && (
         <div className="rounded-2xl bg-pale p-4">
           <h3 className="font-heading text-base font-bold">Practice task</h3>
-          <div className="mt-1"><PracticeText text={item.practiceTask} /></div>
+          <div className="mt-1"><PracticeText text={item.practiceTask} saveKey={`practice-${item.lessonId}`} /></div>
         </div>
       )}
     </section>
@@ -125,7 +126,7 @@ export default function Downloads() {
 
   return (
     <div className="page max-w-2xl">
-      <h1 className="heading">Downloads</h1>
+      <h1 className="h1">Downloads</h1>
       <p className="-mt-2 text-base text-muted">Lessons saved on this device. They play with no internet, with captions, and no file goes to your Downloads folder.</p>
 
       {!online && (
@@ -149,8 +150,8 @@ export default function Downloads() {
         <div className="flex flex-col gap-3" role="status" aria-label="Loading"><div className="h-24 rounded-2xl skeleton" /><div className="h-24 rounded-2xl skeleton" /></div>
       ) : items.length === 0 ? (
         <div className="card flex flex-col items-center gap-3 py-8 text-center">
-          <span className="flex size-14 items-center justify-center rounded-full bg-pale text-link"><DownloadIcon size={26} aria-hidden="true" /></span>
-          <h2 className="font-heading text-lg font-bold">No downloads yet</h2>
+          <Steppy mood="sleepy" size={128} />
+          <h2 className="h3 flex items-center gap-2"><DownloadIcon size={20} aria-hidden="true" />No downloads yet</h2>
           <p className="max-w-sm text-base text-muted">Open a lesson and tap <b>Download for offline</b>. Then you can watch it with no internet.</p>
           <Link to="/learn" className="btn-blue w-auto px-6">Go to my lessons</Link>
         </div>
@@ -160,7 +161,7 @@ export default function Downloads() {
             <li key={item.lessonId} className="card flex flex-col gap-3">
               <div className="min-w-0">
                 <p className="eyebrow">{item.module} · Lesson {item.position}</p>
-                <h2 className="font-heading text-lg font-bold [overflow-wrap:anywhere]">{item.title}</h2>
+                <h2 className="h3 [overflow-wrap:anywhere]">{item.title}</h2>
                 <p className="text-[15px] text-muted">{sizeInWords(item.bytes)} · {item.quality === 'low' ? 'Data saver (360p)' : 'Normal (720p)'} · Saved {dateInWords(item.savedAt)}{item.hasCaptions && ' · With captions'}</p>
               </div>
               <div className="flex gap-2">
@@ -175,7 +176,7 @@ export default function Downloads() {
       {items.length > 0 && !confirmAll && <button type="button" onClick={() => setConfirmAll(true)} className="link flex min-h-11 items-center self-start text-sm">Delete all downloads</button>}
       {confirmAll && (
         <div role="alertdialog" aria-labelledby="delete-all-title" className="card flex flex-col gap-3 border-2 border-accent">
-          <h2 id="delete-all-title" className="font-heading text-lg font-bold">Delete all {items.length} downloads?</h2>
+          <h2 id="delete-all-title" className="h3">Delete all {items.length} downloads?</h2>
           <p className="text-base text-muted">They are removed from this device. You can download them again any time you have internet.</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={removeAll} className="btn-orange w-auto px-6">Yes, delete all</button>

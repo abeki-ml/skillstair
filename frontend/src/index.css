@@ -24,6 +24,20 @@
   --color-pale: #eef2ff;
   --font-heading: 'Plus Jakarta Sans', Arial, sans-serif;
   --font-sans: 'Inter', Arial, sans-serif;
+
+  /* ===== Skillstair design system =====
+     SPACING: an 8px grid. Use gap/padding/margin of 2 (8px), 4 (16px), 6 (24px), 8 (32px), 12 (48px), 16 (64px). Half steps (1 = 4px, 3 = 12px) only inside small controls.
+     TYPE SCALE: .display (landing hero), .h1 (screen title), .h2 (section title), .h3 (card title), body (16px), .small (14px), .eyebrow (12px label).
+     RADIUS: 16px for controls (buttons, inputs, chips: rounded-2xl), 24px for cards and panels (rounded-3xl or .card), full for pills and avatars.
+     DEPTH: soft layered shadows (shadow-card for resting cards, shadow-lift for hover, shadow-pop for menus and panels) and ONE glow, on the main orange button.
+     MOTION: only transform and opacity, 0.15s for presses and hovers, 0.25s for things that appear, always ease-out (--ease-smooth), nothing blocks a tap, and "reduce motion" turns it all off. */
+  --radius-card: 1.5rem;
+  --radius-control: 1rem;
+  --ease-smooth: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --shadow-card: 0 1px 2px rgb(11 21 51 / 0.04), 0 4px 12px -2px rgb(11 21 51 / 0.06), 0 14px 28px -14px rgb(11 21 51 / 0.1);
+  --shadow-lift: 0 2px 4px rgb(11 21 51 / 0.05), 0 10px 24px -6px rgb(11 21 51 / 0.12), 0 28px 48px -20px rgb(30 58 138 / 0.22);
+  --shadow-pop: 0 4px 8px rgb(11 21 51 / 0.06), 0 18px 40px -8px rgb(11 21 51 / 0.2), 0 40px 80px -30px rgb(11 21 51 / 0.25);
+  --glow-accent: 0 10px 28px -6px rgb(249 115 22 / 0.55);
 }
 
 /* Dark mode: the class "dark" is put on <html> (by index.html and the switch). Only the colour names change, so every screen follows.
@@ -49,6 +63,10 @@
   --color-link-dark: #cddaff;
   --color-accent-tint: #3a2414;
   --color-accent-text: #fdba74;
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 20px -6px rgb(0 0 0 / 0.45);
+  --shadow-lift: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 2px 4px rgb(0 0 0 / 0.35), 0 16px 32px -8px rgb(0 0 0 / 0.55);
+  --shadow-pop: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 8px 16px rgb(0 0 0 / 0.4), 0 32px 64px -16px rgb(0 0 0 / 0.7);
+  --glow-accent: 0 10px 30px -6px rgb(249 115 22 / 0.45);
 }
 
 html {
@@ -56,9 +74,23 @@ html {
 }
 
 body {
-  background: var(--color-page);
+  background-color: var(--color-page);
+  /* a very light gradient mesh: a hint of blue at the top right, a hint of orange at the top left */
+  background-image: radial-gradient(48rem 32rem at 100% -8%, rgb(30 58 138 / 0.07), transparent 65%), radial-gradient(36rem 26rem at -6% 4%, rgb(249 115 22 / 0.06), transparent 65%);
+  background-repeat: no-repeat;
   color: var(--color-ink);
   font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+:root.dark body {
+  background-image: radial-gradient(48rem 32rem at 100% -8%, rgb(53 86 199 / 0.16), transparent 65%), radial-gradient(36rem 26rem at -6% 4%, rgb(249 115 22 / 0.07), transparent 65%);
+}
+
+/* One clear focus ring everywhere (keyboard users) */
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 
 /* Small reusable looks, so screens stay short */
@@ -76,7 +108,22 @@ body {
     @apply rounded-3xl bg-pale p-4 lg:p-6;
   }
   .card {
-    @apply rounded-2xl border border-line bg-card p-4 shadow-sm shadow-night/5 lg:p-5;
+    @apply rounded-3xl border border-line bg-card p-4 shadow-card lg:p-6;
+  }
+  /* A quiet box inside a card (no shadow) */
+  .inset {
+    @apply rounded-2xl bg-pale p-4;
+  }
+  /* The blue hero surface: a deep blue gradient with the faint block pattern and a soft top highlight */
+  .hero {
+    @apply relative overflow-hidden rounded-3xl bg-linear-to-br from-[#2447b0] via-brand to-[#14286b] text-white shadow-lift;
+  }
+  :root.dark .hero {
+    @apply from-[#3f63d6] via-brand to-[#223a8f];
+  }
+  /* A small round label: streak, XP, status */
+  .chip {
+    @apply inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-sm font-bold;
   }
   .btn-blue {
     @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-b-4 border-black/25 px-4 text-base font-semibold bg-brand text-white hover:bg-brand-dark active:border-b-2 disabled:border-transparent disabled:bg-soft disabled:text-muted;
@@ -87,8 +134,22 @@ body {
   .btn-outline {
     @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-b-4 border-line-dark px-4 text-base font-semibold bg-card text-ink hover:bg-pale active:border-b-2;
   }
-  .heading {
-    @apply font-heading text-[28px] leading-tight font-extrabold tracking-tight lg:text-[32px];
+  /* The type scale */
+  .display {
+    @apply font-heading text-[40px] leading-[1.06] font-extrabold tracking-tight lg:text-[60px] lg:leading-[1.04];
+  }
+  .heading,
+  .h1 {
+    @apply font-heading text-[28px] leading-9 font-extrabold tracking-tight lg:text-[36px] lg:leading-11;
+  }
+  .h2 {
+    @apply font-heading text-xl leading-7 font-bold tracking-tight lg:text-2xl lg:leading-8;
+  }
+  .h3 {
+    @apply font-heading text-lg leading-6 font-bold;
+  }
+  .small {
+    @apply text-sm leading-5;
   }
   .eyebrow {
     @apply text-xs font-semibold tracking-widest text-accent-text uppercase;
@@ -97,7 +158,38 @@ body {
     @apply h-13 w-full rounded-xl border border-line-dark bg-card px-3.5 text-[15px] text-ink;
   }
   .option {
-    @apply flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-2 border-line bg-card px-4 py-2 text-base hover:border-line-dark has-checked:border-brand has-checked:bg-pale;
+    @apply flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border-2 border-line bg-card px-4 py-2 text-base transition-colors hover:border-line-dark hover:bg-pale has-checked:border-brand has-checked:bg-pale;
+  }
+  /* Tick boxes and round buttons that look the same in light and dark (the native ones go grey in dark mode) */
+  .check,
+  .radio {
+    appearance: none;
+    -webkit-appearance: none;
+    flex-shrink: 0;
+    cursor: pointer;
+    border: 2px solid var(--color-line-dark);
+    background-color: var(--color-card);
+  }
+  .check {
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 0.5rem;
+  }
+  .check:checked {
+    border-color: var(--color-brand);
+    background: var(--color-brand) url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12.5l4.5 4.5L19 7.5'/></svg>") center / 16px no-repeat;
+  }
+  .radio {
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 9999px;
+  }
+  .radio:checked {
+    border-color: var(--color-brand);
+    background: radial-gradient(circle, var(--color-brand) 0 42%, transparent 46%);
+  }
+  .radio:disabled {
+    cursor: default;
   }
   .link {
     @apply inline-flex min-h-11 items-center font-semibold text-link hover:text-link-dark;
@@ -129,8 +221,45 @@ body {
   :is(.btn-blue, .btn-orange, .btn-outline):active:not(:disabled) {
     translate: 0 2px;
   }
+  /* The main button of a screen: orange, with ONE soft glow that is always there and grows a little on hover (opacity only) */
   .btn-orange {
-    --glow: rgb(249 115 22 / 0.5);
+    --glow: rgb(249 115 22 / 0.55);
+  }
+  .btn-orange::before {
+    opacity: 0.6;
+    box-shadow: var(--glow-accent);
+  }
+  .btn-orange:hover:not(:disabled)::before {
+    opacity: 1;
+  }
+  .btn-orange:disabled::before {
+    opacity: 0;
+  }
+  /* A card that lifts when you point at it (transform and a shadow that fades in, both cheap) */
+  .lift-card {
+    position: relative;
+    isolation: isolate;
+    transition: translate 0.2s var(--ease-smooth);
+  }
+  .lift-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    opacity: 0;
+    pointer-events: none;
+    box-shadow: var(--shadow-lift);
+    transition: opacity 0.25s var(--ease-smooth);
+  }
+  .lift-card:hover {
+    translate: 0 -3px;
+  }
+  .lift-card:hover::after {
+    opacity: 1;
+  }
+  .lift-card:active {
+    translate: 0 -1px;
   }
 
   /* Entrance helpers (set a delay with style={{ animationDelay }}) */

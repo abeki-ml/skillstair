@@ -75,7 +75,7 @@ export default function ChooseTrack() {
   const [hours, setHours] = useState<number | null>(null)
 
   if (loadError) return <p role="alert" className="m-5 rounded-xl bg-accent-tint p-4 text-accent-text">{loadError}</p>
-  if (!tracks || !me) return <div className="m-5"><div className="flex flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div></div>
+  if (!tracks || !me) return <div className="m-5"><div className="flex flex-col gap-4" role="status" aria-label="Loading"><div className="h-10 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-3xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div></div>
   const open = tracks.filter((t: { status: string }) => t.status === 'active')
   const chosen = tracks.find((t: { id: string }) => t.id === (picked || open[0]?.id))
 
@@ -136,16 +136,16 @@ export default function ChooseTrack() {
           <ChevronLeft size={22} aria-hidden="true" />
         </button>
         <span className="flex items-center gap-1">
-          <span className="font-heading text-xl font-extrabold tracking-tighter">skillstair</span>
+          <span className="h2 tracking-tighter">skillstair</span>
           <ThemeToggle />
         </span>
       </div>
 
       <div>
         <p className="eyebrow">Step {number} of {total}</p>
-        {step === 'track' && <><h1 className="heading">Choose your track</h1><p className="mt-1.5 text-[15px] leading-normal text-muted">You learn one track at a time. You can change it later.</p></>}
-        {step === 'goal' && <><h1 className="heading">What do you want to reach?</h1><p className="mt-1.5 text-[15px] leading-normal text-muted">Steppy uses this to give you better advice. Tap one, or skip for now.</p></>}
-        {step === 'hours' && <><h1 className="heading">How many hours a week can you study?</h1><p className="mt-1.5 text-[15px] leading-normal text-muted">We use it to tell you how long the course could take. Tap one, or skip for now.</p></>}
+        {step === 'track' && <><h1 className="h1">Choose your track</h1><p className="mt-1.5 text-[15px] leading-normal text-muted">You learn one track at a time. You can change it later.</p></>}
+        {step === 'goal' && <><h1 className="h1">What do you want to reach?</h1><p className="mt-1.5 text-[15px] leading-normal text-muted">Steppy uses this to give you better advice. Tap one, or skip for now.</p></>}
+        {step === 'hours' && <><h1 className="h1">How many hours a week can you study?</h1><p className="mt-1.5 text-[15px] leading-normal text-muted">We use it to tell you how long the course could take. Tap one, or skip for now.</p></>}
       </div>
 
       {step === 'goal' && <GoalChoices value={goal} onChange={setGoal} />}
@@ -156,12 +156,12 @@ export default function ChooseTrack() {
           const on = t.id === chosen?.id
           const soon = t.status !== 'active'
           return (
-            <button key={t.id} type="button" disabled={soon} aria-pressed={on} onClick={() => setPicked(t.id)} {...(soon ? {} : lean())} style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }} className={`tilt rise lift flex w-full items-center gap-3.5 rounded-2xl px-4 py-3.5 text-left ${on ? 'border-2 border-brand bg-pale' : 'border-2 border-line bg-card hover:border-line-dark'} ${soon ? 'opacity-70' : ''}`}>
+            <button key={t.id} type="button" disabled={soon} aria-pressed={on} onClick={() => setPicked(t.id)} {...(soon ? {} : lean())} style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }} className={`tilt rise lift flex w-full items-center gap-4 rounded-3xl px-5 py-4 text-left shadow-card ${on ? 'border-2 border-brand bg-pale' : 'border-2 border-line bg-card hover:border-line-dark'} ${soon ? 'opacity-70' : ''}`}>
               <span className={`flex size-5.5 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-brand' : 'border-line-dark'}`}>
                 {on && <span className="size-2.5 rounded-full bg-brand" />}
               </span>
               <span className="flex flex-col gap-0.5">
-                <span className="text-base font-semibold">{t.title}</span>
+                <span className="h3">{t.title}</span>
                 {soon ? (
                   <span className="text-[13px] font-semibold text-accent-text">Coming soon</span>
                 ) : (
@@ -179,10 +179,10 @@ export default function ChooseTrack() {
 
       <div className="fixed inset-x-0 bottom-0 border-t border-line bg-card px-5 pt-3.5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <div className="mx-auto flex max-w-2xl flex-col items-center gap-1">
-          {step === 'track' && <button type="button" onClick={saveTrack} disabled={busy || !chosen} className="btn-blue h-13">Continue with {chosen?.title}</button>}
+          {step === 'track' && <button type="button" onClick={saveTrack} disabled={busy || !chosen} className="btn-orange h-14 text-lg">Continue with {chosen?.title}</button>}
           {step !== 'track' && (
             <>
-              <button type="button" onClick={() => saveAnswer(step)} disabled={busy || (step === 'goal' ? !goal.trim() : !hours)} className="btn-blue h-13">Continue</button>
+              <button type="button" onClick={() => saveAnswer(step)} disabled={busy || (step === 'goal' ? !goal.trim() : !hours)} className="btn-orange h-14 text-lg">Continue</button>
               <button type="button" onClick={() => next(step)} disabled={busy} className="link flex min-h-11 items-center">Skip for now</button>
             </>
           )}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { Flame, Moon, Play, Smartphone, Sun, Zap } from 'lucide-react'
+import { ArrowRight, Clock, Flame, Layers, Moon, Play, Smartphone, Sun, Zap } from 'lucide-react'
 import { hot, saveProfile, setTheme, signOut, useToast, useGet, useTheme, warmUp, xpOf, type Row } from '../api'
 import { CountUp, ModuleStairs } from './Learn'
 import { GoalChoices, HoursChoices, Toast } from './ChooseTrack'
@@ -15,17 +15,6 @@ function Tally({ value, name }: { value: number; name: string }) {
     localStorage.setItem(`seen:${name}`, String(value))
   }, [value, name])
   return <CountUp value={value} start={from} />
-}
-
-// A friendly empty state: a sleepy Steppy, a kind line and one helpful button
-function Empty({ text, to, button }: { text: string; to: string; button: string }) {
-  return (
-    <div className="card flex flex-col items-center gap-3 py-8 text-center">
-      <Steppy mood="sleepy" size={136} />
-      <p className="max-w-sm text-base text-muted">{text}</p>
-      <Link to={to} {...hot(to)} className="btn-orange w-auto px-6">{button}</Link>
-    </div>
-  )
 }
 
 // Says "Good morning", "Good afternoon" or "Good evening", by the hour in Lagos (Africa/Lagos), wherever the phone is
@@ -65,7 +54,7 @@ function Settings({ me }: { me: Row }) {
 
   return (
     <section id="settings" className="card flex flex-col gap-4" aria-labelledby="settings-title">
-      <h2 id="settings-title" className="font-heading text-lg font-bold">Settings</h2>
+      <h2 id="settings-title" className="h3">Settings</h2>
       <div className="flex items-center justify-between gap-4">
         <div>
           <p id="saver-label" className="text-base font-semibold">Data saver</p>
@@ -117,6 +106,23 @@ function LookPreview({ value }: { value: 'system' | 'light' | 'dark' }) {
   )
 }
 
+// The big lesson picture on the hero card (like "continue watching"). It is drawn with CSS, so it costs no data.
+function LessonThumb({ to, position, minutes }: { to: string; position: number; minutes: number | null }) {
+  return (
+    <Link to={to} {...hot(to)} tabIndex={-1} aria-hidden="true" className="lift-card group relative block aspect-video overflow-hidden rounded-2xl bg-linear-to-br from-[#0b1533] via-[#14286b] to-[#2447b0] shadow-pop ring-1 ring-white/20">
+      <span className="stair-pattern absolute inset-0" />
+      <span className="chip absolute top-3 left-3 bg-white/15 text-white">Chapter {position}</span>
+      <span className="absolute inset-0 grid place-items-center">
+        <span className="grid size-16 place-items-center rounded-full bg-accent text-accent-ink shadow-(--glow-accent) transition-transform duration-200 group-hover:scale-110 lg:size-20">
+          <Play size={28} fill="currentColor" strokeWidth={0} className="translate-x-0.5" />
+        </span>
+      </span>
+      {minutes ? <span className="chip absolute bottom-3 left-3 bg-black/55 text-white"><Clock size={14} />{minutes} min</span> : null}
+      <Steppy mood="climb" size={84} decorative still className="absolute -right-1 bottom-0 hidden sm:block" />
+    </Link>
+  )
+}
+
 // Home: next lesson, week, portfolio and matched opportunities
 export default function Home() {
   const navigate = useNavigate()
@@ -130,7 +136,7 @@ export default function Home() {
   const { data: matched } = useGet('/api/opportunities?limit=3')
 
   if (error) return <p role="alert" className="card text-accent-text">{error}</p>
-  if (!learn || !me || !projects || !matched) return <div className="flex flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
+  if (!learn || !me || !projects || !matched) return <div className="flex flex-col gap-6" role="status" aria-label="Loading"><div className="h-10 w-2/3 rounded-xl skeleton" /><div className="h-64 rounded-3xl skeleton" /><div className="h-48 rounded-3xl skeleton" /></div>
   if (!learn.track) return <Navigate to="/track" replace />
   const stairs: Row[] = learn.steps.filter((step: Row) => step.kind === 'module')
   const xp = xpOf(learn.done, stairs.filter((mod: Row) => mod.status === 'done').length)
@@ -143,16 +149,25 @@ export default function Home() {
   }
   const firstName = me.full_name.split(' ')[0] || 'there'
 
+  const lessonOf = (id: number) => stairs.flatMap((mod: Row) => mod.chapters).find((c: Row) => c.id === id)
+  const nextMinutes: number | null = learn.next ? lessonOf(learn.next.id)?.duration_min ?? null : null
+  const nextTo = learn.next ? `/lesson/${learn.next.id}` : '/certificate'
+  const estimate = learn.next ? finishEstimate(learn.total - learn.done, me.hours_per_week ?? null) : ''
+  const firstMatch: Row | undefined = matched[0]
+
   return (
-    <div className="page">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <h1 className="font-heading text-[28px] leading-tight font-extrabold tracking-tight lg:text-4xl">{greeting()}, {firstName} <span aria-hidden="true">👋</span></h1>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-accent-tint px-3.5 text-sm font-semibold text-accent-text">
+    <div className="page lg:gap-8">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <h1 className="h1">{greeting()}, {firstName} <span aria-hidden="true">👋</span></h1>
+          <p className="mt-1 text-base text-muted">{learn.next ? 'One lesson a day is all it takes.' : 'You finished every chapter. Well done!'}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="chip bg-accent-tint text-accent-text shadow-card">
             <Flame size={18} aria-hidden="true" className="flicker" />
             <span><Tally value={learn.streak} name={`streak:${me.id}`} />-day streak</span>
           </div>
-          <div className="flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-pale px-3.5 text-sm font-semibold text-link">
+          <div className="chip bg-pale text-link shadow-card">
             <Zap size={18} aria-hidden="true" />
             <span><Tally value={xp} name={`xp:${me.id}`} /> XP</span>
           </div>
@@ -166,105 +181,124 @@ export default function Home() {
         </section>
       )}
 
-      <section className="rise relative overflow-hidden rounded-3xl bg-brand p-5 text-white lg:p-8">
-        <svg viewBox="0 0 100 100" aria-hidden="true" className="absolute -right-6 -bottom-6 size-48 opacity-15 lg:right-8 lg:bottom-auto lg:size-64">
-          <g fill="#fff">
-            <rect x="16" y="64" width="20" height="20" rx="5" />
-            <rect x="40" y="64" width="20" height="20" rx="5" />
-            <rect x="64" y="64" width="20" height="20" rx="5" />
-            <rect x="40" y="40" width="20" height="20" rx="5" />
-            <rect x="64" y="40" width="20" height="20" rx="5" />
-          </g>
-          <rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" />
-        </svg>
-        <div className="relative flex max-w-xl flex-col gap-4">
-          <div>
-            <p className="text-xs font-semibold tracking-widest text-onblue uppercase">Your next step</p>
-            <h2 className="mt-2 mb-1 font-heading text-2xl leading-tight font-extrabold lg:text-3xl">{learn.next ? learn.next.title : 'All chapters done'}</h2>
-            <p className="text-[15px] text-onblue">{learn.track.title}{learn.next && ` · Chapter ${learn.next.position} of ${learn.total}`}</p>
-          </div>
-          <div>
-            <div className="h-2.5 overflow-hidden rounded-full bg-white/20">
-              <div className="fill h-full rounded-full bg-accent" style={{ width: `${learn.percent}%` }} />
+      <section className="hero rise p-5 lg:p-10" aria-label="Continue where you left off">
+        <span aria-hidden="true" className="stair-pattern pointer-events-none absolute inset-0" />
+        <span aria-hidden="true" className="pointer-events-none absolute -top-24 -right-16 size-80 rounded-full bg-white/10 blur-3xl" />
+        <div className="relative grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-center lg:gap-12">
+          {learn.next && <div className="lg:order-last"><LessonThumb to={nextTo} position={learn.next.position} minutes={nextMinutes} /></div>}
+          <div className="flex flex-col gap-5">
+            <div>
+              <p className="text-xs font-bold tracking-widest text-onblue uppercase">{learn.next ? 'Continue where you left off' : 'Course complete'}</p>
+              <h2 className="mt-2 mb-2 font-heading text-[26px] leading-tight font-extrabold tracking-tight lg:text-4xl">{learn.next ? learn.next.title : 'All chapters done'}</h2>
+              <p className="text-base text-onblue">{learn.track.title}{learn.next && ` · ${learn.next.module}`}</p>
             </div>
-            <div className="mt-2 flex justify-between text-sm text-onblue">
-              <span>{learn.done} of {learn.total} chapters</span>
-              <span>{learn.percent}%</span>
+            <div>
+              <div className="h-3 overflow-hidden rounded-full bg-white/20">
+                <div className="fill h-full rounded-full bg-accent" style={{ width: `${Math.max(learn.percent, 2)}%` }} />
+              </div>
+              <div className="mt-2 flex justify-between text-sm text-onblue">
+                <span>{learn.done} of {learn.total} chapters</span>
+                <span className="font-bold text-white">{learn.percent}%</span>
+              </div>
             </div>
+            {learn.next && (estimate
+              ? <p className="text-sm text-onblue">{estimate}</p>
+              : <p className="text-sm text-onblue">Want to know how long it could take? <button type="button" onClick={() => document.getElementById('settings')?.scrollIntoView()} className="inline-flex min-h-11 items-center font-semibold underline">Set your study hours</button>.</p>)}
+            <Link to={nextTo} {...hot(nextTo)} className="btn-orange h-14 text-lg lg:w-auto lg:self-start lg:px-10">
+              <Play size={18} aria-hidden="true" fill="currentColor" strokeWidth={0} />
+              {learn.next ? 'Continue lesson' : 'See your certificate'}
+            </Link>
           </div>
-          {learn.next && (finishEstimate(learn.total - learn.done, me.hours_per_week ?? null)
-            ? <p className="text-sm text-onblue">{finishEstimate(learn.total - learn.done, me.hours_per_week ?? null)}</p>
-            : <p className="text-sm text-onblue">Want to know how long it could take? <button type="button" onClick={() => document.getElementById('settings')?.scrollIntoView()} className="inline-flex min-h-11 items-center font-semibold underline">Set your study hours</button>.</p>)}
-          <Link to={learn.next ? `/lesson/${learn.next.id}` : '/certificate'} {...hot(learn.next ? `/lesson/${learn.next.id}` : '/certificate')} className="btn-orange lg:w-auto lg:self-start lg:px-8">
-            <Play size={16} aria-hidden="true" fill="currentColor" strokeWidth={0} />
-            {learn.next ? 'Continue lesson' : 'See your certificate'}
-          </Link>
         </div>
       </section>
 
-      <section className="card rise flex flex-col gap-3" aria-label="Your staircase">
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <p className="eyebrow">Your staircase</p>
-            <p className="font-heading text-xl font-bold">Step {Math.min(stairs.filter((mod: Row) => mod.status === 'done').length + 1, stairs.length)} of {stairs.length}</p>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6">
+        <section className="card rise flex flex-col gap-4" aria-label="Your staircase">
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <p className="eyebrow">Your staircase</p>
+              <p className="h2">Step {Math.min(stairs.filter((mod: Row) => mod.status === 'done').length + 1, stairs.length)} of {stairs.length}</p>
+            </div>
+            <Link to="/learn" {...hot('/learn')} className="link gap-1">See the path<ArrowRight size={16} aria-hidden="true" /></Link>
           </div>
-          <Link to="/learn" {...hot('/learn')} className="link">See the path</Link>
-        </div>
-        <ModuleStairs modules={stairs} height={190} remember={learn.track.id} />
-        <p className="text-sm text-muted">Each module is one step. Finish a module and Steppy climbs up.</p>
-      </section>
-
-      <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
-        <section className="card rise flex flex-col gap-3" style={{ animationDelay: '0.04s' }}>
+          <ModuleStairs modules={stairs} height={190} remember={learn.track.id} />
+          <p className="small text-muted">Each module is one step. Finish a module and Steppy climbs up.</p>
+        </section>
+        <section className="card rise flex flex-col gap-4" style={{ animationDelay: '0.04s' }}>
           <div>
             <p className="eyebrow text-muted">This week</p>
-            <p className="font-heading text-xl font-bold">{learn.week.filter(Boolean).length} of 5 study days</p>
+            <p className="h2">{learn.week.filter(Boolean).length} of 5 study days</p>
           </div>
-          <div className="flex gap-2" aria-label="Days studied this week">
+          <div className="flex justify-between gap-2" aria-label="Days studied this week">
             {days.map((d, i) => (
-              <span key={i} className={`flex size-8 items-center justify-center rounded-full text-xs font-semibold ${learn.week[i] ? 'bg-brand text-white' : 'bg-soft text-muted'}`}>{d}</span>
+              <span key={i} className={`flex size-10 items-center justify-center rounded-full text-sm font-bold ${learn.week[i] ? 'bg-brand text-white shadow-card' : 'bg-soft text-muted'}`}>{d}</span>
+            ))}
+          </div>
+          <p className="small text-muted">{learn.streak > 0 ? `You are on a ${learn.streak}-day streak. Keep it going!` : 'Study today to start a streak.'}</p>
+        </section>
+      </div>
+
+      <section aria-label="Next steps" className="flex flex-col gap-4">
+        <h2 className="h2">Your next steps</h2>
+        <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
+          <Link to="/build" {...hot('/build')} className="card lift-card rise flex flex-col gap-3">
+            <span className="flex size-12 items-center justify-center rounded-2xl bg-accent-tint text-accent-text"><Layers size={24} aria-hidden="true" /></span>
+            <span>
+              <span className="eyebrow block text-muted">Portfolio · {projects.filter((p: Row) => p.status === 'reviewed').length} of {projects.length} ready</span>
+              <span className="h3 mt-1 block">{nextProject ? nextProject.title : 'All projects done'}</span>
+            </span>
+            <span className="grid grid-cols-3 gap-1.5" aria-hidden="true">
+              {projects.map((p: Row) => <span key={p.id} className={`fill h-2 rounded-full ${p.status === 'reviewed' ? 'bg-brand' : p.status === 'locked' ? 'bg-soft' : 'bg-accent'}`} />)}
+            </span>
+            <span className="small text-muted">{nextProject?.status === 'locked' ? nextProject.unlock_text : 'Build a real project for your portfolio.'}</span>
+          </Link>
+          <Link to="/guide" {...hot('/guide')} className="card lift-card rise flex flex-col gap-3" style={{ animationDelay: '0.05s' }}>
+            <Steppy mood="think" size={72} decorative still />
+            <span>
+              <span className="eyebrow block text-muted">Stuck? Curious?</span>
+              <span className="h3 mt-1 block">Ask Steppy</span>
+            </span>
+            <span className="small text-muted">Not sure what to learn or apply for? Steppy answers from our own lessons and checked opportunities.</span>
+          </Link>
+          {firstMatch ? (
+            <Link to={`/opportunities/${firstMatch.id}`} {...hot(`/opportunities/${firstMatch.id}`)} className="card lift-card rise flex flex-col gap-3" style={{ animationDelay: '0.1s' }}>
+              {firstMatch.flyer_url ? <img src={firstMatch.flyer_url} alt="" className="size-12 rounded-2xl object-cover" /> : <span className="flex size-12 items-center justify-center rounded-2xl bg-pale text-link"><Zap size={24} aria-hidden="true" /></span>}
+              <span>
+                <span className="eyebrow block text-muted">Matched for you · {firstMatch.type}</span>
+                <span className="h3 mt-1 block">{firstMatch.title}</span>
+              </span>
+              <span className="small text-muted">{firstMatch.organisation}{firstMatch.deadline_text ? ` · Closes ${firstMatch.deadline_text}` : ''}</span>
+            </Link>
+          ) : (
+            <div className="card rise flex flex-col gap-3" style={{ animationDelay: '0.1s' }}>
+              <Steppy mood="sleepy" size={72} decorative still />
+              <span className="h3">Nothing matched yet</span>
+              <span className="small text-muted">Checked opportunities appear here. Keep learning and check back soon.</span>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {matched.length > 1 && (
+        <section className="flex flex-col gap-4" aria-label="More opportunities">
+          <div className="flex items-baseline justify-between">
+            <h2 className="h2">More for you</h2>
+            <Link to="/opportunities" {...hot('/opportunities')} className="link gap-1">See all<ArrowRight size={16} aria-hidden="true" /></Link>
+          </div>
+          <div className="grid gap-3 lg:grid-cols-2 lg:gap-4">
+            {matched.slice(1).map((o: Row, n: number) => (
+              <Link key={o.id} to={`/opportunities/${o.id}`} {...hot(`/opportunities/${o.id}`)} style={{ animationDelay: `${n * 0.05}s` }} className="card lift-card rise flex items-center gap-4 p-4 lg:p-4">
+                {o.flyer_url ? <img src={o.flyer_url} alt="" className="size-14 shrink-0 rounded-2xl object-cover" /> : <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-accent-tint text-accent-text"><Zap size={22} aria-hidden="true" /></span>}
+                <span className="min-w-0 flex-1">
+                  <span className="eyebrow block text-muted">{o.type}{o.location && ` · ${o.location}`}</span>
+                  <span className="block text-base font-semibold">{o.title}</span>
+                  <span className="block text-sm text-muted">{o.deadline_text ? `Closes ${o.deadline_text}` : o.organisation}</span>
+                </span>
+              </Link>
             ))}
           </div>
         </section>
-        <section className="card rise flex flex-col gap-3" style={{ animationDelay: '0.08s' }}>
-          <div>
-            <p className="eyebrow text-muted">Portfolio</p>
-            <p className="font-heading text-xl font-bold">{projects.filter((p: Row) => p.status === 'reviewed').length} of {projects.length} projects ready</p>
-          </div>
-          <div className="grid grid-cols-3 gap-1.5">
-            {projects.map((p: Row) => <div key={p.id} className={`fill h-2 rounded-full ${p.status === 'reviewed' ? 'bg-brand' : p.status === 'locked' ? 'bg-soft' : 'bg-accent'}`} />)}
-          </div>
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-sm text-muted">{nextProject ? `Next: ${nextProject.title}` : 'All projects done'}</p>
-            <Link to="/build" {...hot('/build')} className="link">Open</Link>
-          </div>
-        </section>
-        <Link to="/guide" {...hot('/guide')} className="card lift rise flex flex-col gap-3 hover:border-line-dark" style={{ animationDelay: '0.1s' }}>
-          <Steppy mood="avatar" size={44} decorative />
-          <span className="font-heading text-xl font-bold">Ask Steppy</span>
-          <span className="text-sm text-muted">Not sure what to learn or apply for? Ask.</span>
-        </Link>
-      </div>
-
-      <section className="panel flex flex-col gap-4">
-        <div className="flex items-baseline justify-between">
-          <h2 className="font-heading text-xl font-bold lg:text-2xl">Matched for you</h2>
-          <Link to="/opportunities" {...hot('/opportunities')} className="link">See all</Link>
-        </div>
-        {matched.length === 0 && <Empty text="Nothing new yet. Check back soon, or keep learning!" to="/learn" button="Continue learning" />}
-        <div className="grid gap-3 lg:grid-cols-3 lg:gap-4">
-          {matched.map((o: Row, n: number) => (
-            <Link key={o.id} to={`/opportunities/${o.id}`} {...hot(`/opportunities/${o.id}`)} style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }} className="card lift rise flex items-center gap-3 p-3 hover:border-line-dark lg:items-start lg:p-4">
-              {o.flyer_url ? <img src={o.flyer_url} alt="" className="size-14 shrink-0 rounded-xl object-cover" /> : <div className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-accent-tint text-[11px] text-accent-text">Flyer</div>}
-              <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-semibold tracking-widest text-accent-text uppercase">{o.type}{o.location && ` · ${o.location}`}</p>
-                <p className="text-[15px] font-semibold">{o.title}</p>
-                <p className="text-[13px] text-muted">{o.deadline_text ? `Closes ${o.deadline_text}` : o.organisation}</p>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
+      )}
       <Settings me={me} />
       <div className="flex justify-center gap-6 lg:hidden">
         {me.is_admin && <Link to="/admin" className="link">Admin</Link>}
