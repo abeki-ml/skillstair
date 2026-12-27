@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronLeft } from 'lucide-react'
 import { recoveryLink, resetPassword, setNewPassword, signIn, signUp } from '../api'
-import { SteppySays } from '../components/Steppy'
-import { ThemeToggle } from './Welcome'
+import { Steppy, SteppySays } from '../components/Steppy'
+import { Fluid, Logo, ProgressMock, ThemeToggle } from './Welcome'
 
 // Sign up, sign in, reset password, or set a new password (after the reset email)
 export default function SignUp() {
@@ -45,27 +45,47 @@ export default function SignUp() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center sm:p-8">
-      <div className="flex w-full flex-col gap-4 px-5 py-4 sm:max-w-md sm:rounded-3xl sm:border sm:border-line sm:bg-card sm:px-8 sm:py-6 sm:shadow-sm sm:shadow-night/5">
-      <div className="flex items-center justify-between">
-        <Link to="/" className="-ml-2.5 flex min-h-11 items-center gap-1 px-2.5 text-sm font-semibold text-muted hover:text-link">
-          <ChevronLeft size={20} aria-hidden="true" />
-          Back
-        </Link>
-        <svg viewBox="0 0 100 100" width="32" height="32" className="text-link" role="img" aria-label="Skillstair logo">
-          <g fill="currentColor">
-            <rect x="16" y="64" width="20" height="20" rx="5" />
-            <rect x="40" y="64" width="20" height="20" rx="5" />
-            <rect x="64" y="64" width="20" height="20" rx="5" />
-            <rect x="40" y="40" width="20" height="20" rx="5" />
-            <rect x="64" y="40" width="20" height="20" rx="5" />
-          </g>
-          <rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" />
-        </svg>
-        <div className="flex w-16 justify-end"><ThemeToggle /></div>
-      </div>
+    <div className="min-h-screen lg:grid lg:grid-cols-2">
+      {/* Laptop: the gradient panel with a floating Home progress card (Steppy, staircase, streak and XP) */}
+      <Fluid className="hidden text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
+        <Link to="/" aria-label="Skillstair home" className="flex min-h-11 w-fit items-center"><Logo light /></Link>
+        <div className="mx-auto flex w-full max-w-sm flex-col gap-8 py-10">
+          <div className="float-y"><ProgressMock /></div>
+          <SteppySays mood="wave" steppyClass="h-20" className="gap-3">Hi! I'm Steppy. Let's climb to your dream job, one step at a time.</SteppySays>
+        </div>
+        <div className="flex flex-col gap-2">
+          <p className="max-w-md font-heading text-3xl leading-tight font-extrabold tracking-tight">One skill. Three real projects. One step at a time.</p>
+          <p className="text-onblue">Free to start · Works on your phone</p>
+        </div>
+      </Fluid>
 
-      {(mode === 'up' || mode === 'in') && <SteppySays mood="wave" size={88}>Hi! I'm Steppy. Let's climb to your dream job, one step at a time.</SteppySays>}
+      {/* Phone and tablet: a short gradient header above the form */}
+      <Fluid className="text-white lg:hidden">
+        <div className="flex items-center justify-between gap-2 px-3 pt-[max(0.5rem,env(safe-area-inset-top))]">
+          <Link to="/" className="flex min-h-11 items-center gap-1 px-2 text-sm font-semibold text-white hover:underline">
+            <ChevronLeft size={20} aria-hidden="true" />
+            Back
+          </Link>
+          <ThemeToggle className="text-white! hover:bg-white/15! hover:text-white!" />
+        </div>
+        <div className="flex items-end justify-between gap-3 px-5 pb-9">
+          <div className="flex flex-col gap-2">
+            <Logo light />
+            <p className="max-w-[15rem] text-[15px] leading-snug font-semibold text-onblue">Climb to your dream job, one step at a time.</p>
+          </div>
+          <Steppy mood="wave" decorative className="h-20 shrink-0" />
+        </div>
+      </Fluid>
+
+      <main className="relative -mt-5 flex flex-col rounded-t-3xl bg-page lg:mt-0 lg:justify-center lg:rounded-none">
+        <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-5 py-6 sm:px-0 lg:py-12">
+          <div className="hidden items-center justify-between lg:flex">
+            <Link to="/" className="-ml-2.5 flex min-h-11 items-center gap-1 px-2.5 text-sm font-semibold text-muted hover:text-link">
+              <ChevronLeft size={20} aria-hidden="true" />
+              Back
+            </Link>
+            <ThemeToggle />
+          </div>
 
       <div>
         <h1 className="h1">{titles[mode]}</h1>
@@ -116,7 +136,8 @@ export default function SignUp() {
           <>Forgot your password? <button type="button" onClick={() => setMode('reset')} className="min-h-11 font-semibold text-link">Reset it</button></>
         )}
       </p>
-      </div>
+        </div>
+      </main>
     </div>
   )
 }

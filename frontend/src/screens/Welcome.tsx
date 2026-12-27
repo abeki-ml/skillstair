@@ -1,16 +1,9 @@
 import { Link } from 'react-router-dom'
 import { useRef, useState } from 'react'
-import { Check, Moon, Plus, Sun } from 'lucide-react'
-import { m, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'motion/react'
-import { setTheme, useGet, useTheme, type Row } from '../api'
+import { Check, Flame, Lock, LockOpen, Moon, MousePointer2, Play, Plus, Sun, Zap } from 'lucide-react'
+import { m } from 'motion/react'
+import { setTheme, useGet, useInView, useTheme, type Row } from '../api'
 import { Steppy, SteppySays } from '../components/Steppy'
-
-// The three steps of Skillstair
-const steps = [
-  { name: 'Learn', text: 'Short video chapters, a small practice task and a quick check after each one. Go step by step at your own speed, on your phone or a laptop.' },
-  { name: 'Build', text: 'Make 3 real portfolio projects. The AI Project Coach gives you hints when you are stuck, but never does the work for you.' },
-  { name: 'Get hired', text: 'Earn a certificate that anyone can check, share a public portfolio and CV, and find opportunities that a person has checked.' },
-]
 
 // The tracks. Only the first one is open for now.
 const tracks = [
@@ -77,29 +70,8 @@ const enter = (delay: number) => ({ initial: { opacity: 0, y: 16 }, animate: { o
 // Slides up and fades in when scrolled into view; a bigger number waits a little longer (cards rise one after another)
 const reveal = (i = 0) => ({ initial: { opacity: 0, y: 24 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: '-40px' }, transition: { duration: 0.45, delay: Math.min(i, 5) * 0.08 } })
 
-// The blocks of the logo, bottom row first. The orange block comes last.
-const blocks = [[16, 64], [40, 64], [64, 64], [40, 40], [64, 40]]
-
-// The big Skillstair logo that builds itself block by block, with the orange block landing last
-function BuildingLogo() {
-  const origin = { transformBox: 'fill-box' as const, transformOrigin: 'center' }
-  return (
-    <svg viewBox="10 10 80 80" className="mx-auto w-44 lg:w-full lg:max-w-xs" role="img" aria-label="The Skillstair logo, built from blocks">
-      <m.circle cx="50" cy="50" r="42" fill="#FFFFFF" fillOpacity="0.08" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }} />
-      {blocks.map(([x, y], i) => (
-        <m.g key={i} style={origin} initial={{ opacity: 0, y: -16, scale: 0.6 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.35, delay: 0.3 + i * 0.14 }}>
-          <rect x={x} y={y} width="20" height="20" rx="5" fill="#FFFFFF" />
-        </m.g>
-      ))}
-      <m.g style={origin} initial={{ opacity: 0, y: -36, scale: 0.6 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 14, delay: 1.15 }}>
-        <rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" />
-      </m.g>
-    </svg>
-  )
-}
-
 // The Skillstair logo: six blocks and the word
-function Logo({ light }: { light?: boolean }) {
+export function Logo({ light }: { light?: boolean }) {
   return (
     <div className="flex items-center gap-2.5">
       <svg viewBox="0 0 100 100" width="32" height="32" className="text-link" role="img" aria-label="Skillstair logo">
@@ -132,41 +104,204 @@ function Section({ id, label, title, tint, children }: { id: string; label: stri
   )
 }
 
-// The scroll story: as you scroll past Learn, Build and Get hired, Steppy climbs the staircase beside them
-function ClimbStory() {
-  const list = useRef<HTMLOListElement>(null)
-  const calm = useReducedMotion()
-  const [active, setActive] = useState(0)
-  const { scrollYProgress } = useScroll({ target: list, offset: ['start 70%', 'end 50%'] })
-  const x = useTransform(scrollYProgress, [0, 0.5, 1], ['0%', '100%', '200%'])
-  const y = useTransform(scrollYProgress, [0, 0.5, 1], [0, -42, -84])
-  useMotionValueEvent(scrollYProgress, 'change', (v) => setActive(v < 0.3 ? 0 : v < 0.75 ? 1 : 2))
-  const now = calm ? 2 : active
+// A panel with the soft flowing gradient behind it (the picture is in public/illustrations, the slow drift is in index.css).
+// "auto" follows light and dark mode; without it the panel is always deep navy. The drift runs only while the panel is on screen.
+export function Fluid({ auto, className = '', children }: { auto?: boolean; className?: string; children: React.ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
+  const seen = useInView(box, 0.01)
+  return <div ref={box} data-live={seen ? '1' : '0'} className={`${auto ? 'fluid-auto' : 'fluid'} ${className}`}>{children}</div>
+}
 
+// A picture of the Home progress card (your staircase, streak and XP), built from the same pieces as the real Home screen. Decoration only.
+export function ProgressMock({ className = '' }: { className?: string }) {
+  const heights = [44, 60, 78, 96, 114]
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
-      <div className="sticky top-16 z-10 -mx-5 bg-card/95 px-5 py-3 backdrop-blur-sm lg:top-28 lg:z-0 lg:mx-0 lg:self-start lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
-        <div className="relative mx-auto h-48 max-w-md lg:h-52" role="img" aria-label="A staircase with three steps: Learn, Build, Get hired">
-          <div className="absolute inset-x-0 bottom-0 flex items-end gap-2">
-            {steps.map((s, i) => (
-              <div key={s.name} className={`flex flex-1 items-start justify-center rounded-t-xl pt-2 font-heading text-sm font-bold transition-colors duration-300 lg:pt-3 lg:text-lg ${i <= now ? 'bg-accent text-accent-ink' : 'bg-soft text-muted'}`} style={{ height: `${44 + i * 42}px` }}>{s.name}</div>
-            ))}
-          </div>
-          <m.div className="absolute bottom-0 left-0 flex justify-center" style={{ width: '33.3333%', x: calm ? '200%' : x }}>
-            <m.div style={{ y: calm ? -84 : y, marginBottom: 48 }}><StairMascot className="h-12 lg:h-16" /></m.div>
-          </m.div>
+    <div aria-hidden="true" className={`card flex w-full max-w-sm flex-col gap-4 text-ink shadow-pop lg:p-6 ${className}`}>
+      <div className="flex items-end justify-between gap-3">
+        <div>
+          <p className="eyebrow">Your staircase</p>
+          <p className="h2">Step 3 of 5</p>
+        </div>
+        <div className="flex flex-col items-end gap-1.5">
+          <span className="chip min-h-8 bg-accent-tint text-accent-text"><Flame size={16} />5-day streak</span>
+          <span className="chip min-h-8 bg-pale text-link"><Zap size={16} />240 XP</span>
         </div>
       </div>
-      <ol ref={list} className="flex flex-col gap-10 lg:gap-24 lg:py-16">
-        {steps.map((s, i) => (
-          <li key={s.name} className={`card flex flex-col gap-3 transition-opacity duration-300 lg:p-6 ${i === now || calm ? 'opacity-100' : 'opacity-50'}`}>
-            <span className="flex size-10 items-center justify-center rounded-xl bg-brand h3 text-white">{i + 1}</span>
-            <h3 className="font-heading text-2xl font-bold">{s.name}</h3>
-            <p className="leading-relaxed text-muted">{s.text}</p>
-          </li>
-        ))}
-      </ol>
+      <div className="relative" style={{ height: 172 }}>
+        <div className="absolute inset-x-0 bottom-0 flex items-end gap-1" style={{ height: 114 }}>
+          {heights.map((h, i) => (
+            <div key={h} style={{ height: h }} className={`flex flex-1 items-start justify-center rounded-t-lg pt-1.5 font-heading text-sm font-bold ${i < 2 ? 'bg-accent text-accent-ink' : i === 2 ? 'bg-accent-tint text-accent-text ring-2 ring-accent' : 'bg-soft text-muted'}`}>{i + 1}</div>
+          ))}
+        </div>
+        <div className="absolute flex justify-center" style={{ left: '40%', width: '20%', bottom: heights[2] - 2 }}>
+          <Steppy mood="wave" decorative still className="h-14" />
+        </div>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <div className="flex justify-between text-sm font-semibold"><span>Up next: Where ML is used</span><span className="text-link">40%</span></div>
+        <div className="h-2.5 overflow-hidden rounded-full bg-soft"><div className="h-full w-2/5 rounded-full bg-brand" /></div>
+      </div>
     </div>
+  )
+}
+
+// Wraps one demo. It is built only when it is about to be scrolled to (so a phone does not draw four demos it cannot see yet),
+// it plays while you can see it and pauses when you scroll away (index.css: .demo[data-live]). Screen readers get the words, not the picture.
+function Demo({ label, children }: { label: string; children: React.ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
+  const seen = useInView(box, 0.4)
+  const near = useInView(box, 0, '400px')
+  const [built, setBuilt] = useState(false)
+  if (near && !built) setBuilt(true)
+  return (
+    <div ref={box} data-live={seen ? '1' : '0'} role="img" aria-label={label} className="demo flex min-h-72 w-full justify-center">
+      {built && <div aria-hidden="true" className="flex w-full justify-center">{children}</div>}
+    </div>
+  )
+}
+
+// Demo 1: the lesson player, with one caption line at a time
+function PlayerMock() {
+  const caption = 'col-start-1 row-start-1 rounded-md bg-black/80 px-2.5 py-1 text-center text-sm font-semibold text-white sm:text-base'
+  return (
+    <div className="card flex w-full max-w-md flex-col gap-3 p-3 shadow-pop lg:p-4">
+      <div className="relative aspect-video overflow-hidden rounded-2xl bg-linear-to-br from-[#2447b0] via-[#14286b] to-night">
+        <span className="absolute top-3 right-3 rounded-full border-2 border-white/70 bg-black/40 px-3 py-0.5 text-xs font-bold text-white">CC</span>
+        <span className="absolute inset-0 flex items-center justify-center"><span className="flex size-14 items-center justify-center rounded-full bg-white/15 text-white"><Play size={26} fill="currentColor" aria-hidden="true" /></span></span>
+        <div className="absolute inset-x-3 bottom-8 grid justify-items-center">
+          <span className={`dm-cap1 ${caption}`}>A computer can learn from examples.</span>
+          <span className={`dm-cap2 ${caption}`}>You show it many photos of mangoes.</span>
+          <span className={`dm-cap3 ${caption}`}>Soon it can tell which ones are ripe.</span>
+        </div>
+        <div className="absolute inset-x-3 bottom-3 h-1.5 overflow-hidden rounded-full bg-white/25"><div className="dm-bar h-full w-full rounded-full bg-accent" /></div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 px-1">
+        <span className="font-heading text-base font-bold">What is machine learning?</span>
+        <span className="chip min-h-7 bg-pale text-xs text-link">5 min</span>
+        <span className="chip min-h-7 bg-pale text-xs text-link">Captions on</span>
+      </div>
+    </div>
+  )
+}
+
+// Demo 2: a quiz card. A cursor called "You" picks the right answer, then "Passed 3/3" appears
+function QuizMock() {
+  const row = 'relative flex min-h-12 items-center gap-3 rounded-2xl border-2 border-line bg-card px-4 text-[15px] font-semibold'
+  return (
+    <div className="card flex w-full max-w-md flex-col gap-3 shadow-pop lg:p-5">
+      <div className="flex items-center justify-between">
+        <p className="eyebrow">Knowledge check</p>
+        <span className="flex gap-1.5">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className="relative size-3 rounded-full bg-soft">
+              {i < 2 ? <span className="absolute inset-0 rounded-full bg-brand" /> : <span className="dm-dot absolute inset-0 rounded-full bg-brand" />}
+            </span>
+          ))}
+        </span>
+      </div>
+      <p className="font-heading text-lg leading-snug font-bold">What does a machine learning model learn from?</p>
+      <div className="flex flex-col gap-2">
+        <div className={row}>
+          <span className="dm-pick absolute inset-0 rounded-2xl border-2 border-brand bg-pale" />
+          <span className="relative flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-line-dark"><span className="dm-pick size-2.5 rounded-full bg-brand" /></span>
+          <span className="relative">Examples in data</span>
+          <span className="dm-cursor absolute top-3 right-10 z-10 flex items-start">
+            <MousePointer2 size={26} className="fill-ink text-card" aria-hidden="true" />
+            <span className="-ml-1 mt-5 rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-accent-ink shadow-sm">You</span>
+          </span>
+        </div>
+        <div className={row}><span className="size-5 shrink-0 rounded-full border-2 border-line-dark" />A list of fixed rules</div>
+        <div className={row}><span className="size-5 shrink-0 rounded-full border-2 border-line-dark" />Only the internet</div>
+      </div>
+      <p className="dm-passed flex items-center gap-2 rounded-xl bg-sky p-3 font-semibold text-link"><Check size={20} aria-hidden="true" />Passed 3/3</p>
+    </div>
+  )
+}
+
+// Demo 3: the padlock opens, a new step appears and Steppy hops up it and cheers
+function UnlockMock() {
+  const heights = [36, 54, 72, 90]
+  return (
+    <div className="card flex w-full max-w-md flex-col gap-4 shadow-pop lg:p-5">
+      <div className="flex items-center gap-3 rounded-2xl bg-pale p-3">
+        <span className="relative flex size-11 shrink-0 items-center justify-center rounded-xl bg-card text-link">
+          <Lock size={22} className="dm-shut absolute" />
+          <LockOpen size={22} className="dm-open absolute" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-xs font-semibold text-muted">Lesson 2</span>
+          <span className="block font-heading text-base leading-tight font-bold">Where ML is used around us</span>
+        </span>
+        <span className="grid">
+          <span className="dm-tag-shut chip col-start-1 row-start-1 min-h-8 bg-soft text-muted">Locked</span>
+          <span className="dm-tag-open chip col-start-1 row-start-1 min-h-8 bg-accent-tint text-accent-text">Open</span>
+        </span>
+      </div>
+      <div className="relative" style={{ height: 150 }}>
+        <div className="absolute inset-x-0 bottom-0 flex items-end gap-1" style={{ height: 90 }}>
+          {heights.map((h, i) => (
+            <div key={h} style={{ height: h }} className={`flex flex-1 items-start justify-center rounded-t-lg pt-1.5 font-heading text-sm font-bold ${i === 3 ? 'dm-step bg-accent-tint text-accent-text ring-2 ring-accent' : 'bg-accent text-accent-ink'}`}>{i + 1}</div>
+          ))}
+        </div>
+        <div className="dm-hop absolute flex justify-center" style={{ left: '50%', width: '25%', bottom: heights[2] - 2 }}>
+          <div className="grid">
+            <Steppy mood="wave" decorative still className="dm-wave col-start-1 row-start-1 h-14" />
+            <Steppy mood="celebrate" decorative still className="dm-cheer col-start-1 row-start-1 h-14" />
+          </div>
+        </div>
+        <span className="dm-note absolute top-1 left-0 rounded-full bg-accent px-3 py-1 text-xs font-bold text-accent-ink shadow-sm">Step 4 unlocked!</span>
+      </div>
+    </div>
+  )
+}
+
+// Demo 4: a certificate appears with a name, then a soft shine passes over it
+function CertificateMock() {
+  return (
+    <div className="dm-cert relative w-full max-w-md overflow-hidden rounded-3xl border border-line-dark bg-card p-6 text-center shadow-pop sm:p-8">
+      <span className="dm-seal absolute top-4 left-4">
+        <svg viewBox="0 0 100 100" width="36" height="36" className="text-link">
+          <g fill="currentColor">
+            <rect x="16" y="64" width="20" height="20" rx="5" /><rect x="40" y="64" width="20" height="20" rx="5" /><rect x="64" y="64" width="20" height="20" rx="5" /><rect x="40" y="40" width="20" height="20" rx="5" /><rect x="64" y="40" width="20" height="20" rx="5" />
+          </g>
+          <rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" />
+        </svg>
+      </span>
+      <p className="eyebrow">Certificate of completion</p>
+      <p className="mt-5 text-sm text-muted">Awarded to</p>
+      <p className="dm-name font-heading text-3xl font-extrabold">Your Name</p>
+      <p className="mt-1 text-muted">Machine Learning</p>
+      <p className="dm-id mt-5 inline-block rounded-lg bg-accent-tint px-3 py-1.5 text-sm font-semibold text-accent-text">ID: SKL-XXXXXXXX</p>
+      <span className="pointer-events-none absolute inset-0"><span className="dm-shine block h-full w-1/2 -skew-x-12 bg-linear-to-r from-transparent via-white/60 to-transparent dark:via-white/15" /></span>
+    </div>
+  )
+}
+
+// The four steps, zig-zag: the words on one side and a gradient panel with a small demo of the real app on the other
+const how = [
+  { title: 'Watch short lessons', text: 'Each lesson is a short video with captions you can switch on, inside Skillstair on your phone or laptop.', label: 'Demo: a lesson video where the caption line changes as the teacher speaks', Mock: PlayerMock },
+  { title: 'Pass a quick check', text: 'Answer three questions after each video. Get two right to pass, and try again as often as you like.', label: 'Demo: a quiz where a cursor called You picks the right answer and the card says Passed 3 of 3', Mock: QuizMock },
+  { title: 'Unlock the next step', text: 'Passing opens the next lesson and Steppy climbs one more step up your staircase.', label: 'Demo: a padlock opens, a new step appears on the staircase and Steppy cheers', Mock: UnlockMock },
+  { title: 'Earn your certificate', text: 'Finish the course and your projects to earn a certificate with an ID that anyone can check.', label: 'Demo: a certificate appears with Your Name on it', Mock: CertificateMock },
+]
+
+// How it works: four steps, zig-zag
+function HowSteps() {
+  return (
+    <ol className="flex flex-col gap-12 lg:gap-24">
+      {how.map((step, i) => (
+        <li key={step.title} className="grid items-center gap-6 lg:grid-cols-2 lg:gap-16">
+          <m.div {...reveal()} className={`flex flex-col gap-3 ${i % 2 ? 'lg:order-2' : ''}`}>
+            <span className="flex size-10 items-center justify-center rounded-xl bg-brand font-heading text-lg font-bold text-white">{i + 1}</span>
+            <h3 className="font-heading text-[26px] leading-tight font-extrabold tracking-tight lg:text-4xl">{step.title}</h3>
+            <p className="max-w-md text-lg leading-relaxed text-muted">{step.text}</p>
+          </m.div>
+          <Fluid auto className="rounded-3xl p-4 shadow-card sm:p-8 lg:p-10">
+            <Demo label={step.label}><step.Mock /></Demo>
+          </Fluid>
+        </li>
+      ))}
+    </ol>
   )
 }
 
@@ -293,9 +428,7 @@ export default function Welcome() {
         </div>
       </header>
 
-      <section className="stair-pattern relative overflow-hidden bg-linear-to-br from-[#2447b0] via-brand to-[#14286b] text-white dark:from-[#1f3a9a] dark:via-[#172a74] dark:to-[#0b1533]">
-        <span aria-hidden="true" className="pointer-events-none absolute -top-32 -left-24 size-96 rounded-full bg-accent/20 blur-3xl" />
-        <span aria-hidden="true" className="pointer-events-none absolute -right-24 -bottom-32 size-112 rounded-full bg-white/10 blur-3xl" />
+      <Fluid className="text-white">
         <div className="wrap relative grid items-center gap-12 py-16 lg:grid-cols-2 lg:gap-16 lg:py-24">
           <div className="flex flex-col gap-6">
             <m.p {...enter(0.05)} className="text-xs font-semibold tracking-widest text-onblue uppercase">Free to start · Works on your phone</m.p>
@@ -306,20 +439,21 @@ export default function Welcome() {
               <a href="#how" className="flex min-h-14 items-center justify-center rounded-2xl border-2 border-white/40 px-8 text-lg font-semibold text-white hover:bg-white/10">See how it works</a>
             </m.div>
           </div>
-          <div className="flex flex-col items-center gap-4">
-            <m.div {...enter(0.5)} className="w-full max-w-md">
-              <SteppySays mood="wave" steppyClass="h-32 lg:h-44" className="gap-4">Hi! I'm Steppy. Let's climb to your dream job, one step at a time.</SteppySays>
+          <div className="relative mx-auto flex w-full max-w-sm flex-col items-center gap-4 lg:mr-0 lg:ml-auto lg:max-w-md lg:items-end">
+            <m.div {...enter(0.45)} className="w-full">
+              <div className="float-y"><ProgressMock className="max-w-none" /></div>
             </m.div>
-            <BuildingLogo />
-            <m.p {...enter(1.5)} className="h2 text-onblue">Learn · Build · Get hired</m.p>
+            <m.div {...enter(0.7)} className="w-full lg:-mt-6 lg:mr-auto lg:-ml-16 lg:w-[88%]">
+              <SteppySays mood="wave" steppyClass="h-24 lg:h-28" className="gap-3">Hi! I'm Steppy. Let's climb to your dream job, one step at a time.</SteppySays>
+            </m.div>
           </div>
         </div>
-      </section>
+      </Fluid>
 
       <TryQuestion />
 
-      <Section id="how" label="How it works" title="Three steps from beginner to hireable">
-        <ClimbStory />
+      <Section id="how" label="How it works" title="Four small steps from beginner to hireable">
+        <HowSteps />
       </Section>
 
       <Section id="tracks" label="Tracks" title="Choose one skill and go deep" tint>

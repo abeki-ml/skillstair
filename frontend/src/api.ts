@@ -60,6 +60,19 @@ function subscribeToTheme(listen: () => void) {
   return () => void themeListeners.delete(listen)
 }
 
+// True while at least `amount` of the element is on screen (margin makes the screen "bigger", to know a little early). The demos on the first page play only while you can see them.
+export function useInView(ref: React.RefObject<Element | null>, amount = 0.35, margin = '0px') {
+  const [seen, setSeen] = useState(() => !('IntersectionObserver' in window))
+  useEffect(() => {
+    const element = ref.current
+    if (!element || !('IntersectionObserver' in window)) return
+    const watcher = new IntersectionObserver(([entry]) => setSeen(entry.isIntersecting), { threshold: amount, rootMargin: margin })
+    watcher.observe(element)
+    return () => watcher.disconnect()
+  }, [ref, amount, margin])
+  return seen
+}
+
 // Lets a screen show the current choice and whether the page is dark now, and update when either changes
 export function useTheme() {
   const subscribe = subscribeToTheme

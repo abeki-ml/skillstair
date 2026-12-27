@@ -1768,3 +1768,23 @@ def test_prepare_video_upload_plan(tmp_path):
     assert pv.content_type_of("ml-m1-l1.vtt") == "text/vtt"
     assert pv.UPLOADS_AT_ONCE == 8 and pv.TRIES == 3 and pv.BUCKET == "skillstair-videos" and pv.SEGMENT_SECONDS == 6
     assert [name for name, *_ in pv.RENDITIONS] == ["720p", "360p"]
+
+
+# The soft gradient pictures of the first page: small (under 80 KB each, in both formats), for light and dark, and the first page asks for the AVIF early
+def test_fluid_gradient_pictures_are_small():
+    folder = Path(__file__).resolve().parent.parent / "frontend" / "public" / "illustrations"
+    for mode in ("dark", "light"):
+        for kind in ("avif", "webp"):
+            picture = folder / f"fluid-{mode}.{kind}"
+            assert picture.exists(), picture.name
+            assert picture.stat().st_size < 80 * 1024, f"{picture.name} is {picture.stat().st_size // 1024} KB"
+    html = (Path(__file__).resolve().parent.parent / "frontend" / "index.html").read_text(encoding="utf-8")
+    assert "fluid-dark.avif" in html and "preload" in html
+    css = (Path(__file__).resolve().parent.parent / "frontend" / "src" / "index.css").read_text(encoding="utf-8")
+    assert "fluid-dark.avif" in css and "fluid-light.avif" in css and "fluid-drift" in css
+    # the drift and the demos animate only transform and opacity
+    import re
+    frames = re.findall(r"@keyframes (?:fluid-drift|float-y|dm-[a-z0-9-]+) \{(.*?)\n?\}\n", css, flags=re.S)
+    assert frames
+    properties = set(re.findall(r"([a-z-]+)\s*:", " ".join(re.sub(r"\{[^{}]*\}", lambda m: m.group(0), f) for f in frames)))
+    assert properties <= {"transform", "opacity"}, properties
