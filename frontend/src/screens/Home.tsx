@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowRight, Flame, Layers, Moon, Play, Smartphone, Sun, Zap } from 'lucide-react'
 import { glue, hot, playChime, saveProfile, setTheme, signOut, soundIsOn, useToast, useGet, useTheme, warmUp, xpOf, type Row } from '../api'
 import { CountUp, ModuleStairs } from './Learn'
@@ -134,6 +134,16 @@ export default function Home() {
   const { data: projects } = useGet('/api/projects')
   const { data: matched } = useGet('/api/opportunities?limit=3')
 
+  // Signing in with an existing account brings us here with welcomeBack in the link: say it once (then the link is cleaned, so a reload does not say it again)
+  const [welcome, showWelcome] = useToast()
+  const welcomeBack = Boolean((useLocation().state as { welcomeBack?: boolean } | null)?.welcomeBack)
+  const name = me?.full_name?.trim().split(' ')[0] ?? ''
+  useEffect(() => {
+    if (!welcomeBack || !me) return
+    showWelcome({ ok: true, text: name ? `Welcome back, ${name}!` : 'Welcome back!' })
+    navigate('/home', { replace: true, state: null })
+  }, [welcomeBack, me, name, navigate, showWelcome])
+
   if (error) return <p role="alert" className="card text-danger-text">{error}</p>
   if (!learn || !me || !projects || !matched) return <div className="flex flex-col gap-6" role="status" aria-label="Getting things ready..."><div className="h-10 w-2/3 rounded-xl skeleton" /><div className="h-64 rounded-3xl skeleton" /><div className="h-48 rounded-3xl skeleton" /></div>
   if (!learn.track) return <Navigate to="/track" replace />
@@ -156,6 +166,7 @@ export default function Home() {
 
   return (
     <div className="page lg:gap-8">
+      <Toast toast={welcome} />
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="h1">{greeting()}, {firstName} <span aria-hidden="true">👋</span></h1>

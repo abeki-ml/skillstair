@@ -198,3 +198,8 @@ The live database is your Supabase project, the same one you use on your compute
 | `/learn` (or any app address) shows a 404 | `frontend/wrangler.jsonc` must be in the repository, root directory `frontend`, deploy command `npx wrangler deploy`, and the build must be green |
 | Deploy fails with "name" or "assets directory" errors | the Worker is named `skillstair`; the build command ran (`dist` exists) |
 | Blank page after a deploy | hard refresh; if it stays, tell me what the console (F12) says |
+
+## Check: the sign-up and sign-in email check (optional, 1 minute)
+
+The sign-up and sign-in screens ask the backend whether an email already has an account (`POST /api/auth/email-status`). The backend reads Supabase's `auth.users` table with the same database login as `DATABASE_URL`. In Supabase > **SQL Editor** run `select email_confirmed_at is not null from auth.users limit 1;`: if it shows a result, the check works. If it says "permission denied", nothing breaks: the check answers "unknown" and the screens send the code as before, just without the friendly cards. The check is limited to 5 asks a minute and 30 an hour per IP address and per email (kept in the server's memory).
+

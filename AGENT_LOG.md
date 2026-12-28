@@ -1058,3 +1058,31 @@ Honest note first: my searches found little about the exact look of the Coursera
 - Small thumbnails in the lesson list: 8. Recognisable as the same family; no words by design.
 - Landing, Home and lesson page: 9, 9, 9.
 Round one found: faceted ribbons, the duration label sitting on a dark ribbon, a pale peach tip, pale words in dark mode, and the CC button sitting on the thumbnail while loading. All fixed, then re-checked.
+
+
+### Job: clear "Sign up" and "Sign in" with an email check on our backend
+
+**What the learner sees (email + 6-digit code, both tabs kept)**
+- **Sign up with an email that already has a confirmed account:** a friendly card, "You already have a Skillstair account. This email is already signed up. Want to sign in instead?", with **[Sign in]** (same email, sends a sign-in code at once, `create_user: false`) and **Use a different email** (back to the form, email cleared, cursor in it).
+- **Sign in with an email that has no account:** "We couldn't find an account with this email. Check for typos, or create a new account." with **[Create account]** (Sign up tab, email kept, cursor in Full name) and **Try another email** (email kept so a typo can be fixed, cursor in it). No code is sent.
+- **Account made but never confirmed** (on either tab): a new code is sent at once with the note "Looks like you started signing up before. We've sent you a new code so you can pick up where you left off." (On the Sign in tab this is sent as a sign-up code without a name; Supabase keeps the name from the first try.)
+- **After the code:** a NEW account goes to onboarding (Choose a track, as before). An EXISTING account goes to Home with a small message "Welcome back, Amina!" (shown once; the flag in the link is cleaned straight away, so a reload does not repeat it). A returning learner who still has no track goes to Choose a track, not Home. Password sign-in also says "Welcome back" (an existing account by definition).
+- **Too many tries:** "Too many tries. Wait a minute, then try again." (over the hour limit: "...try again in about N minutes").
+
+**How the check works (backend, `main.py`)**
+- New route `POST /api/auth/email-status` with `{ "email": ... }`. It answers ONE thing about ONE email: `{"status": "confirmed" | "unconfirmed" | "none" | "unknown"}`. Nothing else about the account (no name, no id) is returned, and there is no route that lists users.
+- `account_status()` reads Supabase's own `auth.users` table (`email_confirmed_at is not null`, email compared in lower case) through our existing database login. It needs no new key and no new library. If that lookup cannot be made (for example SQLite in tests, or a database user without access to the `auth` schema), the answer is `unknown`, and the screens then simply send the code, like before ("fail open": the check is a help for the learner, not a lock, so a broken check never stops anyone signing in).
+- **Rate limit:** `seconds_to_wait()`: 5 asks a minute and 30 an hour, for each IP address AND for each email (`EMAIL_ASK_LIMITS`). The 6th ask gets HTTP 429 with `Retry-After`. A refused ask is not written down, so waiting always works. It is kept in the server's memory: a restart forgets it, and with more than one server each has its own count (Render's free plan runs one).
+- **IP address:** `client_ip()` uses the END of `X-Forwarded-For` (the address Render itself saw); the first part is written by the caller and can be faked. If a proxy such as Cloudflare is ever put in front of the API (today `api.skillstair.app` is "DNS only"), that line must be changed, or everybody would share one address.
+- The website (`api.ts` `emailStatus`) calls it with a plain `fetch` (no login yet). No network answer or any error = `unknown`.
+
+**Files:** `backend/main.py` (route, limiter, lookup), `backend/test_main.py` (9 new tests), `frontend/src/api.ts` (`emailStatus`), `frontend/src/screens/SignUp.tsx` (`startWithCode`, the two cards, `signInInstead`, `createInstead`, `tryAnotherEmail`, `asSignup` / `hadAccount`), `frontend/src/screens/Home.tsx` (the "Welcome back" message), `CODE_GUIDE.md`, `DEPLOY.md`.
+
+**Honest limits**
+- **This check tells a stranger whether an email has an account** (that is what you asked for, and Supabase's "Sign up" reveals the same in other ways). The rate limit (5 a minute, 30 an hour per IP and per email) is what stops someone walking down a list of emails; it does not make it impossible.
+- I cannot see your Supabase project, so I could not test the `auth.users` query against the real database. It is tested on SQLite with a small copy of the table (same column names). If your database user cannot read `auth.users`, every answer is `unknown` and the app behaves like before (no cards). To check, run in the Supabase SQL editor: `select email_confirmed_at is not null from auth.users limit 1;`. The backend runs as the same database user as `DATABASE_URL`.
+- The "unconfirmed" case only exists while Supabase's **Confirm email** is ON (it is, for the 6-digit code flow).
+
+**Tests.** Backend: 115 tests pass (9 new: the three answers, the SQL itself on a SQLite copy of `auth.users`, the fall-back to `unknown`, bad emails refused, 5-a-minute limit per email, per IP, the minute and hour windows, refused asks not extending the wait, X-Forwarded-For cannot be faked, nothing else is leaked). Browser: a 32-check Playwright script (kept outside the project, Supabase and the email-status answer faked in the browser, the rest the real app and real backend) covers every card and button above, the code that is sent each time (`create_user` true or false, with or without a name), onboarding vs Home with "Welcome back, Amina!", the rate-limit message, the failing check (code still sent), and the "no account" answer from Supabase when the check failed (same card). It also checks no sideways scroll and 44 px buttons at 320, 390 and 1280, light and dark. `tsc`, lint and the build (speed budget 149.6 of 170 KB) pass.
+
+**Self-review (1 to 10)**: cards at 390 px: clarity 9, tap targets 9, polish 9; at 1280 px: 9, 9, 9; dark mode 9; rate-limit message 8 (it does not show a countdown, only the words).

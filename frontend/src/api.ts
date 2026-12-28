@@ -257,6 +257,26 @@ export async function sendCode(email: string, name?: string) {
   }
 }
 
+// What our backend says about an email: a confirmed account, a sign-up that was started but never finished ("unconfirmed"), or no account ("none").
+// "unknown" means the check did not work (no internet to our server, or it could not look): the screen then simply sends the code, as before.
+// Too many asks (5 a minute, 30 an hour) throws a CodeProblem of kind "wait" with a friendly message.
+export type EmailStatus = 'confirmed' | 'unconfirmed' | 'none' | 'unknown'
+export async function emailStatus(email: string): Promise<EmailStatus> {
+  let response: Response
+  try {
+    response = await fetch(API + '/api/auth/email-status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) })
+  } catch {
+    return 'unknown'
+  }
+  if (response.status === 429) {
+    const problem = await response.json().catch(() => ({}))
+    throw codeProblem('wait', typeof problem.detail === 'string' ? problem.detail : 'Too many tries. Wait a minute, then try again.', 60)
+  }
+  if (!response.ok) return 'unknown'
+  const found = (await response.json().catch(() => ({}))).status
+  return found === 'confirmed' || found === 'unconfirmed' || found === 'none' ? found : 'unknown'
+}
+
 // Checks the code the learner typed. When it is right, the learner is signed in. `sentAt` is when we sent it (to tell "wrong" from "expired").
 export async function checkCode(email: string, code: string, sentAt: number) {
   clearCache()

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronLeft, Eye, EyeOff } from 'lucide-react'
-import { CODE_LENGTH, CODE_MINUTES, MAX_CODES, RESEND_SECONDS, checkCode, recoveryLink, resetPassword, send, sendCode, setNewPassword, signIn, type CodeProblem } from '../api'
+import { CODE_LENGTH, CODE_MINUTES, MAX_CODES, RESEND_SECONDS, checkCode, emailStatus, recoveryLink, resetPassword, send, sendCode, setNewPassword, signIn, type CodeProblem, type EmailStatus } from '../api'
 import { Steppy, SteppySays } from '../components/Steppy'
 import { Fluid, Logo, ProgressMock, ThemeToggle } from './Welcome'
 
@@ -98,6 +98,13 @@ export default function SignUp() {
   const [canResendAt, setCanResendAt] = useState(0)
   const [codesSent, setCodesSent] = useState(0)
   const [focusKey, setFocusKey] = useState(0)
+  // The two friendly cards: "you already have an account" (on Sign up) and "we couldn't find an account" (on Sign in)
+  const [card, setCard] = useState<'' | 'exists' | 'missing'>('')
+  // Which field gets the cursor next (after a card closes)
+  const [focusField, setFocusField] = useState<{ id: string; n: number } | null>(null)
+  // What the code is for: a sign-up (an account is made, or a half-made one is finished) or a sign-in. And whether this person already had an account (for "Welcome back").
+  const asSignup = useRef(false)
+  const hadAccount = useRef(false)
   const [now, setNow] = useState(() => Date.now())
   const titles: Record<string, string> = { up: 'Create your account', in: 'Welcome back', reset: 'Reset your password', new: 'Choose a new password' }
   const waitSeconds = Math.max(0, Math.ceil((canResendAt - now) / 1000))
@@ -109,7 +116,13 @@ export default function SignUp() {
     return () => window.clearInterval(timer)
   }, [asked])
 
-  // Where to go after signing in: back to the page they wanted, or Home. A brand new learner (no track yet) picks a track first.
+  // The cursor goes to the field that was asked for (after a card closes)
+  useEffect(() => {
+    if (focusField) document.getElementById(focusField.id)?.focus()
+  }, [focusField])
+
+  // Where to go after signing in: back to the page they wanted, or Home (with "Welcome back" for an account that already existed).
+  // A brand new learner (no track yet) picks a track first: that is the start of onboarding.
   async function arrive() {
     let me: { track_id?: string } | null = null
     try {
@@ -117,7 +130,7 @@ export default function SignUp() {
     } catch {
       me = null
     }
-    navigate(from ?? (me && !me.track_id ? '/track' : '/home'))
+    navigate(from ?? (me && !me.track_id ? '/track' : '/home'), { state: hadAccount.current && !from ? { welcomeBack: true } : null })
   }
 
   // Asks Supabase to email a code (the first time, or "Resend code", or after a code expired) and opens the code step
@@ -127,7 +140,7 @@ export default function SignUp() {
     setProblem('')
     setInfo('')
     try {
-      await sendCode(email.trim(), mode === 'up' ? name.trim() : undefined)
+      await sendCode(email.trim(), asSignup.current ? name.trim() : undefined)
       const time = Date.now()
       setNow(time)
       setSentAt(time)
@@ -139,11 +152,70 @@ export default function SignUp() {
       setInfo(note)
     } catch (err) {
       const found = err as CodeProblem
-      setError(found.message)
-      setProblem(found.kind)
-      if (found.kind === 'wait') setCanResendAt(Date.now() + found.seconds * 1000)
+      if (found.kind === 'noaccount') {
+        setCard('missing') // the check could not be made earlier, but Supabase says there is no account
+        setAsked(false)
+      } else {
+        setError(found.message)
+        setProblem(found.kind)
+        if (found.kind === 'wait') setCanResendAt(Date.now() + found.seconds * 1000)
+      }
     }
     setBusy(false)
+  }
+
+  // The first step of sign up and of sign in with a code: ask our backend what it knows about this email, then say the right thing.
+  // (If the check does not work, the code is sent as before.)
+  async function startWithCode() {
+    setBusy(true)
+    const typed = email.trim()
+    let status: EmailStatus = 'unknown'
+    try {
+      status = await emailStatus(typed)
+    } catch (err) {
+      setError((err as CodeProblem).message)
+      setProblem('wait')
+      setBusy(false)
+      return
+    }
+    if (mode === 'up' && status === 'confirmed') {
+      setCard('exists')
+      setBusy(false)
+      return
+    }
+    if (mode === 'in' && status === 'none') {
+      setCard('missing')
+      setBusy(false)
+      return
+    }
+    hadAccount.current = status === 'confirmed' || (status === 'unknown' && mode === 'in')
+    // A sign-up that was started and never finished is picked up again: the same kind of code finishes it, from either tab
+    asSignup.current = mode === 'up' || status === 'unconfirmed'
+    await askForCode(status === 'unconfirmed' ? "Looks like you started signing up before. We've sent you a new code so you can pick up where you left off." : '')
+  }
+
+  // The card "You already have an account": [Sign in] sends the code to the same email as a sign-in
+  async function signInInstead() {
+    setCard('')
+    setMode('in')
+    setUsePassword(false)
+    hadAccount.current = true
+    asSignup.current = false
+    await askForCode()
+  }
+
+  // The card "We couldn't find an account": [Create account] goes to the sign-up form with the same email; the name is the only thing left to type
+  function createInstead() {
+    setCard('')
+    setMode('up')
+    setFocusField({ id: 'name', n: Date.now() })
+  }
+
+  // Both cards: [Use a different email] / [Try another email] go back to the form with the cursor in the email box
+  function tryAnotherEmail(clear: boolean) {
+    setCard('')
+    if (clear) setEmail('')
+    setFocusField({ id: 'email', n: Date.now() })
   }
 
   // Checks the six digits (called by itself when the sixth digit is typed or pasted)
@@ -195,14 +267,14 @@ export default function SignUp() {
     setProblem('')
     setInfo('')
     if (mode === 'up' || (mode === 'in' && !usePassword)) {
-      await askForCode()
+      await startWithCode()
       return
     }
     setBusy(true)
     try {
       if (mode === 'in') {
         await signIn(email, password)
-        navigate(from ?? '/home')
+        navigate(from ?? '/home', { state: from ? null : { welcomeBack: true } })
       } else if (mode === 'reset') {
         await resetPassword(email)
         setInfo("We've sent you an email with a link to reset your password.")
@@ -259,7 +331,22 @@ export default function SignUp() {
             <ThemeToggle />
           </div>
 
-      {asked ? (
+      {card ? (
+        <div className="flex flex-col gap-5">
+          <div role="status" className="flex flex-col gap-4 rounded-3xl border border-line bg-sky p-5">
+            <div>
+              <h1 className="h2">{card === 'exists' ? 'You already have a Skillstair account' : "We couldn't find an account with this email"}</h1>
+              <p className="mt-2 text-base leading-normal text-muted">
+                {card === 'exists' ? 'This email is already signed up. Want to sign in instead?' : 'Check for typos, or create a new account.'}
+                <b className="mt-2 block break-all text-ink">{email.trim()}</b>
+              </p>
+            </div>
+            <button type="button" onClick={card === 'exists' ? signInInstead : createInstead} disabled={busy} className="btn-blue h-13">{card === 'exists' ? (busy ? 'One moment...' : 'Sign in') : 'Create account'}</button>
+            <button type="button" onClick={() => tryAnotherEmail(card === 'exists')} className="min-h-11 font-semibold text-link">{card === 'exists' ? 'Use a different email' : 'Try another email'}</button>
+          </div>
+          {error && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{error}</p>}
+        </div>
+      ) : asked ? (
         <div className="flex flex-col gap-5">
           <div>
             <h1 className="h1">Check your email</h1>
@@ -329,7 +416,6 @@ export default function SignUp() {
             <p>{error}</p>
             {/* The next sensible step for the most common mistakes */}
             {mode === 'in' && usePassword && error.startsWith("That email and password") && <button type="button" onClick={() => { setError(''); setMode('reset') }} className="min-h-11 underline">Forgot your password? Reset it</button>}
-            {mode === 'in' && problem === 'noaccount' && <button type="button" onClick={() => { setError(''); setProblem(''); setMode('up') }} className="min-h-11 underline">Create an account with this email</button>}
           </div>
         )}
         {info && <p role="status" className="rounded-xl bg-sky p-3 text-sm font-semibold text-link">{info}</p>}

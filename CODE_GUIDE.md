@@ -187,3 +187,10 @@ A lesson can have two optional extra fields in `content.json`: `hls_url` (the `m
 - **No video data before the press:** in `Lesson.tsx` and `TryLesson` the `<video>` has `preload="none"` and no `src` until `started` is true. `startVideo(second)` sets `started` and remembers where to begin (`resume`); the video's `onLoadedMetadata` (`restorePlace`) moves to that second and plays. `onPlaying` hides the thumbnail.
 - **Numbers:** `numbers_of(chapters)` in `main.py` gives each lesson its module number and its number inside the module (the same counting as `tools/make_posters.py` and `PosterPage`).
 - **`PosterPage` + `tools/make_posters.py`:** the hidden page `/poster/<code>` draws the thumbnail at 1280 px; the tool photographs it with headless Chrome and makes the WebP with ffmpeg. `seed.py` calls it through `make_posters_note()` (never fails the seed).
+
+
+## The email check on sign up and sign in
+
+- **`POST /api/auth/email-status` (`main.py`):** asks "does this email have an account?" about one email. `account_status()` reads `auth.users` (Supabase's own table); `seconds_to_wait()` is the rate limit (5 a minute, 30 an hour, per IP and per email); `client_ip()` reads the end of `X-Forwarded-For`. An answer of `unknown` means "the lookup did not work": the website then just sends the code.
+- **`startWithCode()` (`SignUp.tsx`):** runs when the form is sent on the Sign up tab or the Sign in tab (code mode). `confirmed` on Sign up and `none` on Sign in show a card (`card` is `'exists'` or `'missing'`); `unconfirmed` sends a fresh code with the "pick up where you left off" note. `asSignup` remembers whether the code is a sign-up code (so "Resend" sends the same kind) and `hadAccount` remembers whether to say "Welcome back" after the code.
+- **"Welcome back":** `arrive()` navigates to Home with `{ welcomeBack: true }`; Home shows the message once and clears the flag.
