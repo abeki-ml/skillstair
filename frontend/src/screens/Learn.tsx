@@ -60,7 +60,7 @@ export function ModuleStairs({ modules, height = 120, from, remember }: { module
     <div className="relative" style={{ height }} role="img" aria-label={`${done} of ${count} steps climbed`}>
       <div className="absolute inset-x-0 bottom-0 flex items-end gap-1" style={{ height: height - head + 4 }}>
         {modules.map((mod, i) => (
-          <div key={i} className={`relative flex flex-1 items-start justify-center rounded-t-lg pt-1.5 font-heading text-sm font-bold ${mod.status === 'done' ? 'bg-brand text-white' : mod.status === 'current' || i === standing ? 'step-glow bg-pale text-link ring-2 ring-brand' : 'bg-soft text-muted'}`} style={{ height: stepHeight(i) }}>
+          <div key={i} className={`relative flex flex-1 items-start justify-center rounded-t-lg pt-1.5 font-heading text-sm font-semibold ${mod.status === 'done' ? 'bg-brand text-white' : mod.status === 'current' || i === standing ? 'step-glow bg-pale text-link ring-2 ring-brand' : 'bg-soft text-muted'}`} style={{ height: stepHeight(i) }}>
             {i + 1}
           </div>
         ))}

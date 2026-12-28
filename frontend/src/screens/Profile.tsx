@@ -178,7 +178,7 @@ export default function Profile() {
               </form>
             ) : (
               <div className="flex items-center justify-center gap-1 sm:justify-start">
-                <h2 className="font-heading text-2xl font-bold [overflow-wrap:anywhere]">{name || 'Add your name'}</h2>
+                <h2 className="font-heading text-2xl font-semibold [overflow-wrap:anywhere]">{name || 'Add your name'}</h2>
                 <button type="button" onClick={() => { setDraft(name); setEditing(true) }} aria-label="Edit your name" className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-pale hover:text-link">
                   <Pencil size={18} aria-hidden="true" />
                 </button>
@@ -215,7 +215,7 @@ export default function Profile() {
           ].map(({ icon: Glyph, value, label, tint }) => (
             <div key={label} className="card flex flex-col items-center gap-1 p-3 text-center lg:p-4">
               <span className={`flex size-10 items-center justify-center rounded-2xl ${tint}`}><Glyph size={20} aria-hidden="true" /></span>
-              <span className="font-heading text-2xl leading-8 font-extrabold">{value}</span>
+              <span className="font-heading text-2xl leading-8 font-semibold">{value}</span>
               <span className="text-xs font-semibold text-muted">{label}</span>
             </div>
           ))}

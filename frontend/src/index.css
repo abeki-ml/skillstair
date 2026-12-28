@@ -74,6 +74,7 @@
   --color-sky: #ddeafd; /* soft blue background */
   --color-pale: #eef4fe; /* paler blue background */
   --font-heading: 'Plus Jakarta Sans', 'Plus Jakarta Sans Fallback', Arial, sans-serif;
+  --tracking-tight: -0.02em;
   --font-sans: 'Inter', 'Inter Fallback', Arial, sans-serif;
 
   /* ===== Skillstair design system =====
@@ -128,6 +129,22 @@ html {
   scroll-behavior: smooth;
 }
 
+h1,
+h2,
+h3,
+h4,
+.display,
+.heading,
+.h1,
+.h2,
+.h3 {
+  text-wrap: balance;
+}
+p,
+li,
+summary {
+  text-wrap: pretty;
+}
 body {
   background-color: var(--color-page);
   color: var(--color-ink);
@@ -188,17 +205,21 @@ body {
   }
   /* The type scale */
   .display {
-    @apply font-heading text-[40px] leading-[1.06] font-extrabold tracking-tight lg:text-[60px] lg:leading-[1.04];
+    @apply font-heading text-[32px] leading-[1.1] font-semibold tracking-tight lg:text-[48px];
   }
   .heading,
   .h1 {
-    @apply font-heading text-[28px] leading-9 font-extrabold tracking-tight lg:text-[36px] lg:leading-11;
+    @apply font-heading text-[28px] leading-[1.15] font-semibold tracking-tight lg:text-[32px];
   }
   .h2 {
-    @apply font-heading text-xl leading-7 font-bold tracking-tight lg:text-2xl lg:leading-8;
+    @apply font-heading text-xl leading-7 font-semibold tracking-tight lg:text-2xl lg:leading-8;
   }
   .h3 {
-    @apply font-heading text-lg leading-6 font-bold;
+    @apply font-heading text-lg leading-6 font-semibold;
+  }
+  /* The line under a headline: 18px, grey, 1.5 line height, about 60 characters wide */
+  .lead {
+    @apply max-w-[60ch] text-lg leading-normal text-muted;
   }
   .small {
     @apply text-sm leading-5;

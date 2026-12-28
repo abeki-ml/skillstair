@@ -719,3 +719,10 @@ Earlier notes (Stripe, Linear, Apple, Vercel, Raycast, Duolingo) are in "Part 6:
 
 ## Part 2: Colours (checked again today)
 Playwright opened https://healthidentitydirectory.com/patients again (it opened fine, so no fallback blue was needed): the "Get your Health ID" button is white text on `linear-gradient(#5B9BF8 0%, #2A6EE6 48%, #1B54C4 100%)`; the blue text on the page is `rgb(21, 112, 239)` = **#1570EF**, the same blue as their solid buttons. Our tokens already use it (`--color-brand`), with hover #125FD0, pressed #0F4FB0, blue text #1156C4, soft #DDEAFD / #EEF4FE, light grey #F7F8FA, text #101828 / #475467, borders #EAECF0 / #D0D5DD; dark mode #0A1224 with #1F6FEB buttons and #7DB2FF text. Orange only for Steppy, XP, streaks, celebrations. All AA (see the rebrand Part 1 table). Nothing to change in this part.
+
+## Part 3: Typography and spacing
+- **Headlines** (`index.css`): `.display` is 32 px on a phone and 48 px on a laptop, semibold (600), line-height 1.1; screen titles (`.h1`) 28 / 32 px; `.h2` 20 / 24 px; `.h3` 18 px, all semibold. Letter-spacing for every heading is -0.02em (I set `--tracking-tight` to -0.02em, so every `tracking-tight` in the app follows it). Nothing is extra-bold any more: all 25 `font-extrabold` became semibold, and headings that were bold are semibold. Bold (700) stays only on small key bits: numbers, chips, tiny labels.
+- **Subheadings:** new `.lead` class: 18 px, grey, line-height 1.5, at most 60 characters wide.
+- **No orphan words:** `text-wrap: balance` on all headings, `text-wrap: pretty` on paragraphs, list items and FAQ questions (global rules at the top of `index.css`). Word pairs that belong together are glued with a non-breaking space; see the word list in Part 4 (the `glue()` helper).
+- Plus Jakarta Sans is a variable font from 600 to 800, so 600 is a real weight (no fake bold). The wordmark "skillstair" is semibold now, like all headings.
+- 8 px spacing is applied in the new copy (headline to subheading 12 to 16 px, subheading to buttons 28 px, sections 64 px or more apart).

@@ -56,7 +56,7 @@ export default function SignUp() {
           <SteppySays mood="wave" steppyClass="h-20" className="gap-3">Hi! I'm Steppy. Let's climb to your dream job, one step at a time.</SteppySays>
         </div>
         <div className="flex flex-col gap-2">
-          <p className="max-w-md font-heading text-3xl leading-tight font-extrabold tracking-tight">One skill. Three real projects. One step at a time.</p>
+          <p className="max-w-md font-heading text-3xl leading-tight font-semibold tracking-tight">One skill. Three real projects. One step at a time.</p>
           <p className="text-onblue">Free to start · Works on your phone</p>
         </div>
       </Fluid>

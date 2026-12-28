@@ -61,7 +61,7 @@ export default function OpportunityDetail() {
         <div className="flex flex-col gap-4 lg:gap-6">
           <div>
             <p className="eyebrow">{o.type}{o.location && ` · ${o.location}`}</p>
-            <h1 className="mt-1 font-heading text-[32px] leading-tight font-extrabold tracking-tight lg:text-4xl">{o.title}</h1>
+            <h1 className="mt-1 font-heading text-[32px] leading-tight font-semibold tracking-tight lg:text-4xl">{o.title}</h1>
             <p className="mt-1.5 text-lg text-muted">{o.organisation}</p>
             {o.description && <p className="mt-3 text-base leading-normal">{o.description}</p>}
           </div>

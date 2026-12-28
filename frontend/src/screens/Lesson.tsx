@@ -151,10 +151,10 @@ function Celebration({ kind, module, level, onClose, onPath }: { kind: 'module' 
             </div>
             <p className="rounded-2xl bg-card px-4 py-2 font-semibold text-ink shadow-sm shadow-night/20">Module done! You climbed a step.</p>
             <p className="text-xs font-semibold tracking-widest text-onblue uppercase">Level up</p>
-            <h2 id="celebration-title" className="font-heading text-4xl leading-tight font-extrabold">You climbed to Step {level.step}!</h2>
+            <h2 id="celebration-title" className="font-heading text-4xl leading-tight font-semibold">You climbed to Step {level.step}!</h2>
             <p className="text-lg text-onblue">You finished “{module}”.</p>
             <div className="mt-1 w-full max-w-xs"><ModuleStairs modules={level.modules} height={150} from={level.from} /></div>
-            <p className="rounded-full bg-accent px-6 py-2 font-heading text-2xl font-extrabold text-accent-ink">+<CountUp value={level.xp} start={0} /> XP</p>
+            <p className="rounded-full bg-accent px-6 py-2 font-heading text-2xl font-semibold text-accent-ink">+<CountUp value={level.xp} start={0} /> XP</p>
             <p className="text-sm text-onblue">{XP_PER_LESSON} XP for each lesson, and {XP_PER_MODULE} XP for finishing the module.</p>
             {shared && <p role="status" className="text-sm font-semibold">{shared}</p>}
             <div className="mt-2 flex w-full flex-col gap-2 sm:flex-row">
@@ -175,7 +175,7 @@ function Celebration({ kind, module, level, onClose, onPath }: { kind: 'module' 
           <p className="eyebrow">Course complete</p>
           <m.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.1 }}><Steppy mood="climb" className="h-40 lg:h-52" label="Steppy climbing to the top of the stairs" /></m.div>
           <div className="w-full max-w-xs"><Staircase done={top ? 12 : 0} total={12} height={84} /></div>
-          <h2 id="celebration-title" className="font-heading text-2xl leading-tight font-extrabold">You reached the top!</h2>
+          <h2 id="celebration-title" className="font-heading text-2xl leading-tight font-semibold">You reached the top!</h2>
           <p className="text-base text-muted">{`You climbed every step of ${module}. Your hard work shows. Now go and build.`}</p>
           <div className="mt-2 flex w-full flex-col gap-2 sm:flex-row-reverse">
             <button ref={close} type="button" onClick={onPath} className="btn-blue">See my path</button>
@@ -251,13 +251,13 @@ function Outline({ outline, course, currentId, freshId, justDoneId, onPick }: { 
         </div>
         <div>
           <p className="eyebrow">Your climb</p>
-          <h2 className="font-heading text-lg leading-snug font-extrabold">{course}</h2>
+          <h2 className="font-heading text-lg leading-snug font-semibold">{course}</h2>
         </div>
         <Staircase done={outline.done} total={outline.total} climbed={climbedIndex} />
         <div>
           <div className="mb-1.5 flex items-baseline justify-between text-[15px]">
             <span className="font-semibold">{outline.done} of {outline.total} lessons done</span>
-            <span className="font-heading font-bold text-link">{outline.percent}%</span>
+            <span className="font-heading font-semibold text-link">{outline.percent}%</span>
           </div>
           <div className="h-2.5 overflow-hidden rounded-full bg-soft" role="progressbar" aria-valuenow={outline.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Lessons finished">
             <div className="h-full origin-left rounded-full bg-brand" style={{ transform: `scaleX(${outline.percent / 100})`, transition: 'transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1)' }} />
@@ -528,7 +528,7 @@ export function PracticeText({ text, saveKey }: { text: string; saveKey?: string
               <li key={i} className={`flex items-start gap-3 rounded-2xl border-2 p-3 ${ticked.includes(i) ? 'border-transparent bg-pale' : 'border-line bg-card'}`}>
                 <input type="checkbox" id={`${saveKey ?? 'practice'}-${i}`} checked={ticked.includes(i)} onChange={() => toggle(i)} className="check mt-0.5" />
                 <label htmlFor={`${saveKey ?? 'practice'}-${i}`} className={`min-w-0 flex-1 ${ticked.includes(i) ? 'text-muted' : ''}`}>
-                  <span className="mr-1.5 font-heading font-extrabold text-link">{i + 1}.</span><PracticeLine text={step} />
+                  <span className="mr-1.5 font-heading font-semibold text-link">{i + 1}.</span><PracticeLine text={step} />
                 </label>
               </li>
             ))}
@@ -930,7 +930,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
           </video>
           <button type="button" onClick={toggleCaptions} aria-pressed={captionsOn && hasCaptions && !captionsBroken}
             aria-label={!hasCaptions ? 'Captions are coming soon for this lesson' : captionsBroken ? 'Captions are not available' : captionsOn ? 'Captions are on. Turn them off' : 'Captions are off. Turn them on'}
-            className={`absolute top-3 right-3 z-1 flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3.5 text-sm font-extrabold shadow-lg ${captionsOn && hasCaptions && !captionsBroken ? 'bg-brand text-white' : 'border-2 border-white bg-black/75 text-white hover:bg-black'} ${!hasCaptions || captionsBroken ? 'opacity-70' : ''}`}>
+            className={`absolute top-3 right-3 z-1 flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3.5 text-sm font-semibold shadow-lg ${captionsOn && hasCaptions && !captionsBroken ? 'bg-brand text-white' : 'border-2 border-white bg-black/75 text-white hover:bg-black'} ${!hasCaptions || captionsBroken ? 'opacity-70' : ''}`}>
             <Captions size={20} aria-hidden="true" />
             CC
             <span className="sr-only">{!hasCaptions ? 'coming soon' : captionsBroken ? 'not available' : captionsOn ? 'on' : 'off'}</span>
@@ -986,7 +986,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
         <ol className="grid grid-cols-3 gap-2 lg:gap-4">
           {points.map((p, i) => (
             <li key={p.title} className="flex flex-col gap-2 rounded-2xl border border-line bg-card p-3 shadow-card lg:p-4">
-              <span className="flex items-center gap-2"><StairGlyph lit={i + 1} /><span className="font-heading text-[15px] font-bold lg:text-base">{p.title}</span></span>
+              <span className="flex items-center gap-2"><StairGlyph lit={i + 1} /><span className="font-heading text-[15px] font-semibold lg:text-base">{p.title}</span></span>
               <span className="hidden text-sm leading-snug text-muted sm:block">{p.text}</span>
             </li>
           ))}
@@ -1019,7 +1019,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
           )}
           {questions.map((q, n) => (
             <fieldset key={q.id} className="flex flex-col gap-2.5">
-              <legend className="mb-1 font-heading text-lg leading-snug font-bold"><span className="mr-2 text-link">{n + 1}.</span>{q.question}</legend>
+              <legend className="mb-1 font-heading text-lg leading-snug font-semibold"><span className="mr-2 text-link">{n + 1}.</span>{q.question}</legend>
               {q.options.map((option: string, i: number) => {
                 const picked = reviewing ? q.chosen === i : answers[q.id] === i
                 const base = 'flex min-h-12 items-center gap-3 rounded-2xl border-2 px-4 py-2 text-base'
@@ -1215,7 +1215,7 @@ function LessonPage({ id }: { id: number }) {
               {error.includes('quick check') ? (
                 <div role="alert" className="card flex flex-col items-center gap-3 py-8 text-center">
                   <span className="flex size-16 items-center justify-center rounded-full bg-sky text-link"><Lock size={28} aria-hidden="true" /></span>
-                  <h1 className="font-heading text-2xl font-extrabold">This lesson is locked</h1>
+                  <h1 className="font-heading text-2xl font-semibold">This lesson is locked</h1>
                   <p className="max-w-md text-base text-muted">Lessons open one at a time. Pass the quiz of the lesson before this one (2 of 3 right) and this one opens.</p>
                 </div>
               ) : (

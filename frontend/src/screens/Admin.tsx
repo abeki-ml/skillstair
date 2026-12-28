@@ -71,7 +71,7 @@ export default function Admin() {
             </g>
             <rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" />
           </svg>
-          <span className="font-heading text-2xl font-extrabold tracking-tighter">skillstair</span>
+          <span className="font-heading text-2xl font-semibold tracking-tighter">skillstair</span>
           <span className="rounded-lg bg-night px-2.5 py-1 text-xs font-semibold text-white">Admin</span>
           <ThemeToggle className="ml-auto" />
         </div>

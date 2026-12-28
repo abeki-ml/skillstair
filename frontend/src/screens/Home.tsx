@@ -187,7 +187,7 @@ export default function Home() {
           <div className="flex flex-col gap-5">
             <div>
               <p className="text-xs font-bold tracking-widest text-onblue uppercase">{learn.next ? 'Continue where you left off' : 'Course complete'}</p>
-              <h2 className="mt-2 mb-2 font-heading text-[26px] leading-tight font-extrabold tracking-tight lg:text-4xl">{learn.next ? learn.next.title : 'All chapters done'}</h2>
+              <h2 className="mt-2 mb-2 font-heading text-[26px] leading-tight font-semibold tracking-tight lg:text-4xl">{learn.next ? learn.next.title : 'All chapters done'}</h2>
               <p className="text-base text-onblue">{learn.track.title}{learn.next && ` · ${learn.next.module}`}</p>
             </div>
             <div>

@@ -242,7 +242,7 @@ export function GuidePanel({ onClose, lessonId, prefill }: { onClose: () => void
           <div className="flex items-center gap-3">
             <Steppy mood="avatar" size={52} decorative />
             <div>
-              <p className="h3 font-extrabold">Ask Steppy</p>
+              <p className="h3 font-semibold">Ask Steppy</p>
               <p className="text-xs text-muted">{lessonId ? 'I can see the lesson you have open.' : 'Lessons, code, where to start, opportunities'}</p>
             </div>
           </div>

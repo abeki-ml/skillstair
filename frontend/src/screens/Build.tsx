@@ -21,7 +21,7 @@ export default function Build() {
       <section className="hero p-5 lg:p-6">
         <div className="relative flex items-baseline justify-between">
           <span className="text-base font-semibold text-onblue">Portfolio ready</span>
-          <span className="font-heading text-[26px] font-bold">{ready} <span className="text-lg text-onblue">of {projects.length}</span></span>
+          <span className="font-heading text-[26px] font-semibold">{ready} <span className="text-lg text-onblue">of {projects.length}</span></span>
         </div>
         <div className="relative mt-4 grid grid-cols-3 gap-2">
           {projects.map((p: Row) => <div key={p.id} className={`fill h-2 rounded-full ${p.status === 'reviewed' ? 'bg-white' : 'bg-white/25'}`} />)}

@@ -53,7 +53,7 @@ function OfflinePlayer({ item, videoUrl, captionsUrl, onClose }: { item: Downloa
         </video>
         {captionsUrl && (
           <button type="button" onClick={toggleCaptions} aria-pressed={captionsOn} aria-label={captionsOn ? 'Captions are on. Turn them off' : 'Captions are off. Turn them on'}
-            className={`absolute top-3 right-3 z-1 flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3.5 text-sm font-extrabold shadow-lg ${captionsOn ? 'bg-brand text-white' : 'border-2 border-white bg-black/75 text-white hover:bg-black'}`}>
+            className={`absolute top-3 right-3 z-1 flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3.5 text-sm font-semibold shadow-lg ${captionsOn ? 'bg-brand text-white' : 'border-2 border-white bg-black/75 text-white hover:bg-black'}`}>
             <Captions size={20} aria-hidden="true" />
             CC
           </button>
@@ -69,7 +69,7 @@ function OfflinePlayer({ item, videoUrl, captionsUrl, onClose }: { item: Downloa
       {watched && item.hasQuiz && online && <Link to={`/lesson/${item.lessonId}`} className="btn-blue w-auto self-start px-6">Take the knowledge check</Link>}
       {item.practiceTask && (
         <div className="rounded-2xl bg-pale p-4">
-          <h3 className="font-heading text-base font-bold">Practice task</h3>
+          <h3 className="font-heading text-base font-semibold">Practice task</h3>
           <div className="mt-1"><PracticeText text={item.practiceTask} saveKey={`practice-${item.lessonId}`} /></div>
         </div>
       )}

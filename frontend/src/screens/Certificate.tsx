@@ -17,7 +17,7 @@ function Logo({ light }: { light?: boolean }) {
         </g>
         <rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" />
       </svg>
-      <span className={`font-heading text-2xl font-extrabold tracking-tighter ${light ? 'text-white' : ''}`}>skillstair</span>
+      <span className={`font-heading text-2xl font-semibold tracking-tighter ${light ? 'text-white' : ''}`}>skillstair</span>
     </div>
   )
 }
@@ -62,7 +62,7 @@ export default function Certificate() {
           </div>
           <div className="flex flex-col gap-3 p-6 lg:p-10">
             <p className="eyebrow">This certifies that</p>
-            <p className="font-heading text-4xl leading-tight font-extrabold tracking-tight lg:text-5xl">{data.name}</p>
+            <p className="font-heading text-4xl leading-tight font-semibold tracking-tight lg:text-5xl">{data.name}</p>
             <p className="text-lg leading-normal text-muted">has completed the <b className="text-ink">{data.track}</b> track and built 3 portfolio projects.</p>
             <div className="mt-3 flex justify-between text-base text-muted">
               <span>{cert.date}</span>

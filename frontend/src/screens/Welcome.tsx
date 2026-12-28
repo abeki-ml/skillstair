@@ -84,7 +84,7 @@ export function Logo({ light }: { light?: boolean }) {
         </g>
         <rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" />
       </svg>
-      <span className={`font-heading text-xl font-extrabold tracking-tighter sm:text-2xl ${light ? 'text-white' : 'text-ink'}`}>skillstair</span>
+      <span className={`font-heading text-xl font-semibold tracking-tighter sm:text-2xl ${light ? 'text-white' : 'text-ink'}`}>skillstair</span>
     </div>
   )
 }
@@ -130,7 +130,7 @@ export function ProgressMock({ className = '' }: { className?: string }) {
       <div className="relative" style={{ height: 172 }}>
         <div className="absolute inset-x-0 bottom-0 flex items-end gap-1" style={{ height: 114 }}>
           {heights.map((h, i) => (
-            <div key={h} style={{ height: h }} className={`flex flex-1 items-start justify-center rounded-t-lg pt-1.5 font-heading text-sm font-bold ${i < 2 ? 'bg-brand text-white' : i === 2 ? 'bg-pale text-link ring-2 ring-brand' : 'bg-soft text-muted'}`}>{i + 1}</div>
+            <div key={h} style={{ height: h }} className={`flex flex-1 items-start justify-center rounded-t-lg pt-1.5 font-heading text-sm font-semibold ${i < 2 ? 'bg-brand text-white' : i === 2 ? 'bg-pale text-link ring-2 ring-brand' : 'bg-soft text-muted'}`}>{i + 1}</div>
           ))}
         </div>
         <div className="absolute flex justify-center" style={{ left: '40%', width: '20%', bottom: heights[2] - 2 }}>
@@ -161,7 +161,7 @@ function HomeMock() {
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-4 p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="font-heading text-xl font-extrabold tracking-tight sm:text-2xl">Good afternoon, Amina 👋</p>
+          <p className="font-heading text-xl font-semibold tracking-tight sm:text-2xl">Good afternoon, Amina 👋</p>
           <span className="flex gap-2">
             <span className="chip min-h-8 bg-accent-tint text-accent-text"><Flame size={16} />2-day streak</span>
             <span className="chip hidden min-h-8 bg-accent-tint text-accent-text sm:inline-flex"><Zap size={16} />20 XP</span>
@@ -169,7 +169,7 @@ function HomeMock() {
         </div>
         <div className="deep rounded-2xl p-4 text-white sm:p-5">
           <p className="text-[11px] font-bold tracking-widest text-onblue uppercase">Continue where you left off</p>
-          <p className="mt-1.5 font-heading text-lg leading-snug font-extrabold sm:text-xl">Types of ML: supervised and unsupervised</p>
+          <p className="mt-1.5 font-heading text-lg leading-snug font-semibold sm:text-xl">Types of ML: supervised and unsupervised</p>
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/20"><div className="h-full w-[30%] rounded-full bg-white" /></div>
           <span className="mt-4 inline-flex h-11 items-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-[#0e47a0]"><Play size={16} fill="currentColor" />Continue lesson</span>
         </div>
@@ -225,7 +225,7 @@ function PlayerMock() {
         <div className="absolute inset-x-3 bottom-3 h-1.5 overflow-hidden rounded-full bg-white/25"><div className="dm-bar h-full w-full rounded-full bg-white" /></div>
       </div>
       <div className="flex flex-wrap items-center gap-2 px-1">
-        <span className="font-heading text-base font-bold">What is machine learning?</span>
+        <span className="font-heading text-base font-semibold">What is machine learning?</span>
         <span className="chip min-h-7 bg-pale text-xs text-link">5 min</span>
         <span className="chip min-h-7 bg-pale text-xs text-link">Captions on</span>
       </div>
@@ -248,7 +248,7 @@ function QuizMock() {
           ))}
         </span>
       </div>
-      <p className="font-heading text-lg leading-snug font-bold">What does a machine learning model learn from?</p>
+      <p className="font-heading text-lg leading-snug font-semibold">What does a machine learning model learn from?</p>
       <div className="flex flex-col gap-2">
         <div className={row}>
           <span className="dm-pick absolute inset-0 rounded-2xl border-2 border-brand bg-pale" />
@@ -279,7 +279,7 @@ function UnlockMock() {
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-xs font-semibold text-muted">Lesson 2</span>
-          <span className="block font-heading text-base leading-tight font-bold">Where ML is used around us</span>
+          <span className="block font-heading text-base leading-tight font-semibold">Where ML is used around us</span>
         </span>
         <span className="grid">
           <span className="dm-tag-shut chip col-start-1 row-start-1 min-h-8 bg-soft text-muted">Locked</span>
@@ -289,7 +289,7 @@ function UnlockMock() {
       <div className="relative" style={{ height: 150 }}>
         <div className="absolute inset-x-0 bottom-0 flex items-end gap-1" style={{ height: 90 }}>
           {heights.map((h, i) => (
-            <div key={h} style={{ height: h }} className={`flex flex-1 items-start justify-center rounded-t-lg pt-1.5 font-heading text-sm font-bold ${i === 3 ? 'dm-step bg-pale text-link ring-2 ring-brand' : 'bg-brand text-white'}`}>{i + 1}</div>
+            <div key={h} style={{ height: h }} className={`flex flex-1 items-start justify-center rounded-t-lg pt-1.5 font-heading text-sm font-semibold ${i === 3 ? 'dm-step bg-pale text-link ring-2 ring-brand' : 'bg-brand text-white'}`}>{i + 1}</div>
           ))}
         </div>
         <div className="dm-hop absolute flex justify-center" style={{ left: '50%', width: '25%', bottom: heights[2] - 2 }}>
@@ -318,7 +318,7 @@ function CertificateMock() {
       </span>
       <p className="eyebrow">Certificate of completion</p>
       <p className="mt-5 text-sm text-muted">Awarded to</p>
-      <p className="dm-name font-heading text-3xl font-extrabold">Your Name</p>
+      <p className="dm-name font-heading text-3xl font-semibold">Your Name</p>
       <p className="mt-1 text-muted">Machine Learning</p>
       <p className="dm-id mt-5 inline-block rounded-lg bg-sky px-3 py-1.5 text-sm font-semibold text-link">ID: SKL-XXXXXXXX</p>
       <span className="pointer-events-none absolute inset-0"><span className="dm-shine block h-full w-1/2 -skew-x-12 bg-linear-to-r from-transparent via-white/60 to-transparent dark:via-white/15" /></span>
@@ -333,7 +333,7 @@ function AskMock() {
       <div className="flex items-center gap-3">
         <Steppy mood="wave" decorative still className="h-11" />
         <div>
-          <p className="font-heading text-base leading-tight font-bold">Ask Steppy</p>
+          <p className="font-heading text-base leading-tight font-semibold">Ask Steppy</p>
           <p className="text-xs text-muted">Answers from the Skillstair lessons</p>
         </div>
       </div>
@@ -370,8 +370,8 @@ function HowSteps() {
       {how.map((step, i) => (
         <li key={step.title} className="grid items-center gap-6 lg:grid-cols-2 lg:gap-16">
           <m.div {...reveal()} className={`flex flex-col gap-3 ${i % 2 ? 'lg:order-2' : ''}`}>
-            <span className="flex size-10 items-center justify-center rounded-xl bg-brand font-heading text-lg font-bold text-white">{i + 1}</span>
-            <h3 className="font-heading text-[26px] leading-tight font-extrabold tracking-tight lg:text-4xl">{step.title}</h3>
+            <span className="flex size-10 items-center justify-center rounded-xl bg-brand font-heading text-lg font-semibold text-white">{i + 1}</span>
+            <h3 className="font-heading text-[26px] leading-tight font-semibold tracking-tight lg:text-4xl">{step.title}</h3>
             <p className="max-w-md text-lg leading-relaxed text-muted">{step.text}</p>
           </m.div>
           <Fluid className="rounded-3xl p-4 shadow-card sm:p-8 lg:p-10">
@@ -415,7 +415,7 @@ function TryQuestion() {
         <form onSubmit={(e) => { e.preventDefault(); if (picked !== null) setChecked(true) }} className="card flex flex-col gap-4 lg:p-6">
           <fieldset className="flex flex-col gap-3" disabled={checked}>
             <legend className="mb-1 text-xs font-semibold tracking-widest text-link uppercase">From lesson 1: {q.lesson}</legend>
-            <p className="font-heading text-xl leading-snug font-bold">{q.question}</p>
+            <p className="font-heading text-xl leading-snug font-semibold">{q.question}</p>
             {q.options.map((option: string, i: number) => (
               <label key={i} className={`option ${checked && i === q.correct ? 'border-brand bg-pale' : ''}`}>
                 <input type="radio" name="try" value={i} checked={picked === i} onChange={() => setPicked(i)} className="size-5 shrink-0 accent-brand" />
@@ -450,7 +450,7 @@ function OpportunityStrip() {
     <li key={`${hidden ? 'copy' : 'real'}-${o.id}`} className={`w-64 shrink-0 ${hidden ? 'motion-reduce:hidden' : ''}`} aria-hidden={hidden || undefined}>
       <Link to="/signup" tabIndex={hidden ? -1 : undefined} className="card lift flex h-full flex-col gap-1 hover:border-line-dark">
         <span className="text-[11px] font-semibold tracking-widest text-link uppercase">{o.type}</span>
-        <span className="font-heading text-lg leading-snug font-bold">{o.title}</span>
+        <span className="font-heading text-lg leading-snug font-semibold">{o.title}</span>
         <span className="text-sm text-muted">{o.organisation}</span>
         <span className="text-sm font-semibold text-ink">{o.event_text || (o.deadline_text ? `Closes ${o.deadline_text}` : 'No deadline')}</span>
       </Link>
@@ -567,7 +567,7 @@ export default function Welcome() {
               <span className="absolute top-4 right-4 rounded-full bg-sky px-3 py-1 text-xs font-bold tracking-widest text-link uppercase">Sample</span>
               <p className="eyebrow">Certificate of completion</p>
               <p className="mt-6 text-sm text-muted">Awarded to</p>
-              <p className="font-heading text-3xl font-extrabold">Your name</p>
+              <p className="font-heading text-3xl font-semibold">Your name</p>
               <p className="mt-2 text-muted">Machine Learning</p>
               <p className="mt-6 inline-block rounded-lg bg-sky px-3 py-1.5 text-sm font-semibold text-link">ID: SKL-XXXXXXXX</p>
             </m.div>
@@ -605,7 +605,7 @@ export default function Welcome() {
         <div className="wrap">
           <m.div {...reveal()}>
             <Fluid className="flex flex-col items-start gap-6 rounded-3xl p-8 text-white shadow-lift lg:flex-row lg:items-center lg:justify-between lg:p-14">
-              <h2 className="max-w-xl font-heading text-[28px] leading-tight font-extrabold tracking-tight lg:text-4xl">Ready to climb your first step?</h2>
+              <h2 className="max-w-xl font-heading text-[28px] leading-tight font-semibold tracking-tight lg:text-4xl">Ready to climb your first step?</h2>
               <Link to="/signup" className="btn-light h-14 text-lg lg:w-auto lg:px-10">Start learning free</Link>
             </Fluid>
           </m.div>
