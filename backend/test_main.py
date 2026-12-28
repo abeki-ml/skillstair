@@ -1608,21 +1608,69 @@ def test_cache_headers():
     logout()
 
 
-# vercel.json says the same thing for the website: hashed files for a year, the pages never, the course file with a CDN lifetime, the API private
-def test_vercel_json_cache_rules():
-    import json as jsonlib
-    config = jsonlib.loads((Path(__file__).resolve().parent.parent / "frontend" / "vercel.json").read_text(encoding="utf-8"))
-    rules = {rule["source"]: rule["headers"][0]["value"] for rule in config["headers"]}
-    assert rules["/assets/(.*)"] == "public, max-age=31536000, immutable"
-    assert rules["/fonts/(.*)"] == "public, max-age=31536000, immutable"
-    assert rules["/index.html"] == "no-cache" and rules["/sw.js"] == "no-cache" and rules["/"] == "no-cache"
-    assert "s-maxage=31536000" in rules["/course.json"] and "stale-while-revalidate" in rules["/course.json"]
-    assert rules["/api/(.*)"] == "private, no-store"
-    assert "max-age=60" in rules["/api/public/(.*)"] and "public" in rules["/api/public/(.*)"]
-    # the pages that are not files (like /home) are no-cache too, and the catch-all must not catch the long-lived files
-    catch_all = next(source for source, value in rules.items() if source.startswith("/((?!"))
-    assert rules[catch_all] == "no-cache" and all(word in catch_all for word in ("assets/", "fonts/", "api/", "course"))
-    assert config["rewrites"][-1]["destination"] == "/index.html"
+# What Cloudflare does with frontend/public/_headers for one address: every matching rule applies in file order, "! Name" removes a header set before, and the same header twice is joined with a comma
+def headers_for(path: str):
+    import re
+    lines = (Path(__file__).resolve().parent.parent / "frontend" / "public" / "_headers").read_text(encoding="utf-8").splitlines()
+    result: dict = {}
+    matches = False
+    for line in lines:
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if not line.startswith((" ", "\t")):
+            pattern = "^" + re.escape(line.strip()).replace("\\*", ".*") + "$"
+            matches = re.match(pattern, path) is not None
+        elif matches:
+            name, _, value = line.strip().partition(":")
+            if name.startswith("!"):
+                result.pop(name[1:].strip(), None)
+            else:
+                result[name] = result[name] + ", " + value.strip() if name in result else value.strip()
+    return result
+
+
+# _headers (Cloudflare) keeps the same caching rules the website had: hashed files for a year, the pages never, the course file with a CDN lifetime. Nothing is ever joined.
+def test_cloudflare_headers_cache_rules():
+    year = "public, max-age=31536000, immutable"
+    assert headers_for("/assets/index-abc123.js") == {"Cache-Control": year}
+    assert headers_for("/fonts/inter.woff2") == {"Cache-Control": year}
+    assert headers_for("/illustrations/fluid-wide.webp") == {"Cache-Control": "public, max-age=86400, stale-while-revalidate=604800"}
+    assert headers_for("/favicon.svg") == {"Cache-Control": "public, max-age=86400"}
+    course = headers_for("/course.json")["Cache-Control"]
+    assert "s-maxage=31536000" in course and "stale-while-revalidate" in course and "no-cache" not in course
+    # the page, the service worker and the app's own routes (like /home) are never kept
+    for path in ("/", "/index.html", "/sw.js", "/home", "/lesson/sample-1"):
+        assert headers_for(path) == {"Cache-Control": "no-cache"}, path
+    # SPA fallback: Cloudflare opens index.html for any address that is not a file, but only when the site has NO 404.html
+    public = Path(__file__).resolve().parent.parent / "frontend" / "public"
+    assert not (public / "404.html").exists() and not (public.parent / "vercel.json").exists()
+
+
+# The CORS setting: addresses separated by commas, spaces and a slash at the end are ignored
+def test_allowed_origins_setting():
+    from main import read_allowed_origins
+    assert read_allowed_origins("https://a.pages.dev/, http://localhost:5173 ,,") == ["https://a.pages.dev", "http://localhost:5173"]
+    assert read_allowed_origins("") == []
+
+
+# A browser on our website may ask (preflight) to send the login header; a browser on any other website is not allowed
+def test_cors_allows_only_listed_origins():
+    client = TestClient(app)
+    ask = {"Access-Control-Request-Method": "GET", "Access-Control-Request-Headers": "authorization,x-view-as"}
+    good = client.options("/api/me", headers={"Origin": "http://localhost:5173", **ask})
+    assert good.status_code == 200 and good.headers["access-control-allow-origin"] == "http://localhost:5173"
+    assert "authorization" in good.headers["access-control-allow-headers"].lower() and good.headers["access-control-max-age"] == "7200"
+    bad = client.options("/api/me", headers={"Origin": "https://evil.example", **ask})
+    assert "access-control-allow-origin" not in bad.headers
+
+
+# The health check works with no login and never shows a secret setting
+def test_health_needs_no_login_and_shows_no_secret():
+    response = TestClient(app).get("/api/health")
+    assert response.status_code == 200 and response.json()["status"] == "ok"
+    from database import settings
+    for secret in (settings.database_url, settings.supabase_service_role_key, settings.groq_api_key):
+        assert not secret or secret not in response.text
 
 
 # The public course file has the lessons and the questions, but never the right answers, and its version changes when the content changes

@@ -136,10 +136,10 @@ It listens to the video with **faster-whisper** (free and open source, the "smal
 | `GROQ_API_KEY`, `GROQ_MODEL`, `GROQ_FALLBACK_MODEL` | backend/.env | Render | console.groq.com |
 | `GROQ_URL` (optional) | backend/.env | Render | already set to Groq's address; leave it out |
 | `AI_LIMIT_PER_HOUR` | backend/.env | Render (`20`) | your choice |
-| `FRONTEND_URL` | backend/.env (`http://localhost:5173`) | Render (your Vercel address) | CORS allows only this address |
-| `VITE_SUPABASE_URL` | frontend/.env.local | Vercel | same as `SUPABASE_URL` |
-| `VITE_SUPABASE_ANON_KEY` | frontend/.env.local | Vercel | Supabase > Project Settings > API > anon key |
-| `VITE_API_URL` | frontend/.env.local | not needed | backend address for local work |
+| `ALLOWED_ORIGINS` | backend/.env (`http://localhost:5173`) | Render (your Cloudflare address, then a comma, then `http://localhost:5173` if you want) | CORS allows only these website addresses |
+| `VITE_SUPABASE_URL` | frontend/.env.local | Cloudflare | same as `SUPABASE_URL` |
+| `VITE_SUPABASE_ANON_KEY` | frontend/.env.local | Cloudflare | Supabase > Project Settings > API > anon key |
+| `VITE_API_URL` | frontend/.env.local (`http://localhost:8000`) | Cloudflare (your Render address) | the backend address |
 
 Never commit `.env` files or share these keys.
 
@@ -152,7 +152,7 @@ If Groq itself refuses, the chat says why: the key was not accepted, the model n
 ## Supabase setup
 
 1. Authentication > Sign In / Providers: turn on **Email**.
-2. Authentication > URL Configuration > Redirect URLs: add `http://localhost:5173/**` and, later, `https://YOUR-VERCEL-ADDRESS/**`.
+2. Authentication > URL Configuration > Redirect URLs: add `http://localhost:5173/**` and, later, `https://YOUR-CLOUDFLARE-ADDRESS/**`.
 3. Storage: create a **public** bucket named `flyers`.
 4. Make yourself admin (after you signed up once and opened the app). In the SQL editor run:
    `update profiles set is_admin = true where id = (select id from auth.users where email = 'YOUR EMAIL');`
@@ -256,12 +256,12 @@ It uses `videos/ml-m1-l1.mp4` if you have that file, otherwise it downloads the 
 Playing a video needs only a **public** bucket (turn on the public `r2.dev` address, or connect your own domain). The **Download for offline** button (and captions) need CORS too:
 
 1. Cloudflare dashboard > R2 > your bucket > **Settings** > **CORS Policy** > **Add CORS policy**.
-2. Paste this (put your real Vercel address in; keep the localhost line while you test):
+2. Paste this (put your real Cloudflare address in; keep the localhost line while you test):
 
 ```json
 [
   {
-    "AllowedOrigins": ["https://YOUR-VERCEL-ADDRESS", "http://localhost:5173"],
+    "AllowedOrigins": ["https://YOUR-CLOUDFLARE-ADDRESS", "http://localhost:5173"],
     "AllowedMethods": ["GET", "HEAD"],
     "AllowedHeaders": ["*"],
     "ExposeHeaders": ["Content-Length", "Content-Range", "Accept-Ranges"],
@@ -276,17 +276,11 @@ If "Download for offline" says "We could not download the lesson", the CORS poli
 
 ## Put it live (you do these steps)
 
-1. Push the code to GitHub (`git push`).
-2. **Render**: New > Blueprint, pick the repo (it reads `render.yaml`). Fill in the secret settings in the dashboard. Copy the live address (like `https://skillstair-api.onrender.com`).
-3. In `frontend/vercel.json`, replace `REPLACE-WITH-YOUR-RENDER-ADDRESS` with your Render address, then commit and push.
-4. **Vercel**: New Project, pick the repo, set Root Directory to `frontend`, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, deploy.
-5. Back in Render, set `FRONTEND_URL` to your Vercel address (no slash at the end).
-6. Supabase > Redirect URLs: add your Vercel address with `/**`.
-7. Seed the live database once: run `./venv/bin/python seed.py` on your computer with `DATABASE_URL` pointing to the same Supabase project (it is the same database).
+The full beginner guide, with every setting to choose and every variable name, is in **[DEPLOY.md](DEPLOY.md)**. In short: Render runs the backend (`render.yaml`), Cloudflare Pages serves the frontend (`frontend/public/_headers` keeps the cache rules), Supabase keeps the database and login, and Cloudflare R2 keeps the videos.
 
 ## Test the live app on a phone
 
-- [ ] Open the Vercel address on your phone. The Welcome screen shows.
+- [ ] Open the Cloudflare address on your phone. The Welcome screen shows.
 - [ ] `https://YOUR-RENDER-ADDRESS/api/health` shows `{"status":"ok"}` (the first call can take a minute on the free plan).
 - [ ] Sign up, choose Machine Learning, and land on Home.
 - [ ] Open a lesson with a video: it plays, the skip, download and share buttons work, the quick check appears when the video ends, and passing it (2 of 3) opens the next lesson.

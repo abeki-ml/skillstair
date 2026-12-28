@@ -8,3 +8,7 @@ __pycache__/
 .pytest_cache/
 /hls-output/
 /videos/
+
+# More secret-settings files, in any folder (the .example files are safe and ARE kept)
+.env.*
+!.env.example

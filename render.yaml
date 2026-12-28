@@ -1,7 +1,11 @@
+# Render settings for the backend (the API). Render reads this file when you create a "Blueprint".
+# No secret is written here: the values marked "sync: false" are typed into the Render dashboard (see DEPLOY.md).
 services:
   - type: web
     name: skillstair-api
     runtime: python
+    region: frankfurt
+    plan: free
     rootDir: backend
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
@@ -13,7 +17,7 @@ services:
         value: flyers
       - key: AI_LIMIT_PER_HOUR
         value: "20"
-      # Secret values: fill these in the Render dashboard (never in this file)
+      # Secret or personal values: fill these in the Render dashboard (never in this file)
       - key: DATABASE_URL
         sync: false
       - key: SUPABASE_URL
@@ -26,5 +30,5 @@ services:
         sync: false
       - key: GROQ_FALLBACK_MODEL
         sync: false
-      - key: FRONTEND_URL
+      - key: ALLOWED_ORIGINS
         sync: false

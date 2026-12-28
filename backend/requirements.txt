@@ -1,8 +1,10 @@
-fastapi
-uvicorn
-sqlalchemy
-psycopg[binary]
-pydantic-settings
-pyjwt[crypto]
-httpx
-pytest
+# Every package is pinned to the exact version the tests pass with, so Render installs the same thing every time.
+# To update one: change the number here, run "./venv/bin/pip install -r requirements.txt" and "./venv/bin/python -m pytest".
+fastapi==0.168.4
+uvicorn==0.58.0
+sqlalchemy==2.1.10
+psycopg[binary]==3.3.10
+pydantic-settings==2.16.4
+pyjwt[crypto]==2.15.1
+httpx==0.29.0
+pytest==9.2.0

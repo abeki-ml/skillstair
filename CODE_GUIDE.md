@@ -94,7 +94,8 @@ Screens (`screens/`):
 - `AGENT_LOG.md`: a log of every step.
 - `README.md`: how to run and deploy.
 - `render.yaml`: backend deploy settings (Render).
-- `frontend/vercel.json`: frontend deploy settings (Vercel). It forwards `/api` to the backend.
+- `frontend/public/_headers`: cache rules for the live website (Cloudflare reads it). The website calls the backend directly at `VITE_API_URL`, so the backend allows the website's address with `ALLOWED_ORIGINS` (CORS, `read_allowed_origins` in `main.py`).
+- `DEPLOY.md`: the step-by-step guide to put the app live (Render, Cloudflare, Supabase, R2).
 
 ## Motion
 The app uses one animation library, `motion` (Framer Motion). `main.tsx` wraps the app in `LazyMotion` and `MotionConfig reducedMotion="user"`. Screens use `m.div`, `m.li` etc. (never `motion.div`) for things that need timing: the landing logo building itself and scroll reveals in `Welcome.tsx`, the confetti and padlock in `Lesson.tsx`, and the progress ring in `Learn.tsx`. Simple effects use the CSS classes in `index.css` instead. The lesson page saves the finished lesson's id in `sessionStorage` (`justDone`) so the Learn page can pop its tick.

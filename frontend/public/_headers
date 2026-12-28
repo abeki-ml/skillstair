@@ -1,0 +1,32 @@
+# Cloudflare reads this file: how long browsers and the Cloudflare network may keep each kind of file.
+# Every rule that matches a path is applied, and two Cache-Control values would be JOINED, so each narrower rule first removes ("! Cache-Control")
+# the value given by the first rule ("/*") and then sets its own. Keep the narrower rules BELOW the first one.
+# There is no _redirects file on purpose: a Cloudflare site with no 404.html opens index.html for any address that is not a file (the app's own routes, like /home).
+
+# Every address that is not listed below (the pages, index.html and sw.js): always ask the internet first, so a new release is seen at once
+/*
+  Cache-Control: no-cache
+
+# The code and styles have a fingerprint in their name, so a file never changes: keep it for a year
+/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+# The fonts never change
+/fonts/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+# The pictures: a day, and a week more while a new copy is fetched
+/illustrations/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/favicon.svg
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+
+# The course file: 5 minutes in the browser, a long time in the Cloudflare network (a new release replaces it), then a day of "show the old one while fetching the new one"
+/course.json
+  ! Cache-Control
+  Cache-Control: public, max-age=300, s-maxage=31536000, stale-while-revalidate=86400

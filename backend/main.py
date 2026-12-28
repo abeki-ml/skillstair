@@ -31,12 +31,19 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 
-# Only our own website may call this API from a browser
+# The website addresses allowed to call this API, from the ALLOWED_ORIGINS setting (separated by commas, like "https://skillstair.pages.dev,http://localhost:5173").
+# Spaces and a slash at the end of an address are ignored, because a browser never sends that slash.
+def read_allowed_origins(text: str):
+    return [address.strip().rstrip("/") for address in text.split(",") if address.strip()]
+
+
+# Only our own website may call this API from a browser. max_age: the browser may remember the "yes you may" answer for 2 hours, so it asks less often.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[settings.frontend_url],
+    allow_origins=read_allowed_origins(settings.allowed_origins),
     allow_methods=["*"],
     allow_headers=["*"],
+    max_age=7200,
 )
 
 # Answers are sent compressed (gzip), which makes them much smaller on slow internet
