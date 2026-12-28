@@ -1086,6 +1086,17 @@ def sample_question(db: Session = Depends(get_db)):
             "correct": question.correct, "explanation": question.explanation}
 
 
+# Lesson 1 of the first open track is open to everybody, so a visitor can WATCH it before signing up.
+# Only the title, the video and the captions are given. Never a quick check or its answers, never another lesson (there is no way to ask for one).
+@app.get("/api/public/first-lesson")
+def first_lesson(db: Session = Depends(get_db)):
+    chapter = db.query(Chapter).join(Track, Track.id == Chapter.track_id).filter(Track.status == "active").order_by(Track.id, Chapter.position).first()
+    if not chapter:
+        raise HTTPException(404, "Lesson 1 isn't ready yet.")
+    return {"title": chapter.title, "track": db.get(Track, chapter.track_id).title, "module": chapter.module, "duration_min": chapter.duration_min,
+            "video_url": chapter.video_url, "captions_url": chapter.captions_url}
+
+
 # The latest real opportunities (at most 8): published, not expired. Only the title, kind and dates, never the private notes.
 @app.get("/api/public/opportunities")
 def public_opportunities(db: Session = Depends(get_db)):

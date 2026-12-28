@@ -1,42 +1,17 @@
 import { Link } from 'react-router-dom'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BookOpen, Briefcase, Check, Flame, House, Layers, Lock, LockOpen, MessageCircle, Moon, MousePointer2, Play, Plus, Sun, Zap } from 'lucide-react'
 import { m } from 'motion/react'
-import { setTheme, useGet, useInView, useTheme, type Row } from '../api'
-import { Steppy } from '../components/Steppy'
+import { glue, setTheme, useGet, useInView, usePublicCourse, useTheme, type Row } from '../api'
+import { Steppy, SteppySays } from '../components/Steppy'
 
-// The tracks. Only the first one is open for now.
-const tracks = [
-  { name: 'Machine Learning', open: true, text: 'Learn to build models that make predictions from data, from your first dataset to a model running in an app.' },
-  { name: 'Digital Marketing with AI', open: false, text: '' },
-  { name: 'Data Analysis', open: false, text: '' },
-  { name: 'AI Automation & Agents', open: false, text: '' },
-  { name: 'AI Engineering', open: false, text: '' },
-]
-
-// The three portfolio projects of the Machine Learning track
-const projects = [
-  { name: 'House price prediction', text: 'Predict what a house will sell for from its size, rooms, location and age.' },
-  { name: 'Customer churn prediction', text: 'Find which customers are likely to leave a telecom company, and who to contact first.' },
-  { name: 'Credit risk prediction', text: 'The capstone. Build a well-tested model, check that it treats groups fairly and explain its decisions.', capstone: true },
-]
-
-// What makes an opportunity on Skillstair different
-const checks = [
-  'A person adds every opportunity. Nothing is copied in automatically.',
-  'Every one has a "How we checked it" note you can read.',
-  'You always get the official link. Expired ones are hidden.',
-]
-
-// Questions people ask before they start
+// Questions people ask before they start. Only true answers.
 const faqs = [
-  { q: 'Who is Skillstair for?', a: 'Young people in Nigeria who want to learn one digital skill and show real work to employers. You do not need experience to start.' },
-  { q: 'Do I need a laptop?', a: 'A phone is fine for watching the videos. A laptop is recommended for the practice tasks and the projects.' },
-  { q: 'Do I need to know how to code?', a: 'The Machine Learning track is for beginners. A little Python helps, but you learn step by step.' },
-  { q: 'What does the AI Project Coach do?', a: 'It gives hints and asks good questions while you build your projects. It does not hand you the finished solution, so the work and the learning stay yours.' },
-  { q: 'How do I get the certificate?', a: 'Finish most of the lessons, pass the final quiz and pass the capstone project. Your certificate has an ID that anyone can check on Skillstair.' },
-  { q: 'Are the opportunities real?', a: 'Every opportunity is added by a person, with a note on how it was checked. We never invent opportunities, deadlines or links.' },
-  { q: 'Can I look around before I sign up?', a: 'Yes. You can read this page, see the tracks and try a sample question. Create a free account to open the lessons, projects and opportunities.' },
+  { q: 'Is it really free?', a: 'Yes. Everything here is free right now.' },
+  { q: "I've never coded before. Can I do this?", a: 'Yes. We start from the very beginning and go one small step at a time.' },
+  { q: 'Can I learn on my phone?', a: 'Yes. Skillstair works on any phone, and you can download lessons to watch offline.' },
+  { q: 'What if I fail a quiz?', a: 'No stress. Retake it as many times as you like. Get 2 out of 3 right to move on.' },
+  { q: 'Do I get a certificate?', a: 'Yes, when you finish the track.' },
 ]
 
 // The little Steppy who stands on a step of a staircase (every staircase uses it: Home, Learn, the level-up screen and the first page)
@@ -90,13 +65,14 @@ export function Logo({ light }: { light?: boolean }) {
 }
 
 // One section of the page: a small label, a title, then the content
-function Section({ id, label, title, tint, children }: { id: string; label: string; title: string; tint?: boolean; children: React.ReactNode }) {
+function Section({ id, label, title, intro, tint, children }: { id: string; label: string; title: string; intro?: string; tint?: boolean; children: React.ReactNode }) {
   return (
     <section id={id} className={`scroll-mt-16 py-16 lg:py-24 ${tint ? 'bg-wash' : 'bg-card'}`}>
       <div className="wrap flex flex-col gap-8 lg:gap-12">
         <m.div {...reveal()} className="flex max-w-2xl flex-col gap-2">
           <p className="eyebrow">{label}</p>
           <h2 className="h1">{title}</h2>
+          {intro && <p className="lead mt-1">{intro}</p>}
         </m.div>
         {children}
       </div>
@@ -171,7 +147,7 @@ function HomeMock() {
           <p className="text-[11px] font-bold tracking-widest text-onblue uppercase">Continue where you left off</p>
           <p className="mt-1.5 font-heading text-lg leading-snug font-semibold sm:text-xl">Types of ML: supervised and unsupervised</p>
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/20"><div className="h-full w-[30%] rounded-full bg-white" /></div>
-          <span className="mt-4 inline-flex h-11 items-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-[#0e47a0]"><Play size={16} fill="currentColor" />Continue lesson</span>
+          <span className="mt-4 inline-flex h-11 items-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-[#0e47a0]"><Play size={16} fill="currentColor" />Continue</span>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-2xl border border-line p-3 sm:p-4">
@@ -298,7 +274,7 @@ function UnlockMock() {
             <Steppy mood="celebrate" decorative still className="dm-cheer col-start-1 row-start-1 h-14" />
           </div>
         </div>
-        <span className="dm-note absolute top-1 left-0 rounded-full bg-accent px-3 py-1 text-xs font-bold text-accent-ink shadow-sm">Step 4 unlocked!</span>
+        <span className="dm-note absolute top-1 left-0 rounded-full bg-accent px-3 py-1 text-xs font-bold text-accent-ink shadow-sm">You moved up to Step 4!</span>
       </div>
     </div>
   )
@@ -356,11 +332,11 @@ function AskMock() {
 
 // The five steps, zig-zag: the words on one side and a gradient panel with a small demo of the real app on the other
 const how = [
-  { title: 'Watch short lessons', text: 'Each lesson is a short video with captions you can switch on, inside Skillstair on your phone or laptop.', label: 'Demo: a lesson video where the caption line changes as the teacher speaks', Mock: PlayerMock },
-  { title: 'Pass a quick check', text: 'Answer three questions after each video. Get two right to pass, and try again as often as you like.', label: 'Demo: a quiz where a cursor called You picks the right answer and the card says Passed 3 of 3', Mock: QuizMock },
-  { title: 'Unlock the next step', text: 'Passing opens the next lesson and Steppy climbs one more step up your staircase.', label: 'Demo: a padlock opens, a new step appears on the staircase and Steppy cheers', Mock: UnlockMock },
-  { title: 'Earn your certificate', text: 'Finish the course and your projects to earn a certificate with an ID that anyone can check.', label: 'Demo: a certificate appears with Your Name on it', Mock: CertificateMock },
-  { title: 'Ask Steppy when you are stuck', text: 'Type a question in your own words. Steppy answers from the Skillstair lessons, not from the internet.', label: 'Demo: a question types itself and Steppy answers from the lessons', Mock: AskMock },
+  { title: 'Watch short lessons', text: 'Every lesson is a short video. Turn the captions on if you like, and watch on your phone or your laptop.', label: 'Demo: a lesson video where the caption line changes as the teacher speaks', Mock: PlayerMock },
+  { title: 'Pass a quick check', text: 'After each video, answer three questions. Get 2 right to move on, and try again as often as you like.', label: 'Demo: a quick check where a cursor called You picks the right answer and the card says Passed 3 of 3', Mock: QuizMock },
+  { title: 'Move up a step', text: 'Pass the check and the next lesson opens. Steppy climbs one more step up your staircase.', label: 'Demo: a padlock opens, a new step appears on the staircase and Steppy cheers', Mock: UnlockMock },
+  { title: 'Earn your certificate', text: "Finish the track and you'll get a certificate with its own ID, so anyone can check it's real.", label: 'Demo: a certificate appears with Your Name on it', Mock: CertificateMock },
+  { title: 'Ask Steppy', text: 'Stuck? Type your question in your own words. Steppy answers from the Skillstair lessons, not from the internet.', label: 'Demo: a question types itself and Steppy answers from the lessons', Mock: AskMock },
 ]
 
 // How it works: five steps, zig-zag
@@ -383,38 +359,23 @@ function HowSteps() {
   )
 }
 
-// Makes a card lean a little toward the mouse. Only on a laptop with a mouse, and never with "reduce motion".
-function lean() {
-  const allowed = () => window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1024px) and (prefers-reduced-motion: no-preference)').matches
-  return {
-    onPointerMove(e: React.PointerEvent<HTMLElement>) {
-      if (e.pointerType !== 'mouse' || !allowed()) return
-      const box = e.currentTarget.getBoundingClientRect()
-      const x = (e.clientX - box.left) / box.width - 0.5
-      const y = (e.clientY - box.top) / box.height - 0.5
-      e.currentTarget.style.transform = `perspective(800px) rotateX(${(-y * 6).toFixed(2)}deg) rotateY(${(x * 6).toFixed(2)}deg)`
-    },
-    onPointerLeave(e: React.PointerEvent<HTMLElement>) {
-      e.currentTarget.style.transform = ''
-    },
-  }
-}
-
-// "Try a question now": one real question from lesson 1. Visitors answer without an account. Nothing is sent or saved.
+// "Try a real question": one real question from Lesson 1. Visitors answer without an account, and Steppy reacts. Nothing is sent or saved.
 function TryQuestion() {
   const { data: q } = useGet('/api/public/sample-question')
   const [picked, setPicked] = useState<number | null>(null)
   const [checked, setChecked] = useState(false)
   if (!q) return null
   const right = checked && picked === q.correct
+  const mood = !checked ? 'think' : right ? 'celebrate' : 'encourage'
+  const says = !checked ? 'Have a go! Pick the answer you think is right.' : right ? "Yes, that's it! You've got this." : "So close! Have another look. You've got this."
 
   return (
-    <Section id="try" label="Try it now" title="Try a question now">
-      <div className="grid items-center gap-8 lg:grid-cols-[1fr_1.2fr] lg:gap-16">
-        <img src="/illustrations/learner-laptop.svg" alt="" width="320" height="240" loading="lazy" className="mx-auto hidden w-full max-w-sm lg:block" />
+    <Section id="try" label="Give it a go" title="Try a real question" intro="It's from Lesson 1. No sign-up needed.">
+      <div className="grid items-start gap-8 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
+        <SteppySays mood={mood} steppyClass="h-28" className="gap-3 lg:flex-col lg:items-start">{says}</SteppySays>
         <form onSubmit={(e) => { e.preventDefault(); if (picked !== null) setChecked(true) }} className="card flex flex-col gap-4 lg:p-6">
           <fieldset className="flex flex-col gap-3" disabled={checked}>
-            <legend className="mb-1 text-xs font-semibold tracking-widest text-link uppercase">From lesson 1: {q.lesson}</legend>
+            <legend className="mb-1 text-xs font-semibold tracking-widest text-link uppercase">From Lesson&nbsp;1: {q.lesson}</legend>
             <p className="font-heading text-xl leading-snug font-semibold">{q.question}</p>
             {q.options.map((option: string, i: number) => (
               <label key={i} className={`option ${checked && i === q.correct ? 'border-brand bg-pale' : ''}`}>
@@ -427,9 +388,10 @@ function TryQuestion() {
           {checked && (
             <div role="status" className="flex flex-col gap-3">
               <p className={`flex items-center gap-2 rounded-xl p-3 text-base font-semibold ${right ? 'bg-sky text-link' : 'bg-danger-tint text-danger-text'}`}>
-                {right ? <Check size={20} aria-hidden="true" /> : null}{right ? 'Right!' : `Not quite. The right answer is: ${q.options[q.correct]}`}
+                {right ? <Check size={20} aria-hidden="true" /> : null}{right ? 'Right!' : `The answer is: ${q.options[q.correct]}`}
               </p>
               <p className="leading-relaxed text-muted">{q.explanation}</p>
+              <p className="font-heading text-lg font-semibold">Want more? It's free to start.</p>
               <Link to="/signup" className="btn-blue">Start learning free</Link>
               <button type="button" onClick={() => { setPicked(null); setChecked(false) }} className="link self-start">Try again</button>
             </div>
@@ -440,33 +402,92 @@ function TryQuestion() {
   )
 }
 
-// A slowly moving row of the latest real opportunities from our database. With none, the whole strip is hidden.
-function OpportunityStrip() {
-  const { data } = useGet('/api/public/opportunities')
-  if (!data || data.length === 0) return null
-  const moving = data.length >= 4
-  // One card: kind, title and the date
-  const card = (o: Row, hidden: boolean) => (
-    <li key={`${hidden ? 'copy' : 'real'}-${o.id}`} className={`w-64 shrink-0 ${hidden ? 'motion-reduce:hidden' : ''}`} aria-hidden={hidden || undefined}>
-      <Link to="/signup" tabIndex={hidden ? -1 : undefined} className="card lift flex h-full flex-col gap-1 hover:border-line-dark">
-        <span className="text-[11px] font-semibold tracking-widest text-link uppercase">{o.type}</span>
-        <span className="font-heading text-lg leading-snug font-semibold">{o.title}</span>
-        <span className="text-sm text-muted">{o.organisation}</span>
-        <span className="text-sm font-semibold text-ink">{o.event_text || (o.deadline_text ? `Closes ${o.deadline_text}` : 'No deadline')}</span>
-      </Link>
-    </li>
-  )
+// "Watch Lesson 1": a visitor can watch the first lesson without an account. The quick check, saving progress and Lesson 2 need a free account.
+// If the lesson has no video yet, the whole section stays hidden (we never show a made-up video).
+function TryLesson() {
+  const { data: lesson } = useGet('/api/public/first-lesson')
+  const [ended, setEnded] = useState(false)
+  if (!lesson?.video_url) return null
   return (
-    <div className="flex flex-col gap-3" aria-label="Latest opportunities">
-      <h3 className="h2">Open right now</h3>
-      <div className="-mx-5 overflow-hidden px-5 motion-reduce:overflow-x-auto lg:mx-0 lg:px-0">
-        <ul className={`flex w-max gap-4 pr-4 ${moving ? 'marquee' : ''}`}>
-          {data.map((o: Row) => card(o, false))}
-          {moving && data.map((o: Row) => card(o, true))}
-        </ul>
+    <Section id="lesson1" label="Watch Lesson 1" title="Watch Lesson 1 right now" intro={`${lesson.title}${lesson.duration_min ? ` · ${lesson.duration_min}\u00a0min` : ''}. No sign-up needed.`} tint>
+      <div className="grid items-start gap-6 lg:grid-cols-[1.6fr_1fr] lg:gap-10">
+        <video controls playsInline preload="none" controlsList="nodownload" crossOrigin={lesson.captions_url ? 'anonymous' : undefined} src={lesson.video_url} onEnded={() => setEnded(true)} aria-label={`Lesson 1: ${lesson.title}`} className="aspect-video w-full rounded-3xl bg-night shadow-card">
+          {lesson.captions_url && <track kind="captions" srcLang="en" label="English" src={lesson.captions_url} />}
+        </video>
+        <div className="card flex flex-col gap-3 lg:p-6">
+          <h3 className="h2">{ended ? 'Nice one! That was Lesson 1.' : 'Like what you see?'}</h3>
+          <p className="leading-relaxed text-muted">To take the quick check, save your progress or open Lesson&nbsp;2, you'll need a free account. It only takes a minute.</p>
+          <Link to="/signup" className="btn-blue">Start learning free</Link>
+        </div>
       </div>
-      <p className="text-sm text-muted">Real listings, added by a person. Create a free account to read the details and the official link.</p>
-    </div>
+    </Section>
+  )
+}
+
+// "What you'll learn": the real modules and lessons of the first open track, read from /course.json. Each module opens to show its lessons.
+// Minutes are shown only when every lesson of the module has a real length. With no course file, the section stays hidden.
+function WhatYouLearn() {
+  const course = usePublicCourse()
+  const track: Row | undefined = course?.tracks?.find((t: Row) => t.status === 'active' && t.lessons?.length)
+  if (!track) return null
+  const modules: { title: string; lessons: Row[] }[] = []
+  for (const lesson of track.lessons as Row[]) {
+    const last = modules[modules.length - 1]
+    if (last && last.title === lesson.module) last.lessons.push(lesson)
+    else modules.push({ title: lesson.module, lessons: [lesson] })
+  }
+  return (
+    <Section id="learn" label="What you'll learn" title={`${track.title}, in ${modules.length} modules`} intro="Tap a module to see its lessons.">
+      <ol className="grid items-start gap-3 lg:grid-cols-2 lg:gap-4">
+        {modules.map((mod, i) => {
+          const minutes = mod.lessons.every((l) => l.duration_min) ? mod.lessons.reduce((sum, l) => sum + l.duration_min, 0) : 0
+          return (
+            <m.li key={mod.title} {...reveal(i % 2)}>
+              <details className="group rounded-2xl border border-line bg-card px-5 shadow-card">
+                <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-2">
+                  <span>
+                    <span className="block text-xs font-semibold tracking-widest text-link uppercase">Module&nbsp;{i + 1}</span>
+                    <span className="block font-heading text-lg leading-snug font-semibold">{mod.title}</span>
+                    <span className="block text-sm text-muted">{glue(`${mod.lessons.length} lessons${minutes ? ` · ${minutes} min` : ''}`)}</span>
+                  </span>
+                  <Plus size={22} className="shrink-0 text-link group-open:rotate-45" aria-hidden="true" />
+                </summary>
+                <ul className="flex flex-col gap-1 pb-4">
+                  {mod.lessons.map((l) => (
+                    <li key={l.id} className="flex items-baseline justify-between gap-4 border-t border-line py-2 text-[15px]">
+                      <span>{l.position}. {l.title}</span>
+                      {l.duration_min ? <span className="shrink-0 text-sm text-muted">{l.duration_min}&nbsp;min</span> : null}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </m.li>
+          )
+        })}
+      </ol>
+    </Section>
+  )
+}
+
+// A note from the person who built Skillstair. The photo is public/founder.jpg; with no photo (or one that will not load) her initials show instead.
+function FounderNote() {
+  const [noPhoto, setNoPhoto] = useState(false)
+  return (
+    <section className="bg-card py-16 lg:py-24">
+      <div className="wrap">
+        <m.figure {...reveal()} className="card mx-auto flex max-w-3xl flex-col gap-5 p-6 sm:flex-row sm:gap-8 lg:p-10">
+          <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-sky font-heading text-2xl font-semibold text-link lg:size-24">
+            {noPhoto ? <span aria-hidden="true">FA</span> : <img src="/founder.jpg" alt="Faridat" width="96" height="96" loading="lazy" decoding="async" onError={() => setNoPhoto(true)} className="size-full object-cover" />}
+          </div>
+          <div className="flex flex-col gap-3">
+            <blockquote className="text-lg leading-relaxed">
+              Hi, I'm Faridat. I teach beginners AI and machine learning, and I kept seeing the same thing: people want to learn, but most courses are long, expensive or hard to follow on a phone. So I built Skillstair. Short lessons, one step at a time, free to start. I'm really glad you're here.
+            </blockquote>
+            <figcaption className="text-sm font-semibold text-muted">Faridat, who built Skillstair</figcaption>
+          </div>
+        </m.figure>
+      </div>
+    </section>
   )
 }
 
@@ -487,105 +508,61 @@ export function Avatar({ name, url, size = 40, decorative = false, className = '
 
 // The first page: what Skillstair is, how it works, and where to start
 export default function Welcome() {
+  // The top bar is a little see-through with a soft blur; after a small scroll it gets slimmer and gains a thin line
+  const [small, setSmall] = useState(false)
+  useEffect(() => {
+    const onScroll = () => setSmall(window.scrollY > 24)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
   return (
     <div>
-      <header className="sticky top-0 z-20 pt-[env(safe-area-inset-top)] border-b border-line bg-card/95 backdrop-blur">
-        <div className="wrap flex h-16 items-center justify-between gap-4">
+      {/* The bar is fixed (it floats over the page), so this empty block keeps its place and the page never jumps when the bar gets slimmer */}
+      <div aria-hidden="true" className="h-16 pt-[env(safe-area-inset-top)]" />
+      <header className={`fixed inset-x-0 top-0 z-20 pt-[env(safe-area-inset-top)] backdrop-blur-md ${small ? 'border-b border-line bg-card/80' : 'border-b border-transparent bg-card/50'}`}>
+        <div className={`wrap flex items-center justify-between gap-4 ${small ? 'h-12' : 'h-16'}`}>
           <Link to="/" aria-label="Skillstair home"><Logo /></Link>
           <nav aria-label="Page sections" className="hidden items-center gap-6 text-[15px] font-semibold text-muted lg:flex">
             <a href="#how" className="flex min-h-11 items-center hover:text-link">How it works</a>
-            <a href="#tracks" className="flex min-h-11 items-center hover:text-link">Tracks</a>
-            <a href="#projects" className="flex min-h-11 items-center hover:text-link">Projects</a>
-            <a href="#faq" className="flex min-h-11 items-center hover:text-link">FAQ</a>
+            <a href="#learn" className="flex min-h-11 items-center hover:text-link">What you'll learn</a>
+            <a href="#faq" className="flex min-h-11 items-center hover:text-link">Questions</a>
           </nav>
           <div className="flex items-center gap-0.5 sm:gap-2">
             <ThemeToggle />
             <Link to="/signup?mode=in" className="link px-2 text-[15px] whitespace-nowrap sm:px-3">Sign in</Link>
-            <Link to="/signup" className="btn-blue h-11 min-h-11 w-auto px-4 text-[15px] whitespace-nowrap sm:px-5">Get started</Link>
+            <Link to="/signup" className="btn-blue h-11 min-h-11 w-auto px-4 text-[15px] whitespace-nowrap sm:px-5">Start free</Link>
           </div>
         </div>
       </header>
 
-      <section className="bg-card pt-12 lg:pt-20">
-        <div className="wrap flex flex-col items-center gap-6 text-center">
-          <m.p {...enter(0.05)} className="chip bg-sky text-link">Free to start · Works on your phone</m.p>
-          <m.h1 {...enter(0.15)} className="display max-w-4xl text-balance">Learn one digital skill. Build real projects. <span className="whitespace-nowrap text-link">Get hired.</span></m.h1>
-          <m.p {...enter(0.25)} className="max-w-2xl text-lg leading-relaxed text-balance text-muted">Skillstair is a learning app for young people in Nigeria: pick one track, build 3 portfolio projects with an AI coach, and find opportunities that a person has checked.</m.p>
-          <m.div {...enter(0.35)} className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+      <section className="bg-card pt-8 lg:pt-16">
+        <div className="wrap flex flex-col items-center text-center">
+          <m.h1 {...enter(0.05)} className="display max-w-3xl">Learn machine learning, one small step at&nbsp;a&nbsp;time.</m.h1>
+          <m.p {...enter(0.15)} className="lead mt-4 text-balance">Short video lessons, a friendly helper called Steppy and three real projects for your portfolio. Free to start, and it works on your phone.</m.p>
+          <m.div {...enter(0.25)} className="mt-7 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
             <Link to="/signup" className="btn-blue h-14 text-lg sm:w-auto sm:px-10">Start learning free</Link>
             <Link to="/signup?mode=in" className="btn-outline h-14 text-lg sm:w-auto sm:px-8">I have an account</Link>
           </m.div>
         </div>
         <div className="wrap mt-12 lg:mt-16">
           <Fluid className="rounded-3xl px-4 pt-6 shadow-lift sm:px-10 sm:pt-12 lg:px-16 lg:pt-16">
-            <m.div {...enter(0.45)}><HomeMock /></m.div>
+            <m.div {...enter(0.4)}><HomeMock /></m.div>
           </Fluid>
         </div>
       </section>
 
       <TryQuestion />
 
-      <Section id="how" label="How it works" title="Five small steps from beginner to hireable">
+      <TryLesson />
+
+      <Section id="how" label="How it works" title="Five small steps, one at a time">
         <HowSteps />
       </Section>
 
-      <Section id="tracks" label="Tracks" title="Choose one skill and go deep" tint>
-        <ul className="grid gap-4 lg:grid-cols-4 lg:gap-6">
-          {tracks.map((t, i) => (
-            <m.li key={t.name} {...reveal(i)} className={t.open ? 'lg:col-span-4' : ''}>
-              <div {...lean()} className={`tilt card flex h-full flex-col gap-2 lg:p-6 ${t.open ? 'border-2 border-brand' : ''}`}>
-                <span className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${t.open ? 'bg-brand text-white' : 'bg-soft text-muted'}`}>{t.open ? 'Open now' : 'Coming soon'}</span>
-                <h3 className="h2 lg:text-2xl">{t.name}</h3>
-                {t.text && <p className="max-w-2xl leading-relaxed text-muted">{t.text}</p>}
-              </div>
-            </m.li>
-          ))}
-        </ul>
-      </Section>
+      <WhatYouLearn />
 
-      <Section id="projects" label="Portfolio projects" title="Finish with 3 projects you can show">
-        <ul className="grid gap-4 lg:grid-cols-3 lg:gap-6">
-          {projects.map((p, i) => (
-            <m.li key={p.name} {...reveal(i)} className={`card lift flex flex-col gap-3 lg:p-6 ${p.capstone ? 'border-brand' : ''}`}>
-              <p className="eyebrow">Project {i + 1}{p.capstone ? ' · Capstone' : ''}</p>
-              <h3 className="h2 lg:text-2xl">{p.name}</h3>
-              <p className="leading-relaxed text-muted">{p.text}</p>
-            </m.li>
-          ))}
-        </ul>
-        <p className="max-w-2xl text-muted">Each project has a brief, milestones and sample data. Your AI Project Coach helps you along the way, and your finished work goes straight into your portfolio.</p>
-      </Section>
-
-      <Section id="certificate" label="Certificate" title="Proof that anyone can check" tint>
-        <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
-          <div className="flex flex-col gap-4">
-            <p className="max-w-xl text-lg leading-relaxed text-muted">When you finish the lessons, pass the final quiz and pass the capstone project, you earn a Skillstair certificate. It has its own ID, so an employer can check that it is real.</p>
-            <p className="max-w-xl leading-relaxed text-muted">You also get a public portfolio page and a CV, ready to print or save as a PDF. You choose when your portfolio goes public.</p>
-          </div>
-          <div {...lean()} className="tilt">
-            <m.div {...reveal(1)} className="shine relative overflow-hidden rounded-3xl border border-line-dark bg-card p-8 text-center shadow-sm shadow-night/5" role="img" aria-label="Sample certificate with a name and an ID">
-              <span className="absolute top-4 right-4 rounded-full bg-sky px-3 py-1 text-xs font-bold tracking-widest text-link uppercase">Sample</span>
-              <p className="eyebrow">Certificate of completion</p>
-              <p className="mt-6 text-sm text-muted">Awarded to</p>
-              <p className="font-heading text-3xl font-semibold">Your name</p>
-              <p className="mt-2 text-muted">Machine Learning</p>
-              <p className="mt-6 inline-block rounded-lg bg-sky px-3 py-1.5 text-sm font-semibold text-link">ID: SKL-XXXXXXXX</p>
-            </m.div>
-          </div>
-        </div>
-      </Section>
-
-      <Section id="opportunities" label="Opportunities" title="Checked by a person, not by a robot">
-        <ul className="grid gap-4 lg:grid-cols-3 lg:gap-6">
-          {checks.map((c, i) => (
-            <m.li key={c} {...reveal(i)} className="card flex gap-3 lg:p-6">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sky text-link" aria-hidden="true"><Check size={18} /></span>
-              <p className="leading-relaxed">{c}</p>
-            </m.li>
-          ))}
-        </ul>
-        <OpportunityStrip />
-      </Section>
+      <FounderNote />
 
       <Section id="faq" label="Questions" title="Good to know before you start" tint>
         <div className="grid items-start gap-3 lg:grid-cols-2 lg:gap-4">
@@ -605,7 +582,7 @@ export default function Welcome() {
         <div className="wrap">
           <m.div {...reveal()}>
             <Fluid className="flex flex-col items-start gap-6 rounded-3xl p-8 text-white shadow-lift lg:flex-row lg:items-center lg:justify-between lg:p-14">
-              <h2 className="max-w-xl font-heading text-[28px] leading-tight font-semibold tracking-tight lg:text-4xl">Ready to climb your first step?</h2>
+              <h2 className="max-w-xl font-heading text-[28px] leading-tight font-semibold tracking-tight lg:text-4xl">Ready for your first step? It's free to start.</h2>
               <Link to="/signup" className="btn-light h-14 text-lg lg:w-auto lg:px-10">Start learning free</Link>
             </Fluid>
           </m.div>
@@ -617,8 +594,8 @@ export default function Welcome() {
           <Logo light />
           <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-1">
             <a href="#how" className="flex min-h-11 items-center hover:text-white">How it works</a>
-            <a href="#tracks" className="flex min-h-11 items-center hover:text-white">Tracks</a>
-            <a href="#faq" className="flex min-h-11 items-center hover:text-white">FAQ</a>
+            <a href="#learn" className="flex min-h-11 items-center hover:text-white">What you'll learn</a>
+            <a href="#faq" className="flex min-h-11 items-center hover:text-white">Questions</a>
             <Link to="/signup?mode=in" className="flex min-h-11 items-center hover:text-white">Sign in</Link>
           </nav>
           <p>© Skillstair</p>

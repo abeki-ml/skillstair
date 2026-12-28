@@ -850,6 +850,19 @@ function loadCourse() {
 // Everyone's lessons are loaded as soon as we know somebody is signed in
 tokenReady.then(() => userNow() && loadCourse()).catch(() => undefined)
 
+// The public course file for the first page (no login needed): the modules and lessons of the open track. Null until it has loaded (or if it cannot).
+export function usePublicCourse() {
+  const [file, setFile] = useState<Row | null>(courseFile)
+  useEffect(() => {
+    if (courseFile) return
+    fetch('/course.json')
+      .then((reply) => (reply.ok && (reply.headers.get('content-type') ?? '').includes('json') ? reply.json() : null))
+      .then((loaded) => loaded?.tracks && setFile(loaded))
+      .catch(() => undefined)
+  }, [])
+  return file
+}
+
 const placeholders = new Map<string, { learn: Row; course: Row; value: Saved | null }>() // path -> the last placeholder (so the same object comes back until something changes)
 
 // A lesson page the learner may open, built from the course file + the learning path in the memory, so it shows while the backend is still answering.

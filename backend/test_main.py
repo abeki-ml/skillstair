@@ -1242,6 +1242,24 @@ def test_public_sample_question():
     assert len(data["options"]) == 3 and data["correct"] == 0 and data["explanation"]
 
 
+# A visitor can watch Lesson 1 without an account: only its public info, never the quick check, other lessons or progress
+def test_public_first_lesson_is_open_but_nothing_else():
+    seed()
+    logout()
+    anyone = TestClient(app)
+    data = anyone.get("/api/public/first-lesson").json()
+    assert data["title"] == "What is machine learning?" and data["video_url"].endswith("ml-m1-l1.mp4")
+    assert set(data) == {"title", "track", "module", "duration_min", "video_url", "captions_url"}  # no questions, answers, practice task or ids
+    assert anyone.get("/api/public/first-lesson?id=2").json()["title"] == data["title"]  # you cannot ask for another lesson
+    # everything else still needs a login
+    with SessionLocal() as db:
+        second = db.query(Chapter).filter_by(code="ml-m1-l2").one().id
+    for path in ("/api/chapters/1", f"/api/chapters/{second}", "/api/learn", "/api/me"):
+        assert anyone.get(path).status_code == 401, path
+    assert anyone.post("/api/chapters/1/quiz", json={"answers": {}}).status_code == 401
+    assert anyone.post("/api/chapters/1/done").status_code == 401
+
+
 # The first page strip lists only real, open opportunities (newest first, at most 8), and nothing private
 def test_public_opportunities_strip():
     seed()

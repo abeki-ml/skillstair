@@ -49,7 +49,7 @@ Screens (`screens/`):
 
 | File | What it does |
 |---|---|
-| `Welcome.tsx` | The landing page: hero, how it works, tracks, projects, certificate, checked opportunities, FAQ and footer. |
+| `Welcome.tsx` | The landing page: slim see-through top bar, hero, "Try a real question", "Watch Lesson 1", how it works (5 demos), "What you'll learn" (the real modules), the founder note, FAQ, a last call to action and the footer. |
 | `SignUp.tsx` | Sign up, sign in and forgot password. |
 | `ChooseTrack.tsx` | Pick your track. Only Machine Learning is open. The rest say "Coming soon". |
 | `Home.tsx` | Your next step, streak, week, project progress and matched opportunities. |
@@ -141,3 +141,12 @@ A lesson can have two optional extra fields in `content.json`: `hls_url` (the `m
 - **The five landing demos** (`Welcome.tsx`): `PlayerMock`, `QuizMock`, `UnlockMock`, `CertificateMock`, `AskMock`. Each uses only transform and opacity; their keyframes are the `dm-*` ones in `index.css`. `AskMock` "types" the question with a cover of the bubble's own colour that slides away in steps (`dm-type`), so no width or text is animated.
 - **Hero picture (`HomeMock`):** a small HTML copy of the Home screen. If you change the real Home layout a lot, update it so the landing does not lie.
 - **Sign in:** `SignUp.tsx` reads `?mode=in` (the landing's "I have an account"), has a show/hide password button (`showPassword`) and puts a "next step" button inside the two most common errors.
+
+## Landing page, conversational redesign (Part 6)
+- **`GET /api/public/first-lesson`** (`main.py`): the only lesson that is open without login. It returns the title, track, module, length, `video_url` and `captions_url` of lesson 1 of the first active track, and nothing else (no quiz, no id). It never takes an id, so nobody can ask for Lesson 2 with it. A test (`test_public_first_lesson_is_open_but_nothing_else`) checks that every other lesson route still answers 401 without a login.
+- **`TryLesson`** (`Welcome.tsx`): a plain `<video controls preload="none">` that plays `video_url` (the video only downloads when the visitor presses play). `crossOrigin` is set only when captions exist, the same rule as the lesson page. When the lesson has no `video_url`, the section is not shown. After the video ends, a card asks for a free account (quick check, saved progress and Lesson 2 need one).
+- **`TryQuestion`**: the real Lesson 1 question; Steppy thinks, then celebrates or encourages. Nothing is sent or saved.
+- **`WhatYouLearn`**: reads `/course.json` with `usePublicCourse()` (`api.ts`; no login; it reuses the file if it is already loaded). Lessons are grouped into modules in file order. Each module is a native `<details>`. A module shows its minutes only when every lesson in it has a real `duration_min`, so nothing is made up.
+- **`FounderNote`**: your note, word for word. The photo is `frontend/public/founder.jpg`; if it is missing or fails, the initials FA show (`onError`).
+- **Top bar:** `fixed`, see-through with a soft blur (`backdrop-blur-md`); after 24 px of scrolling it becomes slimmer and gets a thin line. The height is swapped at once (not animated), and an empty block keeps the page from jumping.
+- Note: `course.json` is a public file that already lists every lesson's video address (since the speed job). The new endpoint does not change that; it only gives the landing page a clean way to show Lesson 1.
