@@ -40,7 +40,7 @@ backend/
   content.json      ALL lesson content: tracks, modules, chapters, video
                     links, practice tasks, quizzes (Faridat updates it)
   seed.py           loads content.json into the database, then writes frontend/public/course.json
-  migrations/       plain SQL files to run in Supabase by hand (001_speed_indexes.sql; added in the speed job)
+  migrations/       plain SQL files to run in Supabase by hand (001_speed_indexes.sql; added in the speed job; 002_video_streaming.sql; 003_track_interest.sql, the "Notify me" table, added in the track picker job)
   test_main.py      tests
   requirements.txt
   .env.example      names of the settings needed (no real values)
@@ -48,7 +48,8 @@ BUILD_PROMPTS.md (the build plan: read it, never edit it),
 AGENTS.md, AGENT_LOG.md, README.md, CODE_GUIDE.md,
 render.yaml, DEPLOY.md, frontend/wrangler.jsonc and frontend/public/_headers (Stage 9 / first deployment; the website is a Cloudflare Worker with static assets, and frontend/vercel.json is gone),
 design/ (reference only, never edit),
-docs/design-research.md (design research notes)
+docs/design-research.md (design research notes),
+docs/email-templates/ (README.md, confirm-signup.html, magic-link.html: the two Supabase emails for the 6-digit sign-in code, pasted into Supabase by hand; added in the "sign in with a code" job)
 tools/make_captions.py (helper script for Faridat's laptop only, NOT part of the app: makes .vtt captions with faster-whisper)
 tools/prepare_video.py (helper script for Faridat's laptop only, NOT part of the app: makes the HLS stream of a lesson video, uploads it to R2, finds slide changes and makes captions; added in the speed job)
 hls-output/ and videos/ (her laptop's working folders for prepare_video.py; both are in .gitignore and never committed)

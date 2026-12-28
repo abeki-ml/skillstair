@@ -1,36 +1,206 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronLeft, Eye, EyeOff } from 'lucide-react'
-import { recoveryLink, resetPassword, setNewPassword, signIn, signUp } from '../api'
+import { CODE_LENGTH, CODE_MINUTES, MAX_CODES, RESEND_SECONDS, checkCode, recoveryLink, resetPassword, send, sendCode, setNewPassword, signIn, type CodeProblem } from '../api'
 import { Steppy, SteppySays } from '../components/Steppy'
 import { Fluid, Logo, ProgressMock, ThemeToggle } from './Welcome'
 
-// Sign up, sign in, reset password, or set a new password (after the reset email)
+// Six boxes for the code. Typing moves to the next box, Backspace goes back, and pasting (or the phone's own "fill the code" button) fills all six.
+// Only the first box carries autocomplete="one-time-code": that is the one the phone fills.
+function CodeBoxes({ digits, onChange, disabled, invalid, focusKey }: { digits: string[]; onChange: (digits: string[]) => void; disabled: boolean; invalid: boolean; focusKey: number }) {
+  const boxes = useRef<(HTMLInputElement | null)[]>([])
+
+  // The first box gets the cursor when the screen opens and after a wrong code
+  useEffect(() => {
+    boxes.current[0]?.focus()
+  }, [focusKey])
+
+  // Puts the digits of `text` into the boxes, starting at box `start`, and moves the cursor after them
+  function fill(start: number, text: string) {
+    const clean = text.replace(/\D/g, '').slice(0, CODE_LENGTH - start)
+    if (!clean) return
+    const next = [...digits]
+    clean.split('').forEach((digit, i) => { next[start + i] = digit })
+    onChange(next)
+    boxes.current[Math.min(start + clean.length, CODE_LENGTH - 1)]?.focus()
+  }
+
+  // A box changed: a letter is ignored, a digit is kept, several digits (a paste or autofill) are spread over the boxes
+  function typed(i: number, value: string) {
+    let clean = value.replace(/\D/g, '')
+    if (!clean) {
+      const next = [...digits]
+      next[i] = ''
+      onChange(next)
+      return
+    }
+    // The box already had a digit and one more was typed next to it: keep the new one
+    if (clean.length === 2 && digits[i]) clean = clean[0] === digits[i] ? clean[1] : clean[0]
+    fill(i, clean)
+  }
+
+  // Backspace in an empty box goes back one box; the arrow keys move left and right
+  function keys(i: number, e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'Backspace' && !digits[i] && i > 0) {
+      e.preventDefault()
+      const next = [...digits]
+      next[i - 1] = ''
+      onChange(next)
+      boxes.current[i - 1]?.focus()
+    } else if (e.key === 'ArrowLeft' && i > 0) boxes.current[i - 1]?.focus()
+    else if (e.key === 'ArrowRight' && i < CODE_LENGTH - 1) boxes.current[i + 1]?.focus()
+  }
+
+  return (
+    <div role="group" aria-label={`${CODE_LENGTH}-digit code`} className="-mx-2 flex justify-center gap-1.5 sm:mx-0 sm:gap-2.5">
+      {digits.map((digit, i) => (
+        <input
+          key={i}
+          ref={(element) => { boxes.current[i] = element }}
+          value={digit}
+          onChange={(e) => typed(i, e.target.value)}
+          onKeyDown={(e) => keys(i, e)}
+          onPaste={(e) => { e.preventDefault(); const text = e.clipboardData.getData('text'); fill(text.replace(/\D/g, '').length >= CODE_LENGTH ? 0 : i, text) }}
+          onFocus={(e) => e.target.select()}
+          type="text"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          autoComplete={i === 0 ? 'one-time-code' : 'off'}
+          aria-label={`Digit ${i + 1} of ${CODE_LENGTH}`}
+          aria-invalid={invalid}
+          disabled={disabled}
+          className={`h-14 min-w-0 flex-1 rounded-2xl border-2 bg-card text-center font-heading text-2xl font-semibold text-ink sm:max-w-14 ${invalid ? 'border-danger-text bg-danger-tint' : digit ? 'border-brand' : 'border-line-dark'}`}
+        />
+      ))}
+    </div>
+  )
+}
+
+// Sign up, sign in (with a code, or with a password), reset password, or set a new password (after the reset email)
 export default function SignUp() {
   const navigate = useNavigate()
   // When someone who is not signed in opens a private page, they arrive here with that page's address (so we can return them to it)
   const from = (useLocation().state as { from?: string } | null)?.from
   const wantsSignIn = new URLSearchParams(useLocation().search).get('mode') === 'in' // the landing page's "I have an account" button
   const [mode, setMode] = useState(recoveryLink ? 'new' : from || wantsSignIn ? 'in' : 'up')
+  const [usePassword, setUsePassword] = useState(false) // sign in with a password instead of a code (for accounts made with one)
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
   const [error, setError] = useState('')
+  const [problem, setProblem] = useState<CodeProblem['kind'] | ''>('')
   const [info, setInfo] = useState('')
   const [busy, setBusy] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  // The code step: the six digits, when we sent the code, when a new one may be asked for, how many were asked for, and a nudge to put the cursor back in the first box
+  const [asked, setAsked] = useState(false)
+  const [digits, setDigits] = useState<string[]>(Array(CODE_LENGTH).fill(''))
+  const [sentAt, setSentAt] = useState(0)
+  const [canResendAt, setCanResendAt] = useState(0)
+  const [codesSent, setCodesSent] = useState(0)
+  const [focusKey, setFocusKey] = useState(0)
+  const [now, setNow] = useState(() => Date.now())
   const titles: Record<string, string> = { up: 'Create your account', in: 'Welcome back', reset: 'Reset your password', new: 'Choose a new password' }
+  const waitSeconds = Math.max(0, Math.ceil((canResendAt - now) / 1000))
 
-  // Sends the form to Supabase and moves on
+  // While the code step is open, the clock ticks every second (for the "Resend code in 42s" button)
+  useEffect(() => {
+    if (!asked) return
+    const timer = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [asked])
+
+  // Where to go after signing in: back to the page they wanted, or Home. A brand new learner (no track yet) picks a track first.
+  async function arrive() {
+    let me: { track_id?: string } | null = null
+    try {
+      me = await send('GET', '/api/me')
+    } catch {
+      me = null
+    }
+    navigate(from ?? (me && !me.track_id ? '/track' : '/home'))
+  }
+
+  // Asks Supabase to email a code (the first time, or "Resend code", or after a code expired) and opens the code step
+  async function askForCode(note = '') {
+    setBusy(true)
+    setError('')
+    setProblem('')
+    setInfo('')
+    try {
+      await sendCode(email.trim(), mode === 'up' ? name.trim() : undefined)
+      const time = Date.now()
+      setNow(time)
+      setSentAt(time)
+      setCanResendAt(time + RESEND_SECONDS * 1000)
+      setCodesSent((count) => count + 1)
+      setDigits(Array(CODE_LENGTH).fill(''))
+      setFocusKey((key) => key + 1)
+      setAsked(true)
+      setInfo(note)
+    } catch (err) {
+      const found = err as CodeProblem
+      setError(found.message)
+      setProblem(found.kind)
+      if (found.kind === 'wait') setCanResendAt(Date.now() + found.seconds * 1000)
+    }
+    setBusy(false)
+  }
+
+  // Checks the six digits (called by itself when the sixth digit is typed or pasted)
+  async function confirm(code: string) {
+    setBusy(true)
+    setError('')
+    setProblem('')
+    setInfo('')
+    try {
+      await checkCode(email.trim(), code, sentAt)
+      await arrive()
+      return
+    } catch (err) {
+      const found = err as CodeProblem
+      if (found.kind === 'expired') {
+        await askForCode(found.message)
+        return
+      }
+      setError(found.message)
+      setProblem(found.kind)
+      setDigits(Array(CODE_LENGTH).fill(''))
+      setFocusKey((key) => key + 1)
+    }
+    setBusy(false)
+  }
+
+  // The boxes changed: when all six are filled, check the code
+  function changeDigits(next: string[]) {
+    setDigits(next)
+    setError('')
+    setProblem('')
+    if (next.every(Boolean) && !busy) confirm(next.join(''))
+  }
+
+  // Goes back from the code step to the form (to fix the email)
+  function useAnotherEmail() {
+    setAsked(false)
+    setError('')
+    setProblem('')
+    setInfo('')
+    setCodesSent(0)
+  }
+
+  // Sends the form: a code is emailed (sign up, or sign in without a password); the other forms go to Supabase directly
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const form = new FormData(e.currentTarget)
-    const [name, email, password] = ['name', 'email', 'password'].map((k) => String(form.get(k) ?? ''))
+    const password = String(new FormData(e.currentTarget).get('password') ?? '')
     setError('')
+    setProblem('')
     setInfo('')
+    if (mode === 'up' || (mode === 'in' && !usePassword)) {
+      await askForCode()
+      return
+    }
     setBusy(true)
     try {
-      if (mode === 'up') {
-        if (await signUp(name, email, password)) navigate('/track')
-        else setInfo('Nearly there! Check your email and tap the link to confirm your account. Then come back and sign in.')
-      } else if (mode === 'in') {
+      if (mode === 'in') {
         await signIn(email, password)
         navigate(from ?? '/home')
       } else if (mode === 'reset') {
@@ -89,15 +259,39 @@ export default function SignUp() {
             <ThemeToggle />
           </div>
 
+      {asked ? (
+        <div className="flex flex-col gap-5">
+          <div>
+            <h1 className="h1">Check your email</h1>
+            <p className="mt-1.5 text-base leading-normal text-muted">We sent a {CODE_LENGTH}-digit code to <b className="block break-all text-ink">{email.trim()}</b>It works for {CODE_MINUTES} minutes.</p>
+          </div>
+          <CodeBoxes digits={digits} onChange={changeDigits} disabled={busy} invalid={Boolean(error) && problem === 'wrong'} focusKey={focusKey} />
+          {busy && <p role="status" className="text-center text-sm font-semibold text-muted">Checking your code...</p>}
+          {error && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{error}</p>}
+          {info && <p role="status" className="rounded-xl bg-sky p-3 text-sm font-semibold text-link">{info}</p>}
+          <div className="flex flex-col items-center gap-1 text-center text-sm text-muted">
+            {codesSent >= MAX_CODES ? (
+              <p>You have asked for a few codes already. Please wait a while and try again.{mode === 'in' && ' Or sign in with your password.'}</p>
+            ) : (
+              <button type="button" onClick={() => askForCode()} disabled={busy || waitSeconds > 0} className="min-h-11 px-3 font-semibold text-link disabled:text-muted">
+                {waitSeconds > 0 ? `Resend code in ${waitSeconds}s` : 'Resend code'}
+              </button>
+            )}
+            <p>Can't find it? Look in your spam folder.</p>
+            <button type="button" onClick={useAnotherEmail} className="min-h-11 px-3 font-semibold text-link">Use a different email</button>
+          </div>
+        </div>
+      ) : (
+        <>
       <div>
         <h1 className="h1">{titles[mode]}</h1>
-        <p className="mt-1.5 text-[15px] leading-normal text-muted">{from && mode === 'in' ? 'Sign in first, then we can open that page for you.' : 'Your lessons, projects and certificate are saved here.'}</p>
+        <p className="mt-1.5 text-[15px] leading-normal text-muted">{from && mode === 'in' ? 'Sign in first, then we can open that page for you.' : mode === 'up' ? "We'll email you a 6-digit code. There's no password to remember." : 'Your lessons, projects and certificate are saved here.'}</p>
       </div>
 
       {(mode === 'up' || mode === 'in') && (
         <div className="grid grid-cols-2 rounded-2xl bg-soft p-1">
           {['up', 'in'].map((m) => (
-            <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} className={`h-11 rounded-[10px] text-[15px] font-semibold ${mode === m ? 'bg-card shadow-sm' : 'text-muted'}`}>
+            <button key={m} type="button" aria-pressed={mode === m} onClick={() => { setMode(m); setError(''); setProblem('') }} className={`h-11 rounded-[10px] text-[15px] font-semibold ${mode === m ? 'bg-card shadow-sm' : 'text-muted'}`}>
               {m === 'up' ? 'Sign up' : 'Sign in'}
             </button>
           ))}
@@ -108,16 +302,16 @@ export default function SignUp() {
         {mode === 'up' && (
           <div className="flex flex-col gap-1.5">
             <label htmlFor="name" className="text-sm font-semibold">Full name</label>
-            <input id="name" name="name" type="text" autoComplete="name" autoCapitalize="words" placeholder="Aisha Bello" required className="input" />
+            <input id="name" name="name" type="text" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" autoCapitalize="words" placeholder="Aisha Bello" required className="input" />
           </div>
         )}
         {mode !== 'new' && (
           <div className="flex flex-col gap-1.5">
             <label htmlFor="email" className="text-sm font-semibold">Email</label>
-            <input id="email" name="email" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="you@example.com" required className="input" />
+            <input id="email" name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck={false} placeholder="you@example.com" required className="input" />
           </div>
         )}
-        {mode !== 'reset' && (
+        {(mode === 'new' || (mode === 'in' && usePassword)) && (
           <div className="flex flex-col gap-1.5">
             <label htmlFor="password" className="text-sm font-semibold">{mode === 'new' ? 'New password' : 'Password'}</label>
             <div className="relative">
@@ -133,24 +327,32 @@ export default function SignUp() {
         {error && (
           <div role="alert" className="flex flex-col items-start gap-1 rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">
             <p>{error}</p>
-            {/* The next sensible step for the two most common mistakes */}
-            {mode === 'in' && error.startsWith('Wrong email') && <button type="button" onClick={() => { setError(''); setMode('reset') }} className="min-h-11 underline">Forgot your password? Reset it</button>}
-            {mode === 'up' && error.includes('already has an account') && <button type="button" onClick={() => { setError(''); setMode('in') }} className="min-h-11 underline">Go to sign in</button>}
+            {/* The next sensible step for the most common mistakes */}
+            {mode === 'in' && usePassword && error.startsWith("That email and password") && <button type="button" onClick={() => { setError(''); setMode('reset') }} className="min-h-11 underline">Forgot your password? Reset it</button>}
+            {mode === 'in' && problem === 'noaccount' && <button type="button" onClick={() => { setError(''); setProblem(''); setMode('up') }} className="min-h-11 underline">Create an account with this email</button>}
           </div>
         )}
         {info && <p role="status" className="rounded-xl bg-sky p-3 text-sm font-semibold text-link">{info}</p>}
         <button type="submit" disabled={busy} className="btn-blue h-13">
-          {busy ? 'One moment...' : { up: 'Create account', in: 'Sign in', reset: 'Send reset link', new: 'Save new password' }[mode]}
+          {busy ? 'One moment...' : mode === 'up' || (mode === 'in' && !usePassword) ? 'Send me a code' : { in: 'Sign in', reset: 'Send reset link', new: 'Save new password' }[mode]}
         </button>
       </form>
 
       <p className="text-center text-sm text-muted">
         {mode === 'reset' ? (
-          <button type="button" onClick={() => setMode('in')} className="min-h-11 font-semibold text-link">Back to sign in</button>
-        ) : (
-          <>Forgot your password? <button type="button" onClick={() => setMode('reset')} className="min-h-11 font-semibold text-link">Reset it</button></>
-        )}
+          <button type="button" onClick={() => { setMode('in'); setUsePassword(true) }} className="min-h-11 font-semibold text-link">Back to sign in</button>
+        ) : mode === 'in' && usePassword ? (
+          <>
+            <button type="button" onClick={() => { setUsePassword(false); setError('') }} className="min-h-11 font-semibold text-link">Email me a code instead</button>
+            <br />
+            Forgot your password? <button type="button" onClick={() => setMode('reset')} className="min-h-11 font-semibold text-link">Reset it</button>
+          </>
+        ) : mode === 'in' ? (
+          <>Made your account with a password? <button type="button" onClick={() => { setUsePassword(true); setError(''); setProblem('') }} className="min-h-11 font-semibold text-link">Use it</button></>
+        ) : null}
       </p>
+        </>
+      )}
         </div>
       </main>
     </div>

@@ -216,15 +216,58 @@ async function sessionFromLink() {
 window.addEventListener('storage', (e) => e.key === SESSION_KEY && sessionListeners.forEach((listen) => listen(readSession())))
 document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && getSession().catch(() => undefined))
 
-// Creates an account. Returns true when the learner is signed in straight away.
-export async function signUp(name: string, email: string, password: string) {
+// ---------- Sign in with a 6-digit code (Supabase "email OTP") ----------
+
+// How many digits the code has. In Supabase: Authentication > Providers > Email > "Email OTP Length" must be 6 (see docs/email-templates/README.md).
+export const CODE_LENGTH = 6
+// How long a code works. In Supabase, "Email OTP Expiration" is set to the same time (600 seconds = 10 minutes). Supabase answers "expired" and "wrong"
+// with the same words, so we know a code is "expired" only because this much time passed since we sent it.
+export const CODE_MINUTES = 10
+// The learner may ask for a new code after this many seconds, and for at most this many codes in one visit
+export const RESEND_SECONDS = 60
+export const MAX_CODES = 5
+
+// What went wrong with a code, in words the learner can act on. `kind` tells the screen what to do next.
+export type CodeProblem = Error & { kind: 'wrong' | 'expired' | 'wait' | 'noaccount' | 'offline' | 'other'; seconds: number }
+
+// Makes a CodeProblem
+function codeProblem(kind: CodeProblem['kind'], message: string, seconds = 0) {
+  return Object.assign(new Error(message), { kind, seconds }) as CodeProblem
+}
+
+// Turns Supabase's answer to "send a code" into a CodeProblem
+function sendProblem(error: Error & { status?: number }) {
+  const said = error.message.toLowerCase()
+  if (error.status === 0) return codeProblem('offline', 'Hmm, your internet dropped. Check your connection and try again.')
+  if (error.status === 429) {
+    const seconds = Number(said.match(/(\d+) seconds?/)?.[1]) || RESEND_SECONDS
+    return codeProblem('wait', `Please wait ${seconds} seconds before asking for another code.`, seconds)
+  }
+  if (said.includes('signups not allowed') || said.includes('not found')) return codeProblem('noaccount', "We couldn't find an account with that email.")
+  if (said.includes('valid email') || said.includes('invalid format')) return codeProblem('other', 'That email does not look right. Check it and try again.')
+  return codeProblem('other', "Hmm, we couldn't send the code. Try again in a moment.")
+}
+
+// Sends a 6-digit code to the email. With a name it is a sign-up (an account is made when there is none); without a name it is a sign-in (no account is made).
+export async function sendCode(email: string, name?: string) {
+  try {
+    await authCall('POST', '/otp', { email, create_user: name !== undefined, ...(name ? { data: { full_name: name } } : {}) })
+  } catch (err) {
+    throw sendProblem(err as Error & { status?: number })
+  }
+}
+
+// Checks the code the learner typed. When it is right, the learner is signed in. `sentAt` is when we sent it (to tell "wrong" from "expired").
+export async function checkCode(email: string, code: string, sentAt: number) {
   clearCache()
   try {
-    const answer = await authCall('POST', '/signup', { email, password, data: { full_name: name } })
-    if (answer.access_token) keepSession(sessionFrom(answer))
-    return Boolean(answer.access_token)
+    keepSession(sessionFrom(await authCall('POST', '/verify', { type: 'email', email, token: code })))
   } catch (err) {
-    throw new Error(friendly((err as Error).message))
+    const status = (err as { status?: number }).status
+    if (status === 0) throw codeProblem('offline', 'Hmm, your internet dropped. Check your connection and try again.')
+    if (status === 429) throw codeProblem('wait', 'Too many tries. Wait a minute, then try again.', 60)
+    if (Date.now() - sentAt > CODE_MINUTES * 60_000) throw codeProblem('expired', "This code has expired. We've sent you a new one.")
+    throw codeProblem('wrong', "That code isn't right. Try again?")
   }
 }
 

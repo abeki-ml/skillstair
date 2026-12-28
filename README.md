@@ -153,8 +153,9 @@ If Groq itself refuses, the chat says why: the key was not accepted, the model n
 
 1. Authentication > Sign In / Providers: turn on **Email**.
 2. Authentication > URL Configuration > Redirect URLs: add `http://localhost:5173/**` and, later, `https://skillstair.app/**` and `https://www.skillstair.app/**`.
-3. Storage: create a **public** bucket named `flyers`.
-4. Make yourself admin (after you signed up once and opened the app). In the SQL editor run:
+3. Sign in with a 6-digit code: follow `docs/email-templates/README.md` (paste the two email templates, set **Email OTP Length** to 6 and **Email OTP Expiration** to 600, and set up real SMTP before real learners use the app).
+4. Storage: create a **public** bucket named `flyers`.
+5. Make yourself admin (after you signed up once and opened the app). In the SQL editor run:
    `update profiles set is_admin = true where id = (select id from auth.users where email = 'YOUR EMAIL');`
 
 ## Profile photos: set up the "avatars" bucket (you do this once)

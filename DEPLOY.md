@@ -155,6 +155,8 @@ Supabase > **Authentication** > **URL Configuration**:
 - **Site URL**: `https://skillstair.app`
 - **Redirect URLs**: add `https://skillstair.app/**` and `https://www.skillstair.app/**`, and keep `http://localhost:5173/**`.
 
+Then do the sign-in-code settings in `docs/email-templates/README.md`: paste the two email templates, set **Email OTP Length** = 6 and **Email OTP Expiration** = 600, and set up **SMTP** (a real email service), because Supabase's built-in sender only sends a couple of emails an hour.
+
 ## Step 6. R2: allow the new addresses (for "Download for offline" and captions)
 
 Cloudflare > **R2** > your bucket > **Settings** > **CORS Policy**: `AllowedOrigins` must list `https://skillstair.app`, `https://www.skillstair.app` and `http://localhost:5173` (the full policy is in "Cloudflare R2 settings" in `README.md`). No slash at the end.
@@ -177,7 +179,7 @@ The live database is your Supabase project, the same one you use on your compute
 - [ ] `https://skillstair.app` opens the Welcome screen.
 - [ ] `https://www.skillstair.app` jumps to `https://skillstair.app`.
 - [ ] Reload `https://skillstair.app/learn` (or any inner address): the app opens, not a "not found" page.
-- [ ] Sign up and sign in work. (If the confirmation email opens a wrong address, fix Step 5.)
+- [ ] Sign up and sign in work: the 6-digit code email arrives and the code is accepted. (If the password-reset email opens a wrong address, fix Step 5. If no code arrives, check SMTP in `docs/email-templates/README.md`.)
 - [ ] Choose a track, open a lesson, the video plays.
 - [ ] Ask Steppy a question (the AI answers).
 - [ ] "Download for offline" works (if not: Step 6).
