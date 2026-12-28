@@ -875,3 +875,10 @@ Checks: backend 90 passed, `tsc` and lint clean, build passes the speed budget, 
 **5. Checks.** Backend 93 passed, `tsc` and lint clean, build passes the speed budget (JS 146.9 KB of 170, CSS 14.4 KB of 20).
 
 **Not verified (I cannot run Cloudflare or Render from here):** how Cloudflare applies `_headers` (follows its documentation), Python 3.13.5 on Render (I only have Python 3.14 here; `render.yaml` asks for 3.13.5), and the first real cold start of the free Render plan.
+
+## Deployment: the real domain (skillstair.app)
+- Website at `https://skillstair.app` (`www` redirects to it), backend at `https://api.skillstair.app` on Render.
+- `api.ts`: a live build with no `VITE_API_URL` now uses `https://api.skillstair.app` (before: the same address as the website). Local work still uses `http://localhost:8000`; an EMPTY `VITE_API_URL=` still means "same address" (my test server needs that, because it forwards `/api` itself). `index.html` gets a `preconnect` to `api.skillstair.app`.
+- `render.yaml`: `ALLOWED_ORIGINS` is now a plain value (`https://skillstair.app,https://www.skillstair.app`; it is not a secret). Test `test_render_yaml_origins` reads it back through `read_allowed_origins`.
+- `DEPLOY.md` rewritten around the domain: Render custom domain `api.skillstair.app` + the CNAME to add in Cloudflare (name `api`, target = the `onrender.com` address Render shows, DNS only), Cloudflare Pages custom domains for `skillstair.app` and `www.skillstair.app`, a Redirect Rule for `www` -> main (301, keep path and query), Supabase Site URL / Redirect URLs, R2 CORS.
+- Not checked (cannot reach these services from here): Render's exact CNAME target and verification, the Cloudflare dashboard wording, the redirect-rule expression.

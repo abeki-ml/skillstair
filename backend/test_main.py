@@ -1653,6 +1653,15 @@ def test_allowed_origins_setting():
     assert read_allowed_origins("") == []
 
 
+# render.yaml lets exactly our own two website addresses call the live backend, and sends nothing else in the file as a secret value
+def test_render_yaml_origins():
+    from main import read_allowed_origins
+    text = (Path(__file__).resolve().parent.parent / "render.yaml").read_text(encoding="utf-8")
+    line = next(row for row in text.splitlines() if row.strip().startswith("value: https://skillstair.app"))
+    assert read_allowed_origins(line.split("value:")[1]) == ["https://skillstair.app", "https://www.skillstair.app"]
+    assert "region: frankfurt" in text and "plan: free" in text and "rootDir: backend" in text and "healthCheckPath: /api/health" in text
+
+
 # A browser on our website may ask (preflight) to send the login header; a browser on any other website is not allowed
 def test_cors_allows_only_listed_origins():
     client = TestClient(app)

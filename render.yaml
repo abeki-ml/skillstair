@@ -17,6 +17,9 @@ services:
         value: flyers
       - key: AI_LIMIT_PER_HOUR
         value: "20"
+      # The website addresses (not secret). Add http://localhost:5173 after a comma only if you want to try the live backend from your own computer
+      - key: ALLOWED_ORIGINS
+        value: https://skillstair.app,https://www.skillstair.app
       # Secret or personal values: fill these in the Render dashboard (never in this file)
       - key: DATABASE_URL
         sync: false
@@ -29,6 +32,4 @@ services:
       - key: GROQ_MODEL
         sync: false
       - key: GROQ_FALLBACK_MODEL
-        sync: false
-      - key: ALLOWED_ORIGINS
         sync: false

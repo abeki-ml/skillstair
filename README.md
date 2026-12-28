@@ -136,10 +136,10 @@ It listens to the video with **faster-whisper** (free and open source, the "smal
 | `GROQ_API_KEY`, `GROQ_MODEL`, `GROQ_FALLBACK_MODEL` | backend/.env | Render | console.groq.com |
 | `GROQ_URL` (optional) | backend/.env | Render | already set to Groq's address; leave it out |
 | `AI_LIMIT_PER_HOUR` | backend/.env | Render (`20`) | your choice |
-| `ALLOWED_ORIGINS` | backend/.env (`http://localhost:5173`) | Render (your Cloudflare address, then a comma, then `http://localhost:5173` if you want) | CORS allows only these website addresses |
+| `ALLOWED_ORIGINS` | backend/.env (`http://localhost:5173`) | Render (`https://skillstair.app,https://www.skillstair.app`, already in `render.yaml`) | CORS allows only these website addresses |
 | `VITE_SUPABASE_URL` | frontend/.env.local | Cloudflare | same as `SUPABASE_URL` |
 | `VITE_SUPABASE_ANON_KEY` | frontend/.env.local | Cloudflare | Supabase > Project Settings > API > anon key |
-| `VITE_API_URL` | frontend/.env.local (`http://localhost:8000`) | Cloudflare (your Render address) | the backend address |
+| `VITE_API_URL` | frontend/.env.local (`http://localhost:8000`) | Cloudflare (`https://api.skillstair.app`, also the default of a live build) | the backend address |
 
 Never commit `.env` files or share these keys.
 
@@ -152,7 +152,7 @@ If Groq itself refuses, the chat says why: the key was not accepted, the model n
 ## Supabase setup
 
 1. Authentication > Sign In / Providers: turn on **Email**.
-2. Authentication > URL Configuration > Redirect URLs: add `http://localhost:5173/**` and, later, `https://YOUR-CLOUDFLARE-ADDRESS/**`.
+2. Authentication > URL Configuration > Redirect URLs: add `http://localhost:5173/**` and, later, `https://skillstair.app/**` and `https://www.skillstair.app/**`.
 3. Storage: create a **public** bucket named `flyers`.
 4. Make yourself admin (after you signed up once and opened the app). In the SQL editor run:
    `update profiles set is_admin = true where id = (select id from auth.users where email = 'YOUR EMAIL');`
@@ -261,7 +261,7 @@ Playing a video needs only a **public** bucket (turn on the public `r2.dev` addr
 ```json
 [
   {
-    "AllowedOrigins": ["https://YOUR-CLOUDFLARE-ADDRESS", "http://localhost:5173"],
+    "AllowedOrigins": ["https://skillstair.app", "https://www.skillstair.app", "http://localhost:5173"],
     "AllowedMethods": ["GET", "HEAD"],
     "AllowedHeaders": ["*"],
     "ExposeHeaders": ["Content-Length", "Content-Range", "Accept-Ranges"],

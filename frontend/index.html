@@ -6,9 +6,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <!-- The fonts are our own files (public/fonts). The body font is asked for at once, before the stylesheet has even been read. -->
     <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low" />
-    <!-- Start the connection to the places we fetch from early: the lesson videos (Cloudflare R2) and the login/photos (Supabase) -->
+    <!-- Start the connection to the places we fetch from early: the lesson videos (Cloudflare R2), the login/photos (Supabase) and our backend (api.skillstair.app) -->
     <link rel="preconnect" href="https://pub-fdd45229d12546569884603664257108.r2.dev" crossorigin />
     <link rel="preconnect" href="%VITE_SUPABASE_URL%" crossorigin />
+    <link rel="preconnect" href="https://api.skillstair.app" crossorigin />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#FFFFFF" />
     <!-- Dark mode is chosen before the first paint, so the page never flashes white. It reads the choice saved on this device

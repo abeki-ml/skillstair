@@ -4,8 +4,9 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Row = Record<string, any>
 
-// The backend address: VITE_API_URL (the Render address on the live site, set in Cloudflare; http://localhost:8000 for local work). A slash at the end is removed.
-const API = (import.meta.env.VITE_API_URL ?? (import.meta.env.PROD ? '' : 'http://localhost:8000')).replace(/\/+$/, '')
+// The backend address: VITE_API_URL if it is set (an empty one means "the same address as the website"). Without it, a live build uses https://api.skillstair.app
+// and local work uses http://localhost:8000. A slash at the end is removed.
+const API = (import.meta.env.VITE_API_URL ?? (import.meta.env.PROD ? 'https://api.skillstair.app' : 'http://localhost:8000')).replace(/\/+$/, '')
 
 // XP rules: 10 XP for each finished lesson and a 50 XP bonus for each finished module. XP is worked out from real progress, never stored.
 export const XP_PER_LESSON = 10
