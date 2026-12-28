@@ -965,3 +965,26 @@ Honest note first: my searches found little about the exact look of the Coursera
 ### Certificate signature
 - The signature "Faridat Akindele" is now written in Herr Von Muellerhoff (SIL Open Font Licence, one file: `frontend/public/fonts/herr-von-muellerhoff-latin.woff2`, 17 KB, Latin only), dark blue pen ink `#14307A`, tilted 4 degrees, on the signature line above "FARIDAT AKINDELE / Founder, Skillstair". `AGENTS.md` font line updated. `signature.svg` is still ignored.
 - Checked: on screen at 1280, and the PDF (1 page A4 landscape, the font is embedded). The font loads only when a certificate is on screen.
+
+## Sign in with a code, new track picker, coming-soon tracks (three jobs)
+
+### Job 3 and Job 2 (done first, because job 1 needs Supabase settings): the track picker and "Notify me"
+
+**What changed**
+- `backend/database.py`: new table `TrackInterest` (`track_interest`): user id, track id, time. One row for each learner and track (a UNIQUE rule in the database, plus a check in the code, so two quick taps never save twice).
+- `backend/main.py`:
+  - `GET /api/tracks` now also gives, for every track: `lessons` (how many lessons), `minutes` (total lesson time) and `projects` (the project titles). `minutes` is 0 (left out on the card) unless EVERY lesson of the track has a length: today only 8 of the 41 Machine Learning lessons have `duration_min` in `content.json`, so a total would be untrue ("51 min" for 41 lessons).
+  - `POST /api/tracks/{id}/notify` (signed-in learners): 404 for an unknown track, 400 for a track that is already open, saves once (the second tap answers `already: true`).
+  - `GET /api/me` now includes `notify_tracks` (the tracks I asked about).
+  - `GET /api/admin/interest` (admins only): the count for each coming-soon track, biggest first.
+- `backend/migrations/003_track_interest.sql`: the same table as SQL. You do NOT have to run it (the backend makes the table itself at start); it is there if you want the table before restarting.
+- `frontend/src/screens/ChooseTrack.tsx`: left-aligned heading "What do you want to learn first?"; the open track is one rich card (picture tile, "Recommended for beginners" tag, one-line description, lessons, time when known, level, the three projects you will build, the device line), blue border and a tick when chosen, lift on hover, small press effect; coming-soon tracks are calmer cards with a "Coming soon" tag that stay tappable and open a sheet (bottom sheet on phones, card in the middle on laptops). The Continue button is stuck to the bottom on phones and sits under the cards on laptops. "Recommended for beginners" goes to the first open track whose `level` starts with "Beginner" (from our data, not invented).
+- The sheet only says what we know: the track's `summary` if it has one, else a plain line that we have not shared what it covers yet. No dates. Button "Notify me when it's ready" saves, then shows "We'll let you know!"; the card then says "You asked us to tell you." and it stays after a reload.
+- `frontend/src/screens/Admin.tsx`: new "Track interest" tab with the count for each coming-soon track.
+- Tests (`backend/test_main.py`): the track list's real details; the total time only when every lesson has a length; notify saves once, is shown in `/api/me`, refuses open and unknown tracks, needs a login; admin counts (learners counted once, only admins). Backend: 101 passed.
+
+**Checked in a real browser** (throwaway database, not your data): the sheet opens, saves, shows the thank-you, closes with Escape, and the "You asked us to tell you" line is still there after a reload; phone and laptop, light and dark; 0 console errors. Phone/laptop audit (8 widths, light and dark, picker + Admin + Home + Profile): 0 issues.
+
+**Self-review (1 to 10)**: picker at 390 px: layout 9, mobile usability 9, polish 9; at 1280: 9, 9, 9; the sheet: 9; Admin "Track interest": 8.
+
+**Things you can fill in** (in `content.json`, never invented by me): for each coming-soon track add `summary` (this is what "What you will learn" shows), and `level` and `device` if you want them shown; for Machine Learning add `duration_min` to every lesson to show the total time on the card.

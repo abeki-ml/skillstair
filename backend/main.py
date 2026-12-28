@@ -14,11 +14,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from database import ENV_FILE, Certificate, Chapter, ChapterProgress, ChatMessage, Opportunity, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, SavedOpportunity, SessionLocal, Track, clear_static, create_tables, get_db, now, settings, static
+from database import ENV_FILE, Certificate, Chapter, ChapterProgress, ChatMessage, Opportunity, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, SavedOpportunity, SessionLocal, Track, TrackInterest, clear_static, create_tables, get_db, now, settings, static
 
 
 # Runs once when the server starts: make sure the tables exist, and say in the log whether the settings file and the AI are ready
@@ -158,11 +158,21 @@ def speed_report(user: Profile = Depends(admin_user)):
     return {"endpoints": sorted(rows, key=lambda row: row["average_ms"], reverse=True)}
 
 
-# All tracks (shown on the Choose track screen)
+# All tracks (shown on the Choose track screen), with real numbers from our data: how many lessons, how many minutes in all, and the titles of the projects
 @app.get("/api/tracks")
 def list_tracks(db: Session = Depends(get_db)):
     def load():
-        return [{c: getattr(t, c) for c in ("id", "title", "status", "level", "device", "summary")} for t in db.query(Track).order_by(Track.status, Track.title)]
+        # The total time is only given when EVERY lesson of the track has a length (otherwise the sum would be too small and untrue)
+        lessons = {track_id: (count, int(minutes or 0) if timed == count else 0) for track_id, count, timed, minutes in db.query(Chapter.track_id, func.count(Chapter.id), func.count(Chapter.duration_min), func.sum(Chapter.duration_min)).group_by(Chapter.track_id)}
+        projects: dict[str, list[str]] = {}
+        for project in db.query(Project).order_by(Project.track_id, Project.position):
+            projects.setdefault(project.track_id, []).append(project.title)
+        rows = []
+        for t in db.query(Track).order_by(Track.status, Track.title):
+            row = {c: getattr(t, c) for c in ("id", "title", "status", "level", "device", "summary")}
+            row.update({"lessons": lessons.get(t.id, (0, 0))[0], "minutes": lessons.get(t.id, (0, 0))[1], "projects": projects.get(t.id, [])})
+            rows.append(row)
+        return rows
     return static("tracks", load)
 
 
@@ -193,8 +203,8 @@ def profile_json(user: Profile):
 
 # Who am I?
 @app.get("/api/me")
-def get_me(user: Profile = Depends(current_user)):
-    return profile_json(user)
+def get_me(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    return {**profile_json(user), "notify_tracks": notify_tracks(db, user)}
 
 
 # Change my name, my settings (data saver, goal, study hours) or turn my public portfolio on or off
@@ -223,6 +233,40 @@ def update_me(body: ProfileIn, user: Profile = Depends(current_user), db: Sessio
         user.hours_per_week = body.hours_per_week or None
     db.commit()
     return profile_json(user)
+
+
+# The ids of the coming-soon tracks this learner asked to hear about
+def notify_tracks(db: Session, user: Profile):
+    return [row.track_id for row in db.query(TrackInterest).filter(TrackInterest.user_id == user.id).order_by(TrackInterest.created_at)]
+
+
+# "Notify me when it's ready" on a track that is coming soon. Saved once for each learner and track; tapping again changes nothing.
+@app.post("/api/tracks/{track_id}/notify")
+def notify_me(track_id: str, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    track = db.get(Track, track_id)
+    if not track:
+        raise HTTPException(404, "Hmm, we can't find that track.")
+    if track.status == "active":
+        raise HTTPException(400, "This track is open already. You can start it now.")
+    if db.query(TrackInterest).filter(TrackInterest.user_id == user.id, TrackInterest.track_id == track_id).first():
+        return {"saved": True, "already": True}
+    db.add(TrackInterest(user_id=user.id, track_id=track_id))
+    try:
+        db.commit()
+    except IntegrityError:
+        # Two taps arrived together: the other one saved it first, which is fine
+        db.rollback()
+        return {"saved": True, "already": True}
+    return {"saved": True, "already": False}
+
+
+# Admin: how many learners asked to be told when each track is ready
+@app.get("/api/admin/interest")
+def track_interest(user: Profile = Depends(admin_user), db: Session = Depends(get_db)):
+    counts = {track_id: count for track_id, count in db.query(TrackInterest.track_id, func.count(TrackInterest.id)).group_by(TrackInterest.track_id)}
+    tracks = db.query(Track).filter(Track.status != "active").all()
+    rows = [{"track_id": t.id, "title": t.title, "count": counts.get(t.id, 0)} for t in tracks]
+    return sorted(rows, key=lambda row: (-row["count"], row["title"]))
 
 
 # Choose the track to learn (only tracks that are open)

@@ -76,7 +76,7 @@ export default function Admin() {
           <ThemeToggle className="ml-auto" />
         </div>
         <nav aria-label="Admin" className="flex gap-1 lg:flex-col">
-          {[['opportunities', 'Opportunities'], ['reviews', 'Project reviews']].map(([key, name]) => (
+          {[['opportunities', 'Opportunities'], ['reviews', 'Project reviews'], ['interest', 'Track interest']].map(([key, name]) => (
             <button key={key} type="button" onClick={() => { setForm(null); setTab(key) }} aria-current={tab === key ? 'page' : undefined} className={`flex min-h-12 items-center rounded-xl px-3.5 font-semibold ${tab === key ? 'bg-pale text-link' : 'text-muted hover:bg-pale'}`}>{name}</button>
           ))}
         </nav>
@@ -88,7 +88,7 @@ export default function Admin() {
         {error && <p role="alert" className="card mt-3 text-danger-text">{error}</p>}
         {message && <p role="status" className="mt-3 rounded-xl bg-sky p-3 text-sm font-semibold text-link">{message}</p>}
 
-        {tab === 'reviews' ? <Reviews /> : !form ? (
+        {tab === 'reviews' ? <Reviews /> : tab === 'interest' ? <Interest /> : !form ? (
           <>
             <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
               <div>
@@ -210,6 +210,34 @@ export default function Admin() {
         </div>
       </main>
     </div>
+  )
+}
+
+// Track interest: how many learners tapped "Notify me when it's ready" on each track that is coming soon
+function Interest() {
+  const { data: rows, error } = useGet('/api/admin/interest')
+  const total = (rows ?? []).reduce((sum: number, row: Row) => sum + row.count, 0)
+  return (
+    <>
+      <h1 className="mt-2 heading">Track interest</h1>
+      <p className="mt-1 text-base text-muted">How many learners asked to be told when a track is ready. Each learner is counted once for each track.</p>
+      {error && <p role="alert" className="card mt-3 text-danger-text">{error}</p>}
+      {!rows && !error && <div className="mt-4 flex flex-col gap-3" role="status" aria-label="Getting things ready..."><div className="h-16 rounded-2xl skeleton" /><div className="h-16 rounded-2xl skeleton" /></div>}
+      {rows?.length === 0 && <p className="card mt-6 text-muted">Every track is open, so nobody is waiting.</p>}
+      {rows && rows.length > 0 && (
+        <>
+          <p className="mt-6 text-[15px] font-semibold">{total} {total === 1 ? 'request' : 'requests'} in all</p>
+          <ul className="mt-3 flex flex-col gap-3">
+            {rows.map((row: Row) => (
+              <li key={row.track_id} className="card flex items-center justify-between gap-3">
+                <p className="text-lg font-semibold">{row.title}</p>
+                <p className="shrink-0 rounded-full bg-pale px-4 py-1.5 text-[15px] font-semibold text-link">{row.count} {row.count === 1 ? 'learner' : 'learners'}</p>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </>
   )
 }
 

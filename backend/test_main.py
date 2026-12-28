@@ -12,7 +12,7 @@ from datetime import date, timedelta  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import inspect, text  # noqa: E402
 
-from database import Chapter, ChapterProgress, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, SessionLocal, Track, clear_static, create_tables, engine, get_db  # noqa: E402
+from database import Chapter, ChapterProgress, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, SessionLocal, Track, TrackInterest, clear_static, create_tables, engine, get_db  # noqa: E402
 from fastapi import Depends  # noqa: E402
 from main import app, current_user  # noqa: E402
 from seed import save_quiz, seed as seed_content, upsert  # noqa: E402
@@ -1919,3 +1919,68 @@ def test_fluid_gradient_pictures_are_small():
     assert frames
     properties = set(re.findall(r"([a-z-]+)\s*:", " ".join(re.sub(r"\{[^{}]*\}", lambda m: m.group(0), f) for f in frames)))
     assert properties <= {"transform", "opacity"}, properties
+
+
+# ---------- Track cards and "Notify me when it's ready" ----------
+
+
+# The track list carries real numbers from our data (lessons, minutes, project titles), and none for a track that has no lessons yet
+def test_track_list_has_real_details():
+    seed()
+    client = TestClient(app)
+    tracks = {t["id"]: t for t in client.get("/api/tracks").json()}
+    sample = tracks["sample-course"]
+    assert sample["lessons"] == 3 and sample["minutes"] == 10 and sample["projects"] == []
+    soon = tracks["data-analysis"]
+    assert soon["status"] == "coming_soon" and soon["lessons"] == 0 and soon["minutes"] == 0 and soon["projects"] == []
+    ml = tracks["machine-learning"]
+    assert ml["lessons"] > 0 and len(ml["projects"]) == 3
+
+
+# The total time is left out (0) while some lesson has no length yet, so the card never shows a time that is too small
+def test_track_minutes_only_when_every_lesson_has_a_length():
+    seed()
+    with SessionLocal() as db:
+        db.query(Chapter).filter_by(code="sample-2").update({"duration_min": None})
+        db.commit()
+    clear_static()
+    assert {t["id"]: t for t in TestClient(app).get("/api/tracks").json()}["sample-course"]["minutes"] == 0
+    seed()
+    clear_static()
+    assert {t["id"]: t for t in TestClient(app).get("/api/tracks").json()}["sample-course"]["minutes"] == 10
+
+
+# Notify me: saved once for each learner and track, shown in /api/me, only for coming-soon tracks that exist, and only when signed in
+def test_notify_me_saves_once():
+    seed()
+    logout()
+    assert TestClient(app).post("/api/tracks/data-analysis/notify").status_code == 401
+    client = login_as("notify1")
+    first = client.post("/api/tracks/data-analysis/notify")
+    assert first.status_code == 200 and first.json() == {"saved": True, "already": False}
+    again = client.post("/api/tracks/data-analysis/notify")
+    assert again.status_code == 200 and again.json() == {"saved": True, "already": True}
+    client.post("/api/tracks/ai-engineering/notify")
+    assert client.get("/api/me").json()["notify_tracks"] == ["data-analysis", "ai-engineering"]
+    with SessionLocal() as db:
+        assert db.query(TrackInterest).filter_by(user_id="notify1", track_id="data-analysis").count() == 1
+    assert client.post("/api/tracks/machine-learning/notify").status_code == 400
+    assert client.post("/api/tracks/nope/notify").status_code == 404
+    logout()
+
+
+# Two learners can ask for the same track; each is counted once, and only an admin sees the counts
+def test_admin_sees_notify_counts():
+    seed()
+    for name in ("notify2", "notify3"):
+        login_as(name).post("/api/tracks/ai-automation-agents/notify")
+        login_as(name).post("/api/tracks/ai-automation-agents/notify")
+    learner = login_as("notify2")
+    assert learner.get("/api/admin/interest").status_code == 403
+    admin = login_as("adm-notify", admin=True)
+    rows = admin.get("/api/admin/interest").json()
+    by_track = {row["track_id"]: row["count"] for row in rows}
+    assert by_track["ai-automation-agents"] >= 2
+    assert "machine-learning" not in by_track and "data-analysis" in by_track
+    assert rows[0]["count"] >= rows[-1]["count"]
+    logout()

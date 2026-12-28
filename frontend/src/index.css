@@ -703,3 +703,13 @@ video::cue {
 html {
   scroll-padding-bottom: 7rem;
 }
+
+/* The "Coming soon" sheet slides up from the bottom (only a movement and a fade; nothing moves with "reduce motion") */
+@media (prefers-reduced-motion: no-preference) {
+  .sheet-in {
+    animation: sheet-in 0.3s ease-out both;
+  }
+}
+@keyframes sheet-in {
+  from { opacity: 0; transform: translateY(40px); }
+}

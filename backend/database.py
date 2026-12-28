@@ -104,6 +104,16 @@ class Track(Base):
     rules: Mapped[dict] = mapped_column(JSON, default=dict)
 
 
+# One learner who tapped "Notify me when it's ready" on a track that is coming soon. One row for each learner and track (never twice).
+class TrackInterest(Base):
+    __tablename__ = "track_interest"
+    __table_args__ = (UniqueConstraint("user_id", "track_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("profiles.id"))
+    track_id: Mapped[str] = mapped_column(ForeignKey("tracks.id"))
+    created_at: Mapped[datetime] = mapped_column(default=now)
+
+
 # code is the lesson id in content.json. position = chapter number in the track.
 class Chapter(Base):
     __tablename__ = "chapters"
