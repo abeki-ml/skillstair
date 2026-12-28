@@ -19,7 +19,7 @@ export default function Admin() {
   const fileRef = useRef<HTMLInputElement>(null)
 
   if (me && !me.is_admin) return <Navigate to="/home" replace />
-  if (!me || !tracks || (!list && !error)) return <p className="p-5 text-muted">Loading...</p>
+  if (!me || !tracks || (!list && !error)) return <div className="flex flex-col gap-3 p-5" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-40 rounded-3xl skeleton" /><div className="h-24 rounded-2xl skeleton" /></div>
 
   // Updates one field of the form
   function change(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) {
@@ -235,7 +235,7 @@ function Reviews() {
       <h1 className="mt-2 heading">Project reviews</h1>
       <p className="mt-1 text-base text-muted">Read the work, then give a score from 0 to 100. The capstone needs its pass mark for the certificate.</p>
       {(error || problem) && <p role="alert" className="card mt-3 text-danger-text">{error || problem}</p>}
-      {!reviews && !error && <p className="mt-4 text-muted">Loading...</p>}
+      {!reviews && !error && <div className="mt-4 flex flex-col gap-3" role="status" aria-label="Loading"><div className="h-20 rounded-2xl skeleton" /><div className="h-20 rounded-2xl skeleton" /></div>}
       {reviews?.length === 0 && <p className="card mt-6 text-muted">No projects have been sent for review yet.</p>}
       <ul className="mt-6 flex flex-col gap-4">
         {reviews?.map((r: Row) => (

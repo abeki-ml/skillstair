@@ -18,7 +18,7 @@ export default function Build() {
         <h1 className="h1">Build</h1>
       </div>
 
-      <section className="hero p-5 lg:p-6"><span aria-hidden="true" className="stair-pattern pointer-events-none absolute inset-0" />
+      <section className="hero p-5 lg:p-6">
         <div className="relative flex items-baseline justify-between">
           <span className="text-base font-semibold text-onblue">Portfolio ready</span>
           <span className="font-heading text-[26px] font-bold">{ready} <span className="text-lg text-onblue">of {projects.length}</span></span>

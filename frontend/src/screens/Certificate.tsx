@@ -29,7 +29,7 @@ export default function Certificate() {
   const [problem, setProblem] = useState('')
 
   if (error) return <div className="page-narrow p-5"><p role="alert" className="card text-danger-text">{error}</p><Link to="/" className="link">Go to Skillstair</Link></div>
-  if (!data) return <p className="p-5 text-muted">Loading...</p>
+  if (!data) return <div className="flex flex-col gap-3 p-5" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-40 rounded-3xl skeleton" /><div className="h-24 rounded-2xl skeleton" /></div>
   const cert = id ? { id: id.toUpperCase(), date: data.date } : data.certificate
 
   // Gets the certificate once every rule is met
@@ -54,14 +54,14 @@ export default function Certificate() {
       {id && <p role="status" className="rounded-xl bg-sky p-3 text-sm font-semibold text-link print:hidden">This certificate is real. It was checked on the Skillstair verify page.</p>}
 
       {cert && (
-        <section className="shine rise stair-pattern-light overflow-hidden rounded-3xl border-2 border-line-dark bg-card shadow-sm shadow-night/5">
+        <section className="shine rise overflow-hidden rounded-3xl border-2 border-line-dark bg-card shadow-sm shadow-night/5">
           {/* The blue gradient header (print-color-adjust keeps it when the certificate is printed) */}
           <div className="fluid text-white [print-color-adjust:exact] flex items-center justify-between gap-3 px-6 py-5 lg:px-10 lg:py-7">
             <Logo light />
-            <p className="text-xs font-bold tracking-widest text-onblue uppercase">Certificate of completion</p>
+            <p className="hidden text-xs font-bold tracking-widest text-onblue uppercase sm:block">Certificate of completion</p>
           </div>
           <div className="flex flex-col gap-3 p-6 lg:p-10">
-            <p className="eyebrow">This certifies that</p>
+            <p className="eyebrow"><span className="sm:hidden">Certificate of completion · </span>This certifies that</p>
             <p className="font-heading text-4xl leading-tight font-extrabold tracking-tight lg:text-5xl">{data.name}</p>
             <p className="text-lg leading-normal text-muted">has completed the <b className="text-ink">{data.track}</b> track and built 3 portfolio projects.</p>
             <div className="mt-3 flex justify-between text-base text-muted">

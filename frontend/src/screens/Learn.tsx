@@ -36,7 +36,7 @@ export function CountUp({ value, start }: { value: number; start?: number }) {
   return <span>{shown}</span>
 }
 
-// The staircase: one step for each module. Finished steps are orange, the current step glows, the next ones are grey.
+// The staircase: one step for each module. Finished steps are blue, the current step glows, the next ones are grey.
 // Steppy stands on the current step. If "from" is a lower step, he starts there and hops up to the current one.
 export function ModuleStairs({ modules, height = 120, from, remember }: { modules: Row[]; height?: number; from?: number; remember?: string }) {
   const count = modules.length

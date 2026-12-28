@@ -563,7 +563,7 @@ export default function Welcome() {
             <p className="max-w-xl leading-relaxed text-muted">You also get a public portfolio page and a CV, ready to print or save as a PDF. You choose when your portfolio goes public.</p>
           </div>
           <div {...lean()} className="tilt">
-            <m.div {...reveal(1)} className="shine stair-pattern-light relative rounded-3xl border border-line-dark bg-card p-8 text-center shadow-sm shadow-night/5" role="img" aria-label="Sample certificate with a name and an ID">
+            <m.div {...reveal(1)} className="shine relative overflow-hidden rounded-3xl border border-line-dark bg-card p-8 text-center shadow-sm shadow-night/5" role="img" aria-label="Sample certificate with a name and an ID">
               <span className="absolute top-4 right-4 rounded-full bg-sky px-3 py-1 text-xs font-bold tracking-widest text-link uppercase">Sample</span>
               <p className="eyebrow">Certificate of completion</p>
               <p className="mt-6 text-sm text-muted">Awarded to</p>

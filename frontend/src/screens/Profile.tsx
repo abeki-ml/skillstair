@@ -150,7 +150,7 @@ export default function Profile() {
       <h1 className="h1">Your profile</h1>
 
       <section className="card rise flex flex-col gap-5" aria-label="Profile details">
-        <div aria-hidden="true" className="stair-pattern -mx-4 -mt-4 h-24 rounded-t-3xl deep lg:-mx-6 lg:-mt-6 lg:h-28" />
+        <div aria-hidden="true" className="fluid fluid-card -mx-4 -mt-4 h-24 rounded-t-3xl lg:-mx-6 lg:-mt-6 lg:h-28" />
         <div className="-mt-16 flex flex-col items-center gap-4 text-center sm:flex-row sm:items-start sm:text-left lg:-mt-20">
           <div className="flex flex-col items-center gap-2 rounded-full">
             {preview ? (

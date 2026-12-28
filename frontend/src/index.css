@@ -341,13 +341,13 @@ body {
   }
   /* A very faint pattern of the logo's blocks (for the landing hero, the level-up screen and the certificate) */
   .stair-pattern {
-    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 100 100'><g fill='%23ffffff' fill-opacity='0.05'><rect x='16' y='64' width='20' height='20' rx='5'/><rect x='40' y='64' width='20' height='20' rx='5'/><rect x='64' y='64' width='20' height='20' rx='5'/><rect x='40' y='40' width='20' height='20' rx='5'/><rect x='64' y='40' width='20' height='20' rx='5'/></g><rect x='64' y='16' width='20' height='20' rx='5' fill='%23F97316' fill-opacity='0.05'/></svg>");
+    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 100 100'><g fill='%23ffffff' fill-opacity='0.05'><rect x='16' y='64' width='20' height='20' rx='5'/><rect x='40' y='64' width='20' height='20' rx='5'/><rect x='64' y='64' width='20' height='20' rx='5'/><rect x='40' y='40' width='20' height='20' rx='5'/><rect x='64' y='40' width='20' height='20' rx='5'/></g><rect x='64' y='16' width='20' height='20' rx='5' fill='%231570EF' fill-opacity='0.07'/></svg>");
   }
   .stair-pattern-light {
-    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 100 100'><g fill='%231e3a8a' fill-opacity='0.05'><rect x='16' y='64' width='20' height='20' rx='5'/><rect x='40' y='64' width='20' height='20' rx='5'/><rect x='64' y='64' width='20' height='20' rx='5'/><rect x='40' y='40' width='20' height='20' rx='5'/><rect x='64' y='40' width='20' height='20' rx='5'/></g><rect x='64' y='16' width='20' height='20' rx='5' fill='%23F97316' fill-opacity='0.05'/></svg>");
+    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 100 100'><g fill='%231e3a8a' fill-opacity='0.05'><rect x='16' y='64' width='20' height='20' rx='5'/><rect x='40' y='64' width='20' height='20' rx='5'/><rect x='64' y='64' width='20' height='20' rx='5'/><rect x='40' y='40' width='20' height='20' rx='5'/><rect x='64' y='40' width='20' height='20' rx='5'/></g><rect x='64' y='16' width='20' height='20' rx='5' fill='%231570EF' fill-opacity='0.07'/></svg>");
   }
   :root.dark .stair-pattern-light {
-    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 100 100'><g fill='%23ffffff' fill-opacity='0.03'><rect x='16' y='64' width='20' height='20' rx='5'/><rect x='40' y='64' width='20' height='20' rx='5'/><rect x='64' y='64' width='20' height='20' rx='5'/><rect x='40' y='40' width='20' height='20' rx='5'/><rect x='64' y='40' width='20' height='20' rx='5'/></g><rect x='64' y='16' width='20' height='20' rx='5' fill='%23F97316' fill-opacity='0.03'/></svg>");
+    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 100 100'><g fill='%23ffffff' fill-opacity='0.03'><rect x='16' y='64' width='20' height='20' rx='5'/><rect x='40' y='64' width='20' height='20' rx='5'/><rect x='64' y='64' width='20' height='20' rx='5'/><rect x='40' y='40' width='20' height='20' rx='5'/><rect x='64' y='40' width='20' height='20' rx='5'/></g><rect x='64' y='16' width='20' height='20' rx='5' fill='%237DB2FF' fill-opacity='0.05'/></svg>");
   }
 
   /* Loading placeholders: a soft box with a light shimmer sweeping across it (transform only) */
@@ -395,7 +395,7 @@ body {
     inset: -2px;
     border-radius: inherit;
     pointer-events: none;
-    box-shadow: 0 0 16px 4px rgb(249 115 22 / 0.65);
+    box-shadow: 0 0 16px 4px rgb(21 112 239 / 0.55);
     animation: glow 1.8s ease-in-out infinite alternate;
   }
   .hop {
