@@ -366,13 +366,18 @@ function linkedinAddress(track: string, date: string, id: string, verifyUrl: str
   return 'https://www.linkedin.com/profile/add?' + Object.entries(parts).map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join('&')
 }
 
-// Puts the sheet alone on the page and opens the print window, where "Save as PDF" makes a vector file named after the certificate
+// Puts the sheet alone on the page and opens the print window, where "Save as PDF" makes a vector file named after the certificate.
+// The page size (A4 landscape, no margin) is added only now, so printing the CV from the portfolio keeps its own page.
 function printCertificate(name: string, id: string) {
   const title = document.title
+  const pageSize = document.createElement('style')
+  pageSize.textContent = '@page { size: A4 landscape; margin: 0 }'
+  document.head.appendChild(pageSize)
   document.title = `Skillstair certificate ${id} ${name}`.trim()
   document.body.classList.add('print-certificate')
   const done = () => {
     document.body.classList.remove('print-certificate')
+    pageSize.remove()
     document.title = title
     window.removeEventListener('afterprint', done)
   }

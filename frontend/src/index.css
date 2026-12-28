@@ -642,13 +642,12 @@ video::cue {
 }
 
 
-/* Printing the certificate ("Download PDF"): only the certificate is printed, on one A4 landscape page, as vector drawing */
-@page certificate {
-  size: A4 landscape;
-  margin: 0;
-}
+/* Printing the certificate ("Download PDF"): only the certificate is printed, on one A4 landscape page, as vector drawing.
+   (The page size itself is added by printCertificate in Certificate.tsx.) */
 @media print {
+  :root:has(body.print-certificate),
   body.print-certificate {
+    background: #ffffff !important;
     height: 0;
     overflow: hidden;
   }
@@ -660,7 +659,6 @@ video::cue {
     visibility: visible;
   }
   body.print-certificate .certificate-print {
-    page: certificate;
     position: fixed;
     top: 0;
     left: 0;
