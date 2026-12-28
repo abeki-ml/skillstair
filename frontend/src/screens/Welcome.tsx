@@ -469,28 +469,6 @@ function WhatYouLearn() {
   )
 }
 
-// A note from the person who built Skillstair. The photo is public/founder.jpg; with no photo (or one that will not load) her initials show instead.
-function FounderNote() {
-  const [noPhoto, setNoPhoto] = useState(false)
-  return (
-    <section className="bg-card py-16 lg:py-24">
-      <div className="wrap">
-        <m.figure {...reveal()} className="card mx-auto flex max-w-3xl flex-col gap-5 p-6 sm:flex-row sm:gap-8 lg:p-10">
-          <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-sky font-heading text-2xl font-semibold text-link lg:size-24">
-            {noPhoto ? <span aria-hidden="true">FA</span> : <img src="/founder.jpg" alt="Faridat" width="96" height="96" loading="lazy" decoding="async" onError={() => setNoPhoto(true)} className="size-full object-cover" />}
-          </div>
-          <div className="flex flex-col gap-3">
-            <blockquote className="text-lg leading-relaxed">
-              Hi, I'm Faridat. I teach beginners AI and machine learning, and I kept seeing the same thing: people want to learn, but most courses are long, expensive or hard to follow on a phone. So I built Skillstair. Short lessons, one step at a time, free to start. I'm really glad you're here.
-            </blockquote>
-            <figcaption className="text-sm font-semibold text-muted">Faridat, who built Skillstair</figcaption>
-          </div>
-        </m.figure>
-      </div>
-    </section>
-  )
-}
-
 // A learner's round profile photo, or their initials when they have none (or the photo cannot load).
 // decorative: the words next to it already say who it is, so screen readers skip it.
 export function Avatar({ name, url, size = 40, decorative = false, className = '' }: { name: string; url?: string; size?: number; decorative?: boolean; className?: string }) {
@@ -561,8 +539,6 @@ export default function Welcome() {
       </Section>
 
       <WhatYouLearn />
-
-      <FounderNote />
 
       <Section id="faq" label="Questions" title="Good to know before you start" tint>
         <div className="grid items-start gap-3 lg:grid-cols-2 lg:gap-4">

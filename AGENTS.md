@@ -21,7 +21,6 @@ Only these files may exist, plus the setup files Vite creates (package.json, vit
 frontend/public/sw.js   the service worker: keeps the app's own files so the app opens with no internet (added in the "offline downloads" job; it never keeps videos or backend answers)
 frontend/public/fonts/   our own font files (.woff2, Latin letters only): Inter and Plus Jakarta Sans, both free under the SIL Open Font Licence (added in the speed job; no Google Fonts links)
 frontend/public/course.json   the PUBLIC course content (lessons, video links, quiz questions without answers), written by backend/seed.py (added in the speed job)
-frontend/public/founder.jpg   Faridat's photo for the founder note on the first page (added in the "conversational redesign" job; Faridat adds it by hand; without it the page shows the initials FA)
 frontend/public/illustrations/   our SVG pictures for the landing page, empty states and the level-up screen (added in the "catchy and memorable" job), and the blue "liquid light" gradient pictures fluid-wide, fluid-tall and fluid-card as .avif and .webp (under 80 KB each, about 3 to 17 KB; painted by a laptop-only script; added in the "rebrand" job; they replace the old fluid-dark and fluid-light)
 frontend/src/
   main.tsx          app starts here (Vite creates it)
