@@ -837,3 +837,27 @@ Ask Steppy is not a step: it is a separate tab you can use at any time.
 - The 90/8/2 split: white and neutrals dominate; blue is the buttons, links and the gradient panels; orange is tiny. The landing has many large blue gradient panels (hero, five demos, call to action); you asked me to keep the design, so I did not shrink them.
 
 Checks: backend 90 passed, `tsc` and lint clean, build passes the speed budget (JS 139.8 KB of 170, CSS 15.1 KB of 20). Screenshots: `/home/abeki/Documents/skillstair-landing-adjustments-screenshots/` (`before/` and `after/`, whole landing page, 390 and 1280, light and dark).
+
+## Opportunities section and realistic demos on the landing page
+
+**What changed**
+- New section right after "How it works": "Then, take your next step." with the one-line description, "Available anytime in the app.", a gradient panel with a mock of the REAL Opportunities screen (search bar, filter chips All / Jobs / Internships / Grants / Events, 2-3 cards) and the button "Explore opportunities" (sign-up page, or the Opportunities page when logged in). Nav links `#opportunities` added in the top bar and footer.
+- The cards come from `GET /api/public/opportunities` (the real, admin-added, checked list). When the list is empty the section shows 3 clearly generic cards labelled "Example" (organisation "Example organisation", "No deadline", no link) and the note "These are examples. Real, checked opportunities show up here as we add them." No company names, deadlines or links are invented.
+- All demos were rebuilt as JS timelines (`useClock`, `Pointer`, `Frame`, `Demo`) instead of CSS keyframes (the old `dm-*` CSS is deleted). The "You" pointer follows a curved, eased path, pauses, then presses (the button shows its real hover and press look). Ask Steppy types with uneven speed and a blinking caret and streams the answer word by word, like the real app. Each demo lasts 9-10.5 s, holds the end for about 2 s, then loops. With "reduce motion" the finished picture is shown, with no movement.
+- The frame (`Frame`) now wraps each demo in the real app's own bars: phone = top bar (logo, moon, avatar) + bottom tab bar (Home, Learn, Build, Opportunities, Steppy); lesson demos = the real lesson top bar ("< Lesson 1 of 41", moon, "5%" pill) and the real "Previous / Continue" bar; wide frames (the Opportunities panel at laptop width) show the real sidebar.
+- Real content only: real Lesson 1/2/3 titles and lengths, the real quick-check questions and options, real module name, the real practice task, the three real project titles, "Your Name" as the learner.
+
+**Two small additions to the data (please know about them)**
+1. `/api/public/sample-question` now also returns `demo_answers` (the right option number for each of the 3 questions of the ONE free sample lesson), so the quiz demo can answer like a learner and the "You got 3 of 3" banner is true. Every other lesson's answers stay protected. Test added.
+2. `frontend/public/course.json` now has `projects` (position, title, capstone) per track, written by `backend/seed.py` (changed). I did NOT run `seed.py` (it writes to your database): I patched `course.json` by hand with the same data from `content.json` and recomputed its version the same way (it reproduced the old version first). Next time you run `seed.py` it will write the same thing.
+
+**Side-by-side check (mock | real app screen).** Pictures: `/home/abeki/Documents/skillstair-landing-demos-screenshots/` (`phone-390-light`, `phone-390-dark`, `laptop-1280-light`: `pairN.png`, N = 0 Watch, 1 Quick check, 2 Practice, 3 Build, 4 Certificate, 5 Ask Steppy, 6 Opportunities). Fixed after the first pair: missing top bar and tab bar, frame too short, lesson bar missing. What still differs, on purpose or because I cannot do better here:
+- Lesson video: the real lesson uses the browser's own video player (dark box, native controls, "CC" pill). The mock shows a designed blue poster with controls, because I cannot play your R2 video here; a real video starts with its first frame.
+- State-dependent bits (the "Done" chip, "How this lesson works" row, "Continue" being blue) follow the learner's progress; the mock shows the first-time state (Continue is grey).
+- Certificate date is shown as `YYYY-MM-DD` and the ID as `SKL-XXXXXXXX`, because a real one belongs to a real learner. Avatar initials come from "Your Name".
+- Ask Steppy is shown as the chat panel without app bars; on a phone the real one is a full page with the tab bar.
+- The dark-mode moon icon in the mock stays a moon (the real one turns into a sun).
+- At 1280 px the step demos sit in half a column, so their browser frame is narrow and shows the app's phone layout (as a real narrow browser window does); the wide Opportunities panel shows the sidebar layout.
+- The CV is "Coming soon" as you asked, although the Portfolio page has a "Download CV" print button.
+
+Checks: backend 90 passed, `tsc` and lint clean, build passes the speed budget, no horizontal overflow at 390 and 1280 and no console errors (also with reduce-motion).

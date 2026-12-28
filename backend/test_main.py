@@ -1240,6 +1240,7 @@ def test_public_sample_question():
     assert data["lesson"] == "What is machine learning?"
     assert data["question"].startswith("What is the main difference between machine learning")
     assert len(data["options"]) == 3 and data["correct"] == 0 and data["explanation"]
+    assert len(data["demo_answers"]) == 3 and data["demo_answers"][0] == data["correct"]  # the right option of each question of this one sample lesson
 
 
 # A visitor can watch Lesson 1 without an account: only its public info, never the quick check, other lessons or progress

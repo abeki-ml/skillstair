@@ -1082,8 +1082,11 @@ def sample_question(db: Session = Depends(get_db)):
     question = chapter and db.query(QuizQuestion).filter_by(chapter_id=chapter.id).order_by(QuizQuestion.position).first()
     if not question:
         raise HTTPException(404, "There's no sample question yet.")
+    # "demo_answers": the right option of each question of this ONE lesson's quick check, in order, so the first page's demo can answer it the way a learner would.
+    # It is only this free sample lesson; every other lesson's answers stay protected.
+    everything = db.query(QuizQuestion).filter_by(chapter_id=chapter.id).order_by(QuizQuestion.position).all()
     return {"lesson": chapter.title, "track": db.get(Track, chapter.track_id).title, "question": question.question, "options": question.options,
-            "correct": question.correct, "explanation": question.explanation}
+            "correct": question.correct, "explanation": question.explanation, "demo_answers": [q.correct for q in everything]}
 
 
 # Lesson 1 of the first open track is open to everybody, so a visitor can WATCH it before signing up.

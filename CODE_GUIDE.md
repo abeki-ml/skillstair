@@ -150,3 +150,12 @@ A lesson can have two optional extra fields in `content.json`: `hls_url` (the `m
 - Note: `course.json` is a public file that already lists every lesson's video address (since the speed job). The new endpoint does not change that; it only gives the landing page a clean way to show Lesson 1.
 - **Sounds (`soundIsOn`, `playChime` in `api.ts`):** off until the learner turns on "Sounds" in Settings (Home). `playChime()` makes two soft sine notes with Web Audio (no files); `playChime(true)` makes three rising notes for a finished module. `Lesson.tsx` calls it when a quick check is passed and 0.6 s after the level-up screen appears. It does nothing with "reduce motion" or when sounds are off.
 
+
+## The demos on the landing page (`Welcome.tsx`)
+- `useClock(running, length)`: one `requestAnimationFrame` clock that loops every `length` seconds. Every demo is a function of the time `t`, so nothing is hidden in CSS keyframes.
+- `Pointer`: the "You" cursor. It moves along a curved path between the elements marked `data-spot`, with easing and a short pause before each press.
+- `Frame`: the device around a demo (phone or browser window) with the app's own bars. The `app` prop says which: `lesson` (lesson top bar + Previous/Continue), `tab` (top bar, tab bar, or sidebar when wide) or `none`.
+- `Demo` / `DemoBody`: builds a demo only when it is near the screen, runs it only while visible, shows the finished picture with "reduce motion", and gives screen readers a plain sentence.
+- `useFacts()`: the real course facts (lesson titles, module, number of lessons, projects) from `/course.json` via `usePublicCourse()` in `api.ts`, plus the free sample question.
+- `OpportunitiesSection`: real opportunities from `/api/public/opportunities`, or clearly labelled "Example" cards when there are none.
+- `/api/public/sample-question` also returns `demo_answers` (only for the one free sample lesson) so the quiz demo answers correctly. `course.json` now carries `projects`; `seed.py` writes them.

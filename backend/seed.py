@@ -119,7 +119,7 @@ def seed():
 COURSE_FILE = Path(__file__).resolve().parent.parent / "frontend" / "public" / "course.json"
 
 
-# Builds the PUBLIC course content from the database: tracks, lessons (video links, practice task) and quiz questions WITHOUT the right answers
+# Builds the PUBLIC course content from the database: tracks, lessons (video links, practice task) and quiz questions WITHOUT the right answers, and the project titles
 # (the backend checks answers; the explanations and right answers only come back after a learner tries). Nothing personal is in it.
 # "version" changes whenever the content changes, so the website knows when its saved copy is old.
 def build_course_file(content_version=None):
@@ -135,7 +135,8 @@ def build_course_file(content_version=None):
                                 "video_url": c.video_url, "video_url_low": c.video_url_low, "captions_url": c.captions_url, "hls_url": c.hls_url, "chapters": c.video_chapters or [],
                                 "practice_task": c.practice_task,
                                 "questions": questions.get(c.id, [])})
-            tracks.append({"id": track.id, "title": track.title, "status": track.status, "level": track.level, "device": track.device, "summary": track.summary, "lessons": lessons})
+            projects = [{"position": p.position, "title": p.title, "capstone": p.marking is not None} for p in db.query(Project).filter_by(track_id=track.id).order_by(Project.position)]
+            tracks.append({"id": track.id, "title": track.title, "status": track.status, "level": track.level, "device": track.device, "summary": track.summary, "lessons": lessons, "projects": projects})
     body = json.dumps(tracks, sort_keys=True, separators=(",", ":"))
     return {"version": f"{content_version}-{hashlib.sha1(body.encode()).hexdigest()[:8]}", "tracks": tracks}
 
