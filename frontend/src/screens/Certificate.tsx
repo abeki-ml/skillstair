@@ -318,13 +318,13 @@ export function CertificateSheet({ name, track, date, id, sample, className = ''
       <text x={W / 2} y="546" textAnchor="middle" fontFamily={SANS} fontWeight="600" fontSize="12.5" letterSpacing="2.4" fill="#475467">ISSUED ON {longDate(date).toUpperCase()}</text>
       {/* Bottom left: the QR code and the ID */}
       {qr && (
-        <g transform={`translate(${190 - qrSize / 2} 580)`}>
+        <g transform={`translate(${222 - qrSize / 2} 580)`}>
           <rect x={-cell * 2} y={-cell * 2} width={qrSize + cell * 4} height={qrSize + cell * 4} fill="#FFFFFF" stroke="#D9CFB4" strokeWidth=".8" />
           <path fill={NAVY} d={qr.map((row, y) => { let out = ''; let x = 0; while (x < row.length) { if (!row[x]) { x++; continue } let end = x; while (end < row.length && row[end]) end++; out += `M${(x * cell).toFixed(2)} ${(y * cell).toFixed(2)}h${((end - x) * cell).toFixed(2)}v${cell}h-${((end - x) * cell).toFixed(2)}z`; x = end } return out }).join('')} />
         </g>
       )}
-      <text x="190" y={580 + qrSize + 24} textAnchor="middle" fontFamily={SANS} fontWeight="700" fontSize="9.5" letterSpacing="1.8" fill={BLUE}>SCAN TO VERIFY</text>
-      <text x="190" y={580 + qrSize + 39} textAnchor="middle" fontFamily={SANS} fontWeight="600" fontSize="11.5" letterSpacing=".6" fill={NAVY}>{sample ? 'SAMPLE' : id}</text>
+      <text x="222" y={580 + qrSize + 24} textAnchor="middle" fontFamily={SANS} fontWeight="700" fontSize="9.5" letterSpacing="1.8" fill={BLUE}>SCAN TO VERIFY</text>
+      <text x="222" y={580 + qrSize + 39} textAnchor="middle" fontFamily={SANS} fontWeight="600" fontSize="11.5" letterSpacing=".6" fill={NAVY}>{sample ? 'SAMPLE' : id}</text>
       {/* Bottom middle: the seal */}
       <g transform={`translate(${W / 2} 630)`}>
         <path d="M-24 34l-20 42l20 -8l9 12l12 -46z" fill={`url(#${uid}navy)`} stroke={GOLD} strokeWidth="1" />

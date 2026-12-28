@@ -1062,12 +1062,55 @@ def test_certificate_rules_and_verify():
         db.commit()
     result = xena.post("/api/certificate").json()
     code = result["certificate"]["id"]
-    assert result["earned"] and code.startswith("SKL-")
+    import re
+    assert result["earned"] and re.fullmatch(r"SKL-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}", code)
     assert xena.post("/api/certificate").json()["certificate"]["id"] == code
     logout()
     public = TestClient(app).get(f"/api/verify/{code.lower()}").json()
     assert public["valid"] and public["track"] == "Machine Learning" and set(public) == {"valid", "name", "track", "date"}
     assert TestClient(app).get("/api/verify/SKL-NOPE").status_code == 404
+
+
+# Verify: a real ID shows name, track and date (any letter case, spaces around it); an unknown, odd or very long ID says "couldn't find"; nothing else about the person is ever sent
+def test_verify_page_data_and_no_leak():
+    ids = add_final_quiz()
+    finish_everything("vera", capstone=80)
+    with SessionLocal() as db:
+        db.query(Profile).filter_by(id="vera").update({"full_name": "Vera Okoro", "goal": "Secret goal", "hours_per_week": 9})
+        db.commit()
+    vera = login_as("vera")
+    vera.post("/api/final-quiz", json={"answers": {i: 0 for i in ids}})
+    code = vera.post("/api/certificate").json()["certificate"]["id"]
+    logout()
+    client = TestClient(app)
+    reply = client.get(f"/api/verify/ {code.lower()} ")
+    assert reply.status_code == 200 and reply.json() == {"valid": True, "name": "Vera Okoro", "track": "Machine Learning", "date": reply.json()["date"]}
+    assert "private" not in reply.headers["cache-control"] or "public" in reply.headers["cache-control"]
+    for secret in ("vera", "Secret goal", "user_id", "email", "score", "hours"):
+        assert secret.lower() not in reply.text.lower().replace("vera okoro", ""), secret
+    for bad in ("SKL-NOPE", "SKL-2222-2222-2222", "x" * 300, "SKL-%00", "'; DROP TABLE certificates;--"):
+        missing = client.get(f"/api/verify/{bad}")
+        assert missing.status_code == 404 and "couldn't find" in missing.json()["detail"], bad
+        assert "Vera" not in missing.text
+    assert client.get("/api/verify/").status_code in (404, 405)
+
+
+# A certificate needs a name to print: without one it is refused with a friendly message, and IDs are random and different
+def test_certificate_needs_a_name_and_ids_are_random():
+    ids = add_final_quiz()
+    finish_everything("nameless", capstone=80)
+    with SessionLocal() as db:
+        db.query(Profile).filter_by(id="nameless").update({"full_name": "  "})
+        db.commit()
+    nameless = login_as("nameless")
+    nameless.post("/api/final-quiz", json={"answers": {i: 0 for i in ids}})
+    refused = nameless.post("/api/certificate")
+    assert refused.status_code == 400 and "full name" in refused.json()["detail"]
+    logout()
+    from main import new_certificate_id
+    with SessionLocal() as db:
+        made = {new_certificate_id(db) for _ in range(200)}
+    assert len(made) == 200
 
 
 # A private portfolio cannot be opened by others; it opens once the learner turns it on

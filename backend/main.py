@@ -1058,6 +1058,20 @@ def get_certificate(user: Profile = Depends(current_user), db: Session = Depends
     return certificate_status(db, user)
 
 
+# The letters and numbers a certificate ID is made of: no 0, 1, I, O (they look alike when read aloud or printed small). 32 symbols
+CERTIFICATE_SYMBOLS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+
+
+# A new random certificate ID like SKL-7K3M-9QXD-4T2P: 12 symbols from the secure random generator = 60 bits, so nobody can guess or count through them.
+# (Older IDs, with 8 symbols, stay valid.)
+def new_certificate_id(db: Session):
+    while True:
+        symbols = "".join(secrets.choice(CERTIFICATE_SYMBOLS) for _ in range(12))
+        code = f"SKL-{symbols[:4]}-{symbols[4:8]}-{symbols[8:]}"
+        if not db.get(Certificate, code):
+            return code
+
+
 # Get my certificate (only when all the rules are met)
 @app.post("/api/certificate")
 def issue_certificate(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
@@ -1065,17 +1079,20 @@ def issue_certificate(user: Profile = Depends(current_user), db: Session = Depen
     if not status["earned"]:
         raise HTTPException(400, "You're not quite there yet. Finish all the certificate steps first.")
     if not status["certificate"]:
-        db.add(Certificate(id="SKL-" + secrets.token_hex(4).upper(), user_id=user.id, track_id=user.track_id))
+        if not user.full_name.strip():
+            raise HTTPException(400, "Add your full name in your profile first. It is printed on your certificate.")
+        db.add(Certificate(id=new_certificate_id(db), user_id=user.id, track_id=user.track_id))
         db.commit()
     return certificate_status(db, user)
 
 
-# Anyone can check a certificate: name, track and date only
+# Anyone can check a certificate: name, track and date only. Never an email, a user id, scores or anything else about the person.
 @app.get("/api/verify/{certificate_id}")
 def verify_certificate(certificate_id: str, db: Session = Depends(get_db)):
-    cert = db.get(Certificate, certificate_id.upper())
+    code = certificate_id.strip().upper()
+    cert = db.get(Certificate, code) if len(code) <= 40 else None
     if not cert:
-        raise HTTPException(404, "Hmm, we can't find a certificate with that ID. Check it and try again.")
+        raise HTTPException(404, "We couldn't find this certificate. Check the ID and try again.")
     return {"valid": True, "name": db.get(Profile, cert.user_id).full_name, "track": db.get(Track, cert.track_id).title, "date": cert.issued_at.date().isoformat()}
 
 
