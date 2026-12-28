@@ -103,14 +103,22 @@ let refreshTimer = 0
 const linkParams = new URLSearchParams(window.location.hash.slice(1))
 export const recoveryLink = linkParams.get('type') === 'recovery'
 
+// Keeps words that belong together on one line ("Lesson 3", "6 min", "Steppy says", "3 of 41") by swapping their space for a non-breaking space
+export function glue(text: string) {
+  return text
+    .replace(/\b(Lesson|Module|Chapter|Step|Project|Steppy) (\d+|says)\b/g, '$1\u00a0$2')
+    .replace(/(\d) (min|minutes|hours|hour|days|weeks|XP|KB|MB|GB|chapters|lessons|of)\b/g, '$1\u00a0$2')
+    .replace(/\bof (\d)/g, 'of\u00a0$1')
+}
+
 // Turns Supabase error words into friendly sentences
 function friendly(message: string) {
-  if (message.includes('Invalid login')) return 'Wrong email or password. Please try again.'
-  if (message.includes('already registered')) return 'This email already has an account. Try signing in.'
-  if (message.includes('at least')) return 'Your password must have at least 8 characters.'
-  if (message.includes('not confirmed')) return 'Please confirm your email first. Check your inbox.'
-  if (message.includes('fetch')) return 'We could not reach the server. Check your internet and try again.'
-  return 'Something went wrong. Please try again.'
+  if (message.includes('Invalid login')) return "That email and password don't match. Try again?"
+  if (message.includes('already registered')) return 'You already have an account with this email. Try signing in instead.'
+  if (message.includes('at least')) return 'Your password needs at least 8 characters.'
+  if (message.includes('not confirmed')) return 'Check your inbox first. We sent you an email to confirm your address.'
+  if (message.includes('fetch')) return 'Hmm, your internet dropped. Check your connection and try again.'
+  return 'Hmm, something went wrong on our side. Try again in a moment.'
 }
 
 // Asks Supabase's login service. A problem comes back as an Error with the answer's words and its status (0 = could not reach it).
@@ -303,8 +311,8 @@ export function useLoggedIn() {
 
 // ---------- Our backend ----------
 
-const NETWORK_PROBLEM = 'We could not reach the server. Check your internet and try again.'
-const OFFLINE_PROBLEM = "You're offline. Connect to the internet and try again."
+const NETWORK_PROBLEM = 'Hmm, your internet dropped. Check your connection and try again.'
+const OFFLINE_PROBLEM = "You're offline right now. Connect to the internet and try again."
 
 // Is this error only about the internet being gone? (then the work can wait until we are back online)
 export const isNetworkProblem = (error: unknown) => error instanceof Error && [NETWORK_PROBLEM, OFFLINE_PROBLEM].includes(error.message)
@@ -336,7 +344,7 @@ async function call(method: string, path: string, body?: unknown) {
   }
   if (!response.ok) {
     const problem = await response.json().catch(() => ({}))
-    throw new Error(typeof problem.detail === 'string' ? problem.detail : 'Something went wrong. Please try again.')
+    throw new Error(typeof problem.detail === 'string' ? problem.detail : 'Hmm, something went wrong. Try again in a moment.')
   }
   return response.json()
 }
@@ -355,7 +363,7 @@ export async function send(method: string, path: string, body?: unknown) {
 // Asks the Guide (Ask Steppy) and shows the answer while it is being written: onText gets each new piece.
 // Returns the cards of the opportunities the answer names (they come from our database).
 export async function askGuide(message: string, lessonId: number | null, onText: (piece: string) => void, videoTime: number | null = null): Promise<{ reply: string; cards: Row[] }> {
-  if (!navigator.onLine) throw new Error("You're offline. Connect to ask Steppy.")
+  if (!navigator.onLine) throw new Error("You're offline right now. Connect to the internet to ask Steppy.")
   await tokenReady
   let response: Response
   try {
@@ -365,11 +373,11 @@ export async function askGuide(message: string, lessonId: number | null, onText:
       body: JSON.stringify({ message, lesson_id: lessonId, video_time: videoTime }),
     })
   } catch {
-    throw new Error('We could not reach the server. Check your internet and try again.')
+    throw new Error(NETWORK_PROBLEM)
   }
   if (!response.ok || !response.body) {
     const problem = await response.json().catch(() => ({}))
-    throw new Error(typeof problem.detail === 'string' ? problem.detail : 'Something went wrong. Please try again.')
+    throw new Error(typeof problem.detail === 'string' ? problem.detail : 'Hmm, something went wrong. Try again in a moment.')
   }
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
@@ -393,7 +401,7 @@ export async function askGuide(message: string, lessonId: number | null, onText:
       if (event.done) cards = event.cards
     }
   }
-  if (!reply.trim()) throw new Error('The Guide did not answer. Please try again.')
+  if (!reply.trim()) throw new Error("Steppy didn't get an answer. Try asking again.")
   return { reply: reply.trim(), cards }
 }
 
@@ -443,7 +451,7 @@ export function onJumpVideo(listen: (seconds: number) => void) {
 // Each lesson has up to 3 entries under made-up addresses that hold the user id: /offline/<user>/<lesson>/video, /captions and /meta.
 // The meta (title, size, date, practice task) is saved last, so a half-finished download never shows in the list.
 const DOWNLOADS = 'skillstair-downloads-v1'
-const OUT_OF_SPACE = 'Your device is out of space. Delete a download or free some space, then try again.'
+const OUT_OF_SPACE = 'Your phone is full. Delete a download or free some space, then try again.'
 
 export type Download = { lessonId: number; title: string; module: string; position: number; quality: 'normal' | 'low'; bytes: number; savedAt: string; practiceTask: string; hasQuiz: boolean; hasCaptions: boolean; minutes: number | null }
 type DownloadState = { items: Download[]; active: Map<number, number | null>; loaded: boolean } // active: lesson id -> percent (null = size unknown)
@@ -509,9 +517,9 @@ export async function downloadLesson(lesson: Row, videoUrl: string, quality: 'no
   const id = lesson.id as number
   const user = userNow()
   const box = await downloadBox().catch(() => null)
-  if (!user) throw new Error('Please sign in to download lessons.')
-  if (!box) throw new Error('This browser cannot keep lessons for offline use.')
-  if (!navigator.onLine) throw new Error("You're offline. Connect to the internet to download.")
+  if (!user) throw new Error('Sign in first, then you can download lessons.')
+  if (!box) throw new Error("This browser can't save lessons for offline. Try another browser.")
+  if (!navigator.onLine) throw new Error("You're offline right now. Connect to the internet to download.")
   if (downloadControls.has(id)) return 'cancelled'
   const control = new AbortController()
   downloadControls.set(id, control)
@@ -556,7 +564,7 @@ export async function downloadLesson(lesson: Row, videoUrl: string, quality: 'no
     await Promise.all((['video', 'captions', 'meta'] as const).map((part) => box.delete(partKey(user, id, part)))).catch(() => undefined)
     if (control.signal.aborted) return 'cancelled'
     if (err instanceof DOMException && err.name === 'QuotaExceededError') throw new Error(OUT_OF_SPACE)
-    throw new Error('We could not download the lesson. Check your internet and try again.')
+    throw new Error("Hmm, that download didn't finish. Check your connection and try again.")
   } finally {
     downloadControls.delete(id)
     const active = new Map(downloadState.active)
@@ -591,7 +599,7 @@ export async function openDownload(lessonId: number) {
   const box = await downloadBox()
   const user = userNow()
   const video = await box?.match(partKey(user, lessonId, 'video'))
-  if (!video) throw new Error('This lesson is not saved on this device any more. Download it again.')
+  if (!video) throw new Error("This lesson isn't saved on your device any more. Download it again.")
   const captions = await box?.match(partKey(user, lessonId, 'captions'))
   const videoUrl = URL.createObjectURL(await video.blob())
   const captionsUrl = captions ? URL.createObjectURL(new Blob([await captions.text()], { type: 'text/vtt' })) : ''
@@ -1017,7 +1025,7 @@ export async function saveProfile(change: Row) {
 }
 
 const PHOTOS = 'avatars' // the Supabase Storage bucket for profile photos
-const PHOTO_FAILED = "We couldn't save your photo, so nothing was changed. Please try again."
+const PHOTO_FAILED = "We couldn't save your photo, so nothing changed. Try again?"
 
 // Photos are kept in Supabase Storage. These two calls do what supabase-js did: upload one file (as a form, with a one year cache time), delete files by name.
 async function storageCall(method: 'POST' | 'DELETE', path: string, body: FormData | string) {
@@ -1045,7 +1053,7 @@ const photoName = (url: string) => url.split(`/object/public/${PHOTOS}/`)[1] ?? 
 // If anything fails, the old photo stays and an error is thrown.
 export async function savePhoto(photo: Blob, oldUrl: string) {
   const { id } = await whoAmI()
-  if (!id) throw new Error('Please sign in again.')
+  if (!id) throw new Error('Your sign-in ran out. Please sign in again.')
   const name = `${id}/photo-${Date.now()}.${photo.type === 'image/webp' ? 'webp' : 'jpg'}`
   try {
     await uploadPhoto(name, photo)
@@ -1066,7 +1074,7 @@ export async function removePhoto(oldUrl: string) {
   try {
     await saveProfile({ avatar_url: '' })
   } catch {
-    throw new Error("We couldn't remove your photo. Please try again.")
+    throw new Error("We couldn't remove your photo. Try again?")
   }
   if (photoName(oldUrl)) await deletePhoto(photoName(oldUrl)).catch(() => undefined)
 }

@@ -43,12 +43,12 @@ export default function Opportunities() {
       </div>
 
       {error && <p role="alert" className="card text-danger-text">{error}</p>}
-      {!list && !error && <div className="grid gap-4 lg:grid-cols-2 lg:gap-6" role="status" aria-label="Loading"><div className="h-36 rounded-3xl skeleton" /><div className="h-36 rounded-3xl skeleton" /><div className="h-36 rounded-3xl skeleton" /><div className="h-36 rounded-3xl skeleton" /></div>}
+      {!list && !error && <div className="grid gap-4 lg:grid-cols-2 lg:gap-6" role="status" aria-label="Getting things ready..."><div className="h-36 rounded-3xl skeleton" /><div className="h-36 rounded-3xl skeleton" /><div className="h-36 rounded-3xl skeleton" /><div className="h-36 rounded-3xl skeleton" /></div>}
       {list?.length === 0 && (
         <div className="card flex flex-col items-center gap-3 py-10 text-center">
           <Steppy mood="sleepy" size={144} />
-          <p className="max-w-sm text-base text-muted">Nothing new yet. Check back soon, or keep learning!</p>
-          <Link to="/learn" {...hot('/learn')} className="btn-blue w-auto px-6">Continue learning</Link>
+          <p className="max-w-sm text-base text-muted">Nothing new here yet. Check back soon, or keep learning in the meantime.</p>
+          <Link to="/learn" {...hot('/learn')} className="btn-blue w-auto px-6">Continue</Link>
         </div>
       )}
       <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">

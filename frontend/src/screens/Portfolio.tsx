@@ -11,7 +11,7 @@ export default function Portfolio() {
   const [problem, setProblem] = useState('')
 
   if (error) return <p role="alert" className="m-5 rounded-xl bg-danger-tint p-4 text-danger-text">{error}</p>
-  if (!page) return <div className="flex flex-col gap-3 m-5" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-40 rounded-3xl skeleton" /><div className="h-24 rounded-2xl skeleton" /></div>
+  if (!page) return <div className="flex flex-col gap-3 m-5" role="status" aria-label="Getting things ready..."><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-40 rounded-3xl skeleton" /><div className="h-24 rounded-2xl skeleton" /></div>
   const link = `${window.location.origin}/portfolio/${page.id}`
 
   // Turns the public link on or off
@@ -54,13 +54,13 @@ export default function Portfolio() {
         {!id && page.skills.length === 0 && page.projects.length === 0 && (
           <div className="card flex flex-col items-center gap-3 py-8 text-center print:hidden">
             <Steppy mood="sleepy" size={136} />
-            <p className="max-w-sm text-base text-muted">Your portfolio is waiting for its first step. Finish a module and your first skill appears here.</p>
-            <Link to="/learn" className="btn-blue w-auto px-6">Continue learning</Link>
+            <p className="max-w-sm text-base text-muted">Your portfolio is waiting for its first step. Finish a module and your first skill shows up here.</p>
+            <Link to="/learn" className="btn-blue w-auto px-6">Continue</Link>
           </div>
         )}
         <section className="flex flex-col gap-3">
           <h2 className="h2">Skills</h2>
-          {page.skills.length === 0 ? <p className="text-muted">Skills appear here when you finish a whole module.</p> : (
+          {page.skills.length === 0 ? <p className="text-muted">Finish a whole module and your skills show up here.</p> : (
             <ul className="flex flex-wrap gap-2.5">
               {page.skills.map((s: string) => <li key={s} className="rounded-full border border-line bg-card px-4 py-2 text-base">{s}</li>)}
             </ul>
@@ -69,7 +69,7 @@ export default function Portfolio() {
 
         <section className="flex flex-col gap-3">
           <h2 className="h2">Projects</h2>
-          {page.projects.length === 0 ? <p className="text-muted">Finished and reviewed projects appear here.</p> : (
+          {page.projects.length === 0 ? <p className="text-muted">Your finished and reviewed projects show up here.</p> : (
             <ul className="flex flex-col gap-3">
               {page.projects.map((p: Row) => (
                 <li key={p.title} className="card">

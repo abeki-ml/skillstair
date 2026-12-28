@@ -34,7 +34,7 @@ const faqs = [
   { q: 'Do I need a laptop?', a: 'A phone is fine for watching the videos. A laptop is recommended for the practice tasks and the projects.' },
   { q: 'Do I need to know how to code?', a: 'The Machine Learning track is for beginners. A little Python helps, but you learn step by step.' },
   { q: 'What does the AI Project Coach do?', a: 'It gives hints and asks good questions while you build your projects. It does not hand you the finished solution, so the work and the learning stay yours.' },
-  { q: 'How do I get the certificate?', a: 'Finish most of the chapters, pass the final quiz and pass the capstone project. Your certificate has an ID that anyone can check on Skillstair.' },
+  { q: 'How do I get the certificate?', a: 'Finish most of the lessons, pass the final quiz and pass the capstone project. Your certificate has an ID that anyone can check on Skillstair.' },
   { q: 'Are the opportunities real?', a: 'Every opportunity is added by a person, with a note on how it was checked. We never invent opportunities, deadlines or links.' },
   { q: 'Can I look around before I sign up?', a: 'Yes. You can read this page, see the tracks and try a sample question. Create a free account to open the lessons, projects and opportunities.' },
 ]
@@ -239,7 +239,7 @@ function QuizMock() {
   return (
     <div className="card flex w-full max-w-md flex-col gap-3 shadow-pop lg:p-5">
       <div className="flex items-center justify-between">
-        <p className="eyebrow">Knowledge check</p>
+        <p className="eyebrow">Quick check</p>
         <span className="flex gap-1.5">
           {[0, 1, 2].map((i) => (
             <span key={i} className="relative size-3 rounded-full bg-soft">
@@ -559,7 +559,7 @@ export default function Welcome() {
       <Section id="certificate" label="Certificate" title="Proof that anyone can check" tint>
         <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
           <div className="flex flex-col gap-4">
-            <p className="max-w-xl text-lg leading-relaxed text-muted">When you finish the chapters, pass the final quiz and pass the capstone project, you earn a Skillstair certificate. It has its own ID, so an employer can check that it is real.</p>
+            <p className="max-w-xl text-lg leading-relaxed text-muted">When you finish the lessons, pass the final quiz and pass the capstone project, you earn a Skillstair certificate. It has its own ID, so an employer can check that it is real.</p>
             <p className="max-w-xl leading-relaxed text-muted">You also get a public portfolio page and a CV, ready to print or save as a PDF. You choose when your portfolio goes public.</p>
           </div>
           <div {...lean()} className="tilt">

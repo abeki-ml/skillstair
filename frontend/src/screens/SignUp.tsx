@@ -29,13 +29,13 @@ export default function SignUp() {
     try {
       if (mode === 'up') {
         if (await signUp(name, email, password)) navigate('/track')
-        else setInfo('Almost done! Check your email to confirm your account, then sign in.')
+        else setInfo('Nearly there! Check your email and tap the link to confirm your account. Then come back and sign in.')
       } else if (mode === 'in') {
         await signIn(email, password)
         navigate(from ?? '/home')
       } else if (mode === 'reset') {
         await resetPassword(email)
-        setInfo('We sent you an email with a link to reset your password.')
+        setInfo("We've sent you an email with a link to reset your password.")
       } else {
         await setNewPassword(password)
         navigate('/home')
@@ -53,10 +53,10 @@ export default function SignUp() {
         <Link to="/" aria-label="Skillstair home" className="flex min-h-11 w-fit items-center"><Logo light /></Link>
         <div className="mx-auto flex w-full max-w-sm flex-col gap-8 py-10">
           <div className="float-y"><ProgressMock /></div>
-          <SteppySays mood="wave" steppyClass="h-20" className="gap-3">Hi! I'm Steppy. Let's climb to your dream job, one step at a time.</SteppySays>
+          <SteppySays mood="wave" steppyClass="h-20" className="gap-3">Hi, I'm Steppy! Let's climb one small step at a time.</SteppySays>
         </div>
         <div className="flex flex-col gap-2">
-          <p className="max-w-md font-heading text-3xl leading-tight font-semibold tracking-tight">One skill. Three real projects. One step at a time.</p>
+          <p className="max-w-md font-heading text-3xl leading-tight font-semibold tracking-tight">One skill. Three real projects. One small step at a time.</p>
           <p className="text-onblue">Free to start · Works on your phone</p>
         </div>
       </Fluid>
@@ -73,7 +73,7 @@ export default function SignUp() {
         <div className="flex items-end justify-between gap-3 px-5 pb-9">
           <div className="flex flex-col gap-2">
             <Logo light />
-            <p className="max-w-[15rem] text-[15px] leading-snug font-semibold text-onblue">Climb to your dream job, one step at a time.</p>
+            <p className="max-w-[15rem] text-[15px] leading-snug font-semibold text-onblue">Climb one small step at a time.</p>
           </div>
           <Steppy mood="wave" decorative className="h-20 shrink-0" />
         </div>
@@ -91,7 +91,7 @@ export default function SignUp() {
 
       <div>
         <h1 className="h1">{titles[mode]}</h1>
-        <p className="mt-1.5 text-[15px] leading-normal text-muted">{from && mode === 'in' ? 'Please sign in to open that page.' : 'Your progress, projects and certificate are saved here.'}</p>
+        <p className="mt-1.5 text-[15px] leading-normal text-muted">{from && mode === 'in' ? 'Sign in first, then we can open that page for you.' : 'Your lessons, projects and certificate are saved here.'}</p>
       </div>
 
       {(mode === 'up' || mode === 'in') && (
@@ -140,7 +140,7 @@ export default function SignUp() {
         )}
         {info && <p role="status" className="rounded-xl bg-sky p-3 text-sm font-semibold text-link">{info}</p>}
         <button type="submit" disabled={busy} className="btn-blue h-13">
-          {busy ? 'Please wait...' : { up: 'Create account', in: 'Sign in', reset: 'Send reset link', new: 'Save new password' }[mode]}
+          {busy ? 'One moment...' : { up: 'Create account', in: 'Sign in', reset: 'Send reset link', new: 'Save new password' }[mode]}
         </button>
       </form>
 

@@ -75,7 +75,7 @@ export default function ChooseTrack() {
   const [hours, setHours] = useState<number | null>(null)
 
   if (loadError) return <p role="alert" className="m-5 rounded-xl bg-danger-tint p-4 text-danger-text">{loadError}</p>
-  if (!tracks || !me) return <div className="m-5"><div className="flex flex-col gap-4" role="status" aria-label="Loading"><div className="h-10 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-3xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div></div>
+  if (!tracks || !me) return <div className="m-5"><div className="flex flex-col gap-4" role="status" aria-label="Getting things ready..."><div className="h-10 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-3xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div></div>
   const open = tracks.filter((t: { status: string }) => t.status === 'active')
   const chosen = tracks.find((t: { id: string }) => t.id === (picked || open[0]?.id))
 
@@ -116,7 +116,7 @@ export default function ChooseTrack() {
       setBusy(false)
       next(from)
     } catch {
-      setError("Couldn't save, try again.")
+      setError("We couldn't save that. Try again?")
       setBusy(false)
     }
   }

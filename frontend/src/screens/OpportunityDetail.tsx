@@ -17,7 +17,7 @@ export default function OpportunityDetail() {
   const Glyph = typeIcons[o?.type ?? ''] ?? Briefcase
 
   if (error) return <div className="page-narrow"><p role="alert" className="card text-danger-text">{error}</p><Link to="/opportunities" className="link">Back to opportunities</Link></div>
-  if (!o || !tracks) return <div className="flex flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
+  if (!o || !tracks) return <div className="flex flex-col gap-3" role="status" aria-label="Getting things ready..."><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
   const isSaved = saved ?? o.saved
   const facts = [
     ...(o.event_text ? [{ label: 'When', value: o.event_text, hot: true }] : []),
@@ -94,7 +94,7 @@ export default function OpportunityDetail() {
             {o.official_link ? (
               <a href={o.official_link} target="_blank" rel="noopener noreferrer" className="btn-blue h-13 flex-1 lg:w-auto lg:flex-none lg:px-8">Apply on official page ↗</a>
             ) : (
-              <button type="button" disabled className="btn-blue h-13 flex-1 lg:w-auto lg:flex-none lg:px-8">Official link not added yet</button>
+              <button type="button" disabled className="btn-blue h-13 flex-1 lg:w-auto lg:flex-none lg:px-8">We haven't added the official link yet</button>
             )}
           </div>
         </div>

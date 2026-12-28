@@ -62,11 +62,11 @@ function OfflinePlayer({ item, videoUrl, captionsUrl, onClose }: { item: Downloa
       {watched && (
         <p role="status" className="rounded-xl bg-pale p-3 text-[15px] font-semibold text-link">
           {item.hasQuiz
-            ? online ? 'Watched to the end ✓ The knowledge check is ready.' : "Watched to the end ✓ You're offline. Connect to take the quiz."
-            : online ? 'Watched to the end ✓ Your progress is saved.' : "Watched to the end ✓ You're offline, so we will save your progress when you are back online."}
+            ? online ? 'Watched to the end ✓ Your quick check is ready.' : "Watched to the end ✓ You're offline right now. Connect to the internet to take the quick check."
+            : online ? 'Watched to the end ✓ Your progress is saved.' : "Watched to the end ✓ You're offline right now, so we'll save your progress when you're back online."}
         </p>
       )}
-      {watched && item.hasQuiz && online && <Link to={`/lesson/${item.lessonId}`} className="btn-blue w-auto self-start px-6">Take the knowledge check</Link>}
+      {watched && item.hasQuiz && online && <Link to={`/lesson/${item.lessonId}`} className="btn-blue w-auto self-start px-6">Take the quick check</Link>}
       {item.practiceTask && (
         <div className="rounded-2xl bg-pale p-4">
           <h3 className="font-heading text-base font-semibold">Practice task</h3>
@@ -147,12 +147,12 @@ export default function Downloads() {
       </section>
 
       {!loaded ? (
-        <div className="flex flex-col gap-3" role="status" aria-label="Loading"><div className="h-24 rounded-2xl skeleton" /><div className="h-24 rounded-2xl skeleton" /></div>
+        <div className="flex flex-col gap-3" role="status" aria-label="Getting things ready..."><div className="h-24 rounded-2xl skeleton" /><div className="h-24 rounded-2xl skeleton" /></div>
       ) : items.length === 0 ? (
         <div className="card flex flex-col items-center gap-3 py-8 text-center">
           <Steppy mood="sleepy" size={128} />
-          <h2 className="h3 flex items-center gap-2"><DownloadIcon size={20} aria-hidden="true" />No downloads yet</h2>
-          <p className="max-w-sm text-base text-muted">Open a lesson and tap <b>Download for offline</b>. Then you can watch it with no internet.</p>
+          <h2 className="h3 flex items-center gap-2"><DownloadIcon size={20} aria-hidden="true" />Nothing saved yet</h2>
+          <p className="max-w-sm text-base text-muted">Download a lesson to watch it offline. Open a lesson and tap <b>Download for offline</b>. Then you can watch it with no internet.</p>
           <Link to="/learn" className="btn-blue w-auto px-6">Go to my lessons</Link>
         </div>
       ) : (

@@ -103,13 +103,13 @@ jwks = jwt.PyJWKClient(f"{settings.supabase_url}/auth/v1/.well-known/jwks.json")
 def read_token(request: Request):
     header = request.headers.get("Authorization", "")
     if not header.startswith("Bearer "):
-        raise HTTPException(401, "Please sign in.")
+        raise HTTPException(401, "Please sign in first.")
     token = header[7:]
     try:
         key = jwks.get_signing_key_from_jwt(token).key
         return jwt.decode(token, key, algorithms=["ES256", "RS256"], audience="authenticated")
     except jwt.PyJWTError:
-        raise HTTPException(401, "Your login is not valid. Please sign in again.")
+        raise HTTPException(401, "Your sign-in ran out. Please sign in again.")
 
 
 # Every private route uses this: finds (or creates) the profile of the logged-in user
@@ -131,7 +131,7 @@ def current_user(claims: dict = Depends(read_token), db: Session = Depends(get_d
 # Admin routes use this: only admins pass
 def admin_user(user: Profile = Depends(current_user)):
     if not is_admin_now(user):
-        raise HTTPException(403, "Admins only." if not user.is_admin else "Admins only. You are viewing as a learner: switch back in your profile menu.")
+        raise HTTPException(403, "Only admins can open this." if not user.is_admin else "Only admins can open this. You're viewing as a learner, so switch back in your profile menu.")
     return user
 
 
@@ -196,7 +196,7 @@ def update_me(body: ProfileIn, user: Profile = Depends(current_user), db: Sessio
     if body.full_name is not None:
         name = " ".join(body.full_name.split())
         if not 2 <= len(name) <= 60:
-            raise HTTPException(400, "Your name must be 2 to 60 characters.")
+            raise HTTPException(400, "Your name needs 2 to 60 characters.")
         user.full_name = name
     if body.portfolio_public is not None:
         user.portfolio_public = body.portfolio_public
@@ -208,11 +208,11 @@ def update_me(body: ProfileIn, user: Profile = Depends(current_user), db: Sessio
         # Only a photo inside the learner's own folder of the avatars bucket is accepted (or "" to remove it)
         own_folder = f"{settings.supabase_url.rstrip('/')}/storage/v1/object/public/{AVATAR_BUCKET}/{user.id}/"
         if body.avatar_url and (not body.avatar_url.startswith(own_folder) or ".." in body.avatar_url or len(body.avatar_url) > 500):
-            raise HTTPException(400, "That photo address is not allowed.")
+            raise HTTPException(400, "We can't use that photo address.")
         user.avatar_url = body.avatar_url
     if body.hours_per_week is not None:
         if not 0 <= body.hours_per_week <= 168:
-            raise HTTPException(400, "Study hours per week must be between 0 and 168.")
+            raise HTTPException(400, "Study hours per week should be between 0 and 168.")
         user.hours_per_week = body.hours_per_week or None
     db.commit()
     return profile_json(user)
@@ -223,9 +223,9 @@ def update_me(body: ProfileIn, user: Profile = Depends(current_user), db: Sessio
 def choose_track(body: TrackIn, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     track = db.get(Track, body.track_id)
     if not track:
-        raise HTTPException(404, "We could not find that track.")
+        raise HTTPException(404, "Hmm, we can't find that track.")
     if track.status != "active":
-        raise HTTPException(400, "This track is coming soon. Please choose another one.")
+        raise HTTPException(400, "This track is coming soon. Pick another one for now.")
     user.track_id = track.id
     db.commit()
     return profile_json(user)
@@ -391,9 +391,9 @@ def open_chapter(db: Session, user: Profile, chapter_id: int):
     chapters, done, open_ids = chapter_state(db, user)
     chapter = next((c for c in chapters if c.id == chapter_id), None)
     if not chapter:
-        raise HTTPException(404, "We could not find that chapter.")
+        raise HTTPException(404, "Hmm, we can't find that lesson.")
     if chapter.id not in open_ids:
-        raise HTTPException(403, "Pass the quick check of the lesson before this one first. Then this lesson opens.")
+        raise HTTPException(403, "Pass the quick check on the lesson before this one first. Then this one opens.")
     return chapter, chapters, done
 
 
@@ -448,9 +448,9 @@ def submit_quiz(chapter_id: int, body: QuizIn, user: Profile = Depends(current_u
     chapter, chapters, done = open_chapter(db, user, chapter_id)
     questions = chapter_questions(db, chapter.id)
     if not questions:
-        raise HTTPException(400, "This lesson has no quick check.")
+        raise HTTPException(400, "This lesson doesn't have a quick check.")
     if {q.id for q in questions} != set(body.answers) or any(not 0 <= body.answers[q.id] < len(q.options) for q in questions):
-        raise HTTPException(400, "Please answer every question.")
+        raise HTTPException(400, "Answer every question first, then check.")
     right = sum(q.correct == body.answers[q.id] for q in questions)
     attempt = db.query(QuizAttempt).filter_by(user_id=user.id, chapter_id=chapter.id).first()
     if not attempt:
@@ -476,7 +476,7 @@ def mark_done(chapter_id: int, user: Profile = Depends(current_user), db: Sessio
     first_time = chapter.id not in done
     if first_time:
         if chapter_questions(db, chapter.id):
-            raise HTTPException(400, "Pass the quick check to finish this lesson.")
+            raise HTTPException(400, "Pass the quick check first. Then you can finish this lesson.")
         if not chapter.video_url:
             raise HTTPException(400, "The video for this lesson is coming soon.")
         db.add(ChapterProgress(user_id=user.id, chapter_id=chapter.id))
@@ -506,14 +506,14 @@ def project_summary(db: Session, user: Profile, project: Project, chapters: list
     status = last.status if last and last.status in ("submitted", "reviewed") else "progress" if rows else "open" if unlocked else "locked"
     return {"id": project.id, "position": project.position, "title": project.title, "status": status, "steps_done": len(rows),
             "steps_total": len(project.milestones), "score": last.score if last else None, "pass_percent": project.pass_percent,
-            "capstone": project.marking is not None, "unlocked": unlocked, "unlock_text": f"Unlocks after chapter {unlock.position}" if unlock else ""}
+            "capstone": project.marking is not None, "unlocked": unlocked, "unlock_text": f"Finish Lesson\u00a0{unlock.position} first, then this opens." if unlock else ""}
 
 
 # Finds a project of the learner's track
 def find_project(db: Session, user: Profile, project_id: int):
     project = db.get(Project, project_id)
     if not project or project.track_id != user.track_id:
-        raise HTTPException(404, "We could not find that project.")
+        raise HTTPException(404, "Hmm, we can't find that project.")
     return project
 
 
@@ -531,7 +531,7 @@ def get_project(project_id: int, user: Profile = Depends(current_user), db: Sess
     chapters, done, _ = chapter_state(db, user)
     summary = project_summary(db, user, project, chapters, done)
     if not summary["unlocked"]:
-        raise HTTPException(403, summary["unlock_text"] or "This project is locked.")
+        raise HTTPException(403, summary["unlock_text"] or "Finish the earlier lessons first, then this project opens.")
     rows = my_project_rows(db, user).get(project.id, {})
     milestones = [{"title": m, "status": rows[i].status if i in rows else "todo", "submission": rows[i].submission if i in rows else ""} for i, m in enumerate(project.milestones)]
     messages = db.query(ChatMessage).filter_by(user_id=user.id, kind="coach", project_id=project.id).order_by(ChatMessage.id).all()
@@ -548,14 +548,14 @@ def save_milestone(project_id: int, number: int, body: SubmissionIn, user: Profi
     text = body.submission.strip()
     rows = {r.milestone: r for r in db.query(ProjectProgress).filter_by(user_id=user.id, project_id=project.id)}
     if not 0 <= number < len(project.milestones):
-        raise HTTPException(404, "We could not find that milestone.")
+        raise HTTPException(404, "Hmm, we can't find that milestone.")
     if number > 0 and (number - 1) not in rows:
-        raise HTTPException(400, "Finish the milestone before this one first.")
+        raise HTTPException(400, "Finish the earlier milestone first, then this one opens.")
     if not text or len(text) > 5000:
         raise HTTPException(400, "Write a short note or paste a link (up to 5000 characters).")
     row = rows.get(number)
     if row and row.status == "reviewed":
-        raise HTTPException(400, "This milestone was already reviewed, so it cannot be changed.")
+        raise HTTPException(400, "This milestone has been reviewed already, so it can't be changed.")
     if not row:
         row = ProjectProgress(user_id=user.id, project_id=project.id, milestone=number)
         db.add(row)
@@ -573,7 +573,7 @@ def ask_coach(project_id: int, body: MessageIn, user: Profile = Depends(current_
     detail = get_project(project_id, user, db)
     text = body.message.strip()
     if not text or len(text) > 6000:
-        raise HTTPException(400, "Write a message (up to 6000 characters).")
+        raise HTTPException(400, "Type a message first (up to 6000 characters).")
     return {"reply": ai.coach(db, user, project, db.get(Track, user.track_id).title, detail["current"], text)}
 
 
@@ -638,7 +638,7 @@ def list_opportunities(search: str = "", type: str = "", remote: bool = False, c
 def get_opportunity(opportunity_id: int, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     o = visible_opportunities(db).filter(Opportunity.id == opportunity_id).first()
     if not o:
-        raise HTTPException(404, "We could not find this opportunity. It may have closed.")
+        raise HTTPException(404, "Hmm, we can't find that opportunity. It may have closed.")
     return {**opportunity_json(o, user.track_id, saved_ids(db, user)), "how_checked": o.how_checked}
 
 
@@ -718,7 +718,7 @@ def admin_add(body: OpportunityIn, admin: Profile = Depends(admin_user), db: Ses
 def admin_edit(opportunity_id: int, body: OpportunityIn, admin: Profile = Depends(admin_user), db: Session = Depends(get_db)):
     o = db.get(Opportunity, opportunity_id)
     if not o:
-        raise HTTPException(404, "We could not find this opportunity.")
+        raise HTTPException(404, "Hmm, we can't find that opportunity.")
     check_opportunity(body, db)
     fill_opportunity(o, body)
     db.commit()
@@ -732,17 +732,17 @@ async def admin_flyer(opportunity_id: int, request: Request, admin: Profile = De
     kind = request.headers.get("content-type", "")
     image = await request.body()
     if not o:
-        raise HTTPException(404, "We could not find this opportunity.")
+        raise HTTPException(404, "Hmm, we can't find that opportunity.")
     if kind not in ("image/jpeg", "image/png", "image/webp") or not image or len(image) > 5_000_000:
-        raise HTTPException(400, "Please upload a JPG, PNG or WebP picture under 5 MB.")
+        raise HTTPException(400, "Choose a JPG, PNG or WebP picture under 5 MB.")
     if not settings.supabase_service_role_key:
-        raise HTTPException(503, "Picture upload is not set up yet.")
+        raise HTTPException(503, "Picture upload isn't ready yet. Please try again later.")
     name = f"flyer-{o.id}-{int(now().timestamp())}.{kind.split('/')[1]}"
     headers = {"Authorization": f"Bearer {settings.supabase_service_role_key}", "Content-Type": kind, "x-upsert": "true"}
     try:
         httpx.post(f"{settings.supabase_url}/storage/v1/object/{settings.flyer_bucket}/{name}", headers=headers, content=image, timeout=30).raise_for_status()
     except httpx.HTTPError:
-        raise HTTPException(503, "We could not upload the picture. Please try again.")
+        raise HTTPException(503, "We couldn't upload that picture. Try again?")
     o.flyer_url = f"{settings.supabase_url}/storage/v1/object/public/{settings.flyer_bucket}/{name}"
     db.commit()
     return admin_json(o)
@@ -945,7 +945,7 @@ class GuideIn(BaseModel):
 def check_guide_question(body: GuideIn, db: Session, user: Profile):
     text = body.message.strip()
     if not text or len(text) > 6000:
-        raise HTTPException(400, "Write a question (up to 6000 characters).")
+        raise HTTPException(400, "Type your question first (up to 6000 characters).")
     ai.check_limit(db, user)
     return text
 
@@ -1000,7 +1000,7 @@ def best_quiz_score(db: Session, user: Profile):
 def get_final_quiz(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     track = db.get(Track, user.track_id) if user.track_id else None
     if not track:
-        raise HTTPException(400, "Choose a track first.")
+        raise HTTPException(400, "Pick a track first, then we can go on.")
     questions = [{"id": q.id, "question": q.question, "options": q.options} for q in final_questions(db, track.id)]
     return {"questions": questions, "pass_percent": track.rules.get("final_quiz_pass_percent", 60), "best": best_quiz_score(db, user)}
 
@@ -1029,7 +1029,7 @@ def capstone_score(db: Session, user: Profile):
 def certificate_status(db: Session, user: Profile):
     track = db.get(Track, user.track_id) if user.track_id else None
     if not track:
-        raise HTTPException(400, "Choose a track first.")
+        raise HTTPException(400, "Pick a track first, then we can go on.")
     rules = track.rules
     chapters, done, _ = chapter_state(db, user)
     percent = round(len(done) / len(chapters) * 100) if chapters else 0
@@ -1056,7 +1056,7 @@ def get_certificate(user: Profile = Depends(current_user), db: Session = Depends
 def issue_certificate(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     status = certificate_status(db, user)
     if not status["earned"]:
-        raise HTTPException(400, "You have not met all the certificate rules yet.")
+        raise HTTPException(400, "You're not quite there yet. Finish all the certificate steps first.")
     if not status["certificate"]:
         db.add(Certificate(id="SKL-" + secrets.token_hex(4).upper(), user_id=user.id, track_id=user.track_id))
         db.commit()
@@ -1068,7 +1068,7 @@ def issue_certificate(user: Profile = Depends(current_user), db: Session = Depen
 def verify_certificate(certificate_id: str, db: Session = Depends(get_db)):
     cert = db.get(Certificate, certificate_id.upper())
     if not cert:
-        raise HTTPException(404, "We could not find a certificate with this ID.")
+        raise HTTPException(404, "Hmm, we can't find a certificate with that ID. Check it and try again.")
     return {"valid": True, "name": db.get(Profile, cert.user_id).full_name, "track": db.get(Track, cert.track_id).title, "date": cert.issued_at.date().isoformat()}
 
 
@@ -1081,7 +1081,7 @@ def sample_question(db: Session = Depends(get_db)):
     chapter = db.query(Chapter).join(Track, Track.id == Chapter.track_id).filter(Track.status == "active").order_by(Track.id, Chapter.position).first()
     question = chapter and db.query(QuizQuestion).filter_by(chapter_id=chapter.id).order_by(QuizQuestion.position).first()
     if not question:
-        raise HTTPException(404, "There is no sample question yet.")
+        raise HTTPException(404, "There's no sample question yet.")
     return {"lesson": chapter.title, "track": db.get(Track, chapter.track_id).title, "question": question.question, "options": question.options,
             "correct": question.correct, "explanation": question.explanation}
 
@@ -1121,7 +1121,7 @@ def my_portfolio(user: Profile = Depends(current_user), db: Session = Depends(ge
 def public_portfolio(user_id: str, db: Session = Depends(get_db)):
     user = db.get(Profile, user_id)
     if not user or not user.portfolio_public:
-        raise HTTPException(404, "This portfolio is private or does not exist.")
+        raise HTTPException(404, "This portfolio is private, or it isn't here.")
     return portfolio_of(db, user)
 
 
@@ -1146,7 +1146,7 @@ def admin_reviews(admin: Profile = Depends(admin_user), db: Session = Depends(ge
 def admin_review(row_id: int, body: ScoreIn, admin: Profile = Depends(admin_user), db: Session = Depends(get_db)):
     row = db.get(ProjectProgress, row_id)
     if not row or row.status not in ("submitted", "reviewed"):
-        raise HTTPException(404, "We could not find this submitted project.")
+        raise HTTPException(404, "Hmm, we can't find that project.")
     if not 0 <= body.score <= 100:
         raise HTTPException(400, "The score must be between 0 and 100.")
     row.score, row.status = body.score, "reviewed"

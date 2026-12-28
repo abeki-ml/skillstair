@@ -68,7 +68,7 @@ export default function Profile() {
   }, [preview])
 
   if (error) return <p role="alert" className="card text-danger-text">{error}</p>
-  if (!me || !tracks) return <div className="flex flex-col gap-3" role="status" aria-label="Loading"><div className="h-40 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
+  if (!me || !tracks) return <div className="flex flex-col gap-3" role="status" aria-label="Getting things ready..."><div className="h-40 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
   const name: string = me.full_name || ''
   const track = tracks.find((t: Row) => t.id === me.track_id)
   const since = memberSince(me.created_at)
@@ -80,13 +80,13 @@ export default function Profile() {
     e.target.value = '' // so choosing the same picture again still works
     if (!file) return
     setPhotoProblem('')
-    if (!PHOTO_TYPES.includes(file.type)) return setPhotoProblem('Please choose a JPG, PNG or WebP picture.')
-    if (file.size > MAX_PHOTO_BYTES) return setPhotoProblem('That picture is bigger than 5 MB. Please choose a smaller one.')
+    if (!PHOTO_TYPES.includes(file.type)) return setPhotoProblem('Choose a JPG, PNG or WebP picture.')
+    if (file.size > MAX_PHOTO_BYTES) return setPhotoProblem('That picture is bigger than 5 MB. Choose a smaller one.')
     try {
       const blob = await smallSquarePhoto(file)
       setPreview({ blob, url: URL.createObjectURL(blob) })
     } catch {
-      setPhotoProblem("We couldn't read that picture. Please try another one.")
+      setPhotoProblem("We couldn't read that picture. Try another one?")
     }
   }
 
@@ -122,7 +122,7 @@ export default function Profile() {
   async function saveName(e: React.FormEvent) {
     e.preventDefault()
     const clean = draft.split(/\s+/).filter(Boolean).join(' ')
-    if (clean.length < 2 || clean.length > 60) return setNameProblem('Your name must be 2 to 60 characters.')
+    if (clean.length < 2 || clean.length > 60) return setNameProblem('Your name needs 2 to 60 characters.')
     setNameBusy(true)
     setNameProblem('')
     try {
@@ -130,7 +130,7 @@ export default function Profile() {
       setEditing(false)
       show({ ok: true, text: 'Saved ✓' })
     } catch {
-      setNameProblem("Couldn't save, try again")
+      setNameProblem("We couldn't save that. Try again?")
     }
     setNameBusy(false)
   }
@@ -141,7 +141,7 @@ export default function Profile() {
       await saveProfile(change)
       show({ ok: true, text: 'Saved ✓' })
     } catch {
-      show({ ok: false, text: "Couldn't save, try again" })
+      show({ ok: false, text: "We couldn't save that. Try again?" })
     }
   }
 
@@ -231,7 +231,7 @@ export default function Profile() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-sm font-semibold">Learning track</p>
-            <p className="text-base text-muted">{track ? track.title : 'You have not chosen a track yet'}</p>
+            <p className="text-base text-muted">{track ? track.title : "You haven't picked a track yet"}</p>
           </div>
           <Link to="/track" {...hot('/track')} className="btn-outline w-auto px-5">{track ? 'Change track' : 'Choose a track'}</Link>
         </div>

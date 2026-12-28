@@ -8,7 +8,7 @@ export default function Build() {
   const { data: me } = useGet('/api/me')
 
   if (error) return <p role="alert" className="card text-danger-text">{error}</p>
-  if (!projects || !me) return <div className="flex flex-col gap-6" role="status" aria-label="Loading"><div className="h-10 w-1/3 rounded-xl skeleton" /><div className="h-28 rounded-3xl skeleton" /><div className="grid gap-4 lg:grid-cols-3"><div className="h-48 rounded-3xl skeleton" /><div className="h-48 rounded-3xl skeleton" /><div className="h-48 rounded-3xl skeleton" /></div></div>
+  if (!projects || !me) return <div className="flex flex-col gap-6" role="status" aria-label="Getting things ready..."><div className="h-10 w-1/3 rounded-xl skeleton" /><div className="h-28 rounded-3xl skeleton" /><div className="grid gap-4 lg:grid-cols-3"><div className="h-48 rounded-3xl skeleton" /><div className="h-48 rounded-3xl skeleton" /><div className="h-48 rounded-3xl skeleton" /></div></div>
   const ready = projects.filter((p: Row) => p.status === 'reviewed').length
 
   return (

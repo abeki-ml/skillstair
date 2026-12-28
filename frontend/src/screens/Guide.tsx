@@ -133,7 +133,7 @@ function GuideChat({ variant, lessonId, prefill, onJump }: { variant: 'page' | '
   // No internet and nothing remembered yet: say so plainly (with answers already remembered, the chat opens and sending says it)
   if ((!history || !me) && !online) return <p role="alert" className="card m-4 text-danger-text">You're offline. Connect to ask Steppy.</p>
   if (error) return <p role="alert" className="card text-danger-text">{error}</p>
-  if (!history || !me) return <div className="flex flex-col gap-3 p-1" role="status" aria-label="Loading"><div className="h-16 w-3/4 rounded-3xl skeleton" /><div className="h-24 rounded-3xl skeleton" /></div>
+  if (!history || !me) return <div className="flex flex-col gap-3 p-1" role="status" aria-label="Getting things ready..."><div className="h-16 w-3/4 rounded-3xl skeleton" /><div className="h-24 rounded-3xl skeleton" /></div>
   const firstName = (me.full_name ?? '').split(' ')[0] || 'there'
   const greeting = `Hi ${firstName}! I'm Steppy. I can explain lessons, help with your code, suggest where to start, and find grants, internships and tech events from our own list. What do you need?`
   const shown = new Set((history as Row[]).map((h) => h.mine))
@@ -263,9 +263,9 @@ export default function Guide() {
       <div className="flex items-center gap-4">
         <Steppy mood="avatar" size={56} decorative />
         <div>
-          <p className="eyebrow">Ask Steppy</p>
-          <h1 className="h1">Guide</h1>
-          <p className="mt-1 text-base text-muted">Your helper for lessons, code, where to start and real opportunities.</p>
+          <p className="eyebrow">Your helper</p>
+          <h1 className="h1">Ask Steppy</h1>
+          <p className="mt-1 text-base text-muted">I can help with lessons, code, where to start and real opportunities.</p>
         </div>
       </div>
       <GuideChat variant="page" lessonId={null} />

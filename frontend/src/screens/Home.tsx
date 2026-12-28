@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { ArrowRight, Clock, Flame, Layers, Moon, Play, Smartphone, Sun, Zap } from 'lucide-react'
-import { hot, saveProfile, setTheme, signOut, useToast, useGet, useTheme, warmUp, xpOf, type Row } from '../api'
+import { glue, hot, saveProfile, setTheme, signOut, useToast, useGet, useTheme, warmUp, xpOf, type Row } from '../api'
 import { CountUp, ModuleStairs } from './Learn'
 import { GoalChoices, HoursChoices, Toast } from './ChooseTrack'
 import { Steppy, SteppySays } from '../components/Steppy'
@@ -48,7 +48,7 @@ function Settings({ me }: { me: Row }) {
       show({ ok: true, text: 'Saved ✓' })
     } catch {
       if ('data_saver' in change) localStorage.setItem('dataSaver', dataSaverBefore ? '1' : '0')
-      show({ ok: false, text: "Couldn't save, try again" })
+      show({ ok: false, text: "We couldn't save that. Try again?" })
     }
   }
 
@@ -111,7 +111,7 @@ function LessonThumb({ to, position, minutes }: { to: string; position: number; 
   return (
     <Link to={to} {...hot(to)} tabIndex={-1} aria-hidden="true" className="lift-card group relative block aspect-video overflow-hidden rounded-2xl deep shadow-pop ring-1 ring-white/20">
       <span className="stair-pattern absolute inset-0" />
-      <span className="chip absolute top-3 left-3 bg-white/15 text-white">Chapter {position}</span>
+      <span className="chip absolute top-3 left-3 bg-white/15 text-white">Lesson {position}</span>
       <span className="absolute inset-0 grid place-items-center">
         <span className="grid size-16 place-items-center rounded-full bg-white text-brand shadow-pop transition-transform duration-200 group-hover:scale-110 lg:size-20">
           <Play size={28} fill="currentColor" strokeWidth={0} className="translate-x-0.5" />
@@ -136,7 +136,7 @@ export default function Home() {
   const { data: matched } = useGet('/api/opportunities?limit=3')
 
   if (error) return <p role="alert" className="card text-danger-text">{error}</p>
-  if (!learn || !me || !projects || !matched) return <div className="flex flex-col gap-6" role="status" aria-label="Loading"><div className="h-10 w-2/3 rounded-xl skeleton" /><div className="h-64 rounded-3xl skeleton" /><div className="h-48 rounded-3xl skeleton" /></div>
+  if (!learn || !me || !projects || !matched) return <div className="flex flex-col gap-6" role="status" aria-label="Getting things ready..."><div className="h-10 w-2/3 rounded-xl skeleton" /><div className="h-64 rounded-3xl skeleton" /><div className="h-48 rounded-3xl skeleton" /></div>
   if (!learn.track) return <Navigate to="/track" replace />
   const stairs: Row[] = learn.steps.filter((step: Row) => step.kind === 'module')
   const xp = xpOf(learn.done, stairs.filter((mod: Row) => mod.status === 'done').length)
@@ -160,7 +160,7 @@ export default function Home() {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="h1">{greeting()}, {firstName} <span aria-hidden="true">👋</span></h1>
-          <p className="mt-1 text-base text-muted">{learn.next ? 'One lesson a day is all it takes.' : 'You finished every chapter. Well done!'}</p>
+          <p className="mt-1 text-base text-muted">{learn.next ? glue(learn.done === 0 ? `Ready for Lesson ${learn.next.position}? Let's start.` : `Ready for Lesson ${learn.next.position}?`) : 'You finished every lesson. Well done!'}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="chip bg-accent-tint text-accent-text shadow-card">
@@ -187,7 +187,7 @@ export default function Home() {
           <div className="flex flex-col gap-5">
             <div>
               <p className="text-xs font-bold tracking-widest text-onblue uppercase">{learn.next ? 'Continue where you left off' : 'Course complete'}</p>
-              <h2 className="mt-2 mb-2 font-heading text-[26px] leading-tight font-semibold tracking-tight lg:text-4xl">{learn.next ? learn.next.title : 'All chapters done'}</h2>
+              <h2 className="mt-2 mb-2 font-heading text-[26px] leading-tight font-semibold tracking-tight lg:text-4xl">{learn.next ? learn.next.title : 'All lessons done'}</h2>
               <p className="text-base text-onblue">{learn.track.title}{learn.next && ` · ${learn.next.module}`}</p>
             </div>
             <div>
@@ -195,7 +195,7 @@ export default function Home() {
                 <div className="fill h-full rounded-full bg-white" style={{ width: `${Math.max(learn.percent, 2)}%` }} />
               </div>
               <div className="mt-2 flex justify-between text-sm text-onblue">
-                <span>{learn.done} of {learn.total} chapters</span>
+                <span>{glue(`${learn.done} of ${learn.total} lessons`)}</span>
                 <span className="font-bold text-white">{learn.percent}%</span>
               </div>
             </div>
@@ -204,7 +204,7 @@ export default function Home() {
               : <p className="text-sm text-onblue">Want to know how long it could take? <button type="button" onClick={() => document.getElementById('settings')?.scrollIntoView()} className="inline-flex min-h-11 items-center font-semibold underline">Set your study hours</button>.</p>)}
             <Link to={nextTo} {...hot(nextTo)} className="btn-light h-14 text-lg lg:w-auto lg:self-start lg:px-10">
               <Play size={18} aria-hidden="true" fill="currentColor" strokeWidth={0} />
-              {learn.next ? 'Continue lesson' : 'See your certificate'}
+              {learn.next ? 'Continue' : 'See your certificate'}
             </Link>
           </div>
         </div>
@@ -232,7 +232,7 @@ export default function Home() {
               <span key={i} className={`flex size-10 items-center justify-center rounded-full text-sm font-bold ${learn.week[i] ? 'bg-brand text-white shadow-card' : 'bg-soft text-muted'}`}>{d}</span>
             ))}
           </div>
-          <p className="small text-muted">{learn.streak > 0 ? `You are on a ${learn.streak}-day streak. Keep it going!` : 'Study today to start a streak.'}</p>
+          <p className="small text-muted">{learn.streak > 0 ? `You're on a ${learn.streak}-day streak. Keep it going!` : 'Study today to start a streak.'}</p>
         </section>
       </div>
 

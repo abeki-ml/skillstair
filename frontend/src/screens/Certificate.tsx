@@ -29,7 +29,7 @@ export default function Certificate() {
   const [problem, setProblem] = useState('')
 
   if (error) return <div className="page-narrow p-5"><p role="alert" className="card text-danger-text">{error}</p><Link to="/" className="link">Go to Skillstair</Link></div>
-  if (!data) return <div className="flex flex-col gap-3 p-5" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-40 rounded-3xl skeleton" /><div className="h-24 rounded-2xl skeleton" /></div>
+  if (!data) return <div className="flex flex-col gap-3 p-5" role="status" aria-label="Getting things ready..."><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-40 rounded-3xl skeleton" /><div className="h-24 rounded-2xl skeleton" /></div>
   const cert = id ? { id: id.toUpperCase(), date: data.date } : data.certificate
 
   // Gets the certificate once every rule is met
@@ -89,7 +89,7 @@ export default function Certificate() {
           {problem && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{problem}</p>}
           {!cert && (data.earned
             ? <button type="button" onClick={claim} className="btn-blue h-13">Get my certificate</button>
-            : <p className="text-base leading-normal text-muted print:hidden">Keep going. When all three rules are met, your certificate appears here.</p>)}
+            : <p className="text-base leading-normal text-muted print:hidden">Keep going! Once you've met all three rules, your certificate shows up here.</p>)}
           {cert && (
             <div className="flex flex-col gap-3 print:hidden">
               <p className="text-base leading-normal text-muted">Anyone can check this certificate is real with its ID: {window.location.origin}/verify/{cert.id}</p>

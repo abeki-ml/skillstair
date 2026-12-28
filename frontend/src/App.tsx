@@ -69,7 +69,7 @@ const tabs = [
   { to: '/home', label: 'Home', tab: 'Home', icon: House },
   { to: '/learn', label: 'Learn', tab: 'Learn', icon: BookOpen },
   { to: '/build', label: 'Build', tab: 'Build', icon: Layers },
-  { to: '/opportunities', label: 'Opportunities', tab: 'Jobs', icon: Briefcase },
+  { to: '/opportunities', label: 'Opportunities', tab: 'Opportunities', icon: Briefcase },
   { to: '/guide', label: 'Ask Steppy', tab: 'Steppy', icon: MessageCircle },
 ]
 
@@ -169,7 +169,7 @@ function ProfileMenu({ name, photo, onLeave, placement, adminAccount }: { name: 
           {adminAccount && (
             <button type="button" role="menuitemcheckbox" aria-checked={viewingAsLearner()} onClick={() => setViewAsLearner(!viewingAsLearner())} className={row}>
               <Eye size={18} aria-hidden="true" />
-              <span className="flex min-w-0 flex-1 flex-col leading-tight"><span>View as learner</span><span className="text-xs font-normal text-muted">{viewingAsLearner() ? 'On: normal lesson locks' : 'See the app like a learner does'}</span></span>
+              <span className="flex min-w-0 flex-1 flex-col leading-tight"><span>View as learner</span><span className="text-xs font-normal text-muted">{viewingAsLearner() ? 'On: lessons open in order, like for a learner' : 'See the app like a learner does'}</span></span>
               <span aria-hidden="true" className={`flex h-6 w-10 shrink-0 items-center rounded-full p-0.5 ${viewingAsLearner() ? 'bg-brand' : 'bg-line-dark'}`}><span className={`size-5 rounded-full bg-white shadow transition-transform ${viewingAsLearner() ? 'translate-x-4' : ''}`} /></span>
             </button>
           )}
@@ -395,7 +395,7 @@ export default function App() {
     </Suspense>
   )
 
-  if (loggedIn === null) return <p className="p-5 text-muted">Loading...</p>
+  if (loggedIn === null) return <p className="p-5 text-muted">Getting things ready...</p>
   // Anyone not signed in who opens a private page is asked to sign in first (and is brought back to the page afterwards)
   if (!loggedIn && !isPublic(pathname)) return <Navigate to="/signup" state={{ from: pathname }} replace />
 
@@ -418,7 +418,7 @@ export default function App() {
       )}
       {loggedIn && viewingAsLearner() && (
         <div role="status" className="flex shrink-0 flex-wrap items-center justify-center gap-x-3 bg-brand px-4 py-1 text-sm font-semibold text-white print:hidden">
-          <span className="flex items-center gap-2"><Eye size={16} aria-hidden="true" />You are viewing Skillstair as a learner. Lessons are locked in order and admin tools are hidden.</span>
+          <span className="flex items-center gap-2"><Eye size={16} aria-hidden="true" />You're viewing Skillstair as a learner. Lessons open in order and admin tools are hidden.</span>
           <button type="button" onClick={() => setViewAsLearner(false)} className="flex min-h-11 items-center underline">Back to admin view</button>
         </div>
       )}

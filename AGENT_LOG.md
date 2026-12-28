@@ -726,3 +726,40 @@ Playwright opened https://healthidentitydirectory.com/patients again (it opened 
 - **No orphan words:** `text-wrap: balance` on all headings, `text-wrap: pretty` on paragraphs, list items and FAQ questions (global rules at the top of `index.css`). Word pairs that belong together are glued with a non-breaking space; see the word list in Part 4 (the `glue()` helper).
 - Plus Jakarta Sans is a variable font from 600 to 800, so 600 is a real weight (no fake bold). The wordmark "skillstair" is semibold now, like all headings.
 - 8 px spacing is applied in the new copy (headline to subheading 12 to 16 px, subheading to buttons 28 px, sections 64 px or more apart).
+
+## Part 4: Conversational voice
+**Rules I wrote by:** talk to one learner ("you"), contractions, short sentences, plain words, a little warmth. Warmth goes into celebrations and tips; errors stay calm and say what to do next (no jokes, no "!" in errors: Mailchimp and Google's advice, see Part 1). Banned words (unlock, empower, revolutionise, seamless, leverage, cutting-edge, journey, robust, elevate): none were used in the app except "unlock", which is now gone from everything a learner reads (code comments and variable names still say `unlocked`; that is code, not copy). I also asked Steppy and the Project Coach (the AI) to talk like a friendly tutor and avoid these words (`backend/ai.py`).
+
+**What was rewritten:** every error from `api.ts` (sign-in, network, offline, downloads, photos), every message the backend sends to the learner (34 messages in `main.py`), loading texts, empty states, quiz feedback, locked-lesson messages, sign-in messages, notices. Examples:
+| Before | After |
+|---|---|
+| Wrong email or password. Please try again. | That email and password don't match. Try again? |
+| We could not reach the server. Check your internet and try again. | Hmm, your internet dropped. Check your connection and try again. |
+| Pass the previous quiz to unlock | Pass the quick check before it first |
+| Unlocks after chapter 17 | Finish Lesson 17 first, then this opens. |
+| This lesson is locked. Pass the quiz of X (2 of 3 right) and it opens. | Finish X first: pass its quick check (2 of 3 right), then this one opens. |
+| No downloads yet | Nothing saved yet (+ "Download a lesson to watch it offline.") |
+| Loading | Getting things ready... / Getting your lesson ready... |
+| So close! Try again, you've got this. | So close! Have another go. You've got this. |
+| Home: "One lesson a day is all it takes." | Home: "Ready for Lesson 4?" (by progress) |
+
+Honesty note: your example "Hmm, your internet dropped. We'll try again in a moment." promises an automatic retry. The app does not retry by itself (it waits for you, and saves your progress when you're back online), so I wrote "Check your connection and try again." instead, so we never promise something we don't do.
+`NOT_SET_UP` (the "GROQ_API_KEY is empty" message) stays technical on purpose: it tells you, the developer, what to fix, and a test checks it.
+
+**Word list (one word for one thing, everywhere):**
+| Use | Never use |
+|---|---|
+| **Continue** (carry on / next lesson) | Resume, Proceed, Next lesson |
+| **Lesson** (one video + quick check); **Module** (a group of lessons); **Part** (a section inside one video) | Chapter (for lessons) |
+| **Quick check** (after each lesson); **final quiz** (end of the track) | Knowledge check, Quiz (for the lesson one) |
+| **Try again** / "Have another go" | Retake, Redo |
+| **Mark as done** | Mark complete |
+| **Sign in** / **Create account** | Log in, Register |
+| **Ask Steppy** (the helper) | Guide, AI Guide, Chatbot |
+| **Download** (save a lesson for offline) | Save offline, Cache |
+| **Opens / opened** (a lesson becomes available) | Unlock(ed), Locked out |
+| **Opportunities** | Jobs (in the tab bar), Listings |
+| **Let's start** (very first time), **Continue** (after that) | Begin |
+Word glue (non-breaking space): the `glue()` helper in `api.ts` keeps "Lesson 3", "Module 1", "Steppy says", "6 min", "5 hours", "3 of 41" on one line; it is used on Home and Learn and in new copy (`&nbsp;` in static text).
+
+**Emails (by hand):** the sign-up, "confirm your email" and "reset your password" emails are written in your Supabase dashboard (Authentication > Email Templates), not in this code. Suggested words: Confirm: subject "Welcome to Skillstair. One quick tap to confirm", body "Hi! Tap the button to confirm your email and start your first lesson." Reset: subject "Let's get you back in", body "No stress, it happens. Tap the button to choose a new password. If you didn't ask for this, you can ignore this email."

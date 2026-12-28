@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { m, useReducedMotion } from 'motion/react'
 import { Award, Check, ChevronLeft, ClipboardCheck, Download, Layers, Lock, Play, type LucideIcon } from 'lucide-react'
-import { hot, send, useDownloads, useGet, type Row } from '../api'
+import { glue, hot, send, useDownloads, useGet, type Row } from '../api'
 import { StairMascot } from './Welcome'
 import { Steppy } from '../components/Steppy'
 
@@ -117,9 +117,9 @@ function LockedChapter({ chapter, previousTitle }: { chapter: Row; previousTitle
     <>
       <button type="button" onClick={() => setWhy(!why)} aria-expanded={why} className="flex min-h-11 w-full items-center gap-2 text-left text-[15px] text-muted hover:text-ink">
         <span className="w-5"><Lock size={16} aria-hidden="true" /></span>
-        <span className="min-w-0 flex-1">{chapter.position}. {chapter.title}<span className="block text-xs">Pass the previous quiz to unlock</span></span>
+        <span className="min-w-0 flex-1">{chapter.position}. {chapter.title}<span className="block text-xs">Pass the quick check before it first</span></span>
       </button>
-      {why && <p role="status" className="mb-2 rounded-xl bg-sky p-3 text-sm text-link">This lesson is locked. Pass the quiz of <strong>{previousTitle}</strong> (2 of 3 right) and it opens.</p>}
+      {why && <p role="status" className="mb-2 rounded-xl bg-sky p-3 text-sm text-link">Finish <strong>{previousTitle}</strong> first: pass its quick check (2 of 3 right), then this one opens.</p>}
     </>
   )
 }
@@ -139,7 +139,7 @@ function Path() {
   const order: Row[] = (data?.steps ?? []).filter((st: Row) => st.kind === 'module').flatMap((st: Row) => st.chapters)
 
   if (error) return <p role="alert" className="card text-danger-text">{error}</p>
-  if (!data) return <div className="grid gap-6 lg:grid-cols-[320px_1fr]" role="status" aria-label="Loading"><div className="h-96 rounded-3xl skeleton" /><div className="flex flex-col gap-4"><div className="h-32 rounded-3xl skeleton" /><div className="h-32 rounded-3xl skeleton" /><div className="h-32 rounded-3xl skeleton" /></div></div>
+  if (!data) return <div className="grid gap-6 lg:grid-cols-[320px_1fr]" role="status" aria-label="Getting things ready..."><div className="h-96 rounded-3xl skeleton" /><div className="flex flex-col gap-4"><div className="h-32 rounded-3xl skeleton" /><div className="h-32 rounded-3xl skeleton" /><div className="h-32 rounded-3xl skeleton" /></div></div>
   if (!data.track) return <Navigate to="/track" replace />
 
   return (
@@ -152,15 +152,15 @@ function Path() {
         <div className="flex items-center gap-4">
           <Ring percent={data.percent} />
           <div>
-            <p className="text-[15px] font-semibold">{data.done} of {data.total} chapters</p>
-            <p className="mt-1 text-sm text-muted">{data.needed} chapters needed for the certificate</p>
+            <p className="text-[15px] font-semibold">{glue(`${data.done} of ${data.total} lessons`)}</p>
+            <p className="mt-1 text-sm text-muted">{data.needed} lessons needed for your certificate</p>
           </div>
         </div>
-        <div className="h-2.5 overflow-hidden rounded-full bg-soft" role="progressbar" aria-valuenow={data.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Chapters finished">
+        <div className="h-2.5 overflow-hidden rounded-full bg-soft" role="progressbar" aria-valuenow={data.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Lessons finished">
           <div className="fill h-full rounded-full bg-brand" style={{ width: `${data.percent}%` }} />
         </div>
         <ModuleStairs modules={data.steps.filter((step: Row) => step.kind === 'module')} height={170} remember={data.track.id} />
-        {data.next && <Link to={`/lesson/${data.next.id}`} {...hot(`/lesson/${data.next.id}`)} className="btn-blue">Continue chapter {data.next.position}</Link>}
+        {data.next && <Link to={`/lesson/${data.next.id}`} {...hot(`/lesson/${data.next.id}`)} className="btn-blue">Continue with Lesson {data.next.position}</Link>}
         <Link to="/track" {...hot('/track')} className="link text-sm">Change track</Link>
       </section>
 
@@ -182,13 +182,13 @@ function Path() {
               {step.status === 'current' && <p className="eyebrow text-link">In progress</p>}
               <h2 className="h3">{step.title}</h2>
               <p className="text-[15px] text-muted">
-                {step.status === 'current' && data.next ? `Chapter ${data.next.position} · ${data.next.title}` : `${step.done} of ${step.total} chapters${step.status === 'done' ? ' · Completed' : ''}`}
+                {step.status === 'current' && data.next ? `Lesson ${data.next.position} · ${data.next.title}` : `${step.done} of ${step.total} lessons${step.status === 'done' ? ' · Completed' : ''}`}
               </p>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-soft" aria-hidden="true">
                 <div className="fill h-full rounded-full bg-brand" style={{ width: `${step.total ? Math.round((step.done / step.total) * 100) : 0}%` }} />
               </div>
               <details open={step.chapters.some((c: Row) => String(c.id) === justDone)}>
-                <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-link">See chapters</summary>
+                <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-link">See lessons</summary>
                 <ul className="flex flex-col">
                   {step.chapters.map((c: Row) => (
                     <li key={c.id}>
@@ -218,7 +218,7 @@ function Path() {
           <Dot icon={look.certificate.icon} circle={look.certificate.circle} />
           <div>
             <h2 className="h3">Certificate</h2>
-            <p className="text-[15px] text-muted">Your chapters, final quiz and capstone</p>
+            <p className="text-[15px] text-muted">Your lessons, the final quiz and your capstone project</p>
             <Link to="/certificate" className="link text-sm">See your progress</Link>
           </div>
         </li>
@@ -235,7 +235,7 @@ function FinalQuiz() {
   const [problem, setProblem] = useState('')
 
   if (error) return <p role="alert" className="card text-danger-text">{error}</p>
-  if (!quiz) return <div className="flex flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
+  if (!quiz) return <div className="flex flex-col gap-3" role="status" aria-label="Getting things ready..."><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
 
   // Sends the answers to be marked
   async function submit(e: React.FormEvent) {
@@ -272,7 +272,7 @@ function FinalQuiz() {
             <Steppy mood={!result ? 'think' : result.score >= quiz.pass_percent ? 'celebrate' : 'encourage'} size={88} decorative />
             <p>
               {!result && 'Take your time and think about each answer. You can try again, so no stress.'}
-              {result && `You scored ${result.score}%. ${result.score >= quiz.pass_percent ? 'You passed!' : `You need ${quiz.pass_percent}% to pass. So close! Try again, you've got this.`}`}
+              {result && `You scored ${result.score}%. ${result.score >= quiz.pass_percent ? 'You passed!' : `You need ${quiz.pass_percent}% to pass. So close! Have another go. You've got this.`}`}
             </p>
           </div>
           <form onSubmit={submit} className="flex flex-col gap-4">

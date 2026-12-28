@@ -15,7 +15,7 @@ export default function Project() {
   const [busy, setBusy] = useState(false)
 
   if (error) return <div className="page-narrow"><p role="alert" className="card text-danger-text">{error}</p><Link to="/build" className="link">Back to Build</Link></div>
-  if (!project) return <div className="flex flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
+  if (!project) return <div className="flex flex-col gap-3" role="status" aria-label="Getting things ready..."><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
   const messages = [...project.messages, ...chat]
   const reviewed = project.status === 'reviewed'
 
@@ -92,7 +92,7 @@ export default function Project() {
                 <button type="submit" className="btn-blue">{project.current === project.steps_total - 1 ? 'Submit for review' : 'Save milestone'}</button>
               </form>
             )}
-            {project.status === 'submitted' && <p role="status" className="mt-4 rounded-xl bg-sky p-3 text-sm font-semibold text-link">Sent for review. We will mark it soon.</p>}
+            {project.status === 'submitted' && <p role="status" className="mt-4 rounded-xl bg-sky p-3 text-sm font-semibold text-link">Sent! We'll look at it soon.</p>}
             {reviewed && <p role="status" className="mt-4 rounded-xl bg-sky p-3 text-sm font-semibold text-link">Reviewed{project.score !== null ? `: ${project.score}%` : ''}.</p>}
           </section>
 
@@ -120,7 +120,7 @@ export default function Project() {
           {messages.length === 0 && (
             <div className="flex flex-col items-center gap-2 rounded-xl bg-pale p-4 text-center">
               <Steppy mood="think" size={130} />
-              <p className="text-[15px] text-muted">No feedback yet. Let's think it through together: ask the coach for a hint, or paste your work to get it checked.</p>
+              <p className="text-[15px] text-muted">Nothing to review yet. Ask the coach for a hint, or paste your work and we'll look at it together.</p>
               <button type="button" onClick={() => { setText('Can I have a hint for my current milestone?'); document.getElementById('coach')?.focus() }} className="btn-blue w-auto px-6">Ask for a hint</button>
             </div>
           )}
