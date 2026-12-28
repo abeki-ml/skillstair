@@ -1,0 +1,14 @@
+// Cloudflare Worker settings for the website (a Worker with static assets, no Worker code).
+// "name" must be the name of the Worker in the Cloudflare dashboard.
+{
+  "name": "skillstair",
+  // The Cloudflare runtime behaves as it did on this day
+  "compatibility_date": "2026-12-28",
+  "assets": {
+    // The finished website: "npm run build" writes it here
+    "directory": "./dist",
+    // An address that is not a real file (like /learn) opens index.html with status 200, so the app's own routes work when typed or reloaded.
+    // Real files (code, styles, fonts, course.json, sw.js) are still sent as they are.
+    "not_found_handling": "single-page-application"
+  }
+}

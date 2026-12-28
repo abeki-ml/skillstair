@@ -94,7 +94,8 @@ Screens (`screens/`):
 - `AGENT_LOG.md`: a log of every step.
 - `README.md`: how to run and deploy.
 - `render.yaml`: backend deploy settings (Render).
-- `frontend/public/_headers`: cache rules for the live website (Cloudflare reads it). The website calls the backend directly at `VITE_API_URL`, so the backend allows the website's address with `ALLOWED_ORIGINS` (CORS, `read_allowed_origins` in `main.py`).
+- `frontend/wrangler.jsonc`: the Cloudflare Worker for the website (name `skillstair`, files from `./dist`, and `single-page-application` so an app address like `/learn` opens `index.html`).
+- `frontend/public/_headers`: cache rules for the live website (Cloudflare reads it from `dist`). The website calls the backend directly at `VITE_API_URL`, so the backend allows the website's address with `ALLOWED_ORIGINS` (CORS, `read_allowed_origins` in `main.py`).
 - `DEPLOY.md`: the step-by-step guide to put the app live (Render, Cloudflare, Supabase, R2).
 
 ## Motion

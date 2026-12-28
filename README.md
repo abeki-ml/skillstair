@@ -276,7 +276,7 @@ If "Download for offline" says "We could not download the lesson", the CORS poli
 
 ## Put it live (you do these steps)
 
-The full beginner guide, with every setting to choose and every variable name, is in **[DEPLOY.md](DEPLOY.md)**. In short: Render runs the backend (`render.yaml`), Cloudflare Pages serves the frontend (`frontend/public/_headers` keeps the cache rules), Supabase keeps the database and login, and Cloudflare R2 keeps the videos.
+The full beginner guide, with every setting to choose and every variable name, is in **[DEPLOY.md](DEPLOY.md)**. In short: Render runs the backend (`render.yaml`), a Cloudflare Worker with static assets serves the frontend (`frontend/wrangler.jsonc` makes app routes open `index.html`; `frontend/public/_headers` keeps the cache rules), Supabase keeps the database and login, and Cloudflare R2 keeps the videos.
 
 ## Test the live app on a phone
 

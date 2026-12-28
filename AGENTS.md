@@ -46,7 +46,7 @@ backend/
   .env.example      names of the settings needed (no real values)
 BUILD_PROMPTS.md (the build plan: read it, never edit it),
 AGENTS.md, AGENT_LOG.md, README.md, CODE_GUIDE.md,
-render.yaml, DEPLOY.md and frontend/public/_headers (Stage 9 / first deployment; Cloudflare replaced Vercel, so frontend/vercel.json is gone),
+render.yaml, DEPLOY.md, frontend/wrangler.jsonc and frontend/public/_headers (Stage 9 / first deployment; the website is a Cloudflare Worker with static assets, and frontend/vercel.json is gone),
 design/ (reference only, never edit),
 docs/design-research.md (design research notes)
 tools/make_captions.py (helper script for Faridat's laptop only, NOT part of the app: makes .vtt captions with faster-whisper)

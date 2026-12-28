@@ -1641,9 +1641,21 @@ def test_cloudflare_headers_cache_rules():
     # the page, the service worker and the app's own routes (like /home) are never kept
     for path in ("/", "/index.html", "/sw.js", "/home", "/lesson/sample-1"):
         assert headers_for(path) == {"Cache-Control": "no-cache"}, path
-    # SPA fallback: Cloudflare opens index.html for any address that is not a file, but only when the site has NO 404.html
-    public = Path(__file__).resolve().parent.parent / "frontend" / "public"
-    assert not (public / "404.html").exists() and not (public.parent / "vercel.json").exists()
+    assert not (Path(__file__).resolve().parent.parent / "frontend" / "vercel.json").exists()
+
+
+# The Worker settings: the Worker is named "skillstair", serves ./dist, and any address that is not a real file opens index.html (so /learn works when typed or reloaded)
+def test_wrangler_config_is_a_single_page_app():
+    import json as jsonlib
+    import re
+    frontend = Path(__file__).resolve().parent.parent / "frontend"
+    text = "\n".join(line for line in (frontend / "wrangler.jsonc").read_text(encoding="utf-8").splitlines() if not line.strip().startswith("//"))
+    config = jsonlib.loads(re.sub(r",(\s*[}\]])", r"\1", text))
+    assert config["name"] == "skillstair" and config["assets"]["directory"] == "./dist"
+    assert config["assets"]["not_found_handling"] == "single-page-application" and "main" not in config
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", config["compatibility_date"])
+    # no _redirects file (a Worker cannot rewrite with it) and no 404.html (that would switch the single-page fallback off)
+    assert not (frontend / "public" / "_redirects").exists() and not (frontend / "public" / "404.html").exists()
 
 
 # The CORS setting: addresses separated by commas, spaces and a slash at the end are ignored

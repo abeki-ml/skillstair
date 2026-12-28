@@ -1,7 +1,7 @@
 # Cloudflare reads this file: how long browsers and the Cloudflare network may keep each kind of file.
 # Every rule that matches a path is applied, and two Cache-Control values would be JOINED, so each narrower rule first removes ("! Cache-Control")
 # the value given by the first rule ("/*") and then sets its own. Keep the narrower rules BELOW the first one.
-# There is no _redirects file on purpose: a Cloudflare site with no 404.html opens index.html for any address that is not a file (the app's own routes, like /home).
+# There is no _redirects file on purpose. App routes (like /learn) open index.html because of "not_found_handling": "single-page-application" in wrangler.jsonc.
 
 # Every address that is not listed below (the pages, index.html and sw.js): always ask the internet first, so a new release is seen at once
 /*

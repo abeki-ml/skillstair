@@ -4,7 +4,7 @@ Your domain is **skillstair.app** (bought on Cloudflare). The plan:
 
 | Address | What lives there | Service |
 |---|---|---|
-| `https://skillstair.app` | the website (frontend) | **Cloudflare Pages** (free) |
+| `https://skillstair.app` | the website (frontend) | **Cloudflare Worker with static assets** (free), named `skillstair` |
 | `https://www.skillstair.app` | only sends people to `https://skillstair.app` | Cloudflare redirect rule |
 | `https://api.skillstair.app` | the backend (API: lessons, quizzes, AI) | **Render** (free) |
 | (no address) | database, login, pictures | **Supabase** (already set up) |
@@ -12,7 +12,7 @@ Your domain is **skillstair.app** (bought on Cloudflare). The plan:
 
 You only type secret values into the websites of these services, never into the project's files. Never commit `.env` files.
 
-Order of the steps: **0** check, **1** Render, **2** connect `api.skillstair.app`, **3** Cloudflare Pages, **4** connect `skillstair.app` and `www`, **5** Supabase, **6** R2, **7** database content, **8** check on your phone.
+Order of the steps: **0** check, **1** Render, **2** connect `api.skillstair.app`, **3** the Cloudflare Worker, **4** connect `skillstair.app` and `www`, **5** Supabase, **6** R2, **7** database content, **8** check on your phone.
 
 ---
 
@@ -91,24 +91,26 @@ Order of the steps: **0** check, **1** Render, **2** connect `api.skillstair.app
 
 ---
 
-## Step 3. Cloudflare Pages (the website)
+## Step 3. Cloudflare Worker with static assets (the website)
 
-1. Go to https://dash.cloudflare.com > **Workers & Pages** > **Create** > **Pages** > **Connect to Git**.
-   (If the page only offers Workers, look for the small link "Looking to deploy Pages? Get started". This guide is written for Pages.)
-2. Pick the Skillstair repository, then choose:
+The website is a **Worker** named `skillstair` that only serves the finished files from `frontend/dist`. Its settings are in `frontend/wrangler.jsonc` (name, the `./dist` folder, and `"not_found_handling": "single-page-application"`, which opens `index.html` for every app address such as `/learn`, while real files such as the JavaScript, CSS, fonts, `course.json` and `sw.js` are sent as they are).
+
+1. Go to https://dash.cloudflare.com > **Workers & Pages** > **Create application** > **Import a repository (Git)** > pick the Skillstair repository. (The Worker already exists? Open it instead: **Workers & Pages** > `skillstair` > **Settings** > **Build**, and check the same settings.)
+2. The Worker name must be exactly **`skillstair`** (the same as `name` in `frontend/wrangler.jsonc`), or the deploy fails.
+3. Choose these build settings:
 
    | Setting | Choose |
    |---|---|
-   | Project name | `skillstair` (its test address is `https://skillstair.pages.dev`) |
-   | Production branch | `main` |
-   | Framework preset | **React (Vite)** or **None** |
-   | Root directory (advanced) | `frontend` |
+   | Git branch (production) | `main` |
+   | Root directory | `frontend` |
    | Build command | `npm run build` |
-   | Build output directory | `dist` |
+   | Deploy command | `npx wrangler deploy` |
+   | Non-production branch deploy command (if asked) | `npx wrangler versions upload` |
 
-3. Open **Environment variables** and add these (**Production**; add them for Preview too if you use previews):
+   There is **no "output folder" setting** with Workers: the folder `./dist` is written in `frontend/wrangler.jsonc`.
+4. Add the **build variables**. They go in the **Build** section (**Settings** > **Build** > **Variables and secrets**), not in the Worker's normal "Variables and Secrets" for running code. The website has no running code, so only build variables matter. All of them are read while `npm run build` runs:
 
-   | Variable (Cloudflare) | What it is for | Value, or where you find it |
+   | Variable (build) | What it is for | Value, or where you find it |
    |---|---|---|
    | `VITE_API_URL` | where the website finds the backend | `https://api.skillstair.app` (no slash at the end). A live build uses this address even if you forget the variable; set it anyway so it is written down |
    | `VITE_SUPABASE_URL` | login and pictures | Supabase > Project Settings > API > **Project URL** (same as `SUPABASE_URL`) |
@@ -116,9 +118,9 @@ Order of the steps: **0** check, **1** Render, **2** connect `api.skillstair.app
    | `NODE_VERSION` | makes sure the build uses a new enough Node | type `22` |
 
    **Never** put `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL` or `GROQ_API_KEY` in Cloudflare. Everything starting with `VITE_` ends up inside the public website code.
-4. Press **Save and Deploy**. When it finishes, `https://skillstair.pages.dev` shows the website (the backend will not accept it yet: that is on purpose, only your own domain is allowed).
+5. **Save and Deploy.** When the build is green, the test address `https://skillstair.<your-account>.workers.dev` shows the website (the backend will not accept it yet: that is on purpose, only your own domain is allowed). Open `/learn` on it: you must see the app, not a 404.
 
-> `VITE_` values are baked in when the site is built. If you change one later, **redeploy** (Cloudflare > your project > Deployments > Retry deployment).
+> `VITE_` values are baked in when the site is built. If you change one later, **build again** (Settings > Build > or push a new commit, or Deployments > the three dots > Retry build).
 
 ---
 
@@ -126,9 +128,9 @@ Order of the steps: **0** check, **1** Render, **2** connect `api.skillstair.app
 
 Because the domain is in the same Cloudflare account, Cloudflare adds the DNS records for you.
 
-1. Cloudflare > **Workers & Pages** > `skillstair` > **Custom domains** > **Set up a custom domain** > type `skillstair.app` > **Continue** > **Activate domain**.
+1. Cloudflare > **Workers & Pages** > `skillstair` > **Settings** > **Domains & Routes** > **Add** > **Custom domain** > type `skillstair.app` > **Add domain**.
 2. Do it again for `www.skillstair.app`.
-3. Wait until both say **Active** (a few minutes, the certificate is made by itself).
+3. Wait until both are active (a few minutes, the certificate is made by itself). If Cloudflare says a DNS record for that name already exists, delete the old record (**DNS** > **Records**) and add the domain again.
 4. Send `www` to the main address: Cloudflare > **skillstair.app** (the domain, not the project) > **Rules** > **Redirect Rules** > **Create rule**:
 
    | Field | Choose |
@@ -140,7 +142,7 @@ Because the domain is in the same Cloudflare account, Cloudflare adds the DNS re
    | Status code | `301` |
    | Preserve query string | **on** |
 
-   Press **Deploy**. (The `www` DNS record must have the **orange cloud / Proxied** on, which is how Step 4.2 creates it.)
+   Press **Deploy**. (The `www` record must have the **orange cloud / Proxied** on, which is how Step 4.2 creates it. The redirect runs before the Worker.)
 5. Test: `https://www.skillstair.app/learn` must jump to `https://skillstair.app/learn`.
 
 The backend already allows exactly `https://skillstair.app` and `https://www.skillstair.app` (`ALLOWED_ORIGINS` in Step 1). If you want to try the live backend from your own computer, add `,http://localhost:5173` to it on Render.
@@ -165,8 +167,8 @@ The live database is your Supabase project, the same one you use on your compute
 
 ## What Cloudflare does with the project's files
 
-- `frontend/public/_headers`: how long each kind of file may be kept (hashed code for a year; the page and `sw.js` never; `course.json` a short time in the browser and long on Cloudflare's network).
-- Routes like `/home` or `/lesson/...` open `index.html` by themselves, because the site has **no** `404.html`. There is no `_redirects` file on purpose. **Do not add a `404.html`.**
+- `frontend/public/_headers`: how long each kind of file may be kept (hashed code for a year; the page and `sw.js` never; `course.json` a short time in the browser and long on Cloudflare's network). Workers static assets read `_headers` from `dist`, like Pages did.
+- Routes like `/home` or `/lesson/...` open `index.html` because of `"not_found_handling": "single-page-application"` in `frontend/wrangler.jsonc`. There is no `_redirects` file on purpose (a Worker does not support the rewrite rule an SPA would need there).
 - The service worker (`sw.js`) and `course.json` are plain files in `dist` and work as before. They never touch the backend or the videos.
 
 ## Check everything (do this on your phone)
@@ -186,9 +188,11 @@ The live database is your Supabase project, the same one you use on your compute
 
 | What you see | What to check |
 |---|---|
-| Red "CORS" message in the console (F12) | `ALLOWED_ORIGINS` on Render: exactly `https://skillstair.app,https://www.skillstair.app`, no slash at the end. The `pages.dev` test address is not allowed, on purpose |
+| Red "CORS" message in the console (F12) | `ALLOWED_ORIGINS` on Render: exactly `https://skillstair.app,https://www.skillstair.app`, no slash at the end. The `workers.dev` test address is not allowed, on purpose |
 | "Could not reach the server" | Is `https://api.skillstair.app/api/health` working (Step 2)? `VITE_API_URL` on Cloudflare (no slash), then redeploy |
 | Render says the domain is not verified | the `api` CNAME in Cloudflare: target exactly as Render shows, grey cloud (DNS only), no old `A`/`AAAA` record named `api` |
 | Sign-up email links open a wrong address | Supabase Site URL and Redirect URLs (Step 5) |
 | Render build fails | Render > Logs. Tell me the last red lines |
+| `/learn` (or any app address) shows a 404 | `frontend/wrangler.jsonc` must be in the repository, root directory `frontend`, deploy command `npx wrangler deploy`, and the build must be green |
+| Deploy fails with "name" or "assets directory" errors | the Worker is named `skillstair`; the build command ran (`dist` exists) |
 | Blank page after a deploy | hard refresh; if it stays, tell me what the console (F12) says |
