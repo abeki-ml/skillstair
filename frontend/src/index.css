@@ -129,6 +129,12 @@ html {
   scroll-behavior: smooth;
 }
 
+/* ONE thin, rounded line icon set (lucide) everywhere: every icon gets the same thin stroke */
+svg.lucide {
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 h1,
 h2,
 h3,
