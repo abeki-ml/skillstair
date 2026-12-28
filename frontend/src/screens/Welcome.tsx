@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
-import { BookOpen, Briefcase, Check, Flame, House, Layers, Lock, LockOpen, MessageCircle, Moon, MousePointer2, Play, Plus, Sun, Zap } from 'lucide-react'
+import { BookOpen, Briefcase, Check, ClipboardCheck, FileText, Flame, Globe, House, Layers, Lock, LockOpen, MessageCircle, Moon, Play, Plus, Sun, Zap } from 'lucide-react'
 import { m } from 'motion/react'
-import { glue, setTheme, useGet, useInView, usePublicCourse, useTheme, type Row } from '../api'
+import { setTheme, useGet, useInView, useTheme, type Row } from '../api'
 import { Steppy, SteppySays } from '../components/Steppy'
 
 // Questions people ask before they start. Only true answers.
@@ -209,45 +209,12 @@ function PlayerMock() {
   )
 }
 
-// Demo 2: a quiz card. A cursor called "You" picks the right answer, then "Passed 3/3" appears
-function QuizMock() {
-  const row = 'relative flex min-h-12 items-center gap-3 rounded-2xl border-2 border-line bg-card px-4 text-[15px] font-semibold'
-  return (
-    <div className="card flex w-full max-w-md flex-col gap-3 shadow-pop lg:p-5">
-      <div className="flex items-center justify-between">
-        <p className="eyebrow">Quick check</p>
-        <span className="flex gap-1.5">
-          {[0, 1, 2].map((i) => (
-            <span key={i} className="relative size-3 rounded-full bg-soft">
-              {i < 2 ? <span className="absolute inset-0 rounded-full bg-brand" /> : <span className="dm-dot absolute inset-0 rounded-full bg-brand" />}
-            </span>
-          ))}
-        </span>
-      </div>
-      <p className="font-heading text-lg leading-snug font-semibold">What does a machine learning model learn from?</p>
-      <div className="flex flex-col gap-2">
-        <div className={row}>
-          <span className="dm-pick absolute inset-0 rounded-2xl border-2 border-brand bg-pale" />
-          <span className="relative flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-line-dark"><span className="dm-pick size-2.5 rounded-full bg-brand" /></span>
-          <span className="relative">Examples in data</span>
-          <span className="dm-cursor absolute top-3 right-10 z-10 flex items-start">
-            <MousePointer2 size={26} className="fill-ink text-card" aria-hidden="true" />
-            <span className="-ml-1 mt-5 rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-white shadow-sm">You</span>
-          </span>
-        </div>
-        <div className={row}><span className="size-5 shrink-0 rounded-full border-2 border-line-dark" />A list of fixed rules</div>
-        <div className={row}><span className="size-5 shrink-0 rounded-full border-2 border-line-dark" />Only the internet</div>
-      </div>
-      <p className="dm-passed flex items-center gap-2 rounded-xl bg-sky p-3 font-semibold text-link"><Check size={20} aria-hidden="true" />Passed 3/3</p>
-    </div>
-  )
-}
-
-// Demo 3: the padlock opens, a new step appears and Steppy hops up it and cheers
-function UnlockMock() {
+// Demo 2: the quick check is passed (2 of 3), the next lesson opens, a new step appears and Steppy hops up it and cheers
+function PassMock() {
   const heights = [36, 54, 72, 90]
   return (
     <div className="card flex w-full max-w-md flex-col gap-4 shadow-pop lg:p-5">
+      <p className="dm-result flex items-center gap-2 rounded-xl bg-sky p-3 font-semibold text-link"><Check size={20} aria-hidden="true" />Quick check: passed 2 of 3</p>
       <div className="flex items-center gap-3 rounded-2xl bg-pale p-3">
         <span className="relative flex size-11 shrink-0 items-center justify-center rounded-xl bg-card text-link">
           <Lock size={22} className="dm-shut absolute" />
@@ -280,7 +247,57 @@ function UnlockMock() {
   )
 }
 
-// Demo 4: a certificate appears with a name, then a soft shine passes over it
+// Demo 3: the practice task as a checklist; the ticks appear one after another
+function PracticeMock() {
+  const steps = [['dm-tick1', 'Open Google Colab'], ['dm-tick2', 'Run the first cell'], ['dm-tick3', 'Change one number and run it again']]
+  return (
+    <div className="card flex w-full max-w-md flex-col gap-4 shadow-pop lg:p-5">
+      <div className="flex items-center gap-3">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-sky text-link"><ClipboardCheck size={22} aria-hidden="true" /></span>
+        <div>
+          <p className="eyebrow">Practice</p>
+          <p className="font-heading text-lg leading-tight font-semibold">Try it yourself</p>
+        </div>
+      </div>
+      <ul className="flex flex-col gap-2">
+        {steps.map(([tick, text], i) => (
+          <li key={text} className="flex min-h-12 items-center gap-3 rounded-2xl border border-line bg-card px-4 text-[15px]">
+            <span className="relative flex size-6 shrink-0 items-center justify-center rounded-md border-2 border-line-dark">
+              <span className={`${tick} absolute -inset-0.5 flex items-center justify-center rounded-md bg-brand text-white`}><Check size={16} strokeWidth={3} aria-hidden="true" /></span>
+            </span>
+            <span><span className="mr-1.5 font-heading font-semibold text-link">{i + 1}.</span>{text}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+// Demo 4: the portfolio: your projects appear one by one, then the CV (coming soon) and the public link
+function PortfolioMock() {
+  const projects = [['dm-row1', 'Project 1', 'House price prediction'], ['dm-row2', 'Project 2', 'Customer churn prediction'], ['dm-row3', 'Project 3 · Capstone', 'Credit risk prediction']]
+  return (
+    <div className="card flex w-full max-w-md flex-col gap-3 shadow-pop lg:p-5">
+      <p className="eyebrow">Your portfolio</p>
+      {projects.map(([cls, label, title]) => (
+        <div key={title} className={`${cls} flex items-center gap-3 rounded-2xl border border-line bg-card p-3`}>
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sky text-link"><Layers size={20} aria-hidden="true" /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-semibold text-muted">{label}</span>
+            <span className="block font-heading text-base leading-tight font-semibold">{title}</span>
+          </span>
+          <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand text-white"><Check size={14} strokeWidth={3} aria-hidden="true" /></span>
+        </div>
+      ))}
+      <div className="dm-row4 grid grid-cols-2 gap-2">
+        <span className="flex min-h-12 items-center gap-2 rounded-2xl bg-pale px-3 text-[15px] font-semibold"><FileText size={18} className="shrink-0 text-link" aria-hidden="true" />CV<span className="chip min-h-6 bg-soft px-2 text-[11px] whitespace-nowrap text-muted">Coming soon</span></span>
+        <span className="flex min-h-12 items-center gap-2 rounded-2xl bg-pale px-3 text-[15px] font-semibold"><Globe size={18} className="shrink-0 text-link" aria-hidden="true" />Public link</span>
+      </div>
+    </div>
+  )
+}
+
+// Demo 5: a certificate appears with a name, then a soft shine passes over it
 function CertificateMock() {
   return (
     <div className="dm-cert relative w-full max-w-md overflow-hidden rounded-3xl border border-line-dark bg-card p-6 text-center shadow-pop sm:p-8">
@@ -302,7 +319,7 @@ function CertificateMock() {
   )
 }
 
-// Demo 5: a question types itself, Steppy "thinks" for a moment, then an answer from the lessons appears
+// Side note: a question types itself, Steppy "thinks" for a moment, then an answer from the lessons appears
 function AskMock() {
   return (
     <div className="card flex w-full max-w-md flex-col gap-4 shadow-pop lg:p-5">
@@ -330,32 +347,45 @@ function AskMock() {
   )
 }
 
-// The five steps, zig-zag: the words on one side and a gradient panel with a small demo of the real app on the other
+// The five steps in the order a learner really goes through them (lesson page, quick check, practice, Build/portfolio, certificate), zig-zag:
+// the words on one side and a gradient panel with a small demo of the real app on the other
 const how = [
-  { title: 'Watch short lessons', text: 'Every lesson is a short video. Turn the captions on if you like, and watch on your phone or your laptop.', label: 'Demo: a lesson video where the caption line changes as the teacher speaks', Mock: PlayerMock },
-  { title: 'Pass a quick check', text: 'After each video, answer three questions. Get 2 right to move on, and try again as often as you like.', label: 'Demo: a quick check where a cursor called You picks the right answer and the card says Passed 3 of 3', Mock: QuizMock },
-  { title: 'Move up a step', text: 'Pass the check and the next lesson opens. Steppy climbs one more step up your staircase.', label: 'Demo: a padlock opens, a new step appears on the staircase and Steppy cheers', Mock: UnlockMock },
-  { title: 'Earn your certificate', text: "Finish the track and you'll get a certificate with its own ID, so anyone can check it's real.", label: 'Demo: a certificate appears with Your Name on it', Mock: CertificateMock },
-  { title: 'Ask Steppy', text: 'Stuck? Type your question in your own words. Steppy answers from the Skillstair lessons, not from the internet.', label: 'Demo: a question types itself and Steppy answers from the lessons', Mock: AskMock },
+  { title: <>Watch a short lesson</>, text: 'Every lesson is a short video with captions you can turn on. Watch it to the end, on your phone or your laptop.', label: 'Demo: a lesson video where the caption line changes as the teacher speaks', Mock: PlayerMock },
+  { title: <>Pass the quick check</>, text: 'Answer three questions. Get 2 right and the next lesson opens, your staircase climbs one step and Steppy cheers. Not yet? Try again as often as you like.', label: 'Demo: the quick check is passed with 2 of 3, a padlock opens, a new step appears on the staircase and Steppy cheers', Mock: PassMock },
+  { title: <>Practise what you learned</>, text: 'Each lesson has a short practice task with a checklist. Tick off the steps as you go.', label: 'Demo: a practice checklist where the steps get ticked one after another', Mock: PracticeMock },
+  { title: <>Build your portfolio and CV <span className="chip ml-1 inline-flex min-h-7 -translate-y-1 bg-soft align-middle font-sans text-xs font-semibold tracking-normal text-muted">Coming soon</span></>, text: 'Build three real projects with the AI coach and share your portfolio with a link. The CV is coming soon.', label: 'Demo: three finished projects appear in your portfolio, with a CV tag that says coming soon and a public link', Mock: PortfolioMock },
+  { title: <>Earn your certificate</>, text: "Finish the lessons, pass the final quiz and the capstone project. Your certificate has its own ID, so anyone can check it's real.", label: 'Demo: a certificate appears with Your Name on it', Mock: CertificateMock },
 ]
 
-// How it works: five steps, zig-zag
+// How it works: five steps, zig-zag, then a small side note about Ask Steppy (not a step: you can use it at any time)
 function HowSteps() {
   return (
-    <ol className="flex flex-col gap-12 lg:gap-24">
-      {how.map((step, i) => (
-        <li key={step.title} className="grid items-center gap-6 lg:grid-cols-2 lg:gap-16">
-          <m.div {...reveal()} className={`flex flex-col gap-3 ${i % 2 ? 'lg:order-2' : ''}`}>
-            <span className="flex size-10 items-center justify-center rounded-xl bg-brand font-heading text-lg font-semibold text-white">{i + 1}</span>
-            <h3 className="font-heading text-[26px] leading-tight font-semibold tracking-tight lg:text-4xl">{step.title}</h3>
-            <p className="max-w-md text-lg leading-relaxed text-muted">{step.text}</p>
-          </m.div>
-          <Fluid className="rounded-3xl p-4 shadow-card sm:p-8 lg:p-10">
-            <Demo label={step.label}><step.Mock /></Demo>
-          </Fluid>
-        </li>
-      ))}
-    </ol>
+    <div className="flex flex-col gap-12 lg:gap-20">
+      <ol className="flex flex-col gap-12 lg:gap-24">
+        {how.map((step, i) => (
+          <li key={step.label} className="grid items-center gap-6 lg:grid-cols-2 lg:gap-16">
+            <m.div {...reveal()} className={`flex flex-col gap-3 ${i % 2 ? 'lg:order-2' : ''}`}>
+              <span className="flex size-10 items-center justify-center rounded-xl bg-brand font-heading text-lg font-semibold text-white">{i + 1}</span>
+              <h3 className="font-heading text-[26px] leading-tight font-semibold tracking-tight lg:text-4xl">{step.title}</h3>
+              <p className="max-w-md text-lg leading-relaxed text-muted">{step.text}</p>
+            </m.div>
+            <Fluid className="rounded-3xl p-4 shadow-card sm:p-8 lg:p-10">
+              <Demo label={step.label}><step.Mock /></Demo>
+            </Fluid>
+          </li>
+        ))}
+      </ol>
+      <m.aside {...reveal()} aria-label="Ask Steppy" className="mx-auto grid w-full max-w-4xl items-center gap-5 rounded-3xl border border-line bg-wash p-5 sm:p-6 lg:grid-cols-[1fr_1.1fr] lg:gap-10 lg:p-8">
+        <div className="flex flex-col gap-3">
+          <Steppy mood="think" decorative className="h-16 self-start" />
+          <h3 className="h2">Stuck? Ask Steppy anytime.</h3>
+          <p className="leading-relaxed text-muted">Type your question in your own words. Steppy answers from the Skillstair lessons, not from the internet.</p>
+        </div>
+        <Fluid className="rounded-2xl p-4 sm:p-6">
+          <Demo label="Demo: a question types itself and Steppy answers from the lessons"><AskMock /></Demo>
+        </Fluid>
+      </m.aside>
+    </div>
   )
 }
 
@@ -402,69 +432,76 @@ function TryQuestion() {
   )
 }
 
+// A small picture for the video's poster (shown by the browser before play): blue gradient, lesson title, length.
+function posterOf(title: string, minutes: number | null) {
+  const clean = title.replace(/[<>&"']/g, '')
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c63d6"/><stop offset="0.55" stop-color="#0f3f9e"/><stop offset="1" stop-color="#0a1a3f"/></linearGradient></defs><rect width="1280" height="720" fill="url(#g)"/><text x="64" y="590" fill="#fff" font-family="sans-serif" font-size="64" font-weight="600">${clean}</text><text x="64" y="650" fill="#dbe4ff" font-family="sans-serif" font-size="36">Lesson 1${minutes ? ` · ${minutes} min` : ''}</text></svg>`
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`
+}
+
+// The silent 6-second preview loop plays only when it is cheap and calm: there is a small (360p) video, Data saver is off (in Settings, or in the phone), and "reduce motion" is off
+function previewAllowed(lesson: Row) {
+  const phone = navigator as Navigator & { connection?: { saveData?: boolean } }
+  const saver = localStorage.getItem('dataSaver') === '1' || phone.connection?.saveData === true
+  return Boolean(lesson.video_url_low) && !saver && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
 // "Watch Lesson 1": a visitor can watch the first lesson without an account. The quick check, saving progress and Lesson 2 need a free account.
+// Before play it shows a designed poster card (title, length, a big play button on our blue gradient, Steppy). While the box is on screen a silent 6-second
+// loop of the small video plays behind the card (only when previewAllowed). The full video downloads only when the visitor presses play.
 // If the lesson has no video yet, the whole section stays hidden (we never show a made-up video).
 function TryLesson() {
   const { data: lesson } = useGet('/api/public/first-lesson')
+  const frame = useRef<HTMLDivElement>(null)
+  const video = useRef<HTMLVideoElement>(null)
+  const loop = useRef<HTMLVideoElement>(null)
+  const onScreen = useInView(frame, 0.5)
+  const [started, setStarted] = useState(false)
   const [ended, setEnded] = useState(false)
+
+  // Plays the silent loop while the box is on screen, pauses it when it is not (or once the real video starts)
+  useEffect(() => {
+    const clip = loop.current
+    if (!clip) return
+    if (onScreen && !started) clip.play().catch(() => undefined)
+    else clip.pause()
+  }, [onScreen, started, lesson])
+
   if (!lesson?.video_url) return null
+  const minutes: number | null = lesson.duration_min || null
+  const title = `Lesson\u00a01: ${lesson.title}`
+
+  // Hides the poster card and plays the real video (this runs from a tap, so the browser allows it)
+  function start() {
+    setStarted(true)
+    video.current?.play().catch(() => undefined)
+  }
+
   return (
-    <Section id="lesson1" label="Watch Lesson 1" title="Watch Lesson 1 right now" intro={`${lesson.title}${lesson.duration_min ? ` · ${lesson.duration_min}\u00a0min` : ''}. No sign-up needed.`} tint>
+    <Section id="lesson1" label="Watch Lesson 1" title="Watch Lesson 1 right now" intro="No sign-up needed. Press play and see how a Skillstair lesson feels." tint>
       <div className="grid items-start gap-6 lg:grid-cols-[1.6fr_1fr] lg:gap-10">
-        <video controls playsInline preload="none" controlsList="nodownload" crossOrigin={lesson.captions_url ? 'anonymous' : undefined} src={lesson.video_url} onEnded={() => setEnded(true)} aria-label={`Lesson 1: ${lesson.title}`} className="aspect-video w-full rounded-3xl bg-night shadow-card">
-          {lesson.captions_url && <track kind="captions" srcLang="en" label="English" src={lesson.captions_url} />}
-        </video>
+        <div ref={frame} className="relative aspect-video overflow-hidden rounded-3xl bg-night shadow-card">
+          <video ref={video} controls={started} playsInline preload="none" poster={posterOf(lesson.title, minutes)} crossOrigin={lesson.captions_url ? 'anonymous' : undefined} src={lesson.video_url} onEnded={() => setEnded(true)} aria-label={title} className="size-full bg-night">
+            {lesson.captions_url && <track kind="captions" srcLang="en" label="English" src={lesson.captions_url} />}
+          </video>
+          {!started && (
+            <button type="button" onClick={start} aria-label={`Play ${title}${minutes ? `, ${minutes} minutes` : ''}`} className="group absolute inset-0 text-left text-white">
+              <div aria-hidden="true" className="fluid fluid-card size-full" />
+              {previewAllowed(lesson) && <video ref={loop} src={lesson.video_url_low} muted loop playsInline preload="none" tabIndex={-1} aria-hidden="true" onTimeUpdate={(e) => { if (e.currentTarget.currentTime >= 6) e.currentTarget.currentTime = 0 }} className="absolute inset-0 size-full object-cover opacity-45" />}
+              <span aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-night/90 via-night/25 to-transparent" />
+              <span aria-hidden="true" className="absolute top-4 left-4 flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-sm font-semibold backdrop-blur-sm">Lesson&nbsp;1{minutes ? <> · {minutes}&nbsp;min</> : null}</span>
+              <span aria-hidden="true" className="absolute top-3 right-4"><Steppy mood="wave" decorative still className="h-14 lg:h-16" /></span>
+              <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center"><span className="flex size-16 items-center justify-center rounded-full bg-white text-link shadow-lift group-hover:scale-105 lg:size-20"><Play size={30} fill="currentColor" className="ml-1" /></span></span>
+              <span aria-hidden="true" className="absolute inset-x-4 bottom-4 font-heading text-xl leading-tight font-semibold lg:inset-x-6 lg:bottom-6 lg:text-3xl">{lesson.title}</span>
+            </button>
+          )}
+        </div>
         <div className="card flex flex-col gap-3 lg:p-6">
           <h3 className="h2">{ended ? 'Nice one! That was Lesson 1.' : 'Like what you see?'}</h3>
           <p className="leading-relaxed text-muted">To take the quick check, save your progress or open Lesson&nbsp;2, you'll need a free account. It only takes a minute.</p>
           <Link to="/signup" className="btn-blue">Start learning free</Link>
         </div>
       </div>
-    </Section>
-  )
-}
-
-// "What you'll learn": the real modules and lessons of the first open track, read from /course.json. Each module opens to show its lessons.
-// Minutes are shown only when every lesson of the module has a real length. With no course file, the section stays hidden.
-function WhatYouLearn() {
-  const course = usePublicCourse()
-  const track: Row | undefined = course?.tracks?.find((t: Row) => t.status === 'active' && t.lessons?.length)
-  if (!track) return null
-  const modules: { title: string; lessons: Row[] }[] = []
-  for (const lesson of track.lessons as Row[]) {
-    const last = modules[modules.length - 1]
-    if (last && last.title === lesson.module) last.lessons.push(lesson)
-    else modules.push({ title: lesson.module, lessons: [lesson] })
-  }
-  return (
-    <Section id="learn" label="What you'll learn" title={`${track.title}, in ${modules.length} modules`} intro="Tap a module to see its lessons.">
-      <ol className="grid items-start gap-3 lg:grid-cols-2 lg:gap-4">
-        {modules.map((mod, i) => {
-          const minutes = mod.lessons.every((l) => l.duration_min) ? mod.lessons.reduce((sum, l) => sum + l.duration_min, 0) : 0
-          return (
-            <m.li key={mod.title} {...reveal(i % 2)}>
-              <details className="group rounded-2xl border border-line bg-card px-5 shadow-card">
-                <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-2">
-                  <span>
-                    <span className="block text-xs font-semibold tracking-widest text-link uppercase">Module&nbsp;{i + 1}</span>
-                    <span className="block font-heading text-lg leading-snug font-semibold">{mod.title}</span>
-                    <span className="block text-sm text-muted">{glue(`${mod.lessons.length} lessons${minutes ? ` · ${minutes} min` : ''}`)}</span>
-                  </span>
-                  <Plus size={22} className="shrink-0 text-link group-open:rotate-45" aria-hidden="true" />
-                </summary>
-                <ul className="flex flex-col gap-1 pb-4">
-                  {mod.lessons.map((l) => (
-                    <li key={l.id} className="flex items-baseline justify-between gap-4 border-t border-line py-2 text-[15px]">
-                      <span>{l.position}. {l.title}</span>
-                      {l.duration_min ? <span className="shrink-0 text-sm text-muted">{l.duration_min}&nbsp;min</span> : null}
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            </m.li>
-          )
-        })}
-      </ol>
     </Section>
   )
 }
@@ -503,7 +540,6 @@ export default function Welcome() {
           <Link to="/" aria-label="Skillstair home"><Logo /></Link>
           <nav aria-label="Page sections" className="hidden items-center gap-6 text-[15px] font-semibold text-muted lg:flex">
             <a href="#how" className="flex min-h-11 items-center hover:text-link">How it works</a>
-            <a href="#learn" className="flex min-h-11 items-center hover:text-link">What you'll learn</a>
             <a href="#faq" className="flex min-h-11 items-center hover:text-link">Questions</a>
           </nav>
           <div className="flex items-center gap-0.5 sm:gap-2">
@@ -538,8 +574,6 @@ export default function Welcome() {
         <HowSteps />
       </Section>
 
-      <WhatYouLearn />
-
       <Section id="faq" label="Questions" title="Good to know before you start" tint>
         <div className="grid items-start gap-3 lg:grid-cols-2 lg:gap-4">
           {faqs.map((f, i) => (
@@ -570,7 +604,6 @@ export default function Welcome() {
           <Logo light />
           <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-1">
             <a href="#how" className="flex min-h-11 items-center hover:text-white">How it works</a>
-            <a href="#learn" className="flex min-h-11 items-center hover:text-white">What you'll learn</a>
             <a href="#faq" className="flex min-h-11 items-center hover:text-white">Questions</a>
             <Link to="/signup?mode=in" className="flex min-h-11 items-center hover:text-white">Sign in</Link>
           </nav>

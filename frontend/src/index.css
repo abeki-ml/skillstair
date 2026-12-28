@@ -634,22 +634,7 @@ video::cue {
 @keyframes dm-cap2 { 0%, 32% { opacity: 0; transform: translateY(4px); } 37%, 60% { opacity: 1; transform: none; } 64%, 100% { opacity: 0; transform: translateY(-4px); } }
 @keyframes dm-cap3 { 0%, 64% { opacity: 0; transform: translateY(4px); } 69%, 94% { opacity: 1; transform: none; } 99%, 100% { opacity: 0; } }
 @keyframes dm-bar { from { transform: scaleX(0.04); } 94%, to { transform: scaleX(0.78); } }
-/* 2: the quiz. A cursor called "You" picks the right answer, then "Passed 3/3" */
-.dm-cursor { animation-name: dm-cursor; }
-.dm-pick { animation-name: dm-pick; }
-.dm-passed { animation-name: dm-passed; }
-.dm-dot { animation-name: dm-pick; }
-@keyframes dm-cursor {
-  0% { opacity: 0; transform: translate(80px, 110px); }
-  10% { opacity: 1; transform: translate(80px, 110px); }
-  32% { transform: translate(0, 0); }
-  36% { transform: translate(0, 0) scale(0.85); }
-  40%, 88% { opacity: 1; transform: translate(0, 0) scale(1); }
-  96%, 100% { opacity: 0; transform: translate(0, 0); }
-}
-@keyframes dm-pick { 0%, 34% { opacity: 0; } 38%, 92% { opacity: 1; } 98%, 100% { opacity: 0; } }
-@keyframes dm-passed { 0%, 46% { opacity: 0; transform: translateY(10px) scale(0.96); } 54%, 92% { opacity: 1; transform: none; } 98%, 100% { opacity: 0; } }
-/* 3: unlock. The padlock opens, a new step grows, Steppy hops up and cheers */
+/* 2: the quick check is passed, the padlock opens, a new step grows, Steppy hops up and cheers */
 .dm-shut { animation-name: dm-shut; }
 .dm-open { animation-name: dm-open; }
 .dm-step { animation-name: dm-step; }
@@ -693,6 +678,23 @@ video::cue {
 @keyframes dm-type { 0%, 10% { transform: scaleX(1); } 36%, 100% { transform: scaleX(0); } }
 @keyframes dm-dots { 0%, 40% { opacity: 0; } 44%, 56% { opacity: 1; } 60%, 100% { opacity: 0; } }
 @keyframes dm-answer { 0%, 58% { opacity: 0; transform: translateY(8px); } 66%, 92% { opacity: 1; transform: none; } 98%, 100% { opacity: 0; } }
+/* 2b: the quick-check result row, 3: the practice ticks, 4: the portfolio rows (each one appears in turn) */
+.dm-result { animation-name: dm-result; }
+.dm-tick1 { animation-name: dm-tick1; }
+.dm-tick2 { animation-name: dm-tick2; }
+.dm-tick3 { animation-name: dm-tick3; }
+.dm-row1 { animation-name: dm-row1; }
+.dm-row2 { animation-name: dm-row2; }
+.dm-row3 { animation-name: dm-row3; }
+.dm-row4 { animation-name: dm-row4; }
+@keyframes dm-result { 0%, 4% { opacity: 0; transform: translateY(8px); } 12%, 92% { opacity: 1; transform: none; } 98%, 100% { opacity: 0; } }
+@keyframes dm-tick1 { 0%, 14% { opacity: 0; transform: scale(0.4); } 20%, 92% { opacity: 1; transform: none; } 98%, 100% { opacity: 0; } }
+@keyframes dm-tick2 { 0%, 38% { opacity: 0; transform: scale(0.4); } 44%, 92% { opacity: 1; transform: none; } 98%, 100% { opacity: 0; } }
+@keyframes dm-tick3 { 0%, 62% { opacity: 0; transform: scale(0.4); } 68%, 92% { opacity: 1; transform: none; } 98%, 100% { opacity: 0; } }
+@keyframes dm-row1 { 0%, 4% { opacity: 0; transform: translateY(14px); } 14%, 92% { opacity: 1; transform: none; } 98%, 100% { opacity: 0; } }
+@keyframes dm-row2 { 0%, 22% { opacity: 0; transform: translateY(14px); } 32%, 92% { opacity: 1; transform: none; } 98%, 100% { opacity: 0; } }
+@keyframes dm-row3 { 0%, 40% { opacity: 0; transform: translateY(14px); } 50%, 92% { opacity: 1; transform: none; } 98%, 100% { opacity: 0; } }
+@keyframes dm-row4 { 0%, 58% { opacity: 0; transform: translateY(14px); } 68%, 92% { opacity: 1; transform: none; } 98%, 100% { opacity: 0; } }
 /* The plain (no animation) style of each demo part = the finished picture */
 .dm-cap1, .dm-cap2, .dm-shut, .dm-wave, .dm-tag-shut, .dm-dots { opacity: 0; }
 .dm-type { transform: scaleX(0); }

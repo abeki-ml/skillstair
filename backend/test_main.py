@@ -1249,7 +1249,7 @@ def test_public_first_lesson_is_open_but_nothing_else():
     anyone = TestClient(app)
     data = anyone.get("/api/public/first-lesson").json()
     assert data["title"] == "What is machine learning?" and data["video_url"].endswith("ml-m1-l1.mp4")
-    assert set(data) == {"title", "track", "module", "duration_min", "video_url", "captions_url"}  # no questions, answers, practice task or ids
+    assert set(data) == {"title", "track", "module", "duration_min", "video_url", "video_url_low", "captions_url"}  # no questions, answers, practice task or ids
     assert anyone.get("/api/public/first-lesson?id=2").json()["title"] == data["title"]  # you cannot ask for another lesson
     # everything else still needs a login
     with SessionLocal() as db:

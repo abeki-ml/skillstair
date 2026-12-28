@@ -202,7 +202,7 @@ function LessonRow({ lesson, previousTitle, current, fresh, justDone, saved, onP
       <span className="relative min-w-0 flex-1">
         <span className={`block text-[15px] leading-snug ${current ? 'font-bold' : 'font-semibold'}`}>{lesson.title}</span>
         <span className="block text-xs text-muted">{lesson.minutes ? `${lesson.minutes} min` : 'Coming soon'}{lesson.has_quiz && ' · Quiz'}</span>
-        {locked && <span className="block text-xs text-muted">Pass the quick check before it first</span>}
+        {locked && <span className="block text-xs text-muted">Finish the lesson above first</span>}
       </span>
       <span className="relative flex shrink-0 items-center">
         {saved && <span className="mr-2 flex items-center text-link" title="Downloaded for offline"><span className="sr-only">Downloaded for offline</span><Download size={14} aria-hidden="true" /><Check size={11} strokeWidth={3.5} aria-hidden="true" /></span>}

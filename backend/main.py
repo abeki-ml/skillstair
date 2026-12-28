@@ -1094,7 +1094,7 @@ def first_lesson(db: Session = Depends(get_db)):
     if not chapter:
         raise HTTPException(404, "Lesson 1 isn't ready yet.")
     return {"title": chapter.title, "track": db.get(Track, chapter.track_id).title, "module": chapter.module, "duration_min": chapter.duration_min,
-            "video_url": chapter.video_url, "captions_url": chapter.captions_url}
+            "video_url": chapter.video_url, "video_url_low": chapter.video_url_low, "captions_url": chapter.captions_url}
 
 
 # The latest real opportunities (at most 8): published, not expired. Only the title, kind and dates, never the private notes.
