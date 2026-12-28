@@ -46,6 +46,38 @@
   line-gap-override: 0%;
 }
 
+/* The certificate's own fonts (loaded only when a certificate is on the screen). Cormorant Garamond: the title and the sentence. Pinyon Script: the name and the signature. Both SIL Open Font Licence. */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/cormorant-garamond-600-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/cormorant-garamond-italic-500-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Pinyon Script';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/pinyon-script-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Pinyon Script';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/pinyon-script-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* Skillstair colours and fonts (see AGENTS.md and the palette table in AGENT_LOG.md).
    The blue is the Health ID blue (#1570EF, read from healthidentitydirectory.com). Orange is only for Steppy, XP, streaks and celebrations. */
 @theme {
@@ -609,3 +641,37 @@ video::cue {
   }
 }
 
+
+/* Printing the certificate ("Download PDF"): only the certificate is printed, on one A4 landscape page, as vector drawing */
+@page certificate {
+  size: A4 landscape;
+  margin: 0;
+}
+@media print {
+  body.print-certificate {
+    height: 0;
+    overflow: hidden;
+  }
+  body.print-certificate * {
+    visibility: hidden;
+  }
+  body.print-certificate .certificate-print,
+  body.print-certificate .certificate-print * {
+    visibility: visible;
+  }
+  body.print-certificate .certificate-print {
+    page: certificate;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 297mm;
+    height: 210mm;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+    outline: none;
+    overflow: hidden;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
