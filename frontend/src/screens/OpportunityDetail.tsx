@@ -56,7 +56,7 @@ export default function OpportunityDetail() {
       </div>
 
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[2fr_3fr] lg:items-start lg:gap-8">
-        {o.flyer_url ? <img src={o.flyer_url} alt={`Flyer for ${o.title}`} width="800" height="600" fetchPriority="high" decoding="async" className="max-h-110 w-full rounded-3xl object-contain" /> : <div aria-hidden="true" className="stair-pattern flex h-40 items-center justify-center rounded-3xl bg-linear-to-br from-sky to-pale text-link lg:h-80"><Glyph size={56} /></div>}
+        {o.flyer_url ? <img src={o.flyer_url} alt={`Flyer for ${o.title}`} width="800" height="600" fetchPriority="high" decoding="async" className="max-h-110 w-full rounded-3xl object-contain" /> : <div aria-hidden="true" className="fluid fluid-card flex h-40 items-center justify-center rounded-3xl text-white shadow-card lg:h-80"><Glyph size={56} /></div>}
 
         <div className="flex flex-col gap-4 lg:gap-6">
           <div>

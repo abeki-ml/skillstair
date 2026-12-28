@@ -203,7 +203,7 @@ function Demo({ label, children }: { label: string; children: React.ReactNode })
   const [built, setBuilt] = useState(false)
   if (near && !built) setBuilt(true)
   return (
-    <div ref={box} data-live={seen ? '1' : '0'} role="img" aria-label={label} className="demo flex min-h-72 w-full justify-center">
+    <div ref={box} data-live={seen ? '1' : '0'} role="img" aria-label={label} className="demo flex min-h-72 w-full items-center justify-center">
       {built && <div aria-hidden="true" className="flex w-full justify-center">{children}</div>}
     </div>
   )

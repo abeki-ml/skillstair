@@ -56,12 +56,12 @@ export default function Certificate() {
       {cert && (
         <section className="shine rise overflow-hidden rounded-3xl border-2 border-line-dark bg-card shadow-sm shadow-night/5">
           {/* The blue gradient header (print-color-adjust keeps it when the certificate is printed) */}
-          <div className="fluid text-white [print-color-adjust:exact] flex items-center justify-between gap-3 px-6 py-5 lg:px-10 lg:py-7">
+          <div className="fluid flex flex-col items-start gap-2 px-6 py-5 text-white [print-color-adjust:exact] sm:flex-row sm:items-center sm:justify-between sm:gap-3 lg:px-10 lg:py-7">
             <Logo light />
-            <p className="hidden text-xs font-bold tracking-widest text-onblue uppercase sm:block">Certificate of completion</p>
+            <p className="text-xs font-bold tracking-widest text-onblue uppercase">Certificate of completion</p>
           </div>
           <div className="flex flex-col gap-3 p-6 lg:p-10">
-            <p className="eyebrow"><span className="sm:hidden">Certificate of completion · </span>This certifies that</p>
+            <p className="eyebrow">This certifies that</p>
             <p className="font-heading text-4xl leading-tight font-extrabold tracking-tight lg:text-5xl">{data.name}</p>
             <p className="text-lg leading-normal text-muted">has completed the <b className="text-ink">{data.track}</b> track and built 3 portfolio projects.</p>
             <div className="mt-3 flex justify-between text-base text-muted">

@@ -669,3 +669,40 @@ Screens checked with screenshots (390 and 1280, light and dark; see Part 6 for t
 - **Skeletons:** the last four plain "Loading..." texts (Admin x2, Certificate, Portfolio) are skeleton shapes like the other screens.
 - Already in place from earlier jobs and kept: one blue main button per screen, 8 px grid, rounded-2xl/3xl, soft layered shadows, hover lift and press-down on buttons and cards (transform only), reduce-motion respected.
 - **Honest note about my tests:** my scratch test folder (outside the project) was wiped between sessions, so the old browser suites (`story_checks`, `auth`, `early`, `job2`, `cc2`, `sw`, `hls`, `rollback`) are gone. They all passed right after Part 4 (story 35/35, auth 19/19, early 8/8; the others were last run before the rebrand). I rebuilt a small harness (a test API on a throwaway database with five made-up learners, and a screenshot script) and used it for Parts 5 and 6; it checks that no screen throws an error. Backend tests 89 passed, lint and tsc clean, speed budget JS 139.3 KB of 170, CSS 14.7 KB of 20.
+
+## Part 6: Research and self-review
+
+### Research (inspiration only; I copied no code, text or pictures). Sources are web articles and critiques, many by third parties, so I treat the details as informed opinion.
+- **Stripe** ([critique](https://anthonyhobday.com/blog/20220810), [analysis](https://webtrends.pages.dev/posts/stripe-website-design-analysis)): the gradient works because everything around it is plain; one colour centrepiece, calm text, a clear grid. A bold gradient next to weak typography looks confused. -> Our gradient only lives in rounded panels, the page around it is white with plain text; one gradient per screen area.
+- **Linear** ([design refresh](https://linear.app/now/behind-the-latest-design-refresh)): "don't compete for attention you haven't earned", fewer separators, rounder edges, softer contrast, a contrast setting. -> One main button per screen, soft borders (`line`) instead of heavy ones, tinted surfaces instead of lines, large radius.
+- **Apple HIG** ([design principles](https://developer.apple.com/design/human-interface-guidelines/design-principles.md)): clarity, deference (the interface steps back for the content), depth through layering; whitespace does the hierarchy work. -> More white space around the hero, cards that rest (soft shadow) and lift on hover, only three levels of depth (page, card, pop-up).
+- **Vercel Geist** ([colour](https://vercel.com/design/color)): a high-contrast accessible palette, strong typographic hierarchy, shadows and radii as "materials". -> Our AA-checked palette and one shadow scale (`shadow-card`, `shadow-lift`, `shadow-pop`).
+- **Raycast** ([third-party notes](https://open-design.ai/systems/raycast/)): faint borders, glow kept to about 5% (subtle), the marketing site looks like the product, with the product UI as the content. -> The landing hero IS a picture of our real Home screen (`HomeMock`); glow only on the main button.
+- **Duolingo** ([teardown](https://blakecrosley.com/guides/design/duolingo)): the mascot and a colour language (orange for streaks, yellow for XP and celebration) carry the product; critics warn against guilt-trip streaks. -> Orange now means only Steppy, streaks, XP and celebrations; Steppy cheers, and never scolds.
+
+### Scores (1 to 10 each; hierarchy / spacing / alignment / contrast / consistency / delight; I judged from screenshots at 390 and 1280, light and dark)
+Round 1 (first full set of screenshots, after Parts 1 to 4):
+| Screen | Score | What I found |
+|---|---|---|
+| Landing, sign in/up, Home, Learn | 8 to 9 | fine; the hero buttons on the gradient needed a white button |
+| Lesson (video, quiz), Ask Steppy, project, downloads, admin | 8 | calm; lesson video area is black without a video (no video in my test setup) |
+| Build | **6** | a blocky stair pattern fought the gradient |
+| Profile | **6** | the cover was pale orange-ish squares: the pattern replaced the blue (a real bug) |
+| Certificate | **7** | pattern noise behind the name; the label wrapped next to the logo on phones |
+| Portfolio | 7 | flat top card |
+| Learn (current step) | 7 | an orange glow around the current step (blue now) |
+Round 2 (after fixes): Build 8, Profile 9, Certificate 8, Portfolio 8, Learn 8. New findings: opportunity detail 7 (a big empty pale box when there is no flyer), certificate on phones 7 (label wrapped), the demo cards sat at the top of their panels (not centred).
+Round 3 (final): opportunity detail 8 (gradient placeholder with the icon), certificate 9 (header: logo, then the label under it on phones), demos centred in their panels.
+**Final scores:** every screen is 8 or more. Lowest: landing on a phone (8), because the headline wraps unevenly in dark mode ("Build / real projects."); lesson (8), judged without a real video.
+
+### Mid-animation frames
+Each demo was captured at five moments (start, 2.5 s, 4.5 s, 6.7 s, 9.5 s) at 390 dark and, earlier, 1280 light: the cursor moves and picks, the padlock opens and the step appears, the question types, the dots show and the answer fades in, the certificate name appears and the shine passes.
+
+### Palette (final) and contrast
+See Part 1 above. Every text pair passes WCAG AA (4.5:1). The gradient pictures are deep (the brightest background about #2A6EE6) so white text on a panel is at least 4.5:1; light streaks only pass behind headings, never behind small text.
+
+### Before / after
+Before = commit 5b8ac83 (navy and orange). After = now. Saved OUTSIDE the project (the project may not get new folders without your OK) in `/home/abeki/Documents/skillstair-rebrand-screenshots/`: `before/` and `after/` (one picture per screen and theme, phone on the left and laptop on the right, 18 screens x light and dark), `landing-full/` (whole landing page), `demo-frames/` (the five demos at five moments).
+
+### Checks and limits
+Backend 89 passed; lint, tsc clean; speed budget first-visit JS 139.3 KB of 170, CSS 14.7 KB of 20; `story_checks` 35/35, `signin_checks` 6/6, `auth` 19/19, `early` 8/8 (run after Part 4). After Part 5 the old browser suites no longer existed (see Part 5 note), so I re-checked with screenshots only: 18 screens x 4 views threw no page errors. I did not run the service-worker, HLS and rollback suites after the rebrand: those parts were not touched (only colours and markup changed), but please test one lesson video and the offline download once by hand.
