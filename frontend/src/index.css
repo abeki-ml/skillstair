@@ -62,6 +62,13 @@
   src: url('/fonts/cormorant-garamond-italic-500-latin.woff2') format('woff2');
 }
 @font-face {
+  font-family: 'Herr Von Muellerhoff';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/herr-von-muellerhoff-latin.woff2') format('woff2');
+}
+@font-face {
   font-family: 'Pinyon Script';
   font-style: normal;
   font-weight: 400;

@@ -168,6 +168,6 @@ A lesson can have two optional extra fields in `content.json`: `hls_url` (the `m
 - **`CertificateActions`**: Download PDF, Copy verify link, Add to LinkedIn (`linkedinAddress` builds the prefilled link).
 - **`/verify/:id`** is the public page (same file, default export): it calls `GET /api/verify/{id}` and shows only name, track and date. IDs look like `SKL-XXXX-XXXX-XXXX` and come from `new_certificate_id` in `backend/main.py` (random, 60 bits).
 - **`Welcome.tsx`**: `CertificatePreview` (type your name, nothing is saved) and `ScrollWords` (words go from grey to full colour while you scroll; two headlines only).
-- **Fonts**: Cormorant Garamond and Pinyon Script in `public/fonts/`, loaded only when a certificate is on screen.
+- **Fonts**: Cormorant Garamond, Pinyon Script and Herr Von Muellerhoff (the handwritten signature, `SIGNATURE` and `INK` in `Certificate.tsx`) in `public/fonts/`, loaded only when a certificate is on screen.
 - **Phones**: `index.css` has a phone rule making small paragraphs 16 px, a landscape rule `.player-box` (video fits the short screen), and `scroll-padding-bottom` for the keyboard. Tap areas of 44 px: add `min-h-11`, or make the whole row a `<label>` (see `PracticeText` in `Lesson.tsx`).
 - **Testing on phones**: the Playwright audit lives outside the project (`skillstair-certificate-mobile-screenshots/e2e/audit.mjs`).

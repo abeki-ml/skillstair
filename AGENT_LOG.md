@@ -961,3 +961,7 @@ Honest note first: my searches found little about the exact look of the Coursera
 - Laptop at 1280 and 1440: 9 on all screens. Nothing under 8, so round 2 only re-checked the certificate page and the audit (0 issues).
 
 **Limits (said honestly).** The test lessons have no real video, so I could not open the video "Quality" menu or play a real file; I checked its CSS (full width on phones) and the layout in landscape. The keyboard behaviour was not tested on a real phone (a desktop browser cannot show a keyboard). "Save as PDF" on iPhone was not tested. Tests: backend 97 passed, lint and tsc clean, build passes the speed budget (first-visit JS about 147 KB gzip of 170).
+
+### Certificate signature
+- The signature "Faridat Akindele" is now written in Herr Von Muellerhoff (SIL Open Font Licence, one file: `frontend/public/fonts/herr-von-muellerhoff-latin.woff2`, 17 KB, Latin only), dark blue pen ink `#14307A`, tilted 4 degrees, on the signature line above "FARIDAT AKINDELE / Founder, Skillstair". `AGENTS.md` font line updated. `signature.svg` is still ignored.
+- Checked: on screen at 1280, and the PDF (1 page A4 landscape, the font is embedded). The font loads only when a certificate is on screen.

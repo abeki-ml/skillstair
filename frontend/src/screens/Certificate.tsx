@@ -18,6 +18,8 @@ const GOLD = '#A9822F'
 const SERIF = "'Cormorant Garamond', Georgia, 'Times New Roman', serif"
 const SCRIPT = "'Pinyon Script', 'Cormorant Garamond', Georgia, serif"
 const SANS = "Inter, Arial, sans-serif"
+const SIGNATURE = "'Herr Von Muellerhoff', 'Pinyon Script', cursive"
+const INK = '#14307A' // dark blue pen ink for the signature
 
 /* ---------- A small QR code maker (byte mode, error correction M, versions 1 to 6: up to 106 characters) ---------- */
 
@@ -338,7 +340,7 @@ export function CertificateSheet({ name, track, date, id, sample, className = ''
         <g transform="translate(-21 -21) scale(.42)" fill="#FFFFFF"><rect x="16" y="64" width="20" height="20" rx="5" /><rect x="40" y="64" width="20" height="20" rx="5" /><rect x="64" y="64" width="20" height="20" rx="5" /><rect x="40" y="40" width="20" height="20" rx="5" /><rect x="64" y="40" width="20" height="20" rx="5" /><rect x="64" y="16" width="20" height="20" rx="5" fill="#E9D9A6" /></g>
       </g>
       {/* Bottom right: the signature */}
-      <text x="920" y="624" textAnchor="middle" fontFamily={SCRIPT} fontSize="38" fill={NAVY}>Faridat Akindele</text>
+      <text transform="rotate(-4 920 630)" x="920" y="631" textAnchor="middle" fontFamily={SIGNATURE} fontSize="48" fill={INK}>Faridat Akindele</text>
       <path d="M810 634H1030" stroke={NAVY} strokeWidth="1" />
       <text x="920" y="654" textAnchor="middle" fontFamily={SANS} fontWeight="700" fontSize="11.5" letterSpacing="2" fill={NAVY}>FARIDAT AKINDELE</text>
       <text x="920" y="674" textAnchor="middle" fontFamily={SERIF} fontStyle="italic" fontWeight="500" fontSize="19" fill="#3B4660">Founder, Skillstair</text>
