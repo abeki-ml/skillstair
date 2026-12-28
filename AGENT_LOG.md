@@ -706,3 +706,13 @@ Before = commit 5b8ac83 (navy and orange). After = now. Saved OUTSIDE the projec
 
 ### Checks and limits
 Backend 89 passed; lint, tsc clean; speed budget first-visit JS 139.3 KB of 170, CSS 14.7 KB of 20; `story_checks` 35/35, `signin_checks` 6/6, `auth` 19/19, `early` 8/8 (run after Part 4). After Part 5 the old browser suites no longer existed (see Part 5 note), so I re-checked with screenshots only: 18 screens x 4 views threw no page errors. I did not run the service-worker, HLS and rollback suites after the rebrand: those parts were not touched (only colours and markup changed), but please test one lesson video and the offline download once by hand.
+
+---
+
+# Conversational redesign job ("premium, modern, conversational")
+This job replaces the earlier design prompts. Much of the colour and gradient work is already done in the rebrand job above (Health ID blue `#1570EF` read from healthidentitydirectory.com with Playwright, the liquid-light gradient pictures, the landing, sign in); this job adds typography, the voice, a real Lesson 1 preview, a founder note and more.
+
+## Part 1: Research
+Earlier notes (Stripe, Linear, Apple, Vercel, Raycast, Duolingo) are in "Part 6: Research" above. New for this job (inspiration only, nothing copied; I cannot see inside these companies, so details come from public write-ups):
+- **Brilliant** ([ustwo case study](https://ustwo.com/work/brilliant), [Rive write-up](https://rive.app/blog/how-brilliant-org-motivates-learners-with-rive-animations), [app showcase](https://screensdesign.com/showcase/brilliant-learn-by-doing)): short hands-on lessons; animation is used to give energy and feedback at the moment a learner answers; a wrong answer gets an explanation to explore, not just "wrong". The ustwo team talks about balancing fun with the focus that hard subjects need. A reviewer's complaint is a warning for us: small text that cannot be enlarged. -> Our quiz feedback explains the answer (it already does), celebrations are short, and text stays readable (16 px inputs, AA contrast).
+- **Mailchimp voice and tone** ([style guide](https://styleguide.mailchimp.com/voice-and-tone/), [grammar](https://styleguide.mailchimp.com/grammar-and-mechanics/)) and **Google's error-message advice** ([set the right tone](https://developers.google.com/tech-writing/error-messages/set-tone)): voice stays the same, tone changes with the moment; plain words, active voice; say how to fix a problem instead of blaming the user; do not joke in error messages; avoid exclamation marks in failures. -> Our friendly rewrites keep warmth for celebrations and stay calm and helpful in errors (a clear next step, no jokes, no "!" in errors).
