@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, Eye, EyeOff } from 'lucide-react'
 import { recoveryLink, resetPassword, setNewPassword, signIn, signUp } from '../api'
 import { Steppy, SteppySays } from '../components/Steppy'
 import { Fluid, Logo, ProgressMock, ThemeToggle } from './Welcome'
@@ -15,6 +15,7 @@ export default function SignUp() {
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [busy, setBusy] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
   const titles: Record<string, string> = { up: 'Create your account', in: 'Welcome back', reset: 'Reset your password', new: 'Choose a new password' }
 
   // Sends the form to Supabase and moves on
@@ -119,11 +120,24 @@ export default function SignUp() {
         {mode !== 'reset' && (
           <div className="flex flex-col gap-1.5">
             <label htmlFor="password" className="text-sm font-semibold">{mode === 'new' ? 'New password' : 'Password'}</label>
-            <input id="password" name="password" type="password" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} minLength={8} required aria-describedby="hint" className="input" />
-            <p id="hint" className="text-[13px] text-muted">At least 8 characters</p>
+            <div className="relative">
+              <input id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} minLength={8} required aria-describedby="hint" className="input pr-14" />
+              {/* Show or hide the password (a real button, 44px wide and tall) */}
+              <button type="button" onClick={() => setShowPassword(!showPassword)} aria-pressed={showPassword} aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute top-1/2 right-1 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted hover:bg-pale hover:text-link">
+                {showPassword ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
+              </button>
+            </div>
+            <p id="hint" className="text-[13px] text-muted">{mode === 'in' ? 'The password you chose when you signed up' : 'At least 8 characters'}</p>
           </div>
         )}
-        {error && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{error}</p>}
+        {error && (
+          <div role="alert" className="flex flex-col items-start gap-1 rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">
+            <p>{error}</p>
+            {/* The next sensible step for the two most common mistakes */}
+            {mode === 'in' && error.startsWith('Wrong email') && <button type="button" onClick={() => { setError(''); setMode('reset') }} className="min-h-11 underline">Forgot your password? Reset it</button>}
+            {mode === 'up' && error.includes('already has an account') && <button type="button" onClick={() => { setError(''); setMode('in') }} className="min-h-11 underline">Go to sign in</button>}
+          </div>
+        )}
         {info && <p role="status" className="rounded-xl bg-sky p-3 text-sm font-semibold text-link">{info}</p>}
         <button type="submit" disabled={busy} className="btn-blue h-13">
           {busy ? 'Please wait...' : { up: 'Create account', in: 'Sign in', reset: 'Send reset link', new: 'Save new password' }[mode]}

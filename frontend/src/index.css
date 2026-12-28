@@ -207,7 +207,7 @@ body {
     @apply text-xs font-semibold tracking-widest text-link uppercase;
   }
   .input {
-    @apply h-13 w-full rounded-xl border border-line-dark bg-card px-3.5 text-[15px] text-ink;
+    @apply h-13 w-full rounded-xl border border-line-dark bg-card px-3.5 text-base text-ink hover:border-muted;
   }
   .option {
     @apply flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border-2 border-line bg-card px-4 py-2 text-base transition-colors hover:border-line-dark hover:bg-pale has-checked:border-brand has-checked:bg-pale;
