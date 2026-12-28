@@ -168,7 +168,7 @@ export default function Profile() {
             {editing ? (
               <form onSubmit={saveName} onKeyDown={(e) => e.key === 'Escape' && setEditing(false)} className="flex flex-col gap-2">
                 <label htmlFor="full-name" className="text-sm font-semibold">Full name</label>
-                <input id="full-name" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={60} autoFocus autoComplete="name" aria-describedby="name-rule" className="input" />
+                <input id="full-name" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={60} autoFocus autoComplete="name" autoCapitalize="words" aria-describedby="name-rule" className="input" />
                 <p id="name-rule" className="text-[13px] text-muted">2 to 60 characters.</p>
                 {nameProblem && <p role="alert" className="text-sm font-semibold text-danger-text">{nameProblem}</p>}
                 <div className="flex gap-2">

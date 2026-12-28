@@ -161,3 +161,13 @@ A lesson can have two optional extra fields in `content.json`: `hls_url` (the `m
 - `useFacts()`: the real course facts (lesson titles, module, number of lessons, projects) from `/course.json` via `usePublicCourse()` in `api.ts`, plus the free sample question.
 - `OpportunitiesSection`: real opportunities from `/api/public/opportunities`, or clearly labelled "Example" cards when there are none.
 - `/api/public/sample-question` also returns `demo_answers` (only for the one free sample lesson) so the quiz demo answers correctly. `course.json` now carries `projects`; `seed.py` writes them.
+
+## The certificate, the verify page and phone polish (certificate job)
+- **`Certificate.tsx`** draws the certificate as ONE SVG (`CertificateSheet`, A4 landscape, 1123x794). Everything is code: paper fibres (`seeded` random numbers), guilloche border (`makePatterns`: five wavy lines per side), rosette watermark, gold seal, microtext that repeats the certificate ID. The text is real SVG text, so it stays sharp when zoomed or printed. The QR code is made by our own small encoder in the same file (`qrSquares` and the helpers `gfMultiply`, `errorBytes`, `formatBits`, `penalty`); it only handles short links, which is all we need.
+- **`printCertificate()`** is "Download PDF": it asks the browser to print only the certificate (print rules at the end of `index.css`, page set to A4 landscape), so the PDF is vector and the same as the screen.
+- **`CertificateActions`**: Download PDF, Copy verify link, Add to LinkedIn (`linkedinAddress` builds the prefilled link).
+- **`/verify/:id`** is the public page (same file, default export): it calls `GET /api/verify/{id}` and shows only name, track and date. IDs look like `SKL-XXXX-XXXX-XXXX` and come from `new_certificate_id` in `backend/main.py` (random, 60 bits).
+- **`Welcome.tsx`**: `CertificatePreview` (type your name, nothing is saved) and `ScrollWords` (words go from grey to full colour while you scroll; two headlines only).
+- **Fonts**: Cormorant Garamond and Pinyon Script in `public/fonts/`, loaded only when a certificate is on screen.
+- **Phones**: `index.css` has a phone rule making small paragraphs 16 px, a landscape rule `.player-box` (video fits the short screen), and `scroll-padding-bottom` for the keyboard. Tap areas of 44 px: add `min-h-11`, or make the whole row a `<label>` (see `PracticeText` in `Lesson.tsx`).
+- **Testing on phones**: the Playwright audit lives outside the project (`skillstair-certificate-mobile-screenshots/e2e/audit.mjs`).

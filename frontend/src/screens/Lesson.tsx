@@ -527,10 +527,13 @@ export function PracticeText({ text, saveKey }: { text: string; saveKey?: string
           </div>
           <ol className="flex flex-col gap-2">
             {steps.map((step, i) => (
-              <li key={i} className={`flex items-start gap-3 rounded-2xl border-2 p-3 ${ticked.includes(i) ? 'border-transparent bg-pale' : 'border-line bg-card'}`}>
-                <input type="checkbox" id={`${saveKey ?? 'practice'}-${i}`} checked={ticked.includes(i)} onChange={() => toggle(i)} className="check mt-0.5" />
-                <label htmlFor={`${saveKey ?? 'practice'}-${i}`} className={`min-w-0 flex-1 ${ticked.includes(i) ? 'text-muted' : ''}`}>
-                  <span className="mr-1.5 font-heading font-semibold text-link">{i + 1}.</span><PracticeLine text={step} />
+              <li key={i} className={`rounded-2xl border-2 ${ticked.includes(i) ? 'border-transparent bg-pale' : 'border-line bg-card'}`}>
+                {/* The whole row is one label, so the tap target is the full row (at least 44px tall). */}
+                <label className={`flex min-h-11 cursor-pointer items-start gap-3 p-3 ${ticked.includes(i) ? 'text-muted' : ''}`}>
+                  <input type="checkbox" checked={ticked.includes(i)} onChange={() => toggle(i)} className="check mt-0.5" />
+                  <span className="min-w-0 flex-1">
+                    <span className="mr-1.5 font-heading font-semibold text-link">{i + 1}.</span><PracticeLine text={step} />
+                  </span>
                 </label>
               </li>
             ))}
@@ -927,7 +930,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
         </div>
       )}
       {hasVideo ? (
-        <div className="relative">
+        <div className="player-box relative">
           <video ref={video} controls playsInline preload="metadata" controlsList="nodownload" crossOrigin={hasCaptions ? 'anonymous' : undefined} src={mode === 'mp4' ? videoSrc : mode === 'native' ? nativeSrc : undefined} onLoadedMetadata={restorePlace} onEnded={() => setEnded(true)} className="aspect-video w-full rounded-3xl bg-black shadow-pop ring-1 ring-night/15">
             {hasCaptions && <track kind="captions" srcLang="en" label="English" src={lesson.captions_url} />}
           </video>
@@ -941,7 +944,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
           {captionHint && <p role="status" className="absolute top-16 right-3 left-3 z-1 ml-auto max-w-xs rounded-xl bg-black/85 px-3 py-2 text-sm font-semibold text-white">{captionHint}</p>}
         </div>
       ) : (
-        <div className="relative flex aspect-video flex-col items-center justify-center gap-3 overflow-hidden rounded-3xl deep text-white shadow-pop ring-1 ring-night/15"><span aria-hidden="true" className="stair-pattern absolute inset-0" />
+        <div className="player-box relative flex aspect-video flex-col items-center justify-center gap-3 overflow-hidden rounded-3xl deep text-white shadow-pop ring-1 ring-night/15"><span aria-hidden="true" className="stair-pattern absolute inset-0" />
           <span className="relative flex size-16 items-center justify-center rounded-full bg-brand text-white shadow-(--glow-brand)"><Play size={26} fill="currentColor" strokeWidth={0} aria-hidden="true" /></span>
           <p className="relative font-semibold">Video coming soon</p>
         </div>
@@ -971,7 +974,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
           </div>
         )}
         {menu === 'chapters' && (
-          <div role="menu" data-video-menu aria-label="Video parts" className="scroll-mb-24 absolute top-full right-0 left-0 z-10 mt-2 flex max-h-80 flex-col gap-1 overflow-y-auto rounded-2xl border-2 border-line-dark bg-card p-2 shadow-xl sm:left-auto sm:w-80">
+          <div role="menu" data-video-menu aria-label="Video parts" className="scroll-mb-24 absolute top-full right-0 left-0 z-10 mt-2 flex max-h-[min(20rem,55dvh)] flex-col gap-1 overflow-y-auto rounded-2xl border-2 border-line-dark bg-card p-2 shadow-xl sm:left-auto sm:w-80">
             {chapters.map((c) => (
               <button key={c.start} type="button" role="menuitem" onClick={() => { setMenu(''); jumpTo(c.start) }} className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-left hover:bg-pale">
                 <span className="w-12 shrink-0 text-sm font-bold text-link tabular-nums">{clockOf(c.start)}</span>

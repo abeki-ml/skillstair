@@ -388,7 +388,7 @@ function printCertificate(name: string, id: string) {
 // The Skillstair logo (blocks and word) for the top of the verify page
 function Logo() {
   return (
-    <Link to="/" className="flex items-center gap-2.5" aria-label="Skillstair home">
+    <Link to="/" className="flex min-h-11 items-center gap-2.5" aria-label="Skillstair home">
       <svg viewBox="0 0 100 100" width="30" height="30" className="text-link" aria-hidden="true">
         <g fill="currentColor"><rect x="16" y="64" width="20" height="20" rx="5" /><rect x="40" y="64" width="20" height="20" rx="5" /><rect x="64" y="64" width="20" height="20" rx="5" /><rect x="40" y="40" width="20" height="20" rx="5" /><rect x="64" y="40" width="20" height="20" rx="5" /></g>
         <rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" />
@@ -492,6 +492,7 @@ export default function Certificate() {
         <div className="certificate-print overflow-hidden rounded-md shadow-pop ring-1 ring-night/20">
           <CertificateSheet name={data.name} track={data.track} date={data.date} id={cert.id} />
         </div>
+        <p className="-mt-2 text-center text-sm text-muted sm:hidden print:hidden">Pinch the certificate to zoom in, or turn your phone sideways.</p>
         <button type="button" onClick={() => printCertificate(data.name, cert.id)} className="btn-outline print:hidden sm:self-start"><Download size={20} aria-hidden="true" />Save as PDF</button>
         <p className="text-center text-sm text-muted print:hidden">Want one of your own? <Link to="/signup" className="link">Start learning free</Link></p>
       </div>
@@ -506,9 +507,12 @@ export default function Certificate() {
       </div>
 
       {cert && (
-        <div className="certificate-print rise overflow-hidden rounded-md shadow-pop ring-1 ring-night/20">
-          <CertificateSheet name={data.name} track={data.track} date={cert.date} id={cert.id} />
-        </div>
+        <>
+          <div className="certificate-print rise overflow-hidden rounded-md shadow-pop ring-1 ring-night/20">
+            <CertificateSheet name={data.name} track={data.track} date={cert.date} id={cert.id} />
+          </div>
+          <p className="-mt-2 text-center text-sm text-muted sm:hidden print:hidden">Pinch the certificate to zoom in, or turn your phone sideways.</p>
+        </>
       )}
       {cert && <CertificateActions name={data.name} track={data.track} date={cert.date} id={cert.id} />}
 

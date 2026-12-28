@@ -61,8 +61,10 @@ function Settings({ me }: { me: Row }) {
           <p id="saver-label" className="text-base font-semibold">Data saver</p>
           <p className="text-sm text-muted">Watch lessons in 360p to use less data (when a lesson has that video).</p>
         </div>
-        <button type="button" role="switch" aria-checked={me.data_saver} aria-labelledby="saver-label" onClick={() => save({ data_saver: !me.data_saver })} className={`relative h-8 w-14 shrink-0 rounded-full border-2 ${me.data_saver ? 'border-brand bg-brand' : 'border-line-dark bg-soft'}`}>
-          <span className={`absolute top-0.5 left-0.5 size-6 rounded-full bg-card shadow transition-transform ${me.data_saver ? 'translate-x-6' : ''}`} />
+        <button type="button" role="switch" aria-checked={me.data_saver} aria-labelledby="saver-label" onClick={() => save({ data_saver: !me.data_saver })} className="flex h-11 w-14 shrink-0 items-center justify-center">
+          <span className={`relative block h-8 w-14 rounded-full border-2 ${me.data_saver ? 'border-brand bg-brand' : 'border-line-dark bg-soft'}`}>
+            <span className={`absolute top-0.5 left-0.5 size-6 rounded-full bg-card shadow transition-transform ${me.data_saver ? 'translate-x-6' : ''}`} />
+          </span>
           <span className="sr-only">{me.data_saver ? 'On' : 'Off'}</span>
         </button>
       </div>
@@ -71,8 +73,10 @@ function Settings({ me }: { me: Row }) {
           <p id="sound-label" className="text-base font-semibold">Sounds</p>
           <p className="text-sm text-muted">A soft chime when you pass a quick check. Off until you turn it on.</p>
         </div>
-        <button type="button" role="switch" aria-checked={sound} aria-labelledby="sound-label" onClick={() => { localStorage.setItem('sound', sound ? '0' : '1'); setSound(!sound); if (!sound) playChime() }} className={`relative h-8 w-14 shrink-0 rounded-full border-2 ${sound ? 'border-brand bg-brand' : 'border-line-dark bg-soft'}`}>
-          <span className={`absolute top-0.5 left-0.5 size-6 rounded-full bg-card shadow transition-transform ${sound ? 'translate-x-6' : ''}`} />
+        <button type="button" role="switch" aria-checked={sound} aria-labelledby="sound-label" onClick={() => { localStorage.setItem('sound', sound ? '0' : '1'); setSound(!sound); if (!sound) playChime() }} className="flex h-11 w-14 shrink-0 items-center justify-center">
+          <span className={`relative block h-8 w-14 rounded-full border-2 ${sound ? 'border-brand bg-brand' : 'border-line-dark bg-soft'}`}>
+            <span className={`absolute top-0.5 left-0.5 size-6 rounded-full bg-card shadow transition-transform ${sound ? 'translate-x-6' : ''}`} />
+          </span>
           <span className="sr-only">{sound ? 'On' : 'Off'}</span>
         </button>
       </div>

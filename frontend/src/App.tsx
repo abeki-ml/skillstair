@@ -150,8 +150,8 @@ function ProfileMenu({ name, photo, onLeave, placement, adminAccount }: { name: 
 
   const row = 'flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] font-semibold hover:bg-pale focus-visible:bg-pale'
   return (
-    <div ref={wrap} className="relative min-w-0">
-      <button ref={button} type="button" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label={`Profile menu${name ? `, ${name}` : ''}`} className="flex min-h-11 items-center gap-2.5 rounded-full pr-1 hover:bg-pale lg:rounded-xl lg:pr-2">
+    <div ref={wrap} className="relative min-w-0 lg:flex-1">
+      <button ref={button} type="button" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label={`Profile menu${name ? `, ${name}` : ''}`} className="flex min-h-11 items-center gap-2.5 rounded-full pr-1 hover:bg-pale lg:w-full lg:rounded-xl lg:pr-2">
         <Avatar name={name} url={photo} size={40} decorative />
         <span className="hidden min-w-0 flex-1 truncate text-sm font-semibold lg:block">{name || 'Learner'}</span>
         <ChevronUp size={16} aria-hidden="true" className={`hidden text-muted lg:block ${open ? '' : 'rotate-180'}`} />
@@ -239,13 +239,13 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
 
       <div className="flex min-w-0 flex-1 flex-col print:block">
         <header className="flex shrink-0 items-center justify-between border-b border-line bg-card px-4 py-1 shadow-card lg:hidden print:hidden">
-          <Link to="/home" {...hot('/home')} aria-label="Skillstair home"><Logo /></Link>
+          <Link to="/home" {...hot('/home')} aria-label="Skillstair home" className="flex min-h-11 items-center"><Logo /></Link>
           <div className="flex items-center gap-1">
             <ThemeToggle />
             <ProfileMenu name={name} photo={photo} onLeave={leave} placement="down" adminAccount={Boolean(me?.admin_account)} />
           </div>
         </header>
-        <main data-scroll className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-6 pb-24 lg:px-12 lg:pt-10 lg:pb-20 print:overflow-visible">
+        <main data-scroll className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-6 pb-24 lg:px-12 lg:pt-10 lg:pb-32 print:overflow-visible">
           <div className="mx-auto flex min-h-full max-w-270 flex-col">{children}</div>
         </main>
         {asking && (

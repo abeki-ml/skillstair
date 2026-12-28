@@ -108,13 +108,13 @@ export default function SignUp() {
         {mode === 'up' && (
           <div className="flex flex-col gap-1.5">
             <label htmlFor="name" className="text-sm font-semibold">Full name</label>
-            <input id="name" name="name" type="text" autoComplete="name" placeholder="Aisha Bello" required className="input" />
+            <input id="name" name="name" type="text" autoComplete="name" autoCapitalize="words" placeholder="Aisha Bello" required className="input" />
           </div>
         )}
         {mode !== 'new' && (
           <div className="flex flex-col gap-1.5">
             <label htmlFor="email" className="text-sm font-semibold">Email</label>
-            <input id="email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required className="input" />
+            <input id="email" name="email" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="you@example.com" required className="input" />
           </div>
         )}
         {mode !== 'reset' && (

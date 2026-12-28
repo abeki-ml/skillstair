@@ -1106,7 +1106,7 @@ export default function Welcome() {
       <div aria-hidden="true" className="h-14 pt-[env(safe-area-inset-top)]" />
       <header className={`fixed inset-x-0 top-0 z-20 pt-[env(safe-area-inset-top)] backdrop-blur-md ${small ? 'border-b border-line bg-card/80' : 'border-b border-transparent bg-card/50'}`}>
         <div className={`wrap flex items-center justify-between gap-4 ${small ? 'h-12' : 'h-14'}`}>
-          <Link to="/" aria-label="Skillstair home"><Logo /></Link>
+          <Link to="/" aria-label="Skillstair home" className="flex min-h-11 items-center"><Logo /></Link>
           <nav aria-label="Page sections" className="hidden items-center gap-6 text-[15px] font-semibold text-muted lg:flex">
             <a href="#how" className="flex min-h-11 items-center hover:text-link">How it works</a>
             <a href="#opportunities" className="flex min-h-11 items-center hover:text-link">Opportunities</a>
@@ -1114,7 +1114,7 @@ export default function Welcome() {
           </nav>
           <div className="flex items-center gap-0.5 sm:gap-2">
             <ThemeToggle />
-            <Link to="/signup?mode=in" className="link px-2 text-[15px] whitespace-nowrap sm:px-3">Sign in</Link>
+            <Link to="/signup?mode=in" className="link px-2 text-[15px] whitespace-nowrap max-[359px]:hidden sm:px-3">Sign in</Link>
             <Link to="/signup" className="btn-blue h-11 min-h-11 w-auto px-4 text-[15px] whitespace-nowrap sm:px-5">Start free</Link>
           </div>
         </div>

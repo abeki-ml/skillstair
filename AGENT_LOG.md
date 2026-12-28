@@ -937,3 +937,27 @@ Honest note first: my searches found little about the exact look of the Coursera
 - The certificate drawing is loaded only when the visitor is within 500 px of it (lazy chunk about 7.5 KB gzip, plus its fonts), so the first-visit JavaScript only grew from 146.9 to 147.4 KB (budget 170).
 - The old animated certificate demo was removed.
 - Scroll reveal (`ScrollWords`) on exactly two headlines: "Earn your certificate" and the final "Ready for your first step? It's free to start." Words go from light (22% opacity) to full colour one after another as the headline climbs the screen. Only opacity changes, the scroll listener is on only while the headline is on screen and runs once per frame. With "reduce motion" on, the words are in full colour at once. I measured the opacity of the three words at 3 scroll positions: 0.22 then 1.00 as it climbs. A note: while a word is still faded its contrast is lower than 4.5:1; it ends in full colour, and the text is real text for screen readers.
+
+### Part 6 and 7: phones and laptops, then the self-review
+
+**How I tested.** A Playwright script (kept OUTSIDE the project, in `skillstair-certificate-mobile-screenshots/e2e/audit.mjs`, because Playwright is not an approved library) opens 21 screens at 320, 360, 375, 390, 414, 768, 1024, 1280 and 1440 px, light (all widths) and dark (320, 390, 768, 1024, 1280, 1440). It FAILS if: the page scrolls sideways, anything is cut off at the right edge, a tap target on a phone is under 44 px, two tap targets overlap, text is under 16 px or an input under 16 px on a phone, the tab bar or floating button covers content, or the console shows an error. `land.mjs` checks phones held sideways (844x390, 667x375, 740x360, 915x412) on the lesson, Home, Learn and certificate screens. It ran on the real backend code with a throwaway database; no real data and no `.env` was touched.
+
+**Result.** First run found 4 kinds of problems; all fixed; final runs: 189 page-by-width jobs (light) and 126 (dark) = 0 issues; sideways phones = no page wider than the screen.
+
+**Fixes, per screen**
+- Every screen on phones: small body text (`text-sm`, 13/14/15 px paragraphs, list items) is now 16 px under 768 px (one CSS rule in `index.css`; labels, eyebrows and uppercase tags keep their small size).
+- Every screen: logo links are 44 px tall (`min-h-11`).
+- Landing: the header no longer overflows at 320 px ("Sign in" hides below 360 px; "Start free" stays).
+- Home: the Data saver and Sounds switches have a 44 px tap area (the drawn switch is unchanged).
+- Laptop (App): the "Ask Steppy" floating button no longer covers the last content (more bottom padding); the profile name and the dark-mode button no longer overlap in the sidebar.
+- Lesson: each practice step is one big tap target (the whole row is the label, at least 44 px). In landscape on a phone the video is sized to fit between the top bar and the Previous/Continue bar and is centred. The "Parts" menu is capped to 55% of the screen height.
+- Sign up, Profile: name fields capitalise words; the email field does not auto-capitalise or spell-check. The keyboard types were already right (email, url, number, date, search).
+- Keyboard: viewport meta `interactive-widget=resizes-content` (Android Chrome shrinks the page above the keyboard, so inputs and the main button stay visible) and `scroll-padding-bottom: 7rem` so a focused field is never left under the tab bar.
+- Certificate (private and public pages): on phones a line says "Pinch the certificate to zoom in, or turn your phone sideways." Pinch-zoom is allowed (no `user-scalable=no`).
+
+**Self-review scores (1 to 10), two rounds** (screenshots in `skillstair-certificate-mobile-screenshots/pairs`, before on the left, after on the right)
+- Certificate authenticity: 9 (guilloche, rosette, seal, QR, microtext, real script name; honest limit: no hand signature image, Pinyon Script has no dot-below "ọ/ẹ").
+- Mobile usability / layout / polish at 390 px: landing 9/9/9, sign in and sign up 9/9/9, choose track 9/9/9, Home 9/9/9, Learn 9/9/9, lesson 9/9/8 (tool labels are small), Ask Steppy 9/9/9, Build 9/9/9, project 9/9/9, Opportunities 9/9/9, opportunity detail 9/9/9, certificate 9/9/9, verify 9/9/9, portfolio 9/9/9, profile 9/9/9, downloads 9/9/9, admin 8/8/8.
+- Laptop at 1280 and 1440: 9 on all screens. Nothing under 8, so round 2 only re-checked the certificate page and the audit (0 issues).
+
+**Limits (said honestly).** The test lessons have no real video, so I could not open the video "Quality" menu or play a real file; I checked its CSS (full width on phones) and the layout in landscape. The keyboard behaviour was not tested on a real phone (a desktop browser cannot show a keyboard). "Save as PDF" on iPhone was not tested. Tests: backend 97 passed, lint and tsc clean, build passes the speed budget (first-visit JS about 147 KB gzip of 170).
