@@ -30,7 +30,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BUCKET = "skillstair-videos"
-R2_PUBLIC = "https://pub-fdd45229d12546569884603664257108.r2.dev"
+R2_PUBLIC = "https://videos.skillstair.app"
 SEGMENT_SECONDS = 6  # one streaming piece
 # name, height, video bitrate, max rate, buffer, audio bitrate
 RENDITIONS = [("720p", 720, "2500k", "2675k", "5000k", "128k"), ("360p", 360, "700k", "750k", "1400k", "64k")]

@@ -23,7 +23,7 @@
               "id": "ml-m1-l1",
               "title": "What is machine learning?",
               "status": "ready",
-              "video_url": "https://pub-fdd45229d12546569884603664257108.r2.dev/ml-m1-l1.mp4",
+              "video_url": "https://videos.skillstair.app/ml-m1-l1.mp4",
               "duration_min": 5,
               "practice_task": "Write down 3 apps or services you use that might use machine learning. For ONE of them, write: (1) what data it learns from, and (2) what it predicts. Example: a keyboard app learns from words people type, and predicts your next word.",
               "quiz": [
@@ -64,7 +64,7 @@
               "id": "ml-m1-l2",
               "title": "Where ML is used around us",
               "status": "ready",
-              "video_url": "https://pub-fdd45229d12546569884603664257108.r2.dev/ml-m1-l2.mp4",
+              "video_url": "https://videos.skillstair.app/ml-m1-l2.mp4",
               "duration_min": 5,
               "practice_task": "Pick one business near you (a shop, school, clinic, farm or transport business). Write one prediction machine learning could help it make, what data it would learn from, and how the prediction would help the business.",
               "quiz": [
@@ -105,7 +105,7 @@
               "id": "ml-m1-l3",
               "title": "Types of ML: supervised and unsupervised",
               "status": "ready",
-              "video_url": "https://pub-fdd45229d12546569884603664257108.r2.dev/ml-m1-l3.mp4",
+              "video_url": "https://videos.skillstair.app/ml-m1-l3.mp4",
               "duration_min": 6,
               "practice_task": "Sort these 8 problems into regression, classification or clustering: 1) Predict tomorrow's temperature in Ilorin. 2) Decide if an email is spam. 3) Group songs that sound similar, with no genres given. 4) Predict how many customers will visit a restaurant on Saturday. 5) Tell if a photo of a cassava leaf shows a diseased plant. 6) Find groups of students with similar study habits. 7) Predict whether a loan applicant will repay. 8) Predict a house's selling price.",
               "quiz": [
@@ -147,7 +147,7 @@
               "id": "ml-m1-l4",
               "title": "The ML workflow, from question to model",
               "status": "ready",
-              "video_url": "https://pub-fdd45229d12546569884603664257108.r2.dev/ml-m1-l4.mp4",
+              "video_url": "https://videos.skillstair.app/ml-m1-l4.mp4",
               "duration_min": 7,
               "practice_task": "Pick one problem from Lesson 3's practice list (for example, \"Predict how many customers will visit a restaurant on Saturday\"). Write all 9 workflow steps for it: 1) your exact question, 2) the data you'd need and where you'd get it, 3) one thing you'd explore, 4) one thing that might need cleaning, 5) which type of model (regression, classification or clustering), 6) how you'd test it, 7) one way to improve it, 8) where it would be used (deploy), 9) what you'd watch after launch (monitor).",
               "quiz": [
@@ -189,7 +189,7 @@
               "id": "ml-m1-l5",
               "title": "Setting up: Google Colab, free and in the browser",
               "status": "ready",
-              "video_url": "https://pub-fdd45229d12546569884603664257108.r2.dev/ml-m1-l5.mp4",
+              "video_url": "https://videos.skillstair.app/ml-m1-l5.mp4",
               "duration_min": 7,
               "practice_task": "1) Create a new Colab notebook named why-i-am-learning-ml.ipynb. 2) Add a text cell with the heading \"# Why I am learning ML\". 3) Add a code cell that stores your name in a variable and prints it, e.g. name = \"Your Name\" then print(\"My name is\", name). 4) Add another code cell that prints one sentence about why you are learning machine learning. 5) Run both cells, then share the notebook link (Anyone with the link, Viewer).",
               "quiz": [
@@ -237,7 +237,7 @@
               "id": "ml-m2-l1",
               "title": "Python basics you need for ML",
               "status": "ready",
-              "video_url": "https://pub-fdd45229d12546569884603664257108.r2.dev/ml-m2-l1.mp4",
+              "video_url": "https://videos.skillstair.app/ml-m2-l1.mp4",
               "duration_min": 9,
               "practice_task": "In a new Colab notebook named python-basics-practice.ipynb: 1) Write a function called average that takes a list of prices and returns their average (hint: sum(prices) adds them up and len(prices) counts them). 2) Test it with print(average([1200, 800, 1500, 950])). You should get 1112.5. 3) Bonus: print the result with an f-string, like \"The average price is ₦1112.5\". 4) Share the notebook link (Anyone with the link, Viewer).",
               "quiz": [
@@ -279,7 +279,7 @@
               "id": "ml-m2-l2",
               "title": "NumPy: working with numbers",
               "status": "ready",
-              "video_url": "https://pub-fdd45229d12546569884603664257108.r2.dev/ml-m2-l2.mp4",
+              "video_url": "https://videos.skillstair.app/ml-m2-l2.mp4",
               "duration_min": 6,
               "practice_task": "In a new Colab notebook named numpy-practice.ipynb: 1) Store one week of a shop's sales, Monday to Sunday: import numpy as np, then sales = np.array([15000, 22000, 18000, 30000, 25000, 40000, 35000]). 2) Print the total sales for the week. 3) Print the average daily sales, rounded to 2 decimal places. 4) Find the best day: use argmax, then turn the position into a day name with days = [\"Monday\", \"Tuesday\", \"Wednesday\", \"Thursday\", \"Friday\", \"Saturday\", \"Sunday\"]. 5) Check your answers: total 185000, average 26428.57, best day Saturday. 6) Share the notebook link (Anyone with the link, Viewer).",
               "quiz": [
@@ -323,7 +323,7 @@
               "status": "not_ready",
               "video_url": "",
               "duration_min": 6,
-              "practice_task": "Load the dataset in a new Colab notebook named pandas-practice.ipynb, using the same url as the lesson: https://pub-fdd45229d12546569884603664257108.r2.dev/data/houses.csv. Then answer: 1) How many rows and columns are there? 2) Which city and area has the most expensive house, and what is its price? 3) What is the average price of houses in Abuja? 4) How many houses have 4 or more bedrooms? 5) What is the cheapest house in Lagos (area and price)? Check your answers: 20 rows and 6 columns; Lekki, Lagos at 210.0 million; 76.6 million; 8 houses; Surulere at 38.0 million.",
+              "practice_task": "Load the dataset in a new Colab notebook named pandas-practice.ipynb, using the same url as the lesson: https://videos.skillstair.app/data/houses.csv. Then answer: 1) How many rows and columns are there? 2) Which city and area has the most expensive house, and what is its price? 3) What is the average price of houses in Abuja? 4) How many houses have 4 or more bedrooms? 5) What is the cheapest house in Lagos (area and price)? Check your answers: 20 rows and 6 columns; Lekki, Lagos at 210.0 million; 76.6 million; 8 houses; Surulere at 38.0 million.",
               "quiz": [
                 {
                   "question": "What does df.head() show?",
