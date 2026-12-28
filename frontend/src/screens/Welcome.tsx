@@ -67,12 +67,12 @@ export function Logo({ light }: { light?: boolean }) {
 // One section of the page: a small label, a title, then the content
 function Section({ id, label, title, intro, tint, children }: { id: string; label: string; title: string; intro?: string; tint?: boolean; children: React.ReactNode }) {
   return (
-    <section id={id} className={`scroll-mt-16 py-16 lg:py-24 ${tint ? 'bg-wash' : 'bg-card'}`}>
-      <div className="wrap flex flex-col gap-8 lg:gap-12">
+    <section id={id} className={`scroll-mt-16 py-12 lg:py-20 ${tint ? 'bg-wash' : 'bg-card'}`}>
+      <div className="wrap flex flex-col gap-6 lg:gap-10">
         <m.div {...reveal()} className="flex max-w-2xl flex-col gap-2">
           <p className="eyebrow">{label}</p>
           <h2 className="h1">{title}</h2>
-          {intro && <p className="lead mt-1">{intro}</p>}
+          {intro && <p className="lead">{intro}</p>}
         </m.div>
         {children}
       </div>
@@ -497,9 +497,9 @@ export default function Welcome() {
   return (
     <div>
       {/* The bar is fixed (it floats over the page), so this empty block keeps its place and the page never jumps when the bar gets slimmer */}
-      <div aria-hidden="true" className="h-16 pt-[env(safe-area-inset-top)]" />
+      <div aria-hidden="true" className="h-14 pt-[env(safe-area-inset-top)]" />
       <header className={`fixed inset-x-0 top-0 z-20 pt-[env(safe-area-inset-top)] backdrop-blur-md ${small ? 'border-b border-line bg-card/80' : 'border-b border-transparent bg-card/50'}`}>
-        <div className={`wrap flex items-center justify-between gap-4 ${small ? 'h-12' : 'h-16'}`}>
+        <div className={`wrap flex items-center justify-between gap-4 ${small ? 'h-12' : 'h-14'}`}>
           <Link to="/" aria-label="Skillstair home"><Logo /></Link>
           <nav aria-label="Page sections" className="hidden items-center gap-6 text-[15px] font-semibold text-muted lg:flex">
             <a href="#how" className="flex min-h-11 items-center hover:text-link">How it works</a>
@@ -514,16 +514,16 @@ export default function Welcome() {
         </div>
       </header>
 
-      <section className="bg-card pt-8 lg:pt-16">
+      <section className="bg-card pt-6 lg:pt-12">
         <div className="wrap flex flex-col items-center text-center">
           <m.h1 {...enter(0.05)} className="display max-w-3xl">Learn machine learning, one small step at&nbsp;a&nbsp;time.</m.h1>
-          <m.p {...enter(0.15)} className="lead mt-4 text-balance">Short video lessons, a friendly helper called Steppy and three real projects for your portfolio. Free to start, and it works on your phone.</m.p>
-          <m.div {...enter(0.25)} className="mt-7 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+          <m.p {...enter(0.15)} className="lead mt-3 text-balance">Short video lessons, a friendly helper called Steppy and three real projects for your portfolio. Free to start, and it works on your phone.</m.p>
+          <m.div {...enter(0.25)} className="mt-6 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
             <Link to="/signup" className="btn-blue h-14 text-lg sm:w-auto sm:px-10">Start learning free</Link>
             <Link to="/signup?mode=in" className="btn-outline h-14 text-lg sm:w-auto sm:px-8">I have an account</Link>
           </m.div>
         </div>
-        <div className="wrap mt-12 lg:mt-16">
+        <div className="wrap mt-10 lg:mt-12">
           <Fluid className="rounded-3xl px-4 pt-6 shadow-lift sm:px-10 sm:pt-12 lg:px-16 lg:pt-16">
             <m.div {...enter(0.4)}><HomeMock /></m.div>
           </Fluid>
@@ -554,7 +554,7 @@ export default function Welcome() {
         </div>
       </Section>
 
-      <section className="bg-card py-16 lg:py-24">
+      <section className="bg-card py-12 lg:py-20">
         <div className="wrap">
           <m.div {...reveal()}>
             <Fluid className="flex flex-col items-start gap-6 rounded-3xl p-8 text-white shadow-lift lg:flex-row lg:items-center lg:justify-between lg:p-14">

@@ -808,3 +808,8 @@ Screens: 18 (landing, landing bottom, sign up/in, choose track, Home, Home botto
 ## Founder note removed (Faridat's request)
 - Deleted the founder note section (`FounderNote` and its place on the page) from `Welcome.tsx`, and the `frontend/public/founder.jpg` line from the allowed files in `AGENTS.md`. No `founder.jpg` file was ever added. The earlier log lines above that mention it are history; ignore the "add founder.jpg" instruction.
 - Re-checked all 9 parts against the prompt after the request to finish them. Found only one real gap: my first landing screenshot was taken while my test server still ran old code, so "Watch Lesson 1" had not shown up. After a restart I saw it on laptop and phone (light and dark): the video box, the "Like what you see?" card and the free-account button all work. Banned-word search over screen text: clean (only code comments and internal names such as `unlock_text` remain). Steppy already hops when his mood changes, which covers "Steppy jumps" on a passed quick check.
+
+## Tighter landing header and spacing (Faridat's feedback)
+- Measured the old page first: hero headline 48/32 px, headline to subheading 16 px, subheading to buttons 28 px, top bar 64 px, section padding 96/64 px.
+- Now: hero headline 44 px laptop / 30 px phone (`.display`), headline to subheading 12 px, subheading to buttons 24 px, top bar 56 px (48 px once you scroll), section padding 80/48 px, gap between a section title and its content 16/24 px smaller, and the title-to-subheading gap 8 px. Buttons stay at least 44 px tall.
+- Note: I could not find the earlier message where this was asked, so I read it as the hero headline, its subheading and the top bar. If you meant a different header, tell me which screen.

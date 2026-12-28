@@ -211,7 +211,7 @@ body {
   }
   /* The type scale */
   .display {
-    @apply font-heading text-[32px] leading-[1.1] font-semibold tracking-tight lg:text-[48px];
+    @apply font-heading text-[30px] leading-[1.1] font-semibold tracking-tight lg:text-[44px];
   }
   .heading,
   .h1 {
