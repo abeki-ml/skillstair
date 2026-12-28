@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'motion/react'
-import { Captions, Check, ChevronLeft, ClipboardCheck, Clock, Download, ListVideo, Lock, MessageCircle, Play, RotateCcw, RotateCw, Share2, SlidersHorizontal, SquareCheckBig, X, type LucideIcon } from 'lucide-react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Captions, Check, ChevronLeft, ClipboardCheck, Clock, Download, ListVideo, Lock, MessageCircle, RotateCcw, RotateCw, Share2, SlidersHorizontal, SquareCheckBig, X, type LucideIcon } from 'lucide-react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import type Hls from 'hls.js'
-import { XP_PER_LESSON, XP_PER_MODULE, askAboutMoment, cancelDownload, changeAll, clockOf, downloadLesson, hot, load, markWatched, onJumpVideo, playChime, prefetch, restore, send, sizeInWords, snapshot, useDownloads, useGet, useOnline, wasWatched, type Row } from '../api'
+import { XP_PER_LESSON, XP_PER_MODULE, askAboutMoment, cancelDownload, changeAll, clockOf, downloadLesson, hot, markWatched, onJumpVideo, playChime, prefetch, restore, send, sizeInWords, snapshot, useDownloads, useGet, useOnline, wasWatched, type Row } from '../api'
 import { CountUp, ModuleStairs } from './Learn'
 import { Steppy } from '../components/Steppy'
-import { ThemeToggle } from './Welcome'
+import { LessonThumb, ThemeToggle } from './Welcome'
 
 // Lesson page: the course outline on the left, the lesson on the right.
 // The page frame (outline, bars) stays on screen while you move between lessons. Only the lesson area is swapped.
@@ -194,11 +194,12 @@ function LessonRow({ lesson, previousTitle, current, fresh, justDone, saved, onP
   const [why, setWhy] = useState(false)
   const locked = lesson.state === 'locked'
   const done = lesson.state === 'done'
-  const box = current ? 'bg-brand text-white' : done ? 'bg-sky text-link' : locked ? 'bg-soft text-muted' : 'bg-pale text-link'
   const body = (
     <>
       {fresh && <m.span aria-hidden="true" className="absolute inset-0 rounded-xl bg-sky" initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ duration: 1.8, delay: 0.5 }} />}
-      <span className={`relative flex size-9 shrink-0 items-center justify-center rounded-xl ${box}`}><Play size={16} fill="currentColor" strokeWidth={0} aria-hidden="true" /></span>
+      <span className={`relative w-[72px] shrink-0 rounded-lg ${current ? 'ring-2 ring-brand' : ''} ${locked ? 'opacity-45 grayscale' : ''}`}>
+        <LessonThumb size="small" title={lesson.title} moduleNumber={lesson.module_number} lessonNumber={lesson.lesson_number} minutes={lesson.minutes} />
+      </span>
       <span className="relative min-w-0 flex-1">
         <span className={`block text-[15px] leading-snug ${current ? 'font-bold' : 'font-semibold'}`}>{lesson.title}</span>
         <span className="block text-xs text-muted">{lesson.minutes ? `${lesson.minutes} min` : 'Coming soon'}{lesson.has_quiz && ' · Quiz'}</span>
@@ -564,6 +565,15 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
   const banner = useRef<HTMLDivElement>(null)
   const calm = useReducedMotion()
   const lessonId = lesson.id as number
+  const location = useLocation()
+
+  // The video is not touched until the learner presses the thumbnail: no video address is set, so no video data is loaded before that.
+  // `loading` = pressed, waiting for the first picture. `covered` = the thumbnail is still over the video.
+  // Coming from the Home page with "play" in the link: start straight away
+  const fromLink = Boolean((location.state as { play?: boolean } | null)?.play) && Boolean(lesson.video_url || lesson.hls_url)
+  const [started, setStarted] = useState(fromLink)
+  const [loading, setLoading] = useState(fromLink)
+  const [covered, setCovered] = useState(true)
 
   // How this lesson plays: an adaptive stream (HLS) when the lesson has an hls_url and this browser can play it, otherwise the plain MP4 exactly as before.
   // If the stream fails for any reason, the page switches to the MP4 by itself and carries on from the same second.
@@ -593,7 +603,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
   const saver = saverPref ?? localStorage.getItem('dataSaver') === '1'
   const level: Level = picked ?? (saver ? 'low' : streaming ? 'auto' : 'normal')
   const quality: 'normal' | 'low' = level === 'low' ? 'low' : 'normal' // used for the MP4 and for downloads (which always use the MP4)
-  const resume = useRef<{ time: number; play: boolean } | null>(null)
+  const resume = useRef<{ time: number; play: boolean } | null>(fromLink ? { time: 0, play: true } : null)
   const videoSrc: string = hasLow && quality === 'low' ? lesson.video_url_low : lesson.video_url
   // In "native" mode the quality is the stream's own playlist for that quality (made by tools/prepare_video.py)
   const streamBase = hlsUrl.slice(0, hlsUrl.lastIndexOf('/') + 1)
@@ -614,26 +624,39 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
 
   // Jumps to a second of the video and plays (used by the chapters)
   function jumpTo(seconds: number) {
+    if (!started) return startVideo(seconds)
     const v = video.current
     if (!v) return
     v.currentTime = seconds
     v.play().catch(() => undefined)
   }
 
-  // The stream with hls.js (only in "hlsjs" mode; the player's code is loaded now, not before). It starts on the smallest picture so it begins fast, then steps up by itself.
-  // It only reads the playlists until the learner presses play (or moves in the timeline), so a lesson that is only opened costs almost no data.
+  // The learner pressed the thumbnail: the video gets its address now and starts (a place to start from can be given, for example from a chapter)
+  function startVideo(at = 0) {
+    if (started || !hasVideo) return
+    resume.current = { time: at, play: true }
+    setStarted(true)
+    setLoading(true)
+  }
+
+  // Plays the video that has its address already. If the browser refuses (it wants a fresh tap), the thumbnail stays so the learner can tap again.
+  function playNow() {
+    setLoading(true)
+    video.current?.play().catch(() => setLoading(false))
+  }
+
+  // The "play" in the link is used up (so a reload of the page does not try to play by itself)
+  useEffect(() => {
+    if (fromLink) navigate(location.pathname, { replace: true, state: null })
+  }, [fromLink, location.pathname, navigate])
+
+  // The stream with hls.js (only in "hlsjs" mode and only after the learner pressed the thumbnail; the player's code is loaded then, not before).
+  // It starts on the smallest picture so it begins fast, then steps up by itself.
   useEffect(() => {
     const v = video.current
-    if (mode !== 'hlsjs' || !v) return
+    if (mode !== 'hlsjs' || !v || !started) return
     let stopped = false
     let instance: Hls | null = null
-    let wanted = false // the learner already pressed play
-    let parsed = false
-    // The learner pressed play or moved in the timeline: now the video pieces are loaded
-    const begin = () => {
-      wanted = true
-      if (parsed) instance?.startLoad()
-    }
     // The stream cannot be played: carry on with the MP4 from the same second
     const giveUp = () => {
       if (stopped) return
@@ -651,9 +674,8 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
         instance = made
         player.current = made
         made.on(HlsPlayer.Events.MANIFEST_PARSED, () => {
-          parsed = true
           setLevelsReady(true)
-          if (wanted) made.startLoad()
+          made.startLoad()
           // The length of the video, from the smallest picture's playlist (a few lines of text)
           const smallest = made.levels[0]?.uri
           if (smallest) fetch(smallest).then((reply) => reply.text()).then((text) => !stopped && setStreamLength(lengthOfPlaylist(text) || null)).catch(() => undefined)
@@ -664,17 +686,13 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
       },
       () => giveUp(),
     )
-    v.addEventListener('play', begin)
-    v.addEventListener('seeking', begin)
     return () => {
       stopped = true
-      v.removeEventListener('play', begin)
-      v.removeEventListener('seeking', begin)
       instance?.destroy()
       player.current = null
       setLevelsReady(false)
     }
-  }, [mode, hlsUrl])
+  }, [mode, hlsUrl, started])
 
   // The stream follows the quality choice: Auto lets it decide, 720p is the biggest picture, 360p the smallest
   useEffect(() => {
@@ -689,7 +707,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
     if (!v || !place) return
     resume.current = null
     v.currentTime = place.time
-    if (place.play) v.play().catch(() => undefined)
+    if (place.play) v.play().catch(() => setLoading(false)) // when the browser refuses, the thumbnail stays so a second tap works
   }
 
   // The saved profile wins: keep this browser's memory (the backup) in step with it
@@ -745,7 +763,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
     }
     tracks.addEventListener('change', follow)
     return () => tracks.removeEventListener('change', follow)
-  }, [hasCaptions, captionsOn])
+  }, [hasCaptions, captionsOn, started])
 
   // The caption file could not be loaded (wrong link, or R2 CORS not set): say so on the button instead of failing silently
   useEffect(() => {
@@ -755,7 +773,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
     element.addEventListener('error', broken)
     if (element.readyState === HTMLTrackElement.ERROR) broken() // the error may have come before this effect ran
     return () => element.removeEventListener('error', broken)
-  }, [hasCaptions])
+  }, [hasCaptions, started])
 
   // The CC button: turns captions on or off and remembers it. With no caption file (or one that did not load) it says why instead.
   function toggleCaptions() {
@@ -798,6 +816,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
 
   // Jumps the video forward or back by some seconds
   function skip(seconds: number) {
+    if (!started) return startVideo(Math.max(0, seconds))
     if (video.current) video.current.currentTime = Math.max(0, video.current.currentTime + seconds)
   }
 
@@ -810,13 +829,20 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
   // Steppy's answer can have a "Jump to 3:20" button: the video goes there and plays
   useEffect(() => {
     return onJumpVideo((seconds) => {
+      if (!started) {
+        // The video has not been started yet: start it from that second
+        resume.current = { time: seconds, play: true }
+        setStarted(true)
+        setLoading(true)
+        return
+      }
       const v = video.current
       if (!v) return
       v.currentTime = Math.min(Math.max(0, seconds), v.duration || seconds)
       v.play().catch(() => undefined)
       v.scrollIntoView({ block: 'center', behavior: 'smooth' })
     })
-  }, [])
+  }, [started])
 
   // Saves the lesson INSIDE the app (video in the chosen quality, captions, practice task) so it plays with no internet. No file goes to the Downloads folder.
   async function startDownload() {
@@ -931,26 +957,31 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
       )}
       {hasVideo ? (
         <div className="player-box relative">
-          <video ref={video} controls playsInline preload="metadata" controlsList="nodownload" crossOrigin={hasCaptions ? 'anonymous' : undefined} src={mode === 'mp4' ? videoSrc : mode === 'native' ? nativeSrc : undefined} onLoadedMetadata={restorePlace} onEnded={() => setEnded(true)} className="aspect-video w-full rounded-3xl bg-black shadow-pop ring-1 ring-night/15">
-            {hasCaptions && <track kind="captions" srcLang="en" label="English" src={lesson.captions_url} />}
+          <video ref={video} controls={started} playsInline preload="none" controlsList="nodownload" crossOrigin={hasCaptions ? 'anonymous' : undefined} poster={lesson.code ? `/posters/${lesson.code}.webp` : undefined}
+            src={!started ? undefined : mode === 'mp4' ? videoSrc : mode === 'native' ? nativeSrc : undefined} onLoadedMetadata={restorePlace} onPlaying={() => { setLoading(false); setCovered(false) }} onEnded={() => setEnded(true)} className="aspect-video w-full rounded-3xl bg-black shadow-pop ring-1 ring-night/15">
+            {hasCaptions && started && <track kind="captions" srcLang="en" label="English" src={lesson.captions_url} />}
           </video>
-          <button type="button" onClick={toggleCaptions} aria-pressed={captionsOn && hasCaptions && !captionsBroken}
-            aria-label={!hasCaptions ? 'Captions are coming soon for this lesson' : captionsBroken ? 'Captions are not available' : captionsOn ? 'Captions are on. Turn them off' : 'Captions are off. Turn them on'}
-            className={`absolute top-3 right-3 z-1 flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3.5 text-sm font-semibold shadow-lg ${captionsOn && hasCaptions && !captionsBroken ? 'bg-brand text-white' : 'border-2 border-white bg-black/75 text-white hover:bg-black'} ${!hasCaptions || captionsBroken ? 'opacity-70' : ''}`}>
-            <Captions size={20} aria-hidden="true" />
-            CC
-            <span className="sr-only">{!hasCaptions ? 'coming soon' : captionsBroken ? 'not available' : captionsOn ? 'on' : 'off'}</span>
-          </button>
+          <div inert={!covered} className={`absolute inset-0 transition-opacity duration-300 motion-reduce:transition-none ${covered ? '' : 'pointer-events-none opacity-0'}`}>
+            <LessonThumb title={lesson.title} moduleNumber={lesson.module_number} lessonNumber={lesson.lesson_number} minutes={lesson.duration_min} loading={loading} onPlay={() => (started ? playNow() : startVideo())} className="h-full" />
+          </div>
+          {started && !covered && (
+            <button type="button" onClick={toggleCaptions} aria-pressed={captionsOn && hasCaptions && !captionsBroken}
+              aria-label={!hasCaptions ? 'Captions are coming soon for this lesson' : captionsBroken ? 'Captions are not available' : captionsOn ? 'Captions are on. Turn them off' : 'Captions are off. Turn them on'}
+              className={`absolute top-3 right-3 z-1 flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3.5 text-sm font-semibold shadow-lg ${captionsOn && hasCaptions && !captionsBroken ? 'bg-brand text-white' : 'border-2 border-white bg-black/75 text-white hover:bg-black'} ${!hasCaptions || captionsBroken ? 'opacity-70' : ''}`}>
+              <Captions size={20} aria-hidden="true" />
+              CC
+              <span className="sr-only">{!hasCaptions ? 'coming soon' : captionsBroken ? 'not available' : captionsOn ? 'on' : 'off'}</span>
+            </button>
+          )}
           {captionHint && <p role="status" className="absolute top-16 right-3 left-3 z-1 ml-auto max-w-xs rounded-xl bg-black/85 px-3 py-2 text-sm font-semibold text-white">{captionHint}</p>}
         </div>
       ) : (
-        <div className="player-box relative flex aspect-video flex-col items-center justify-center gap-3 overflow-hidden rounded-3xl deep text-white shadow-pop ring-1 ring-night/15"><span aria-hidden="true" className="stair-pattern absolute inset-0" />
-          <span className="relative flex size-16 items-center justify-center rounded-full bg-brand text-white shadow-(--glow-brand)"><Play size={26} fill="currentColor" strokeWidth={0} aria-hidden="true" /></span>
-          <p className="relative font-semibold">Video coming soon</p>
+        <div className="player-box relative">
+          <LessonThumb title={lesson.title} moduleNumber={lesson.module_number} lessonNumber={lesson.lesson_number} minutes={lesson.duration_min} soon />
         </div>
       )}
 
-      {hasVideo && chapters.length > 0 && <ChapterBar video={video} chapters={chapters} guessLength={streamLength} onJump={jumpTo} />}
+      {hasVideo && chapters.length > 0 && <ChapterBar video={video} chapters={chapters} guessLength={streamLength ?? (lesson.duration_min ? lesson.duration_min * 60 : null)} onJump={jumpTo} />}
 
       <div className={`relative grid gap-1 rounded-2xl border border-line bg-card p-1.5 shadow-card ${toolCount >= 7 ? 'grid-cols-4 sm:grid-cols-7' : toolCount === 6 ? 'grid-cols-3 sm:grid-cols-6' : 'grid-cols-3 sm:grid-cols-5'}`} role="group" aria-label="Video tools">
         <Tool label="Back 10s" onClick={() => skip(-10)} disabled={!hasVideo} icon={RotateCcw} />
@@ -1101,8 +1132,6 @@ function LessonPage({ id }: { id: number }) {
   const [celebration, setCelebration] = useState<{ kind: 'module' | 'course'; module: string; thenCourse: boolean; level?: LevelUp } | null>(null)
 
   const online = useOnline()
-  const { data: me } = useGet('/api/me')
-  const saver = Boolean(me?.data_saver)
   const outline: Row | undefined = data?.outline
   const ready = data !== null && data.id === id
   const nextId: number | null = ready ? data.next_id : null
@@ -1110,29 +1139,12 @@ function LessonPage({ id }: { id: number }) {
   const nextState = stateOf(outline, nextId)
   const previousState = stateOf(outline, previousId)
 
-  // Once this lesson is on screen, get the next and the previous lesson ready (never a locked one: the server would say no).
-  // The next lesson's video also starts loading its first bytes, so it plays quickly.
+  // Once this lesson is on screen, get the next and the previous lesson's WORDS ready (never a locked one: the server would say no).
+  // No video data is loaded early any more: a video only starts loading when the learner presses its thumbnail.
   useEffect(() => {
-    let stopped = false
-    let preview: HTMLVideoElement | null = null
     if (previousId && previousState !== 'locked') prefetch(`/api/chapters/${previousId}`)
-    if (nextId && nextState !== 'locked') {
-      load(`/api/chapters/${nextId}`).then((next) => {
-        const url = saver && next.video_url_low ? next.video_url_low : next.video_url
-        if (stopped || !url) return
-        preview = document.createElement('video')
-        preview.preload = 'metadata'
-        preview.src = url
-      }, () => undefined)
-    }
-    return () => {
-      stopped = true
-      if (preview) {
-        preview.removeAttribute('src')
-        preview.load()
-      }
-    }
-  }, [nextId, previousId, nextState, previousState, saver])
+    if (nextId && nextState !== 'locked') prefetch(`/api/chapters/${nextId}`)
+  }, [nextId, previousId, nextState, previousState])
 
   // While the outline sheet is open on a phone: Escape closes it and the page behind does not scroll
   useEffect(() => {

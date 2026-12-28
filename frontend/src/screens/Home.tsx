@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { ArrowRight, Clock, Flame, Layers, Moon, Play, Smartphone, Sun, Zap } from 'lucide-react'
+import { ArrowRight, Flame, Layers, Moon, Play, Smartphone, Sun, Zap } from 'lucide-react'
 import { glue, hot, playChime, saveProfile, setTheme, signOut, soundIsOn, useToast, useGet, useTheme, warmUp, xpOf, type Row } from '../api'
 import { CountUp, ModuleStairs } from './Learn'
+import { LessonThumb } from './Welcome'
 import { GoalChoices, HoursChoices, Toast } from './ChooseTrack'
 import { Steppy, SteppySays } from '../components/Steppy'
 
@@ -121,23 +122,6 @@ function LookPreview({ value }: { value: 'system' | 'light' | 'dark' }) {
   )
 }
 
-// The big lesson picture on the hero card (like "continue watching"). It is drawn with CSS, so it costs no data.
-function LessonThumb({ to, position, minutes }: { to: string; position: number; minutes: number | null }) {
-  return (
-    <Link to={to} {...hot(to)} tabIndex={-1} aria-hidden="true" className="lift-card group relative block aspect-video overflow-hidden rounded-2xl deep shadow-pop ring-1 ring-white/20">
-      <span className="stair-pattern absolute inset-0" />
-      <span className="chip absolute top-3 left-3 bg-white/15 text-white">Lesson {position}</span>
-      <span className="absolute inset-0 grid place-items-center">
-        <span className="grid size-16 place-items-center rounded-full bg-white text-brand shadow-pop transition-transform duration-200 group-hover:scale-110 lg:size-20">
-          <Play size={28} fill="currentColor" strokeWidth={0} className="translate-x-0.5" />
-        </span>
-      </span>
-      {minutes ? <span className="chip absolute bottom-3 left-3 bg-black/55 text-white"><Clock size={14} />{minutes} min</span> : null}
-      <Steppy mood="climb" size={84} decorative still className="absolute -right-1 bottom-0 hidden sm:block" />
-    </Link>
-  )
-}
-
 // Home: next lesson, week, portfolio and matched opportunities
 export default function Home() {
   const navigate = useNavigate()
@@ -198,7 +182,11 @@ export default function Home() {
 
       <section className="hero rise p-5 lg:p-10" aria-label="Continue where you left off">
         <div className="relative grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-center lg:gap-12">
-          {learn.next && <div className="lg:order-last"><LessonThumb to={nextTo} position={learn.next.position} minutes={nextMinutes} /></div>}
+          {learn.next && (
+            <Link to={nextTo} state={{ play: true }} {...hot(nextTo)} tabIndex={-1} aria-hidden="true" className="lift-card block rounded-3xl lg:order-last">
+              <LessonThumb title={learn.next.title} moduleNumber={learn.next.module_number} lessonNumber={learn.next.lesson_number} minutes={learn.next.duration_min ?? nextMinutes} />
+            </Link>
+          )}
           <div className="flex flex-col gap-5">
             <div>
               <p className="text-xs font-bold tracking-widest text-onblue uppercase">{learn.next ? 'Continue where you left off' : 'Course complete'}</p>

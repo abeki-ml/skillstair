@@ -360,16 +360,30 @@ def percent_of(done: int, total: int):
     return (done * 200 + total) // (total * 2) if total else 0
 
 
+# "Module 2 · Lesson 3" for every lesson of a track: {chapter id: (module number, lesson number in that module)}. Modules are counted in the order they appear.
+def numbers_of(chapters: list):
+    numbers: dict = {}
+    module_number, lesson_number, last = 0, 0, None
+    for c in chapters:
+        if c.module != last:
+            module_number, lesson_number, last = module_number + 1, 0, c.module
+        lesson_number += 1
+        numbers[c.id] = (module_number, lesson_number)
+    return numbers
+
+
 # The course outline for the lesson page: progress, and the lessons grouped by module with their state (done, open or locked)
 def outline_of(db: Session, chapters: list, done: set, open_ids: set):
     with_quiz = quiz_chapter_ids(db)
     mine = done & {c.id for c in chapters}
+    numbers = numbers_of(chapters)
     modules = []
     for c in chapters:
         if not modules or modules[-1]["title"] != c.module:
-            modules.append({"title": c.module, "lessons": []})
+            modules.append({"title": c.module, "number": numbers[c.id][0], "lessons": []})
         state = "done" if c.id in done else "open" if c.id in open_ids else "locked"
-        modules[-1]["lessons"].append({"id": c.id, "title": c.title, "position": c.position, "minutes": c.duration_min, "has_quiz": c.id in with_quiz, "state": state})
+        modules[-1]["lessons"].append({"id": c.id, "title": c.title, "position": c.position, "minutes": c.duration_min, "has_quiz": c.id in with_quiz, "state": state,
+                                       "module_number": numbers[c.id][0], "lesson_number": numbers[c.id][1]})
     for module in modules:
         module["done"] = sum(lesson["state"] == "done" for lesson in module["lessons"])
         module["complete"] = module["done"] == len(module["lessons"])
@@ -408,12 +422,14 @@ def learn(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     monday = date.today() - timedelta(days=date.today().weekday())
     nxt = next((c for c in chapters if c.id not in done), None)
 
+    numbers = numbers_of(chapters)
     steps = []
     for c in chapters:
         if not steps or steps[-1]["title"] != c.module:
             steps.append({"kind": "module", "title": c.module, "chapters": []})
         steps[-1]["chapters"].append(
-            {"id": c.id, "title": c.title, "position": c.position, "done": c.id in done, "open": c.id in open_ids, "duration_min": c.duration_min})
+            {"id": c.id, "title": c.title, "position": c.position, "done": c.id in done, "open": c.id in open_ids, "duration_min": c.duration_min,
+             "module_number": numbers[c.id][0], "lesson_number": numbers[c.id][1]})
     # Each project sits after the module that holds its unlock chapter
     for project in track_projects(db, user.track_id):
         code_module = next((c.module for c in chapters if c.code == project.unlock_after), None)
@@ -432,7 +448,8 @@ def learn(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
         "streak": streak_of(days),
         "studied_today": date.today() in days,
         "week": [monday + timedelta(days=i) in days for i in range(5)],
-        "next": {"id": nxt.id, "title": nxt.title, "module": nxt.module, "position": nxt.position} if nxt else None,
+        "next": {"id": nxt.id, "title": nxt.title, "module": nxt.module, "position": nxt.position, "duration_min": nxt.duration_min,
+                 "module_number": numbers[nxt.id][0], "lesson_number": numbers[nxt.id][1]} if nxt else None,
         "steps": steps,
     }
 
@@ -475,7 +492,8 @@ def get_chapter(chapter_id: int, user: Profile = Depends(current_user), db: Sess
     questions, quiz = quiz_for(db, user, chapter)
     after = [c for c in chapters if c.position == chapter.position + 1]
     before = [c for c in chapters if c.position == chapter.position - 1]
-    return {"id": chapter.id, "title": chapter.title, "course": get_track(db, chapter.track_id).title, "module": chapter.module, "position": chapter.position, "total": len(chapters),
+    return {"id": chapter.id, "code": chapter.code, "title": chapter.title, "course": get_track(db, chapter.track_id).title, "module": chapter.module, "position": chapter.position, "total": len(chapters),
+            "module_number": numbers_of(chapters)[chapter.id][0], "lesson_number": numbers_of(chapters)[chapter.id][1],
             "video_url": chapter.video_url, "video_url_low": chapter.video_url_low, "captions_url": chapter.captions_url, "hls_url": chapter.hls_url, "chapters": chapter.video_chapters or [], "duration_min": chapter.duration_min, "practice_task": chapter.practice_task,
             "done": chapter.id in done, "questions": questions, "quiz": quiz, "next_id": after[0].id if after else None,
             "previous_id": before[0].id if before else None, "outline": outline_of(db, chapters, done, open_ids_of(user, chapters, done))}
@@ -1164,8 +1182,9 @@ def first_lesson(db: Session = Depends(get_db)):
     chapter = db.query(Chapter).join(Track, Track.id == Chapter.track_id).filter(Track.status == "active").order_by(Track.id, Chapter.position).first()
     if not chapter:
         raise HTTPException(404, "Lesson 1 isn't ready yet.")
-    return {"title": chapter.title, "track": db.get(Track, chapter.track_id).title, "module": chapter.module, "duration_min": chapter.duration_min,
-            "video_url": chapter.video_url, "video_url_low": chapter.video_url_low, "captions_url": chapter.captions_url}
+    module_number, lesson_number = numbers_of(track_chapters(db, chapter.track_id))[chapter.id]
+    return {"code": chapter.code, "title": chapter.title, "track": db.get(Track, chapter.track_id).title, "module": chapter.module, "duration_min": chapter.duration_min,
+            "module_number": module_number, "lesson_number": lesson_number, "video_url": chapter.video_url, "video_url_low": chapter.video_url_low, "captions_url": chapter.captions_url}
 
 
 # The latest real opportunities (at most 8): published, not expired. Only the title, kind and dates, never the private notes.

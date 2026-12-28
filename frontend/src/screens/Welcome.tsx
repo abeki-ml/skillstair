@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Award, BadgeCheck, ChevronLeft, BookOpen, Briefcase, CalendarDays, Check, ClipboardCheck, Clock, Download, FileText, Flame, Globe, GraduationCap, House, Layers, Lock, LockOpen, Maximize, MessageCircle, Moon, MousePointer2, Pause, Play, Plus, RotateCcw, RotateCw, Search, Send, Share2, SquareCheckBig, Sun, Volume2, Zap, type LucideIcon } from 'lucide-react'
 import { m, useReducedMotion } from 'motion/react'
-import { setTheme, useGet, useInView, useLoggedIn, usePublicCourse, useTheme, type Row } from '../api'
+import { glue, setTheme, useGet, useInView, useLoggedIn, usePublicCourse, useTheme, type Row } from '../api'
 import { Steppy, SteppySays } from '../components/Steppy'
 
 // Questions people ask before they start. Only true answers.
@@ -79,6 +79,186 @@ function Section({ id, label, title, intro, tint, children }: { id: string; labe
     </section>
   )
 }
+
+// ---------- Lesson thumbnails: ONE design for every lesson video, drawn by code ----------
+// White picture with a soft blue glow and our own flowing ribbons. The ribbons change a little from module to module (so modules look different but belong together).
+// Everything written on it ("Module 2 · Lesson 3", the title, the length) comes from the lesson's data. The same drawing is used on the lesson page, the first page, Home and
+// the lesson list (small), and tools/make_posters.py photographs it (the /poster/<lesson id> page) to make the poster picture of each lesson.
+
+type Curve = [number, number, number, number, number, number, number, number] // a curved line: start, two bending points, end (x and y of each)
+type Blues = { light: string; mid: string; dark: string }
+const BLUE_RIBBON: Blues = { light: '#9CCBFF', mid: '#1B76F2', dark: '#0E3A92' }
+const DEEP_RIBBON: Blues = { light: '#6FAEFF', mid: '#1560DC', dark: '#0B2F7E' }
+const ORANGE_TIP: Blues = { light: '#FDBA74', mid: '#F97316', dark: '#C2410C' }
+
+// Mixes two #rrggbb colours (amount 0 gives the first colour, 1 the second)
+function mixColours(a: string, b: string, amount: number) {
+  const part = (hex: string, at: number) => parseInt(hex.slice(at, at + 2), 16)
+  return '#' + [1, 3, 5].map((at) => Math.round(part(a, at) + (part(b, at) - part(a, at)) * amount).toString(16).padStart(2, '0')).join('')
+}
+
+// Small steady "random" numbers from a seed (the same module always gets the same ribbons)
+function seededNumbers(seed: number) {
+  let state = seed * 2654435761 + 12345
+  return () => {
+    state = (state ^ (state << 13)) >>> 0
+    state = (state ^ (state >>> 17)) >>> 0
+    state = (state ^ (state << 5)) >>> 0
+    return state / 4294967296
+  }
+}
+
+// One ribbon as many thin slices. Along its length the ribbon turns like a twisted strip: where it faces us it is wide and light, where it turns edge-on it is thin,
+// and where we see its back it is dark. Each slice has its own shade: that is what makes it look 3D. `tip` paints the last slices orange.
+function ribbonSlices(curve: Curve, width: number, twist: number, phase: number, steps: number, colours: Blues, tip = false) {
+  const [x0, y0, x1, y1, x2, y2, x3, y3] = curve
+  const at = (t: number) => {
+    const u = 1 - t
+    return {
+      x: u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3,
+      y: u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3,
+      dx: 3 * u * u * (x1 - x0) + 6 * u * t * (x2 - x1) + 3 * t * t * (x3 - x2),
+      dy: 3 * u * u * (y1 - y0) + 6 * u * t * (y2 - y1) + 3 * t * t * (y3 - y2),
+    }
+  }
+  // The two edges of the ribbon at the point t, and how much it faces us there (1 = flat to us, 0 = edge-on, -1 = its back)
+  const edges = (t: number) => {
+    const p = at(t)
+    const length = Math.hypot(p.dx, p.dy) || 1
+    const facing = Math.cos(phase + twist * Math.PI * t)
+    // The ribbon with a tip gets pointed in its last part
+    const point = tip && t > 0.9 ? 1 - 0.85 * Math.pow((t - 0.9) / 0.1, 2) : 1
+    const half = (width / 2) * (0.24 + 0.76 * Math.abs(facing)) * point
+    return { facing, ax: p.x - (p.dy / length) * half, ay: p.y + (p.dx / length) * half, bx: p.x + (p.dy / length) * half, by: p.y - (p.dx / length) * half }
+  }
+  const slices: { d: string; fill: string }[] = []
+  let before = edges(0)
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps
+    const now = edges(t)
+    const facing = (before.facing + now.facing) / 2
+    const palette = tip && t > 0.94 ? ORANGE_TIP : colours
+    // The orange tip stays a strong orange (never washes out to pale peach)
+    const shown = palette === ORANGE_TIP ? Math.min(facing, 0.3) : facing
+    const fill = shown >= 0 ? mixColours(palette.mid, palette.light, shown) : mixColours(palette.mid, palette.dark, -shown)
+    const f = (n: number) => n.toFixed(1)
+    slices.push({ d: `M${f(before.ax)} ${f(before.ay)}L${f(now.ax)} ${f(now.ay)}L${f(now.bx)} ${f(now.by)}L${f(before.bx)} ${f(before.by)}Z`, fill })
+    before = now
+  }
+  return slices
+}
+
+// The ribbons of one module: a long one along the left, a long one along the right (its tip is orange) and a thin one behind. The numbers move a little for each module.
+const ribbonCache = new Map<string, { d: string; fill: string }[]>()
+function ribbonsOf(moduleNumber: number, steps: number) {
+  const key = `${moduleNumber}-${steps}`
+  const found = ribbonCache.get(key)
+  if (found) return found
+  const random = seededNumbers(moduleNumber || 1)
+  const shift = (amount: number) => (random() - 0.5) * 2 * amount
+  // The long left ribbon (with a thin companion beside it) and the long right ribbon (its pointed tip is orange)
+  const left: Curve = [-260, 780 + shift(20), -30 + shift(50), 560 + shift(40), -40 + shift(50), 260 + shift(50), 330 + shift(40), -120]
+  const companion = left.map((n, i) => n + (i % 2 === 0 ? 85 : -15)) as Curve
+  const all = [
+    ...ribbonSlices(companion, 64, 1.2 + random() * 0.6, random() * 3, steps, BLUE_RIBBON),
+    ...ribbonSlices(left, 170, 1.2 + random() * 0.6, random() * 3, steps, DEEP_RIBBON),
+    ...ribbonSlices([1420, -80 + shift(30), 1130 + shift(60), 130 + shift(50), 1270 + shift(60), 470 + shift(60), 950 + shift(40), 625 + shift(25)], 150, 1.3 + random() * 0.6, random() * 3, steps, BLUE_RIBBON, true),
+  ]
+  ribbonCache.set(key, all)
+  return all
+}
+
+// The drawing behind everything: soft blue glow and the ribbons
+function ThumbArt({ moduleNumber, steps }: { moduleNumber: number; steps: number }) {
+  const id = useId()
+  return (
+    <svg aria-hidden="true" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full">
+      <defs>
+        <radialGradient id={`${id}a`} cx="6%" cy="96%" r="62%"><stop offset="0" stopColor="#1570EF" stopOpacity=".22" /><stop offset="1" stopColor="#1570EF" stopOpacity="0" /></radialGradient>
+        <radialGradient id={`${id}b`} cx="96%" cy="4%" r="58%"><stop offset="0" stopColor="#5AA0FF" stopOpacity=".3" /><stop offset="1" stopColor="#5AA0FF" stopOpacity="0" /></radialGradient>
+        <radialGradient id={`${id}c`} cx="50%" cy="52%" r="46%"><stop offset="0" stopColor="#DDEAFD" stopOpacity=".75" /><stop offset="1" stopColor="#DDEAFD" stopOpacity="0" /></radialGradient>
+      </defs>
+      <rect width="1280" height="720" fill="#FFFFFF" />
+      <rect width="1280" height="720" fill={`url(#${id}c)`} />
+      <rect width="1280" height="720" fill={`url(#${id}a)`} />
+      <rect width="1280" height="720" fill={`url(#${id}b)`} />
+      {ribbonsOf(moduleNumber, steps).map((slice, i) => <path key={i} d={slice.d} fill={slice.fill} stroke={slice.fill} strokeWidth="1.2" strokeLinejoin="round" />)}
+    </svg>
+  )
+}
+
+// "Module 2 · Lesson 3" (just "Lesson 3" when the numbers are not known, for example in a copy saved for offline)
+const thumbKicker = (moduleNumber?: number, lessonNumber?: number) => (moduleNumber && lessonNumber ? `Module ${moduleNumber} · Lesson ${lessonNumber}` : lessonNumber ? `Lesson ${lessonNumber}` : 'Lesson')
+
+// The small Skillstair mark and word at the bottom of a thumbnail
+function ThumbLogo() {
+  return (
+    <span className="flex items-center gap-[0.6em] font-heading font-semibold tracking-tighter text-[#0A1A3F]">
+      <svg aria-hidden="true" viewBox="0 0 100 100" className="size-[1.5em]"><g fill="#1570EF"><rect x="16" y="64" width="20" height="20" rx="5" /><rect x="40" y="64" width="20" height="20" rx="5" /><rect x="64" y="64" width="20" height="20" rx="5" /><rect x="40" y="40" width="20" height="20" rx="5" /><rect x="64" y="40" width="20" height="20" rx="5" /></g><rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" /></svg>
+      skillstair
+    </span>
+  )
+}
+
+// The lesson's thumbnail. size "big": the full design. size "small": for lists (just the ribbons and a small play button).
+// With onPlay it is one big button ("Play Module 2 · Lesson 3: title"); `loading` shows a spinner while the video starts; `soon` says the video is not ready yet.
+export function LessonThumb({ title, moduleNumber, lessonNumber, minutes, size = 'big', onPlay, loading = false, soon = false, className = '' }: { title: string; moduleNumber?: number; lessonNumber?: number; minutes?: number | null; size?: 'big' | 'small'; onPlay?: () => void; loading?: boolean; soon?: boolean; className?: string }) {
+  const kicker = thumbKicker(moduleNumber, lessonNumber)
+  const label = `${loading ? 'Starting' : 'Play'} ${kicker}: ${title}${minutes ? `, ${minutes} minutes` : ''}`
+  // Long titles get a little smaller so they always fit (never cut off)
+  const letters = title.length
+  const titleSize = letters <= 26 ? 6.4 : letters <= 44 ? 5.6 : letters <= 62 ? 4.8 : 4.2
+  const playSize = size === 'small' ? '1.4rem' : 'clamp(64px, 11cqw, 112px)'
+  const disc = (
+    <span className="grid shrink-0 place-items-center rounded-full bg-night text-white shadow-[0_10px_26px_rgb(10_26_63/0.38),0_2px_6px_rgb(10_26_63/0.3)] transition-transform duration-200 group-hover:scale-110 group-focus-visible:scale-110 group-active:scale-95" style={{ width: playSize, height: playSize }}>
+      {loading ? <span className="size-[42%] animate-spin rounded-full border-[3px] border-white/35 border-t-white" /> : <svg aria-hidden="true" viewBox="0 0 24 24" className="ml-[7%] w-[40%]"><path d="M6 3.5v17L21 12z" fill="#fff" /></svg>}
+    </span>
+  )
+  const inner =
+    size === 'small' ? (
+      <>
+        <ThumbArt moduleNumber={moduleNumber ?? 1} steps={14} />
+        <span className="absolute inset-0 grid place-items-center">{disc}</span>
+      </>
+    ) : (
+      <>
+        <ThumbArt moduleNumber={moduleNumber ?? 1} steps={80} />
+        <span className="relative flex size-full flex-col items-center px-[5cqw] pt-[3.4cqw] pb-[2.6cqw] text-center">
+          <span className="text-[length:max(10.5px,1.9cqw)] font-bold tracking-[0.14em] text-[#1156C4] uppercase">{kicker}</span>
+          <span className="flex min-h-0 flex-1 items-center justify-center py-[0.8cqw]">
+            <span className="max-w-[64cqw] font-heading leading-[1.12] font-bold tracking-tight text-balance text-[#101828]" style={{ fontSize: `max(14px, ${titleSize}cqw)` }}>{glue(title)}</span>
+          </span>
+          {soon ? <span className="rounded-full bg-white px-[1.8em] py-[0.7em] text-[length:max(13px,2cqw)] font-semibold text-night shadow-card ring-1 ring-[#D0D5DD]">Video coming soon</span> : disc}
+          <span className="mt-[1.8cqw] flex w-full items-center justify-between text-[length:max(11px,1.9cqw)] font-semibold">
+            <span className="flex items-center gap-[0.45em] text-[#475467]">{minutes ? <><Clock aria-hidden="true" className="size-[1.2em]" />{minutes}&nbsp;min</> : null}</span>
+            <ThumbLogo />
+          </span>
+        </span>
+      </>
+    )
+  const frame = `thumb group @container relative block aspect-video w-full overflow-hidden bg-white text-left text-[#101828] ring-1 ring-[#D0D5DD] ${size === 'small' ? 'rounded-lg' : 'rounded-3xl shadow-pop'} ${className}`
+  if (onPlay) {
+    return <button type="button" onClick={onPlay} disabled={loading} aria-busy={loading} aria-label={label} className={`${frame} cursor-pointer`}>{inner}</button>
+  }
+  return <span aria-hidden={size === 'small' ? 'true' : undefined} role={size === 'small' ? undefined : 'img'} aria-label={size === 'small' ? undefined : `${kicker}: ${title}`} className={frame}>{inner}</span>
+}
+
+// The page tools/make_posters.py photographs: /poster/<lesson id> shows ONE lesson's thumbnail at 1280 x 720, nothing else. It reads the public course file.
+export function PosterPage({ code }: { code: string }) {
+  const course = usePublicCourse()
+  const lessons: Row[] = (course?.tracks ?? []).flatMap((t: Row) => (t.status === 'active' ? t.lessons : []))
+  const lesson = lessons.find((l) => l.code === code)
+  if (!lesson) return <p className="p-6" data-poster-ready={course ? 'missing' : undefined}>{course ? "We can't find that lesson." : 'Loading...'}</p>
+  const modules = [...new Set(lessons.map((l) => l.module))]
+  const moduleNumber = modules.indexOf(lesson.module) + 1
+  const lessonNumber = lessons.filter((l) => l.module === lesson.module).findIndex((l) => l.code === code) + 1
+  return (
+    <div data-poster-ready="yes" className="fixed top-0 left-0 w-[1280px] bg-white">
+      <LessonThumb title={lesson.title} moduleNumber={moduleNumber} lessonNumber={lessonNumber} minutes={lesson.duration_min} className="rounded-none! shadow-none! ring-0!" />
+    </div>
+  )
+}
+
 
 // A panel with the soft flowing gradient behind it (the picture is in public/illustrations, the slow drift is in index.css).
 // "shape" picks the picture: wide (default), tall or card. The panel is deep blue in light and dark mode. The drift runs only while the panel is on screen.
@@ -1001,69 +1181,42 @@ function TryQuestion() {
   )
 }
 
-// A small picture for the video's poster (shown by the browser before play): blue gradient, lesson title, length.
-function posterOf(title: string, minutes: number | null) {
-  const clean = title.replace(/[<>&"']/g, '')
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c63d6"/><stop offset="0.55" stop-color="#0f3f9e"/><stop offset="1" stop-color="#0a1a3f"/></linearGradient></defs><rect width="1280" height="720" fill="url(#g)"/><text x="64" y="590" fill="#fff" font-family="sans-serif" font-size="64" font-weight="600">${clean}</text><text x="64" y="650" fill="#dbe4ff" font-family="sans-serif" font-size="36">Lesson 1${minutes ? ` · ${minutes} min` : ''}</text></svg>`
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`
-}
-
-// The silent 6-second preview loop plays only when it is cheap and calm: there is a small (360p) video, Data saver is off (in Settings, or in the phone), and "reduce motion" is off
-function previewAllowed(lesson: Row) {
-  const phone = navigator as Navigator & { connection?: { saveData?: boolean } }
-  const saver = localStorage.getItem('dataSaver') === '1' || phone.connection?.saveData === true
-  return Boolean(lesson.video_url_low) && !saver && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
-
 // "Watch Lesson 1": a visitor can watch the first lesson without an account. The quick check, saving progress and Lesson 2 need a free account.
-// Before play it shows a designed poster card (title, length, a big play button on our blue gradient, Steppy). While the box is on screen a silent 6-second
-// loop of the small video plays behind the card (only when previewAllowed). The full video downloads only when the visitor presses play.
-// If the lesson has no video yet, the whole section stays hidden (we never show a made-up video).
+// Before play it shows the same designed thumbnail as every lesson (LessonThumb). The video has NO address until the visitor presses it,
+// so no video data is loaded before that. If the lesson has no video yet, the whole section stays hidden (we never show a made-up video).
 function TryLesson() {
   const { data: lesson } = useGet('/api/public/first-lesson')
-  const frame = useRef<HTMLDivElement>(null)
   const video = useRef<HTMLVideoElement>(null)
-  const loop = useRef<HTMLVideoElement>(null)
-  const onScreen = useInView(frame, 0.5)
   const [started, setStarted] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [covered, setCovered] = useState(true)
   const [ended, setEnded] = useState(false)
 
-  // Plays the silent loop while the box is on screen, pauses it when it is not (or once the real video starts)
-  useEffect(() => {
-    const clip = loop.current
-    if (!clip) return
-    if (onScreen && !started) clip.play().catch(() => undefined)
-    else clip.pause()
-  }, [onScreen, started, lesson])
-
-  if (!lesson?.video_url) return null
-  const minutes: number | null = lesson.duration_min || null
-  const title = `Lesson\u00a01: ${lesson.title}`
-
-  // Hides the poster card and plays the real video (this runs from a tap, so the browser allows it)
+  // Gives the video its address and plays it (this runs from a tap, so the browser allows it)
   function start() {
     setStarted(true)
-    video.current?.play().catch(() => undefined)
+    setLoading(true)
   }
+
+  // As soon as the video has its address, play. If the browser refuses, the thumbnail stays so a second tap works.
+  useEffect(() => {
+    if (started) video.current?.play().catch(() => setLoading(false))
+  }, [started])
+
+  if (!lesson?.video_url) return null
+  const title = `Lesson\u00a01: ${lesson.title}`
 
   return (
     <Section id="lesson1" label="Watch Lesson 1" title="Watch Lesson 1 right now" intro="No sign-up needed. Press play and see how a Skillstair lesson feels." tint>
       <div className="grid items-start gap-6 lg:grid-cols-[1.6fr_1fr] lg:gap-10">
-        <div ref={frame} className="relative aspect-video overflow-hidden rounded-3xl bg-night shadow-card">
-          <video ref={video} controls={started} playsInline preload="none" poster={posterOf(lesson.title, minutes)} crossOrigin={lesson.captions_url ? 'anonymous' : undefined} src={lesson.video_url} onEnded={() => setEnded(true)} aria-label={title} className="size-full bg-night">
-            {lesson.captions_url && <track kind="captions" srcLang="en" label="English" src={lesson.captions_url} />}
+        <div className="relative">
+          <video ref={video} controls={started} playsInline preload="none" poster={lesson.code ? `/posters/${lesson.code}.webp` : undefined} crossOrigin={lesson.captions_url ? 'anonymous' : undefined} src={started ? lesson.video_url : undefined}
+            onPlaying={() => { setLoading(false); setCovered(false) }} onEnded={() => setEnded(true)} aria-label={title} className="aspect-video w-full rounded-3xl bg-night shadow-card">
+            {lesson.captions_url && started && <track kind="captions" srcLang="en" label="English" src={lesson.captions_url} />}
           </video>
-          {!started && (
-            <button type="button" onClick={start} aria-label={`Play ${title}${minutes ? `, ${minutes} minutes` : ''}`} className="group absolute inset-0 text-left text-white">
-              <div aria-hidden="true" className="fluid fluid-card size-full" />
-              {previewAllowed(lesson) && <video ref={loop} src={lesson.video_url_low} muted loop playsInline preload="none" tabIndex={-1} aria-hidden="true" onTimeUpdate={(e) => { if (e.currentTarget.currentTime >= 6) e.currentTarget.currentTime = 0 }} className="absolute inset-0 size-full object-cover opacity-45" />}
-              <span aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-night/90 via-night/25 to-transparent" />
-              <span aria-hidden="true" className="absolute top-4 left-4 flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-sm font-semibold backdrop-blur-sm">Lesson&nbsp;1{minutes ? <> · {minutes}&nbsp;min</> : null}</span>
-              <span aria-hidden="true" className="absolute top-3 right-4"><Steppy mood="wave" decorative still className="h-14 lg:h-16" /></span>
-              <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center"><span className="flex size-16 items-center justify-center rounded-full bg-white text-link shadow-lift group-hover:scale-105 lg:size-20"><Play size={30} fill="currentColor" className="ml-1" /></span></span>
-              <span aria-hidden="true" className="absolute inset-x-4 bottom-4 font-heading text-xl leading-tight font-semibold lg:inset-x-6 lg:bottom-6 lg:text-3xl">{lesson.title}</span>
-            </button>
-          )}
+          <div inert={!covered} className={`absolute inset-0 transition-opacity duration-300 motion-reduce:transition-none ${covered ? '' : 'pointer-events-none opacity-0'}`}>
+            <LessonThumb title={lesson.title} moduleNumber={lesson.module_number} lessonNumber={lesson.lesson_number} minutes={lesson.duration_min} loading={loading} onPlay={() => (started ? (setLoading(true), video.current?.play().catch(() => setLoading(false))) : start())} className="h-full" />
+          </div>
         </div>
         <div className="card flex flex-col gap-3 lg:p-6">
           <h3 className="h2">{ended ? 'Nice one! That was Lesson 1.' : 'Like what you see?'}</h3>

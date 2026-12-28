@@ -958,7 +958,7 @@ function placeholderFor(path: string): Saved | null {
     const lesson = lessons[index]
     const stateOf = (c: Row) => (c.done ? 'done' : c.open ? 'open' : 'locked')
     const data = {
-      id, title: lesson.title, course: learn.track.title, module: lesson.module, position: lesson.position, total: learn.total,
+      id, code: lesson.code, title: lesson.title, module_number: mine.module_number, lesson_number: mine.lesson_number, course: learn.track.title, module: lesson.module, position: lesson.position, total: learn.total,
       video_url: lesson.video_url, video_url_low: lesson.video_url_low, captions_url: lesson.captions_url, hls_url: lesson.hls_url ?? '', chapters: lesson.chapters ?? [], duration_min: lesson.duration_min, practice_task: lesson.practice_task,
       done: false, pending: true,
       questions: lesson.questions.map((q: Row) => ({ ...q, chosen: null, correct_index: null, explanation: null })),
@@ -968,7 +968,7 @@ function placeholderFor(path: string): Saved | null {
         done: learn.done, total: learn.total, percent: learn.percent,
         modules: modules.map((step) => ({
           title: step.title, done: step.done, complete: step.done === step.total,
-          lessons: step.chapters.map((c: Row) => ({ id: c.id, title: c.title, position: c.position, minutes: c.duration_min, has_quiz: (lessons.find((l) => l.id === c.id)?.questions.length ?? 0) > 0, state: stateOf(c) })),
+          lessons: step.chapters.map((c: Row) => ({ id: c.id, title: c.title, position: c.position, module_number: c.module_number, lesson_number: c.lesson_number, minutes: c.duration_min, has_quiz: (lessons.find((l) => l.id === c.id)?.questions.length ?? 0) > 0, state: stateOf(c) })),
         })),
       },
     }

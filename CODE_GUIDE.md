@@ -178,3 +178,12 @@ A lesson can have two optional extra fields in `content.json`: `hls_url` (the `m
 - **Emails**: `docs/email-templates/` holds what to paste into Supabase (see its README for the settings).
 - **`ChooseTrack.tsx`**: `OpenTrackCard` (a track you can start: real numbers from `GET /api/tracks`), `SoonCard` (coming soon, still tappable), `NotifySheet` (bottom sheet on phones: what we know about the track + "Notify me when it's ready"). The time total is only shown when every lesson has a `duration_min`.
 - **Backend**: `TrackInterest` table (one row for each learner and track), `POST /api/tracks/{id}/notify` (saves once), `GET /api/me` also returns `notify_tracks`, `GET /api/admin/interest` (counts for the Admin "Track interest" tab).
+
+
+## Lesson thumbnails and posters (thumbnail job)
+
+- **`LessonThumb` in `Welcome.tsx`:** the one picture shown before any lesson video plays (lesson page, landing "Watch Lesson 1", Home "Continue", small version in the lesson list). Its parts: `ThumbArt` (white background, three blue glows and the ribbons), `ThumbLogo`, the play disc. `size="small"` hides the words; `soon` shows "Video coming soon"; `onPlay` makes the whole thing a button; `loading` shows a spinner in the disc.
+- **Ribbons:** `ribbonsOf(moduleNumber, steps)` makes the ribbons; `ribbonSlices` cuts one curve into thin four-corner slices and colours each by how much it faces us (light blue = faces us, dark blue = back). `seededNumbers(moduleNumber)` is a tiny repeatable random-number maker, so the same module always gets the same ribbons. Results are remembered in `ribbonCache`, so a page with many thumbnails draws each shape once.
+- **No video data before the press:** in `Lesson.tsx` and `TryLesson` the `<video>` has `preload="none"` and no `src` until `started` is true. `startVideo(second)` sets `started` and remembers where to begin (`resume`); the video's `onLoadedMetadata` (`restorePlace`) moves to that second and plays. `onPlaying` hides the thumbnail.
+- **Numbers:** `numbers_of(chapters)` in `main.py` gives each lesson its module number and its number inside the module (the same counting as `tools/make_posters.py` and `PosterPage`).
+- **`PosterPage` + `tools/make_posters.py`:** the hidden page `/poster/<code>` draws the thumbnail at 1280 px; the tool photographs it with headless Chrome and makes the WebP with ffmpeg. `seed.py` calls it through `make_posters_note()` (never fails the seed).

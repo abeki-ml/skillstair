@@ -82,6 +82,16 @@ Name your files in one pattern, for example `ml-m1-l3.mp4` (720p), `ml-m1-l3-360
    `scale=-2:360` makes the picture 360 pixels tall (the width follows). `-crf 28` makes the file small. `-movflags +faststart` lets the video start playing before it has fully downloaded. A 10 minute lesson is usually around 15 to 25 MB instead of 60 to 100 MB.
 3. Play the new file once to check that the voice is clear, then upload it to R2.
 
+### A2. Lesson posters with `tools/make_posters.py` (runs only on your laptop, not part of the app)
+
+Every lesson has a designed thumbnail (blue ribbons, "Module 2 · Lesson 3", the title, the play button). `tools/make_posters.py` saves it as a small picture, `frontend/public/posters/<lesson code>.webp`, used as the video's first picture and in shared links.
+
+1. Run `python seed.py` (it writes `frontend/public/course.json`), then `cd frontend && npm run build` (the poster tool uses the built website in `frontend/dist`).
+2. From the project folder: `python tools/make_posters.py` (add `--force` to draw all of them again). It needs Google Chrome (or Chromium) and `ffmpeg`. If one is missing it tells you what to install.
+3. Commit `frontend/public/posters/`. Only lessons whose title, numbers, length or design changed are drawn again.
+
+`seed.py` tries this step for you at the end (it only works if the website is already built, and never stops the seed). Run the tool by hand after you add or rename lessons, or after the thumbnail design changes.
+
 ### B. Captions with `tools/make_captions.py` (runs only on your laptop, not part of the app)
 
 It listens to the video with **faster-whisper** (free and open source, the "small" English model, on the CPU) and writes a `.vtt` file with captions of at most 2 rows and 42 characters per row.

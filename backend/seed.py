@@ -148,6 +148,18 @@ def write_course_file(content_version=None, path=COURSE_FILE):
     return course["version"]
 
 
+# After the course file is written: draws the poster picture of every new or changed lesson (tools/make_posters.py, which needs Chrome, ffmpeg and a built website).
+# It never stops the seed: when something is missing it only says what to do. Returns the lines to print.
+def make_posters_note(script=Path(__file__).resolve().parent.parent / "tools" / "make_posters.py"):
+    import subprocess
+    import sys
+    try:
+        done = subprocess.run([sys.executable, str(script)], capture_output=True, text=True, timeout=900)
+    except Exception as err:  # a missing script, a timeout... the seed itself is already done
+        return [f"Posters were not drawn ({type(err).__name__}). Run later: python tools/make_posters.py"]
+    return [line for line in (done.stdout + done.stderr).splitlines() if line.strip()]
+
+
 # Prints what seed() did, then re-reads the database to prove it holds the lessons (not just what we tried to write)
 def print_report(result):
     print(f'content.json version {result["version"]}')
@@ -175,4 +187,7 @@ if __name__ == "__main__":
         raise SystemExit("Could not reach the database. Check your internet, then run python seed.py again. Nothing was changed.")
     print_report(result)
     print(f"Public course file written: {COURSE_FILE.relative_to(COURSE_FILE.parents[2])} (version {write_course_file(result['version'])}). Commit it with your other changes so the website serves it.")
+    print("\nLesson posters (the picture shown before a video plays):")
+    for line in make_posters_note():
+        print(" ", line)
     print("\nSeed done. If the backend is already running, wait up to a minute (it keeps a short memory of the course) or restart it.")

@@ -22,6 +22,11 @@
   ! Cache-Control
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
+# The lesson posters (the picture before a video plays, and the picture in a shared link): a day, and a week more while a new copy is fetched
+/posters/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
 /favicon.svg
   ! Cache-Control
   Cache-Control: public, max-age=86400

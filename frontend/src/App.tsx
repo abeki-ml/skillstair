@@ -2,7 +2,7 @@ import { Suspense, use, useEffect, useLayoutEffect, useRef, useState, type Compo
 import { BookOpen, Briefcase, Check, ChevronUp, Download, Eye, House, Layers, LogOut, MessageCircle, Moon, Smartphone, Sun, WifiOff, type LucideIcon } from 'lucide-react'
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { applyUpdate, deleteAllDownloads, hot, screenChanged, onAskMoment, setScreenLoader, setTheme, setViewAsLearner, signOut, useDownloads, viewingAsLearner, useGet, useLoggedIn, useOnline, useTheme, useUpdateAvailable, type Theme } from './api'
-import Welcome, { Avatar, ThemeToggle } from './screens/Welcome'
+import Welcome, { Avatar, PosterPage, ThemeToggle } from './screens/Welcome'
 import { Steppy } from './components/Steppy'
 
 // Every other screen is loaded in its own piece, only when it is needed.
@@ -395,6 +395,8 @@ export default function App() {
     </Suspense>
   )
 
+  // The page tools/make_posters.py photographs: one lesson's thumbnail and nothing else (open to everyone, it only shows what the first page shows)
+  if (pathname.startsWith('/poster/')) return <PosterPage code={decodeURIComponent(pathname.slice('/poster/'.length))} />
   if (loggedIn === null) return <p className="p-5 text-muted">Getting things ready...</p>
   // Anyone not signed in who opens a private page is asked to sign in first (and is brought back to the page afterwards)
   if (!loggedIn && !isPublic(pathname)) return <Navigate to="/signup" state={{ from: pathname }} replace />

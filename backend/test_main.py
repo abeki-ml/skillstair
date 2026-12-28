@@ -1293,7 +1293,8 @@ def test_public_first_lesson_is_open_but_nothing_else():
     anyone = TestClient(app)
     data = anyone.get("/api/public/first-lesson").json()
     assert data["title"] == "What is machine learning?" and data["video_url"].endswith("ml-m1-l1.mp4")
-    assert set(data) == {"title", "track", "module", "duration_min", "video_url", "video_url_low", "captions_url"}  # no questions, answers, practice task or ids
+    assert set(data) == {"code", "title", "track", "module", "duration_min", "module_number", "lesson_number", "video_url", "video_url_low", "captions_url"}  # no questions, answers, practice task or ids
+    assert (data["module_number"], data["lesson_number"]) == (1, 1)
     assert anyone.get("/api/public/first-lesson?id=2").json()["title"] == data["title"]  # you cannot ask for another lesson
     # everything else still needs a login
     with SessionLocal() as db:
@@ -1984,3 +1985,84 @@ def test_admin_sees_notify_counts():
     assert "machine-learning" not in by_track and "data-analysis" in by_track
     assert rows[0]["count"] >= rows[-1]["count"]
     logout()
+
+
+# The thumbnails say "Module 2 · Lesson 3": the numbers come from the data (modules in order, lessons counted inside their module)
+def test_lesson_numbers_for_thumbnails():
+    seed()
+    client = login_as("thumbs")
+    client.put("/api/me/track", json={"track_id": "machine-learning"})
+    learn = client.get("/api/learn").json()
+    assert (learn["next"]["module_number"], learn["next"]["lesson_number"]) == (1, 1) and learn["next"]["duration_min"] == 5
+    chapters = [c for step in learn["steps"] if step["kind"] == "module" for c in step["chapters"]]
+    first_of_second = [step for step in learn["steps"] if step["kind"] == "module"][1]["chapters"][0]
+    assert (first_of_second["module_number"], first_of_second["lesson_number"]) == (2, 1)
+    assert [c["lesson_number"] for c in chapters if c["module_number"] == 1] == list(range(1, 6))
+    detail = client.get(f"/api/chapters/{learn['next']['id']}").json()
+    assert (detail["module_number"], detail["lesson_number"]) == (1, 1)
+    outline_lessons = [lesson for module in detail["outline"]["modules"] for lesson in module["lessons"]]
+    assert all("module_number" in lesson and "lesson_number" in lesson for lesson in outline_lessons)
+    assert detail["outline"]["modules"][1]["number"] == 2
+    logout()
+
+
+# ---------- Lesson posters (tools/make_posters.py) ----------
+
+# Loads the laptop-only poster script (it is not part of the app, so it is not on the import path)
+def load_poster_tool():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("make_posters", Path(__file__).resolve().parent.parent / "tools" / "make_posters.py")
+    tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool)
+    return tool
+
+
+# A poster is made for every lesson of an OPEN track, numbered like the website numbers them (module, then lesson inside the module). Coming-soon tracks get none.
+def test_poster_lessons_are_numbered_like_the_website():
+    tool = load_poster_tool()
+    lesson = lambda code, module: {"code": code, "title": code.upper(), "module": module, "duration_min": 4}
+    course = {"tracks": [
+        {"status": "active", "lessons": [lesson("a1", "One"), lesson("a2", "One"), lesson("b1", "Two"), lesson("b2", "Two"), lesson("b3", "Two")]},
+        {"status": "coming_soon", "lessons": [lesson("x1", "Nope")]},
+    ]}
+    found = [(item["code"], item["module_number"], item["lesson_number"]) for item in tool.lessons_of(course)]
+    assert found == [("a1", 1, 1), ("a2", 1, 2), ("b1", 2, 1), ("b2", 2, 2), ("b3", 2, 3)]
+
+
+# Only a lesson whose words, numbers or design changed (or whose file is gone) is drawn again; --force draws all
+def test_poster_is_only_drawn_again_when_something_changed(tmp_path):
+    tool = load_poster_tool()
+    lesson = {"code": "a1", "title": "Hello", "module": "One", "module_number": 1, "lesson_number": 1, "minutes": 5}
+    manifest = {"a1": tool.fingerprint(lesson, "design1")}
+    (tmp_path / "a1.webp").write_bytes(b"x")
+    assert tool.lessons_to_draw([lesson], manifest, "design1", tmp_path) == []
+    assert tool.lessons_to_draw([lesson], manifest, "design2", tmp_path) == [lesson]  # the design changed
+    assert tool.lessons_to_draw([{**lesson, "title": "Hello again"}], manifest, "design1", tmp_path) != []  # the words changed
+    assert tool.lessons_to_draw([lesson], manifest, "design1", tmp_path, force=True) == [lesson]
+    (tmp_path / "a1.webp").unlink()
+    assert tool.lessons_to_draw([lesson], manifest, "design1", tmp_path) == [lesson]  # the file is gone
+
+
+# With no Chrome, no ffmpeg or no built website the tool explains and draws nothing (and the seed is never stopped)
+def test_poster_tool_explains_what_is_missing(tmp_path, monkeypatch):
+    tool = load_poster_tool()
+    course = tmp_path / "course.json"
+    course.write_text('{"tracks":[{"status":"active","lessons":[{"code":"a1","title":"Hi","module":"One","duration_min":3}]}]}')
+    out = tmp_path / "posters"
+    drawn, problems = tool.make_posters(dist=tmp_path / "dist", course_file=tmp_path / "missing.json", out=out)
+    assert drawn == [] and "seed.py" in problems[0]
+    monkeypatch.setattr(tool, "find_chrome", lambda: None)
+    assert "Chrome" in tool.make_posters(dist=tmp_path, course_file=course, out=out)[1][0]
+    monkeypatch.setattr(tool, "find_chrome", lambda: "/usr/bin/chrome")
+    monkeypatch.setattr(tool.shutil, "which", lambda name: None)
+    assert "ffmpeg" in tool.make_posters(dist=tmp_path, course_file=course, out=out)[1][0]
+    monkeypatch.setattr(tool.shutil, "which", lambda name: "/usr/bin/" + name)
+    assert "npm run build" in tool.make_posters(dist=tmp_path / "nodist", course_file=course, out=out)[1][0]
+    assert not out.exists()  # nothing was made
+
+
+# The seed calls the poster script best-effort: a missing script is a friendly line, never an error
+def test_seed_poster_step_never_stops_the_seed(tmp_path):
+    from seed import make_posters_note
+    note = make_posters_note(tmp_path / "nothing_here.py")
+    assert note  # it says something, and nothing was raised
