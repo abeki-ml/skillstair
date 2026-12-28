@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { ArrowRight, Clock, Flame, Layers, Moon, Play, Smartphone, Sun, Zap } from 'lucide-react'
-import { glue, hot, saveProfile, setTheme, signOut, useToast, useGet, useTheme, warmUp, xpOf, type Row } from '../api'
+import { glue, hot, playChime, saveProfile, setTheme, signOut, soundIsOn, useToast, useGet, useTheme, warmUp, xpOf, type Row } from '../api'
 import { CountUp, ModuleStairs } from './Learn'
 import { GoalChoices, HoursChoices, Toast } from './ChooseTrack'
 import { Steppy, SteppySays } from '../components/Steppy'
@@ -38,6 +38,7 @@ function finishEstimate(chaptersLeft: number, hoursPerWeek: number | null) {
 function Settings({ me }: { me: Row }) {
   const [toast, show] = useToast()
   const { theme: look } = useTheme()
+  const [sound, setSound] = useState(soundIsOn())
 
   // Saves one setting at once on screen, and in the profile (undone if it fails), then shows the message
   async function save(change: Row) {
@@ -63,6 +64,16 @@ function Settings({ me }: { me: Row }) {
         <button type="button" role="switch" aria-checked={me.data_saver} aria-labelledby="saver-label" onClick={() => save({ data_saver: !me.data_saver })} className={`relative h-8 w-14 shrink-0 rounded-full border-2 ${me.data_saver ? 'border-brand bg-brand' : 'border-line-dark bg-soft'}`}>
           <span className={`absolute top-0.5 left-0.5 size-6 rounded-full bg-card shadow transition-transform ${me.data_saver ? 'translate-x-6' : ''}`} />
           <span className="sr-only">{me.data_saver ? 'On' : 'Off'}</span>
+        </button>
+      </div>
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <p id="sound-label" className="text-base font-semibold">Sounds</p>
+          <p className="text-sm text-muted">A soft chime when you pass a quick check. Off until you turn it on.</p>
+        </div>
+        <button type="button" role="switch" aria-checked={sound} aria-labelledby="sound-label" onClick={() => { localStorage.setItem('sound', sound ? '0' : '1'); setSound(!sound); if (!sound) playChime() }} className={`relative h-8 w-14 shrink-0 rounded-full border-2 ${sound ? 'border-brand bg-brand' : 'border-line-dark bg-soft'}`}>
+          <span className={`absolute top-0.5 left-0.5 size-6 rounded-full bg-card shadow transition-transform ${sound ? 'translate-x-6' : ''}`} />
+          <span className="sr-only">{sound ? 'On' : 'Off'}</span>
         </button>
       </div>
       <fieldset className="flex flex-col gap-2">

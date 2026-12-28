@@ -3,7 +3,7 @@ import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { Captions, Check, ChevronLeft, ClipboardCheck, Clock, Download, ListVideo, Lock, MessageCircle, Play, RotateCcw, RotateCw, Share2, SlidersHorizontal, SquareCheckBig, X, type LucideIcon } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import type Hls from 'hls.js'
-import { XP_PER_LESSON, XP_PER_MODULE, askAboutMoment, cancelDownload, changeAll, clockOf, downloadLesson, hot, load, markWatched, onJumpVideo, prefetch, restore, send, sizeInWords, snapshot, useDownloads, useGet, useOnline, wasWatched, type Row } from '../api'
+import { XP_PER_LESSON, XP_PER_MODULE, askAboutMoment, cancelDownload, changeAll, clockOf, downloadLesson, hot, load, markWatched, onJumpVideo, playChime, prefetch, restore, send, sizeInWords, snapshot, useDownloads, useGet, useOnline, wasWatched, type Row } from '../api'
 import { CountUp, ModuleStairs } from './Learn'
 import { Steppy } from '../components/Steppy'
 import { ThemeToggle } from './Welcome'
@@ -118,11 +118,13 @@ function Celebration({ kind, module, level, onClose, onPath }: { kind: 'module' 
 
   useEffect(() => {
     close.current?.focus()
+    const chime = window.setTimeout(() => playChime(true), 600)
     const timer = window.setTimeout(() => setTop(true), 350)
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
     return () => {
       window.clearTimeout(timer)
+      window.clearTimeout(chime)
       window.removeEventListener('keydown', onKey)
     }
   }, [onClose])
@@ -850,6 +852,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
       if (result.passed) {
         showFinished(lessonId)
         buzz()
+        playChime()
       }
       setRetry(false)
       setChecked(true)

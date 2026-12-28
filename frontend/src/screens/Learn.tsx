@@ -110,14 +110,14 @@ function Ring({ percent }: { percent: number }) {
   )
 }
 
-// A locked chapter in the list: a padlock and the way to unlock it. Pressing it explains why (it never opens).
+// A locked lesson in the list: a padlock and the way to open it. Pressing it explains why (it never opens).
 function LockedChapter({ chapter, previousTitle }: { chapter: Row; previousTitle: string }) {
   const [why, setWhy] = useState(false)
   return (
     <>
       <button type="button" onClick={() => setWhy(!why)} aria-expanded={why} className="flex min-h-11 w-full items-center gap-2 text-left text-[15px] text-muted hover:text-ink">
         <span className="w-5"><Lock size={16} aria-hidden="true" /></span>
-        <span className="min-w-0 flex-1">{chapter.position}. {chapter.title}<span className="block text-xs">Pass the quick check before it first</span></span>
+        <span className="min-w-0 flex-1">{chapter.position}. {chapter.title}<span className="block text-xs">Finish the lesson before this one first</span></span>
       </button>
       {why && <p role="status" className="mb-2 rounded-xl bg-sky p-3 text-sm text-link">Finish <strong>{previousTitle}</strong> first: pass its quick check (2 of 3 right), then this one opens.</p>}
     </>

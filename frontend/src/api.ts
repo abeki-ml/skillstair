@@ -850,6 +850,37 @@ function loadCourse() {
 // Everyone's lessons are loaded as soon as we know somebody is signed in
 tokenReady.then(() => userNow() && loadCourse()).catch(() => undefined)
 
+// Sounds are OFF until the learner turns them on in Settings (the choice is kept on this device, localStorage key "sound")
+export function soundIsOn() {
+  return localStorage.getItem('sound') === '1'
+}
+
+// Plays a soft two-note chime when sounds are on (never with "reduce motion"). The notes are made by the browser itself (Web Audio), so there are no sound files.
+// A bigger chime (three notes going up) is used for finishing a whole module.
+export function playChime(big = false) {
+  if (!soundIsOn() || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  try {
+    const context = new AudioContext()
+    const notes = big ? [523, 659, 784] : [659, 880]
+    notes.forEach((pitch, i) => {
+      const tone = context.createOscillator()
+      const volume = context.createGain()
+      const start = context.currentTime + i * 0.14
+      tone.type = 'sine'
+      tone.frequency.value = pitch
+      volume.gain.setValueAtTime(0, start)
+      volume.gain.linearRampToValueAtTime(0.12, start + 0.02)
+      volume.gain.exponentialRampToValueAtTime(0.001, start + 0.45)
+      tone.connect(volume).connect(context.destination)
+      tone.start(start)
+      tone.stop(start + 0.5)
+    })
+    window.setTimeout(() => context.close(), 1200)
+  } catch {
+    // A browser that cannot play sound simply stays quiet
+  }
+}
+
 // The public course file for the first page (no login needed): the modules and lessons of the open track. Null until it has loaded (or if it cannot).
 export function usePublicCourse() {
   const [file, setFile] = useState<Row | null>(courseFile)

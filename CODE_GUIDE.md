@@ -150,3 +150,5 @@ A lesson can have two optional extra fields in `content.json`: `hls_url` (the `m
 - **`FounderNote`**: your note, word for word. The photo is `frontend/public/founder.jpg`; if it is missing or fails, the initials FA show (`onError`).
 - **Top bar:** `fixed`, see-through with a soft blur (`backdrop-blur-md`); after 24 px of scrolling it becomes slimmer and gets a thin line. The height is swapped at once (not animated), and an empty block keeps the page from jumping.
 - Note: `course.json` is a public file that already lists every lesson's video address (since the speed job). The new endpoint does not change that; it only gives the landing page a clean way to show Lesson 1.
+- **Sounds (`soundIsOn`, `playChime` in `api.ts`):** off until the learner turns on "Sounds" in Settings (Home). `playChime()` makes two soft sine notes with Web Audio (no files); `playChime(true)` makes three rising notes for a finished module. `Lesson.tsx` calls it when a quick check is passed and 0.6 s after the level-up screen appears. It does nothing with "reduce motion" or when sounds are off.
+

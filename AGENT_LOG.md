@@ -777,3 +777,30 @@ Word glue (non-breaking space): the `glue()` helper in `api.ts` keeps "Lesson 3"
 - `AGENTS.md`: added `frontend/public/founder.jpg` to the allowed files.
 - **By hand:** put your photo at `frontend/public/founder.jpg` (square, under about 60 KB). The Watch Lesson 1 box shows up once Lesson 1 has a `video_url` in `content.json` (it has one already); I could not play the real video in my test setup, so please press play once on the page.
 - Honest note: `course.json` already lists every lesson's video address publicly (since the speed job), so "only Lesson 1's video is open" holds for the API, not for that file.
+
+## Parts 7 and 8: sign in, and inside the app
+- **Part 7 (sign in / sign up):** already the laptop split screen (gradient panel with the Steppy staircase card, "One skill. Three real projects. One small step at a time.", form on white) and the short gradient header on phones, with large 16 px inputs, real labels, show/hide password and friendly errors with a next step. Checked again in screenshots at 390 and 1280; the copy now matches the voice rules. No code change needed.
+- **Part 8 (inside the app):**
+  - Greeting by the hour in Lagos with the next lesson ("Good morning, Amina 👋 Ready for Lesson 3?"), one "Continue" on the Home card (already done in Part 4).
+  - **Sounds (new, off by default):** a "Sounds" switch in Settings on Home (stored on this device only, `localStorage` key `sound`). When on, passing a quick check plays a soft two-note chime and finishing a module plays a three-note rising chime. The notes are made by the browser (Web Audio, `playChime` in `api.ts`): no sound files, no library. Never plays with "reduce motion".
+  - Passing a quick check already had: Steppy celebrating in the result card, the padlock opening, confetti, a phone buzz; finishing a module already has the full-screen level-up screen with a bigger confetti burst.
+  - Fixed two leftovers found by the review: the locked-lesson line in Learn ("Pass the quick check before it first" is now "Finish the lesson before this one first").
+
+## Part 9: Self-review (two rounds)
+Screens: 18 (landing, landing bottom, sign up/in, choose track, Home, Home bottom, Learn, Lesson, Build, Project, Opportunities, Opportunity detail, Ask Steppy, Certificate, Portfolio, Profile, Downloads, Admin) x phone 390 and laptop 1280 x light and dark = 72 pictures, plus mid-animation frames of the 5 demos. Checked by eye on contact sheets (I cannot run a real phone or Supabase here).
+
+| What | Round 1 | Round 2 (after fixes) |
+|---|---|---|
+| Hierarchy | 8 | 9 |
+| Spacing (8 px grid) | 8 | 8 |
+| Alignment | 8 | 8 |
+| Contrast (AA) | 9 | 9 |
+| Consistency | 7 (old words "unlock"/"chapter" still on Build and Learn) | 9 |
+| Delight | 8 | 8 |
+| Tone of voice | 7 (same leftovers, an awkward locked line) | 9 |
+
+- Round 1 found: the Build cards still said "Unlocks after chapter 17" (that was my test server running old code, restarted, and now reads "Finish Lesson 17 first, then this opens."), and the awkward line in Learn (fixed).
+- Round 2: nothing below 8. A script (`orphans`) measured every heading on the landing page at 390 and 1280: no heading ends with a lone word.
+- Speed budget: first-visit JS 139.0 KB of 170, CSS 14.8 KB of 20. Backend tests: 90 passed. `tsc` and lint clean.
+- Limits, said plainly: I cannot play a real lesson video here (test lessons have none), I cannot send a real email, and my test server is not Supabase. The older browser test suites no longer exist, so the checks are the screenshots above, the backend tests and the build.
+- Pictures saved outside the project: `/home/abeki/Documents/skillstair-conversational-screenshots/` (`before/` = end of the rebrand job, `after/`, `after-sheets/`, `animation-frames/`).
