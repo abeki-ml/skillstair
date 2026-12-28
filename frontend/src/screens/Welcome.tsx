@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Award, BadgeCheck, ChevronLeft, BookOpen, Briefcase, CalendarDays, Check, ClipboardCheck, Clock, Download, FileText, Flame, Globe, GraduationCap, House, Layers, Lock, LockOpen, Maximize, MessageCircle, Moon, MousePointer2, Pause, Play, Plus, RotateCcw, RotateCw, Search, Send, Share2, SquareCheckBig, Sun, Volume2, Zap, type LucideIcon } from 'lucide-react'
 import { m, useReducedMotion } from 'motion/react'
 import { setTheme, useGet, useInView, useLoggedIn, usePublicCourse, useTheme, type Row } from '../api'
@@ -671,36 +671,86 @@ function BuildDemo({ facts }: { facts: Facts }) {
   )
 }
 
-// Demo 5: the certificate screen, with "Your Name". The certificate rises into place and a soft shine passes over it.
-function CertificateDemo({ facts }: { facts: Facts }) {
+// The certificate drawing is loaded only when the visitor gets close to it (it has its own fonts and a QR maker)
+const CertificateSheet = lazy(() => import('./Certificate').then((file) => ({ default: file.CertificateSheet })))
+
+// Cleans what the visitor typed into the name box: plain text only (no tags or control characters), single spaces, at most 40 characters
+function cleanName(typed: string) {
+  return typed.replace(/[\p{C}<>]/gu, '').replace(/\s+/g, ' ').slice(0, 40)
+}
+
+// Step 5: the real certificate design with a "Type your name" box. The name appears in the script font as you type. Nothing is saved or sent anywhere.
+function CertificatePreview({ facts }: { facts: Facts }) {
+  const [typed, setTyped] = useState('')
+  const [cheerFor, setCheerFor] = useState('')
+  const box = useRef<HTMLDivElement>(null)
+  const near = useInView(box, 0, '500px')
+  const [wasNear, setWasNear] = useState(false)
+  if (near && !wasNear) setWasNear(true)
+  const name = cleanName(typed).trim() || 'Your Name'
+  const [today] = useState(() => new Date().toISOString().slice(0, 10))
+  const cheer = cheerFor !== '' && cheerFor === typed
+
+  // A little cheer from Steppy a moment after the visitor stops typing (not while they are still typing)
+  useEffect(() => {
+    if (!cleanName(typed).trim()) return
+    const wait = window.setTimeout(() => setCheerFor(typed), 900)
+    const stop = window.setTimeout(() => setCheerFor(''), 3200)
+    return () => { window.clearTimeout(wait); window.clearTimeout(stop) }
+  }, [typed])
+
   return (
-    <Demo label="Demo: the certificate page. A certificate for Your Name appears and a soft shine passes over it." title="Your certificate" app={{ kind: 'tab', tab: '' }} length={9} rest={6} screen="h-96 sm:h-120">
-      {(t) => {
-        const rise = ramp(t, 0.5, 1.4)
-        return (
-          <div className={pad}>
-            <div>
-              <p className="eyebrow">Proof of your work</p>
-              <h1 className="h1">Your certificate</h1>
-            </div>
-            <section className="relative overflow-hidden rounded-3xl border-2 border-line-dark bg-card shadow-sm shadow-night/5" style={{ opacity: rise, transform: `translateY(${(1 - rise) * 24}px)` }}>
-              <div className="fluid flex flex-col items-start gap-2 px-6 py-5 text-white sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-                <Logo light />
-                <p className="text-xs font-bold tracking-widest text-onblue uppercase">Certificate of completion</p>
-              </div>
-              <div className="flex flex-col gap-3 p-6">
-                <p className="eyebrow">This certifies that</p>
-                <p className="font-heading text-4xl leading-tight font-semibold tracking-tight">Your Name</p>
-                <p className="text-lg leading-normal text-muted">has completed the <b className="text-ink">{facts.track}</b> track and built 3 portfolio projects.</p>
-                <div className="mt-3 flex justify-between text-base text-muted"><span>YYYY-MM-DD</span><span>ID: SKL-XXXXXXXX</span></div>
-              </div>
-              <span className="pointer-events-none absolute inset-0"><span className="block h-full w-1/2 -skew-x-12 bg-linear-to-r from-transparent via-white/60 to-transparent dark:via-white/15" style={{ opacity: between(t, 2.2, 4.2) ? 1 : 0, transform: `translateX(${-130 + 260 * ramp(t, 2.2, 4.2)}%)` }} /></span>
-            </section>
-          </div>
-        )
-      }}
-    </Demo>
+    <div ref={box} className="mx-auto flex w-full max-w-2xl flex-col gap-3">
+      <div className="relative">
+        <span className="chip absolute -top-2 left-3 z-10 min-h-7 bg-card text-xs font-bold tracking-wider text-link uppercase shadow-card">Sample</span>
+        <div className="overflow-hidden rounded-md shadow-lift ring-1 ring-night/30">
+          {wasNear ? (
+            <Suspense fallback={<div className="aspect-[297/210] bg-[#FBF7EC]" />}>
+              <CertificateSheet name={name} track={facts.track || 'Your track'} date={today} id="SAMPLE" sample />
+            </Suspense>
+          ) : <div className="aspect-[297/210] bg-[#FBF7EC]" />}
+        </div>
+      </div>
+      <div className="flex items-center gap-3 rounded-2xl bg-card p-3 text-ink shadow-card sm:p-4">
+        <Steppy mood={cheer ? 'celebrate' : 'wave'} decorative className="h-14 shrink-0" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <label htmlFor="cert-name" className="text-sm font-semibold">Type your name</label>
+          <input id="cert-name" type="text" value={typed} onChange={(event) => setTyped(cleanName(event.target.value))} maxLength={40} autoComplete="off" autoCapitalize="words" spellCheck={false}
+            placeholder="Your Name" className="min-h-12 w-full rounded-xl border-2 border-line-dark bg-card px-3 text-base text-ink placeholder:text-muted focus-visible:border-brand" />
+          <p className="text-sm leading-snug text-muted">{cheer ? `Nice, ${cleanName(typed).trim().split(' ')[0]}! Yours comes with a link anyone can check.` : 'Yours comes with a link anyone can check.'} <span className="whitespace-nowrap">A sample: nothing is saved.</span></p>
+        </div>
+      </div>
+    </div>
   )
+}
+
+// A headline whose words fade from light grey to full colour as the visitor scrolls it into view. Only opacity changes, only while it is near the screen,
+// and with "reduce motion" on (or no scrolling support) the words are in full colour at once.
+function ScrollWords({ text }: { text: string }) {
+  const box = useRef<HTMLSpanElement>(null)
+  const calm = useReducedMotion() ?? false
+  const words = text.split(' ')
+  useLayoutEffect(() => {
+    const element = box.current
+    if (!element || calm || !('IntersectionObserver' in window)) return
+    const spans = Array.from(element.children) as HTMLElement[]
+    let frame = 0
+    // Works out how far the headline has climbed up the screen (0 = just entered at the bottom, 1 = in the upper half) and lights the words one after another
+    const paint = () => {
+      frame = 0
+      const top = element.getBoundingClientRect().top
+      const progress = clamp((window.innerHeight * 0.92 - top) / (window.innerHeight * 0.45))
+      spans.forEach((span, i) => { span.style.opacity = String(0.22 + 0.78 * clamp(progress * (spans.length + 2) - i)) })
+    }
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(paint) }
+    const watcher = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { document.addEventListener('scroll', onScroll, { passive: true, capture: true }); onScroll() } else document.removeEventListener('scroll', onScroll, true)
+    }, { rootMargin: '0px 0px 0px 0px' })
+    watcher.observe(element)
+    paint()
+    return () => { watcher.disconnect(); document.removeEventListener('scroll', onScroll, true); if (frame) cancelAnimationFrame(frame) }
+  }, [calm])
+  return <span ref={box}>{words.map((word, i) => <span key={i}>{word}{i < words.length - 1 ? ' ' : ''}</span>)}</span>
 }
 
 // The question typed in the Ask Steppy demo: each letter has its own slightly different delay (a pause after each word), so it looks like a person typing
@@ -794,7 +844,7 @@ const how: { title: React.ReactNode; text: string; Mock: (props: { facts: Facts 
   { title: <>Pass the quick check</>, text: 'Answer three questions. Get 2 right and the next lesson opens, your staircase climbs one step and Steppy cheers. Not yet? Try again as often as you like.', Mock: QuizDemo },
   { title: <>Practise what you learned</>, text: 'Each lesson has a short practice task with a checklist. Tick off the steps as you go.', Mock: PracticeDemo },
   { title: <>Build your portfolio and CV <span className="chip ml-1 inline-flex min-h-7 -translate-y-1 bg-soft align-middle font-sans text-xs font-semibold tracking-normal whitespace-nowrap text-muted">Coming soon</span></>, text: 'Build three real projects with the AI coach and share your portfolio with a link. The CV is coming soon.', Mock: BuildDemo },
-  { title: <>Earn your certificate</>, text: "Finish the lessons, pass the final quiz and the capstone project. Your certificate has its own ID, so anyone can check it's real.", Mock: CertificateDemo },
+  { title: <ScrollWords text="Earn your certificate" />, text: "Finish the lessons, pass the final quiz and the capstone project. Your certificate has its own ID and a QR code, so anyone can check it's real. Try the design below with your own name.", Mock: CertificatePreview },
 ]
 
 // A grey box the size of a demo, shown while the lesson facts load (so the page does not jump)
@@ -1114,7 +1164,7 @@ export default function Welcome() {
         <div className="wrap">
           <m.div {...reveal()}>
             <Fluid className="flex flex-col items-start gap-6 rounded-3xl p-8 text-white shadow-lift lg:flex-row lg:items-center lg:justify-between lg:p-14">
-              <h2 className="max-w-xl font-heading text-[28px] leading-tight font-semibold tracking-tight lg:text-4xl">Ready for your first step? It's free to start.</h2>
+              <h2 className="max-w-xl font-heading text-[28px] leading-tight font-semibold tracking-tight lg:text-4xl"><ScrollWords text="Ready for your first step? It's free to start." /></h2>
               <Link to="/signup" className="btn-light h-14 text-lg lg:w-auto lg:px-10">Start learning free</Link>
             </Fluid>
           </m.div>
