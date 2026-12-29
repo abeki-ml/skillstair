@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { Award, Bell, Briefcase, Check, ChevronLeft, ClipboardCheck, History, LayoutDashboard, ListChecks, Megaphone, Menu, MessageCircle, Minus, Search, Trash2, Users, X } from 'lucide-react'
 import { get, send, useGet, type Row } from '../api'
-import { Avatar, ThemeToggle } from './Welcome'
+import { Avatar } from './Welcome'
 import { Steppy } from '../components/Steppy'
 
 // The admin area (admins only). The server checks is_admin on EVERY admin request, so a learner who types /admin sees nothing, whatever this page does.
@@ -97,15 +97,13 @@ export default function Admin() {
       <aside className="hidden shrink-0 flex-col gap-6 overflow-y-auto border-r border-line bg-card p-4 py-6 lg:flex lg:w-64">
         <div className="flex items-center gap-2 px-2">{logo}</div>
         <nav aria-label="Admin" className="flex flex-col gap-1">{tabs.map((t) => item(t))}</nav>
-        <div className="mt-auto flex items-center justify-between px-2">
+        <div className="mt-auto flex items-center px-2">
           <Link to="/home" className="link text-[15px]"><ChevronLeft size={18} aria-hidden="true" />Back to the app</Link>
-          <ThemeToggle />
         </div>
       </aside>
 
       <header className="flex shrink-0 items-center justify-between gap-2 border-b border-line bg-card px-4 py-2.5 lg:hidden">
         {logo}
-        <ThemeToggle />
       </header>
 
       <main data-scroll className="relative min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 lg:px-12 lg:py-10">
@@ -1042,7 +1040,7 @@ function Reviews() {
             <form onSubmit={(e) => score(e, r.id)} className="flex items-end gap-3">
               <div className="flex flex-col gap-1.5">
                 <label htmlFor={`score-${r.id}`} className="text-sm font-semibold">Score (0 to 100)</label>
-                <input id={`score-${r.id}`} name="score" type="number" min={0} max={100} defaultValue={r.score ?? ''} required className="input w-32" />
+                <input id={`score-${r.id}`} name="score" type="number" inputMode="numeric" min={0} max={100} defaultValue={r.score ?? ''} required className="input w-32" />
               </div>
               <button type="submit" className="btn-main w-auto px-6">Save score</button>
             </form>

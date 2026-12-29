@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom'
 import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { Award, BadgeCheck, ChevronLeft, BookOpen, Briefcase, CalendarDays, Check, ClipboardCheck, Clock, Download, FileText, Flame, Globe, GraduationCap, House, Layers, Lock, LockOpen, Maximize, MessageCircle, Moon, MousePointer2, Pause, Play, Plus, RotateCcw, RotateCw, Search, Send, Share2, SquareCheckBig, Sun, Volume2, Zap, type LucideIcon } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { Award, BadgeCheck, Menu, X, ChevronLeft, BookOpen, Briefcase, CalendarDays, Check, ClipboardCheck, Clock, Download, FileText, Flame, Globe, GraduationCap, House, Layers, Lock, LockOpen, Maximize, MessageCircle, Moon, MousePointer2, Pause, Play, Plus, RotateCcw, RotateCw, Search, Send, Share2, SquareCheckBig, Volume2, Zap, type LucideIcon } from 'lucide-react'
 import { m, useReducedMotion } from 'motion/react'
-import { glue, setTheme, useGet, useInView, useLoggedIn, usePublicCourse, useTheme, type Row } from '../api'
+import { glue, useGet, useInView, useLoggedIn, usePublicCourse, type Row } from '../api'
 import { Steppy, SteppySays } from '../components/Steppy'
 
 // Questions people ask before they start. Only true answers.
@@ -18,29 +19,6 @@ const faqs = [
 export function StairMascot({ className = 'h-10 lg:h-14' }: { className?: string }) {
   return <Steppy mood="wave" className={className} decorative />
 }
-
-// The sun or moon button: one tap flips between light and dark (a moon while the page is light, a sun while it is dark).
-// It saves exactly what you picked, so it never goes back to "follow the phone" by itself. The tooltip shows on a laptop only.
-export function ThemeToggle({ tip = 'below', className = '' }: { tip?: 'above' | 'below'; className?: string }) {
-  const { dark } = useTheme()
-  const Glyph = dark ? Sun : Moon
-  // The icon turns into place after a change (not when the page first opens)
-  const [seen, setSeen] = useState(dark)
-  const [turns, setTurns] = useState(0)
-  if (seen !== dark) {
-    setSeen(dark)
-    setTurns(turns + 1)
-  }
-  return (
-    <button type="button" onClick={() => setTheme(dark ? 'light' : 'dark')} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} className={`group relative flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-pale hover:text-link ${className}`}>
-      <Glyph key={turns} size={22} aria-hidden="true" className={turns > 0 ? 'theme-icon' : ''} />
-      <span aria-hidden="true" className={`pointer-events-none absolute right-0 z-30 hidden rounded-lg bg-night px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 lg:block ${tip === 'above' ? 'bottom-full mb-1.5' : 'top-full mt-1.5'}`}>{dark ? 'Light mode' : 'Dark mode'}</span>
-    </button>
-  )
-}
-
-// Slides up and fades in on page load (delay in seconds)
-const enter = (delay: number) => ({ initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.5, delay } })
 
 // Slides up and fades in when scrolled into view; a bigger number waits a little longer (cards rise one after another)
 const reveal = (i = 0) => ({ initial: { opacity: 0, y: 24 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: '-40px' }, transition: { duration: 0.45, delay: Math.min(i, 5) * 0.08 } })
@@ -871,33 +849,21 @@ function CertificatePreview({ facts }: { facts: Facts }) {
   )
 }
 
-// A headline whose words fade from light grey to full colour as the visitor scrolls it into view. Only opacity changes, only while it is near the screen,
-// and with "reduce motion" on (or no scrolling support) the words are in full colour at once.
+// A headline whose words fade from light grey to full colour as the visitor scrolls it up the screen. The browser does it by itself with a CSS scroll timeline
+// (see "scroll-word" in index.css): only opacity changes, nothing runs in JavaScript. A browser without scroll timelines, or a device set to "reduce motion",
+// simply shows the words in full colour.
 function ScrollWords({ text }: { text: string }) {
-  const box = useRef<HTMLSpanElement>(null)
-  const calm = useReducedMotion() ?? false
   const words = text.split(' ')
-  useLayoutEffect(() => {
-    const element = box.current
-    if (!element || calm || !('IntersectionObserver' in window)) return
-    const spans = Array.from(element.children) as HTMLElement[]
-    let frame = 0
-    // Works out how far the headline has climbed up the screen (0 = just entered at the bottom, 1 = in the upper half) and lights the words one after another
-    const paint = () => {
-      frame = 0
-      const top = element.getBoundingClientRect().top
-      const progress = clamp((window.innerHeight * 0.92 - top) / (window.innerHeight * 0.45))
-      spans.forEach((span, i) => { span.style.opacity = String(0.22 + 0.78 * clamp(progress * (spans.length + 2) - i)) })
-    }
-    const onScroll = () => { if (!frame) frame = requestAnimationFrame(paint) }
-    const watcher = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) { document.addEventListener('scroll', onScroll, { passive: true, capture: true }); onScroll() } else document.removeEventListener('scroll', onScroll, true)
-    }, { rootMargin: '0px 0px 0px 0px' })
-    watcher.observe(element)
-    paint()
-    return () => { watcher.disconnect(); document.removeEventListener('scroll', onScroll, true); if (frame) cancelAnimationFrame(frame) }
-  }, [calm])
-  return <span ref={box}>{words.map((word, i) => <span key={i}>{word}{i < words.length - 1 ? ' ' : ''}</span>)}</span>
+  return (
+    <span className="scroll-words">
+      {words.map((word, i) => (
+        <span key={i}>
+          <span className="scroll-word" style={{ '--w': i, '--n': words.length } as React.CSSProperties}>{word}</span>
+          {i < words.length - 1 ? ' ' : ''}
+        </span>
+      ))}
+    </span>
+  )
 }
 
 // The question typed in the Ask Steppy demo: each letter has its own slightly different delay (a pause after each word), so it looks like a person typing
@@ -1210,6 +1176,91 @@ export function Avatar({ name, url, size = 40, decorative = false, className = '
   )
 }
 
+// The words of the first headline. The text is in the page from the start (screen readers read it as one sentence); with motion allowed, each word fades in
+// while rising 12px, 60ms after the one before (the CSS is "hero-word" in index.css; with "reduce motion" on, nothing moves). The "tail" words stay on one line.
+function HeroWords({ words, tail }: { words: string[]; tail: string[] }) {
+  // The space sits outside the moving word (a space at the end of an inline-block would be dropped)
+  const word = (text: string, i: number) => <span key={i}><span className="hero-word" style={{ '--i': i } as React.CSSProperties}>{text}</span>{' '}</span>
+  return (
+    <>
+      {words.map(word)}
+      <span className="whitespace-nowrap">{tail.map((text, i) => word(text, words.length + i))}</span>
+    </>
+  )
+}
+
+// The phone menu of the first page (under 768px wide): a button with three lines opens a panel that slides in from the right with the page links, "Sign in" and the
+// main button. It closes with the X, by tapping outside it, or with Escape; Tab stays inside while it is open, and the focus goes back to the button when it closes.
+function PhoneMenu() {
+  const [open, setOpen] = useState(false)
+  const opener = useRef<HTMLButtonElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    // The page behind does not scroll, and the first thing to reach is the X
+    const html = document.documentElement
+    html.style.overflow = 'hidden'
+    panel.current?.querySelector<HTMLElement>('button')?.focus()
+    const button = opener.current
+    const close = () => setOpen(false)
+    // Escape closes; Tab and Shift+Tab go round inside the panel
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') close()
+      if (event.key !== 'Tab' || !panel.current) return
+      const things = Array.from(panel.current.querySelectorAll<HTMLElement>('a[href], button'))
+      const first = things[0]
+      const last = things[things.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+    // A wide screen shows the links in the bar, so the panel has to go away
+    const wide = window.matchMedia('(min-width: 768px)')
+    wide.addEventListener('change', close)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      html.style.overflow = ''
+      wide.removeEventListener('change', close)
+      document.removeEventListener('keydown', onKey)
+      button?.focus()
+    }
+  }, [open])
+
+  const row = 'flex min-h-12 items-center rounded-xl px-3 text-lg font-semibold hover:bg-pale'
+  return (
+    <div className="md:hidden">
+      <button ref={opener} type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open} aria-haspopup="dialog" className="flex size-11 items-center justify-center rounded-xl text-ink hover:bg-pale">
+        <Menu size={26} aria-hidden="true" />
+      </button>
+      {open && createPortal(
+        // Drawn straight in the page body: the top bar has a blur effect, and inside it a "fixed" panel would only be as big as the bar
+        <div className="fixed inset-0 z-50 md:hidden">
+          <div onClick={() => setOpen(false)} aria-hidden="true" className="menu-scrim absolute inset-0 bg-night/60" />
+          <div ref={panel} role="dialog" aria-modal="true" aria-label="Menu" className="menu-panel absolute inset-y-0 right-0 flex h-dvh w-[min(19rem,82vw)] flex-col gap-2 overflow-y-auto bg-card p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] shadow-pop">
+            <div className="flex items-center justify-between gap-2">
+              <Logo />
+              <button type="button" onClick={() => setOpen(false)} aria-label="Close menu" className="flex size-11 items-center justify-center rounded-xl text-ink hover:bg-pale"><X size={26} aria-hidden="true" /></button>
+            </div>
+            <nav aria-label="Page sections" className="mt-4 flex flex-col gap-1">
+              <a href="#how" onClick={() => setOpen(false)} className={row}>How it works</a>
+              <a href="#opportunities" onClick={() => setOpen(false)} className={row}>Opportunities</a>
+              <a href="#faq" onClick={() => setOpen(false)} className={row}>FAQ</a>
+              <Link to="/signup?mode=in" className={row}>Sign in</Link>
+            </nav>
+            <Link to="/signup" className="btn-main mt-auto h-14 text-lg">Start learning free</Link>
+          </div>
+        </div>,
+        document.body,
+      )}
+    </div>
+  )
+}
+
 // The first page: what Skillstair is, how it works, and where to start
 export default function Welcome() {
   // The top bar is a little see-through with a soft blur; after a small scroll it gets slimmer and gains a thin line
@@ -1227,31 +1278,31 @@ export default function Welcome() {
       <header className={`fixed inset-x-0 top-0 z-20 pt-[env(safe-area-inset-top)] backdrop-blur-md ${small ? 'border-b border-line bg-card/80' : 'border-b border-transparent bg-card/50'}`}>
         <div className={`wrap flex items-center justify-between gap-4 ${small ? 'h-12' : 'h-14'}`}>
           <Link to="/" aria-label="Skillstair home" className="flex min-h-11 items-center"><Logo /></Link>
-          <nav aria-label="Page sections" className="hidden items-center gap-6 text-[15px] font-semibold text-muted lg:flex">
+          <nav aria-label="Page sections" className="hidden items-center gap-6 text-[15px] font-semibold text-muted md:flex">
             <a href="#how" className="flex min-h-11 items-center hover:text-link">How it works</a>
             <a href="#opportunities" className="flex min-h-11 items-center hover:text-link">Opportunities</a>
             <a href="#faq" className="flex min-h-11 items-center hover:text-link">Questions</a>
           </nav>
-          <div className="flex items-center gap-0.5 sm:gap-2">
-            <ThemeToggle />
-            <Link to="/signup?mode=in" className="link px-2 text-[15px] whitespace-nowrap max-[359px]:hidden sm:px-3">Sign in</Link>
-            <Link to="/signup" className="btn-main h-11 min-h-11 w-auto px-4 text-[15px] whitespace-nowrap sm:px-5">Start free</Link>
+          <div className="hidden items-center gap-2 md:flex">
+            <Link to="/signup?mode=in" className="link px-3 text-[15px] whitespace-nowrap">Sign in</Link>
+            <Link to="/signup" className="btn-main h-11 min-h-11 w-auto px-5 text-[15px] whitespace-nowrap">Start free</Link>
           </div>
+          <PhoneMenu />
         </div>
       </header>
 
       <section className="bg-card pt-6 lg:pt-12">
         <div className="wrap flex flex-col items-center text-center">
-          <m.h1 {...enter(0.05)} className="display max-w-3xl">Learn machine learning, one small step at&nbsp;a&nbsp;time.</m.h1>
-          <m.p {...enter(0.15)} className="lead mt-3 text-balance">Short video lessons, a friendly helper called Steppy and three real projects for your portfolio. Free to start, and it works on your phone.</m.p>
-          <m.div {...enter(0.25)} className="mt-6 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+          <h1 className="display max-w-3xl"><HeroWords words={['Learn', 'machine', 'learning,', 'one', 'small', 'step']} tail={['at', 'a', 'time.']} /></h1>
+          <p className="lead hero-fade mt-3 text-balance" style={{ '--d': '0.5s' } as React.CSSProperties}>Short video lessons, a friendly helper called Steppy and three real projects for your portfolio. Free to start, and it works on your phone.</p>
+          <div className="hero-fade mt-6 flex w-full flex-col gap-3 sm:w-auto sm:flex-row" style={{ '--d': '0.62s' } as React.CSSProperties}>
             <Link to="/signup" className="btn-main h-14 text-lg sm:w-auto sm:px-10">Start learning free</Link>
             <Link to="/signup?mode=in" className="btn-outline h-14 text-lg sm:w-auto sm:px-8">I have an account</Link>
-          </m.div>
+          </div>
         </div>
         <div className="wrap mt-10 lg:mt-12">
           <Fluid className="rounded-3xl px-4 pt-6 shadow-lift sm:px-10 sm:pt-12 lg:px-16 lg:pt-16">
-            <m.div {...enter(0.4)}><HomeMock /></m.div>
+            <div className="hero-up" style={{ '--d': '0.72s' } as React.CSSProperties}><HomeMock /></div>
           </Fluid>
         </div>
       </section>

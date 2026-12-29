@@ -852,6 +852,21 @@ export function registerOffline() {
   })
 }
 
+// On a phone the keyboard covers the lower part of the screen. When a field gets the focus, wait for the keyboard to open, and if the field is now hidden
+// (or too close to the bottom edge) scroll it to the middle of what is still visible, so the field and the button under it can always be reached.
+export function keepFieldInView() {
+  document.addEventListener('focusin', (event) => {
+    const field = event.target
+    if (!(field instanceof HTMLElement) || !field.matches('input, textarea, select')) return
+    window.setTimeout(() => {
+      const visibleHeight = window.visualViewport?.height ?? window.innerHeight
+      const box = field.getBoundingClientRect()
+      if (box.bottom < visibleHeight - 80 && box.top >= 0) return
+      field.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    }, 350)
+  })
+}
+
 // ---------- The memory: every answer from the backend is kept here, so a screen you have seen opens at once ----------
 
 type Saved = { data: Row; at: number; early?: boolean } // early: built from the public course file, not yet from the backend

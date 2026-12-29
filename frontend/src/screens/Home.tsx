@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowRight, Flame, Layers, Megaphone, Moon, Play, Smartphone, Sun, X, Zap } from 'lucide-react'
-import { glue, hot, playChime, saveProfile, send, setTheme, signOut, soundIsOn, useToast, useGet, useTheme, warmUp, xpOf, type Row } from '../api'
+import { ArrowRight, Flame, Layers, Megaphone, Play, X, Zap } from 'lucide-react'
+import { glue, hot, playChime, saveProfile, send, signOut, soundIsOn, useToast, useGet, warmUp, xpOf, type Row } from '../api'
 import { CountUp, ModuleStairs } from './Learn'
 import { LessonThumb } from './Welcome'
 import { GoalChoices, HoursChoices, Toast } from './ChooseTrack'
@@ -35,10 +35,9 @@ function finishEstimate(chaptersLeft: number, hoursPerWeek: number | null) {
   return `At ${hoursPerWeek} hours a week, you could finish in about ${weeks} ${weeks === 1 ? 'week' : 'weeks'}.`
 }
 
-// Settings: light or dark look, data saver switch, learning goal and study hours (the Guide uses the last two to give better advice)
+// Settings: sound, data saver switch, learning goal and study hours (the Guide uses the last two to give better advice)
 function Settings({ me }: { me: Row }) {
   const [toast, show] = useToast()
-  const { theme: look } = useTheme()
   const [sound, setSound] = useState(soundIsOn())
 
   // Saves one setting at once on screen, and in the profile (undone if it fails), then shows the message
@@ -82,18 +81,6 @@ function Settings({ me }: { me: Row }) {
         </button>
       </div>
       <fieldset className="flex flex-col gap-2">
-        <legend className="text-base font-semibold">Look</legend>
-        <p className="text-sm text-muted">Light, dark, or follow your phone (the default).</p>
-        <div className="mt-1 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Light or dark">
-          {([['system', 'Phone setting', Smartphone], ['light', 'Light', Sun], ['dark', 'Dark', Moon]] as const).map(([value, name, Glyph]) => (
-            <button key={value} type="button" role="radio" aria-checked={look === value} onClick={() => setTheme(value)} className={`flex min-h-12 flex-col items-stretch justify-start gap-2 rounded-xl border-2 p-2 text-center text-[13px] font-semibold ${look === value ? 'border-brand bg-pale text-link' : 'border-line bg-card text-ink hover:bg-pale'}`}>
-              <LookPreview value={value} />
-              <span className="flex flex-col items-center gap-0.5 sm:flex-row sm:justify-center sm:gap-1.5 sm:text-[15px]"><Glyph size={18} aria-hidden="true" />{name}</span>
-            </button>
-          ))}
-        </div>
-      </fieldset>
-      <fieldset className="flex flex-col gap-2">
         <legend className="text-base font-semibold">Your goal (optional)</legend>
         <p className="text-sm text-muted">Steppy uses it to give you better advice. Tap again to clear. You can also change it on your <Link to="/profile" className="link">profile page</Link>.</p>
         <GoalChoices value={me.goal ?? ''} onChange={(goal) => save({ goal })} />
@@ -105,20 +92,6 @@ function Settings({ me }: { me: Row }) {
       </fieldset>
       <Toast toast={toast} />
     </section>
-  )
-}
-
-// A tiny picture of how a look will appear: a light card, a dark card, or one split half and half.
-// The colours are written out here (not tokens) because each picture must always show its own look.
-function LookPreview({ value }: { value: 'system' | 'light' | 'dark' }) {
-  const light = '#FAFAF8'
-  const dark = '#0B1220'
-  const background = value === 'light' ? light : value === 'dark' ? dark : `linear-gradient(135deg, ${light} 50%, ${dark} 50%)`
-  return (
-    <span aria-hidden="true" className="flex h-9 w-full flex-col justify-end gap-1 rounded-lg border border-line-dark p-1.5" style={{ background }}>
-      <span className="h-1.5 w-2/3 rounded-full" style={{ background: value === 'dark' ? '#FB923C' : '#0B1533' }} />
-      <span className="h-1.5 w-1/2 rounded-full bg-accent" />
-    </span>
   )
 }
 

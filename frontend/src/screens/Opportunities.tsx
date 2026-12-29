@@ -34,7 +34,7 @@ export default function Opportunities() {
         <input id="search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search jobs, grants, events" className="input rounded-2xl pl-12 shadow-card" />
       </div>
 
-      <div className="-mx-5 flex gap-2.5 overflow-x-auto px-5 pb-1 lg:mx-0 lg:flex-wrap lg:px-0" role="group" aria-label="Filters">
+      <div className="flex flex-wrap gap-2.5" role="group" aria-label="Filters">
         {types.map((t) => (
           <button key={t} type="button" aria-pressed={type === (t === 'All' ? '' : t)} onClick={() => setType(t === 'All' ? '' : t)} className={chip(type === (t === 'All' ? '' : t))}>{t === 'All' ? t : `${t}s`}</button>
         ))}

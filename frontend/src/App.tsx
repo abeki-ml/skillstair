@@ -2,7 +2,7 @@ import { Suspense, use, useEffect, useLayoutEffect, useRef, useState, type Compo
 import { BookOpen, Briefcase, Check, ChevronUp, Download, Eye, House, Layers, LogOut, MessageCircle, Moon, Smartphone, Sun, WifiOff, type LucideIcon } from 'lucide-react'
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { applyUpdate, deleteAllDownloads, hot, screenChanged, onAskMoment, setScreenLoader, setTheme, setViewAsLearner, signOut, useDownloads, viewingAsLearner, useGet, useLoggedIn, useOnline, useTheme, useUpdateAvailable, type Theme } from './api'
-import Welcome, { Avatar, PosterPage, ThemeToggle } from './screens/Welcome'
+import Welcome, { Avatar, PosterPage } from './screens/Welcome'
 import { Steppy } from './components/Steppy'
 
 // Every other screen is loaded in its own piece, only when it is needed.
@@ -107,12 +107,12 @@ function Logo() {
 
 // The three looks, for the menu
 const looks: { value: Theme; name: string; icon: LucideIcon }[] = [
-  { value: 'system', name: 'Phone setting', icon: Smartphone },
+  { value: 'system', name: 'System', icon: Smartphone },
   { value: 'light', name: 'Light', icon: Sun },
   { value: 'dark', name: 'Dark', icon: Moon },
 ]
 
-// The profile button and its menu: "My profile", "Appearance" (Phone setting, Light or Dark) and Sign out.
+// The profile button and its menu: "My profile", "Appearance" (System, Light or Dark) and Sign out.
 // On a laptop (placement "up") it sits at the bottom of the sidebar and shows the name; on a phone it is a round button in the top bar.
 function ProfileMenu({ name, photo, onLeave, placement, adminAccount }: { name: string; photo: string; onLeave: () => void; placement: 'up' | 'down'; adminAccount: boolean }) {
   const { theme } = useTheme()
@@ -157,7 +157,10 @@ function ProfileMenu({ name, photo, onLeave, placement, adminAccount }: { name: 
         <ChevronUp size={16} aria-hidden="true" className={`hidden text-muted lg:block ${open ? '' : 'rotate-180'}`} />
       </button>
       {open && (
-        <div role="menu" aria-label="Profile" onKeyDown={arrows} className={`absolute z-40 w-60 rounded-2xl border border-line-dark bg-card p-2 shadow-lg shadow-night/15 ${placement === 'up' ? 'bottom-full left-0 mb-2' : 'top-full right-0 mt-2'}`}>
+        <>
+        {placement === 'down' && <div aria-hidden="true" onClick={() => setOpen(false)} className="menu-scrim fixed inset-0 z-30 bg-night/50" />}
+        <div role="menu" aria-label="Profile" onKeyDown={arrows} className={`z-40 border border-line-dark bg-card p-2 shadow-lg shadow-night/15 ${placement === 'up' ? 'absolute bottom-full left-0 mb-2 w-60 rounded-2xl' : 'sheet-up fixed inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-3xl border-b-0 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]'}`}>
+          {placement === 'down' && <div aria-hidden="true" className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-line-dark" />}
           <Link to="/profile" {...hot('/profile')} role="menuitem" onClick={() => setOpen(false)} className={`${row} py-2`}>
             <Avatar name={name} url={photo} size={32} decorative />
             <span className="flex min-w-0 flex-col leading-tight"><span className="truncate">{name || 'My profile'}</span><span className="text-xs font-normal text-muted">View your profile</span></span>
@@ -188,6 +191,7 @@ function ProfileMenu({ name, photo, onLeave, placement, adminAccount }: { name: 
             Sign out
           </button>
         </div>
+        </>
       )}
     </div>
   )
@@ -229,10 +233,7 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
           {me?.is_admin && <Link to="/admin" {...hot('/admin')} className="flex min-h-12 items-center gap-3 rounded-xl px-3.5 text-[15px] font-semibold text-muted hover:bg-pale">Admin</Link>}
         </nav>
         <div className="mt-auto flex flex-col gap-2 p-2">
-          <div className="flex items-center justify-between gap-1">
-            <ProfileMenu name={name} photo={photo} onLeave={leave} placement="up" adminAccount={Boolean(me?.admin_account)} />
-            <ThemeToggle tip="above" />
-          </div>
+          <ProfileMenu name={name} photo={photo} onLeave={leave} placement="up" adminAccount={Boolean(me?.admin_account)} />
           <button type="button" onClick={leave} className="link text-sm">Sign out</button>
         </div>
       </aside>
@@ -240,10 +241,7 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
       <div className="flex min-w-0 flex-1 flex-col print:block">
         <header className="flex shrink-0 items-center justify-between border-b border-line bg-card px-4 py-1 shadow-card lg:hidden print:hidden">
           <Link to="/home" {...hot('/home')} aria-label="Skillstair home" className="flex min-h-11 items-center"><Logo /></Link>
-          <div className="flex items-center gap-1">
-            <ThemeToggle />
-            <ProfileMenu name={name} photo={photo} onLeave={leave} placement="down" adminAccount={Boolean(me?.admin_account)} />
-          </div>
+          <ProfileMenu name={name} photo={photo} onLeave={leave} placement="down" adminAccount={Boolean(me?.admin_account)} />
         </header>
         <main data-scroll className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-6 pb-24 lg:px-12 lg:pt-10 lg:pb-32 print:overflow-visible">
           <div className="mx-auto flex min-h-full max-w-270 flex-col">{children}</div>

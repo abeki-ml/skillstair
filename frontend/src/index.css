@@ -335,7 +335,7 @@ body {
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.2s;
-    box-shadow: 0 10px 22px -8px var(--glow, rgb(21 112 239 / 0.35));
+    box-shadow: 0 10px 22px -8px var(--glow, rgb(194 65 12 / 0.35));
   }
   :is(.btn-main, .btn-light, .btn-outline, .lift):hover:not(:disabled) {
     translate: 0 -2px;
@@ -348,7 +348,7 @@ body {
   }
   /* The main button has ONE soft glow that is always there and grows a little on hover (opacity only) */
   .btn-main {
-    --glow: rgb(21 112 239 / 0.55);
+    --glow: rgb(194 65 12 / 0.55);
   }
   .btn-main::before {
     opacity: 0.6;
@@ -468,15 +468,11 @@ body {
     inset: -2px;
     border-radius: inherit;
     pointer-events: none;
-    box-shadow: 0 0 16px 4px rgb(21 112 239 / 0.55);
+    box-shadow: 0 0 16px 4px rgb(249 115 22 / 0.55);
     animation: glow 1.8s ease-in-out infinite alternate;
   }
   .hop {
     animation: hop 0.55s ease-out;
-  }
-  /* The sun or moon turns into place when the look changes */
-  .theme-icon {
-    animation: theme-turn 0.4s ease-out;
   }
   /* Steppy: a gentle bob, a hop when his mood changes, and the eyes that close for a blink (the blink is switched by Steppy.tsx) */
   .steppy-bob {
@@ -558,9 +554,6 @@ body {
 }
 @keyframes hop {
   40% { transform: translateY(-18px); }
-}
-@keyframes theme-turn {
-  from { transform: rotate(-90deg) scale(0.5); opacity: 0; }
 }
 @keyframes steppy-bob {
   50% { transform: translateY(-4%); }
@@ -719,4 +712,75 @@ html {
 }
 @keyframes sheet-in {
   from { opacity: 0; transform: translateY(40px); }
+}
+
+/* The first page's entrance (plays once): the headline words one after another (60ms apart, each rising 12px), then the sentence, the buttons and the picture.
+   Everything is in the page from the start; only opacity and transform move, and only when the device allows motion. All of it ends in about 1.2 seconds. */
+@keyframes hero-in {
+  from { opacity: 0; transform: translateY(12px); }
+}
+@keyframes hero-up {
+  from { opacity: 0; transform: translateY(28px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-word {
+    display: inline-block;
+    animation: hero-in 0.4s cubic-bezier(0.25, 1, 0.5, 1) calc(var(--i) * 60ms) backwards;
+  }
+  .hero-fade {
+    animation: hero-in 0.4s cubic-bezier(0.25, 1, 0.5, 1) var(--d) backwards;
+  }
+  .hero-up {
+    animation: hero-up 0.45s cubic-bezier(0.25, 1, 0.5, 1) var(--d) backwards;
+  }
+}
+
+/* The phone menu of the first page slides in from the right (and its dark background fades in); with "reduce motion" on it simply appears */
+@keyframes menu-in {
+  from { transform: translateX(100%); }
+}
+@keyframes menu-fade {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .menu-panel {
+    animation: menu-in 0.25s cubic-bezier(0.25, 1, 0.5, 1) backwards;
+  }
+  .menu-scrim {
+    animation: menu-fade 0.25s ease-out backwards;
+  }
+}
+
+/* Scroll text reveal: each word goes from light to full colour as the headline climbs the screen (one word after another). It runs only where the browser knows
+   scroll timelines and the device allows motion; everywhere else the words are in full colour at once. */
+@keyframes word-light {
+  from { opacity: 0.22; }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .scroll-words {
+      view-timeline: --headline block;
+    }
+    .scroll-word {
+      display: inline-block;
+      animation: word-light linear both;
+      animation-timeline: --headline;
+      animation-range: cover calc(8% + var(--w) * 24% / var(--n)) cover calc(24% + var(--w) * 24% / var(--n));
+    }
+  }
+}
+
+/* Menus on a phone slide up from the bottom edge like a sheet (with "reduce motion" on they just appear) */
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet-up {
+    animation: sheet-up 0.25s cubic-bezier(0.25, 1, 0.5, 1) backwards;
+  }
+}
+@media (max-width: 639px) and (prefers-reduced-motion: no-preference) {
+  .sheet-phone {
+    animation: sheet-up 0.25s cubic-bezier(0.25, 1, 0.5, 1) backwards;
+  }
 }

@@ -4,7 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import { LazyMotion, MotionConfig, domAnimation } from 'motion/react'
 import './index.css'
 import App from './App.tsx'
-import { registerOffline, watchWebVitals } from './api'
+import { keepFieldInView, registerOffline, watchWebVitals } from './api'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -22,3 +22,5 @@ createRoot(document.getElementById('root')!).render(
 registerOffline()
 // While you work on your computer, the speed numbers are written in the console (nothing is sent anywhere)
 watchWebVitals()
+// On a phone, a field you tap is scrolled above the keyboard
+keepFieldInView()

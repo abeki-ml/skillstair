@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Check, ChevronLeft, Eye, EyeOff } from 'lucide-react'
 import { CODE_LENGTH, LEGAL_LINKS, MAX_CODES, PASSWORD_MIN, RESEND_SECONDS, checkCode, finishReturn, googleReturn, googleSignIn, hasLogin, recoveryLink, resendCode, resetPassword, returnProblem, send, setNewPassword, signIn, signUp, signedOutForSafety, suggestEmail, useLoggedIn, type AuthProblem } from '../api'
 import { Steppy } from '../components/Steppy'
-import { Fluid, Logo, ThemeToggle } from './Welcome'
+import { Fluid, Logo } from './Welcome'
 
 // Six boxes for the code. Typing moves to the next box, Backspace goes back, and pasting (or the phone's own "fill the code" button) fills all six.
 // Only the first box carries autocomplete="one-time-code": that is the one the phone fills.
@@ -400,7 +400,6 @@ export default function SignUp() {
             <ChevronLeft size={20} aria-hidden="true" />
             Back
           </Link>
-          <ThemeToggle className="text-white! hover:bg-white/15! hover:text-white!" />
         </div>
         <div className="flex items-end justify-between gap-3 px-5 pb-10">
           <div className="flex flex-col gap-2">
@@ -418,7 +417,6 @@ export default function SignUp() {
               <ChevronLeft size={20} aria-hidden="true" />
               Back
             </Link>
-            <ThemeToggle />
           </div>
 
       {signingIn ? (

@@ -278,7 +278,7 @@ export function CertificateSheet({ name, track, date, id, sample, className = ''
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={sentence} className={`block h-auto w-full select-text ${className}`} style={{ touchAction: 'pan-x pan-y pinch-zoom' }} xmlns="http://www.w3.org/2000/svg">
       <defs>
-        <radialGradient id={`${uid}paper`} cx="50%" cy="45%" r="75%"><stop offset="0" stopColor="#FFFDF6" /><stop offset="1" stopColor="#F5EDD8" /></radialGradient>
+        <radialGradient id={`${uid}paper`} cx="50%" cy="45%" r="75%"><stop offset="0" stopColor="#FDFBF6" /><stop offset=".55" stopColor="#FBF8F1" /><stop offset="1" stopColor="#F5EFE0" /></radialGradient>
         <linearGradient id={`${uid}gold`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#DDB769" /><stop offset=".45" stopColor="#C9973C" /><stop offset="1" stopColor="#A47B2A" /></linearGradient>
         <linearGradient id={`${uid}navy`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1B2B5C" /><stop offset="1" stopColor="#0B1533" /></linearGradient>
         <path id={`${uid}ring`} d="M-41 0a41 41 0 1 1 82 0a41 41 0 1 1 -82 0" />
@@ -337,7 +337,7 @@ export function CertificateSheet({ name, track, date, id, sample, className = ''
         <circle r="46" fill="none" stroke={`url(#${uid}gold)`} strokeWidth="1" />
         <circle r="27" fill="none" stroke={`url(#${uid}gold)`} strokeWidth=".8" />
         <text fontFamily={SANS} fontSize="6.4" fontWeight="700" fill="#E9D9A6"><textPath href={`#${uid}ring`} startOffset="0" textLength="250" lengthAdjust="spacing">SKILLSTAIR · VERIFIED · SKILLSTAIR · VERIFIED · </textPath></text>
-        <g transform="translate(-21 -21) scale(.42)" fill="#FFFFFF"><rect x="16" y="64" width="20" height="20" rx="5" /><rect x="40" y="64" width="20" height="20" rx="5" /><rect x="64" y="64" width="20" height="20" rx="5" /><rect x="40" y="40" width="20" height="20" rx="5" /><rect x="64" y="40" width="20" height="20" rx="5" /><rect x="64" y="16" width="20" height="20" rx="5" fill="#E9D9A6" /></g>
+        <g transform="translate(-21 -21) scale(.42)" fill="#FFFFFF"><rect x="16" y="64" width="20" height="20" rx="5" /><rect x="40" y="64" width="20" height="20" rx="5" /><rect x="64" y="64" width="20" height="20" rx="5" /><rect x="40" y="40" width="20" height="20" rx="5" /><rect x="64" y="40" width="20" height="20" rx="5" /><rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" /></g>
       </g>
       {/* Bottom right: the signature */}
       <text transform="rotate(-4 920 630)" x="920" y="631" textAnchor="middle" fontFamily={SIGNATURE} fontSize="48" fill={INK}>Faridat Akindele</text>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BookCheck, Camera, Flame, Pencil, Zap } from 'lucide-react'
-import { hot, removePhoto, savePhoto, saveProfile, useGet, useToast, whoAmI, xpOf, type Row } from '../api'
+import { BookCheck, Camera, Flame, Moon, Pencil, Smartphone, Sun, Zap } from 'lucide-react'
+import { hot, removePhoto, savePhoto, saveProfile, setTheme, useGet, useTheme, useToast, whoAmI, xpOf, type Row } from '../api'
 import { GoalChoices, HoursChoices, Toast } from './ChooseTrack'
 import { Avatar } from './Welcome'
 
@@ -40,7 +40,22 @@ async function smallSquarePhoto(file: File): Promise<Blob> {
 const memberSince = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : '')
 
 // The Profile page: photo, name, sign-in email, track, goal and study hours
+// A tiny picture of how a look will appear: a light card, a dark card, or one split half and half.
+// The colours are written out here (not tokens) because each picture must always show its own look.
+function LookPreview({ value }: { value: 'system' | 'light' | 'dark' }) {
+  const light = '#FAFAF8'
+  const dark = '#0B1220'
+  const background = value === 'light' ? light : value === 'dark' ? dark : `linear-gradient(135deg, ${light} 50%, ${dark} 50%)`
+  return (
+    <span aria-hidden="true" className="flex h-9 w-full flex-col justify-end gap-1 rounded-lg border border-line-dark p-1.5" style={{ background }}>
+      <span className="h-1.5 w-2/3 rounded-full" style={{ background: value === 'dark' ? '#FB923C' : '#0B1533' }} />
+      <span className="h-1.5 w-1/2 rounded-full bg-accent" />
+    </span>
+  )
+}
+
 export default function Profile() {
+  const { theme: look } = useTheme()
   const { data: me, error } = useGet('/api/me')
   const { data: tracks } = useGet('/api/tracks')
   const { data: learn } = useGet('/api/learn')
@@ -235,6 +250,22 @@ export default function Profile() {
           </div>
           <Link to="/track" {...hot('/track')} className="btn-outline w-auto px-5">{track ? 'Change track' : 'Choose a track'}</Link>
         </div>
+      </section>
+
+      <section className="card rise flex flex-col gap-3" aria-labelledby="settings-title" style={{ animationDelay: '0.05s' }}>
+        <h2 id="settings-title" className="h3">Settings</h2>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-base font-semibold">Appearance</legend>
+          <p className="text-sm text-muted">System follows your phone or computer (the default). It is remembered on this device.</p>
+          <div className="mt-1 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Appearance">
+            {([['system', 'System', Smartphone], ['light', 'Light', Sun], ['dark', 'Dark', Moon]] as const).map(([value, label, Glyph]) => (
+              <button key={value} type="button" role="radio" aria-checked={look === value} onClick={() => setTheme(value)} className={`flex min-h-12 flex-col items-stretch justify-start gap-2 rounded-xl border-2 p-2 text-center text-[13px] font-semibold ${look === value ? 'border-brand bg-pale text-link' : 'border-line bg-card text-ink hover:bg-pale'}`}>
+                <LookPreview value={value} />
+                <span className="flex flex-col items-center gap-0.5 sm:flex-row sm:justify-center sm:gap-1.5 sm:text-[15px]"><Glyph size={18} aria-hidden="true" />{label}</span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
       </section>
 
       <section className="card rise flex flex-wrap items-center justify-between gap-3" aria-label="Downloads" style={{ animationDelay: '0.06s' }}>

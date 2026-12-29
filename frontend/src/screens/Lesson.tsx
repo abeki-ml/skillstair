@@ -6,7 +6,7 @@ import type Hls from 'hls.js'
 import { XP_PER_LESSON, XP_PER_MODULE, askAboutMoment, cancelDownload, changeAll, clockOf, downloadLesson, hot, markWatched, onJumpVideo, playChime, prefetch, restore, send, sizeInWords, snapshot, useDownloads, useGet, useOnline, wasWatched, type Row } from '../api'
 import { CountUp, ModuleStairs } from './Learn'
 import { Steppy } from '../components/Steppy'
-import { LessonThumb, ThemeToggle } from './Welcome'
+import { LessonThumb } from './Welcome'
 
 // Lesson page: the course outline on the left, the lesson on the right.
 // The page frame (outline, bars) stays on screen while you move between lessons. Only the lesson area is swapped.
@@ -250,7 +250,6 @@ function Outline({ outline, course, currentId, freshId, justDoneId, onPick }: { 
       <div className="flex flex-col gap-3">
         <div className="hidden items-center justify-between lg:flex">
           <Link to="/learn" className="link -ml-1 self-start text-sm"><ChevronLeft size={16} aria-hidden="true" />Back to the path</Link>
-          <ThemeToggle />
         </div>
         <div>
           <p className="eyebrow">Your climb</p>
@@ -992,7 +991,9 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
         <DownloadTool downloading={downloading.has(lessonId)} percent={percent ?? null} saved={savedCopy ? (savedCopy.quality === 'low' ? '360p' : '720p') : null} size={size} disabled={!hasVideo} onStart={startDownload} onCancel={() => cancelDownload(lessonId)} onOpen={() => navigate('/downloads')} />
         <Tool label="Share" onClick={share} icon={Share2} />
         {menu === 'quality' && (
-          <div role="menu" data-video-menu aria-label="Video quality" className="scroll-mb-24 absolute top-full right-0 left-0 z-10 mt-2 flex flex-col gap-1 rounded-2xl border-2 border-line-dark bg-card p-2 shadow-xl sm:left-auto sm:w-72">
+          <>
+          <div aria-hidden="true" onClick={() => setMenu('')} className="menu-scrim fixed inset-0 z-30 bg-night/50 sm:hidden" />
+          <div role="menu" data-video-menu aria-label="Video quality" className="scroll-mb-24 absolute top-full right-0 left-0 z-10 mt-2 flex flex-col gap-1 rounded-2xl border-2 border-line-dark bg-card p-2 shadow-xl sm:left-auto sm:w-72 max-sm:sheet-phone max-sm:fixed max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:z-40 max-sm:mt-0 max-sm:max-h-[70dvh] max-sm:overflow-y-auto max-sm:rounded-b-none max-sm:border-b-0 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             {(streaming
               ? ([['auto', 'Auto', 'Starts small, then gets sharper by itself'], ['normal', '720p', 'Best picture'], ['low', '360p (Data saver)', 'Uses much less data']] as const)
               : ([['normal', 'Normal (720p)', 'Best picture'], ['low', 'Data saver (360p)', 'Uses much less data']] as const)
@@ -1003,9 +1004,12 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
               </button>
             ))}
           </div>
+          </>
         )}
         {menu === 'chapters' && (
-          <div role="menu" data-video-menu aria-label="Video parts" className="scroll-mb-24 absolute top-full right-0 left-0 z-10 mt-2 flex max-h-[min(20rem,55dvh)] flex-col gap-1 overflow-y-auto rounded-2xl border-2 border-line-dark bg-card p-2 shadow-xl sm:left-auto sm:w-80">
+          <>
+          <div aria-hidden="true" onClick={() => setMenu('')} className="menu-scrim fixed inset-0 z-30 bg-night/50 sm:hidden" />
+          <div role="menu" data-video-menu aria-label="Video parts" className="scroll-mb-24 absolute top-full right-0 left-0 z-10 mt-2 flex max-h-[min(20rem,55dvh)] flex-col gap-1 overflow-y-auto rounded-2xl border-2 border-line-dark bg-card p-2 shadow-xl sm:left-auto sm:w-80 max-sm:sheet-phone max-sm:fixed max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:z-40 max-sm:mt-0 max-sm:max-h-[70dvh] max-sm:overflow-y-auto max-sm:rounded-b-none max-sm:border-b-0 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             {chapters.map((c) => (
               <button key={c.start} type="button" role="menuitem" onClick={() => { setMenu(''); jumpTo(c.start) }} className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-left hover:bg-pale">
                 <span className="w-12 shrink-0 text-sm font-bold text-link tabular-nums">{clockOf(c.start)}</span>
@@ -1013,6 +1017,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
               </button>
             ))}
           </div>
+          </>
         )}
       </div>
       <p role="status" className="-mt-4 min-h-5 text-center text-sm text-muted">{note}</p>
@@ -1216,7 +1221,6 @@ function LessonPage({ id }: { id: number }) {
         <div className="flex shrink-0 items-center gap-1 border-b border-line bg-card px-2 py-1 lg:hidden">
           <Link to="/learn" aria-label="Back to the path" className="flex size-11 items-center justify-center"><ChevronLeft size={22} aria-hidden="true" /></Link>
           <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-muted">{ready ? `Lesson ${data.position} of ${data.total}` : 'Lesson'}</span>
-          <ThemeToggle />
           {outline && (
             <button type="button" onClick={() => setSheet(true)} aria-haspopup="dialog" aria-expanded={sheet} aria-label={`Course outline, ${outline.percent} percent done`} className="lift flex min-h-11 items-center gap-2 rounded-full border-2 border-line-dark bg-card px-3.5 text-[15px] font-bold text-link">
               <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="1" y="12" width="5" height="7" rx="1.5" className="fill-link" /><rect x="7.5" y="7" width="5" height="12" rx="1.5" className="fill-link" /><rect x="14" y="1" width="5" height="18" rx="1.5" fill="#F97316" /></svg>
