@@ -3,7 +3,7 @@ from contextvars import ContextVar
 import re
 import secrets
 import time
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from math import ceil
 
 import ai
@@ -14,11 +14,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import func, or_
+from sqlalchemy import func, or_, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from database import ENV_FILE, Certificate, Chapter, ChapterProgress, ChatMessage, Opportunity, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, SavedOpportunity, SessionLocal, Track, TrackInterest, clear_static, create_tables, get_db, now, settings, static
+from database import ENV_FILE, AdminActivity, AiLimitHit, Announcement, AnnouncementDismissal, Certificate, Chapter, ChapterProgress, ChatMessage, Opportunity, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, SavedOpportunity, SessionLocal, Track, TrackInterest, clear_static, create_tables, get_db, now, settings, static
 
 
 # Runs once when the server starts: make sure the tables exist, and say in the log whether the settings file and the AI are ready
@@ -148,7 +148,9 @@ def current_user(claims: dict = Depends(read_token), db: Session = Depends(get_d
             # Another request from the same new learner made the profile a moment ago: use that one
             db.rollback()
             profile = db.get(Profile, claims["sub"])
-    elif (name and not profile.full_name) or (photo and not profile.avatar_url and just_signed_in_with_google(claims)):
+    if profile.disabled:
+        raise HTTPException(403, "This account has been paused. Please contact Skillstair if you think this is a mistake.")
+    if (name and not profile.full_name) or (photo and not profile.avatar_url and just_signed_in_with_google(claims)):
         profile.full_name = profile.full_name or name
         profile.avatar_url = profile.avatar_url or (photo if just_signed_in_with_google(claims) else "")
         db.commit()
@@ -684,6 +686,17 @@ class OpportunityIn(BaseModel):
     description: str = ""
     how_checked: str
     status: str = "draft"
+    tags: str = ""  # words separated by commas (optional)
+
+
+# The tags of an opportunity as a list ("remote, beginner" -> ["remote", "beginner"]); the same word twice is kept once
+def tags_of(text_: str):
+    tags: list = []
+    for tag in (text_ or "").split(","):
+        tag = tag.strip()
+        if tag and tag.lower() not in [t.lower() for t in tags]:
+            tags.append(tag)
+    return tags
 
 
 # An opportunity as the website needs it
@@ -693,7 +706,7 @@ def opportunity_json(o: Opportunity, track_id: str | None, saved: set):
             "event_date": o.event_date.isoformat() if o.event_date else None, "event_time": o.event_time,
             "event_text": f"{o.event_date.day} {o.event_date:%b %Y}{', ' + o.event_time if o.event_time else ''}" if o.event_date else "",
             "official_link": o.official_link, "description": o.description, "flyer_url": o.flyer_url, "track_id": o.track_id,
-            "matches_track": o.track_id is not None and o.track_id == track_id, "saved": o.id in saved}
+            "matches_track": o.track_id is not None and o.track_id == track_id, "saved": o.id in saved, "tags": tags_of(o.tags)}
 
 
 # Published opportunities that have not passed: the deadline is not over, and an event has not happened yet
@@ -774,6 +787,7 @@ def check_opportunity(body: OpportunityIn, db: Session):
 def fill_opportunity(o: Opportunity, body: OpportunityIn):
     for field in ("title", "organisation", "type", "location", "deadline", "official_link", "description", "how_checked", "status"):
         setattr(o, field, getattr(body, field))
+    o.tags = ", ".join(tag[:24] for tag in tags_of(body.tags)[:8])
     is_event = body.type == "Event"
     o.event_date = body.event_date if is_event else None
     o.event_time = body.event_time.strip()[:30] if is_event else ""
@@ -782,7 +796,8 @@ def fill_opportunity(o: Opportunity, body: OpportunityIn):
 
 # An opportunity with the admin-only fields too
 def admin_json(o: Opportunity):
-    return {**opportunity_json(o, None, set()), "how_checked": o.how_checked, "status": o.status}
+    gone = (o.deadline is not None and o.deadline < date.today()) or (o.event_date is not None and o.event_date < date.today())
+    return {**opportunity_json(o, None, set()), "how_checked": o.how_checked, "status": o.status, "expired": gone, "tags_text": o.tags}
 
 
 # All opportunities, drafts too
@@ -798,6 +813,7 @@ def admin_add(body: OpportunityIn, admin: Profile = Depends(admin_user), db: Ses
     o = Opportunity()
     fill_opportunity(o, body)
     db.add(o)
+    log_admin(db, admin, "Published an opportunity" if body.status == "published" else "Saved an opportunity as a draft", body.title)
     db.commit()
     return admin_json(o)
 
@@ -809,9 +825,24 @@ def admin_edit(opportunity_id: int, body: OpportunityIn, admin: Profile = Depend
     if not o:
         raise HTTPException(404, "Hmm, we can't find that opportunity.")
     check_opportunity(body, db)
+    before = o.status
     fill_opportunity(o, body)
+    log_admin(db, admin, "Published an opportunity" if body.status == "published" and before != "published" else "Unpublished an opportunity" if body.status == "draft" and before == "published" else "Edited an opportunity", body.title)
     db.commit()
     return admin_json(o)
+
+
+# Delete an opportunity (and the "saved" marks learners made on it)
+@app.delete("/api/admin/opportunities/{opportunity_id}")
+def admin_delete(opportunity_id: int, admin: Profile = Depends(admin_user), db: Session = Depends(get_db)):
+    o = db.get(Opportunity, opportunity_id)
+    if not o:
+        raise HTTPException(404, "Hmm, we can't find that opportunity.")
+    log_admin(db, admin, "Deleted an opportunity", o.title)
+    db.query(SavedOpportunity).filter_by(opportunity_id=o.id).delete()
+    db.delete(o)
+    db.commit()
+    return {"deleted": True}
 
 
 # Upload the flyer picture (the image itself is the request body) to Supabase Storage
@@ -833,6 +864,7 @@ async def admin_flyer(opportunity_id: int, request: Request, admin: Profile = De
     except httpx.HTTPError:
         raise HTTPException(503, "We couldn't upload that picture. Try again?")
     o.flyer_url = f"{settings.supabase_url}/storage/v1/object/public/{settings.flyer_bucket}/{name}"
+    log_admin(db, admin, "Uploaded a flyer", o.title)
     db.commit()
     return admin_json(o)
 
@@ -1271,5 +1303,333 @@ def admin_review(row_id: int, body: ScoreIn, admin: Profile = Depends(admin_user
     if not 0 <= body.score <= 100:
         raise HTTPException(400, "The score must be between 0 and 100.")
     row.score, row.status = body.score, "reviewed"
+    log_admin(db, admin, "Scored a project", f"{db.get(Project, row.project_id).title} ({body.score}%)")
     db.commit()
     return {"id": row.id, "status": row.status, "score": row.score}
+
+
+# ---------- Admin: dashboard, learners, content, announcements, certificates, Ask Steppy, activity ----------
+# EVERY route in this part (and the opportunities, reviews and speed routes above) uses Depends(admin_user), which checks is_admin on the server.
+# A learner who types the address gets 403, a signed-out visitor 401. test_main.py walks through every /api/admin route to prove it.
+
+
+# Writes down what an admin did (who, what, when). The caller commits, so the log line and the change are saved together or not at all.
+# Only a short sentence and the name of the thing: never a learner's messages, passwords or private notes.
+def log_admin(db: Session, admin: Profile, action: str, target: str = ""):
+    db.add(AdminActivity(admin_id=admin.id, admin_name=admin.full_name or "Admin", action=action[:120], target=str(target)[:200]))
+
+
+# The emails of some learners, read from Supabase's own users table (the "auth" schema; our database login can read it). Emails are not kept in our own tables.
+# When that table cannot be read (for example SQLite in tests), the answer is empty and the admin pages simply show names.
+def emails_of(db: Session, ids: list):
+    if not ids:
+        return {}
+    try:
+        marks = ", ".join(f":i{n}" for n in range(len(ids)))
+        rows = db.execute(text(f"select cast(id as text), email from auth.users where cast(id as text) in ({marks})"), {f"i{n}": value for n, value in enumerate(ids)}).all()
+    except Exception:
+        db.rollback()
+        return {}
+    return {row[0]: row[1] for row in rows}
+
+
+# The ids of learners whose email contains a word (used by the learner search)
+def ids_with_email_like(db: Session, word: str):
+    try:
+        rows = db.execute(text("select cast(id as text) from auth.users where lower(email) like :word limit 200"), {"word": f"%{word}%"}).all()
+    except Exception:
+        db.rollback()
+        return []
+    return [row[0] for row in rows]
+
+
+# The last `count` days, oldest first
+def last_days(count: int):
+    return [date.today() - timedelta(days=count - 1 - n) for n in range(count)]
+
+
+# How many of each day (from a list of datetimes), for the charts
+def per_day(moments: list, days: list):
+    counts = {day: 0 for day in days}
+    for moment in moments:
+        if moment is not None and moment.date() in counts:
+            counts[moment.date()] += 1
+    return [{"day": day.isoformat(), "label": f"{day.day} {day:%b}", "count": counts[day]} for day in days]
+
+
+# The dashboard: the numbers that tell you how learning is going
+@app.get("/api/admin/dashboard")
+def admin_dashboard(admin: Profile = Depends(admin_user), db: Session = Depends(get_db)):
+    today = date.today()
+    days = last_days(14)
+    since = datetime.combine(days[0], datetime.min.time())
+    midnight = datetime.combine(today, datetime.min.time())
+    joined = [row[0] for row in db.query(Profile.created_at).filter(Profile.created_at >= since)]
+    finished = [row[0] for row in db.query(ChapterProgress.completed_at).filter(ChapterProgress.completed_at >= since)]
+    active = {row[0] for row in db.query(ChapterProgress.user_id).filter(ChapterProgress.completed_at >= midnight)}
+    active |= {row[0] for row in db.query(QuizAttempt.user_id).filter(QuizAttempt.created_at >= midnight)}
+    active |= {row[0] for row in db.query(ChatMessage.user_id).filter(ChatMessage.created_at >= midnight, ChatMessage.role == "user")}
+    # Quick-check pass rate: an attempt passes when it reaches the pass mark of its lesson (2 of 3, as for learners)
+    questions = {chapter_id: count for chapter_id, count in db.query(QuizQuestion.chapter_id, func.count(QuizQuestion.id)).filter(QuizQuestion.chapter_id.is_not(None)).group_by(QuizQuestion.chapter_id)}
+    attempts = [(chapter_id, score) for chapter_id, score in db.query(QuizAttempt.chapter_id, QuizAttempt.score).filter(QuizAttempt.chapter_id.is_not(None)) if questions.get(chapter_id)]
+    passed = sum(score >= pass_mark(questions[chapter_id]) for chapter_id, score in attempts)
+    # Where learners stop: the last lesson each learner finished, when it is not the last lesson of their track
+    chapters = {c.id: c for c in db.query(Chapter)}
+    last_position = {track_id: position for track_id, position in db.query(Chapter.track_id, func.max(Chapter.position)).group_by(Chapter.track_id)}
+    furthest: dict = {}
+    for user_id, chapter_id in db.query(ChapterProgress.user_id, ChapterProgress.chapter_id):
+        chapter = chapters.get(chapter_id)
+        if chapter and (user_id not in furthest or chapter.position > furthest[user_id].position):
+            furthest[user_id] = chapter
+    stops: dict = {}
+    for chapter in furthest.values():
+        if chapter.position < last_position.get(chapter.track_id, 0):
+            stops[chapter.id] = stops.get(chapter.id, 0) + 1
+    where_stop = [{"title": chapters[cid].title, "module": chapters[cid].module, "learners": count} for cid, count in sorted(stops.items(), key=lambda item: -item[1])[:6]]
+    return {"learners": db.query(Profile).count(), "new_today": sum(1 for m in joined if m and m.date() == today), "new_week": sum(1 for m in joined if m and m.date() > today - timedelta(days=7)),
+            "active_today": len(active), "lessons_completed": db.query(ChapterProgress).count(),
+            "pass_rate": percent_of(passed, len(attempts)) if attempts else None, "attempts": len(attempts),
+            "signups": per_day(joined, days), "completions": per_day(finished, days), "where_stop": where_stop}
+
+
+# ---- Learners ----
+
+# One learner as the admin list shows them
+def learner_row(p: Profile, done: int, total: int, last_active, certificate, email):
+    return {"id": p.id, "name": p.full_name or "(no name yet)", "email": email, "track_id": p.track_id, "joined": p.created_at.date().isoformat() if p.created_at else None,
+            "lessons_done": done, "lessons_total": total, "percent": percent_of(done, total), "last_active": last_active.date().isoformat() if last_active else None,
+            "certificate_id": certificate, "is_admin": p.is_admin, "disabled": p.disabled, "avatar_url": p.avatar_url}
+
+
+# Search by name or email, 30 at a time
+@app.get("/api/admin/learners")
+def admin_learners(search: str = "", offset: int = 0, admin: Profile = Depends(admin_user), db: Session = Depends(get_db)):
+    query = db.query(Profile)
+    word = search.strip().lower()[:80]
+    if word:
+        query = query.filter(or_(func.lower(Profile.full_name).contains(word), Profile.id.in_(ids_with_email_like(db, word))))
+    total = query.count()
+    people = query.order_by(Profile.created_at.desc(), Profile.id).offset(max(offset, 0)).limit(30).all()
+    ids = [p.id for p in people]
+    progress = {user_id: (count, last) for user_id, count, last in db.query(ChapterProgress.user_id, func.count(ChapterProgress.id), func.max(ChapterProgress.completed_at)).filter(ChapterProgress.user_id.in_(ids)).group_by(ChapterProgress.user_id)}
+    certificates = {c.user_id: c.id for c in db.query(Certificate).filter(Certificate.user_id.in_(ids))}
+    sizes = {track_id: count for track_id, count in db.query(Chapter.track_id, func.count(Chapter.id)).group_by(Chapter.track_id)}
+    emails = emails_of(db, ids)
+    return {"total": total, "emails_known": bool(emails) or not ids, "learners": [learner_row(p, progress.get(p.id, (0, None))[0], sizes.get(p.track_id, 0), progress.get(p.id, (0, None))[1], certificates.get(p.id), emails.get(p.id)) for p in people]}
+
+
+# One learner in detail: progress, XP, streak, certificate
+@app.get("/api/admin/learners/{learner_id}")
+def admin_learner(learner_id: str, admin: Profile = Depends(admin_user), db: Session = Depends(get_db)):
+    p = db.get(Profile, learner_id)
+    if not p:
+        raise HTTPException(404, "Hmm, we can't find that learner.")
+    chapters = track_chapters(db, p.track_id) if p.track_id else []
+    rows = my_progress(db, p)
+    done = {row.chapter_id for row in rows}
+    modules: dict = {}
+    for c in chapters:
+        modules.setdefault(c.module, []).append(c.id in done)
+    modules_done = sum(all(flags) for flags in modules.values())
+    certificate = db.query(Certificate).filter_by(user_id=p.id).first()
+    track = db.get(Track, p.track_id) if p.track_id else None
+    last = max((row.completed_at for row in rows), default=None)
+    row = learner_row(p, len(done & {c.id for c in chapters}), len(chapters), last, certificate.id if certificate else None, emails_of(db, [p.id]).get(p.id))
+    return {**row, "track": track.title if track else "", "modules_done": modules_done, "modules_total": len(modules), "xp": (len(done) * 10) + (modules_done * 50),
+            "streak": streak_of({r.completed_at.date() for r in rows}), "quizzes_taken": db.query(QuizAttempt).filter_by(user_id=p.id).count(),
+            "projects_reviewed": db.query(ProjectProgress).filter_by(user_id=p.id, status="reviewed").count(), "goal": p.goal, "hours_per_week": p.hours_per_week}
+
+
+class FlagIn(BaseModel):
+    value: bool
+
+
+# Tells Supabase to stop (or allow again) this person's login. Returns True when Supabase did it.
+def set_login_ban(learner_id: str, banned: bool):
+    if not settings.supabase_service_role_key:
+        return False
+    headers = {"apikey": settings.supabase_service_role_key, "Authorization": f"Bearer {settings.supabase_service_role_key}"}
+    try:
+        httpx.put(f"{settings.supabase_url}/auth/v1/admin/users/{learner_id}", headers=headers, json={"ban_duration": "876000h" if banned else "none"}, timeout=15).raise_for_status()
+    except httpx.HTTPError:
+        return False
+    return True
+
+
+# How many admins can still sign in
+def working_admins(db: Session):
+    return db.query(Profile).filter(Profile.is_admin.is_(True), Profile.disabled.is_(False)).count()
+
+
+# Pause or allow an account. A paused learner gets "This account has been paused" from every private route at once, and Supabase stops new logins.
+@app.put("/api/admin/learners/{learner_id}/disabled")
+def admin_disable(learner_id: str, body: FlagIn, admin: Profile = Depends(admin_user), db: Session = Depends(get_db)):
+    p = db.get(Profile, learner_id)
+    if not p:
+        raise HTTPException(404, "Hmm, we can't find that learner.")
+    if body.value and p.id == admin.id:
+        raise HTTPException(400, "You can't pause your own account.")
+    if body.value and p.is_admin and not p.disabled and working_admins(db) <= 1:
+        raise HTTPException(400, "There must always be at least one working admin.")
+    p.disabled = body.value
+    log_admin(db, admin, "Paused an account" if body.value else "Allowed an account again", p.full_name or p.id)
+    db.commit()
+    return {"disabled": p.disabled, "login_blocked": set_login_ban(p.id, body.value)}
+
+
+# Make someone an admin, or take it away (there must always be one admin left)
+@app.put("/api/admin/learners/{learner_id}/admin")
+def admin_make_admin(learner_id: str, body: FlagIn, admin: Profile = Depends(admin_user), db: Session = Depends(get_db)):
+    p = db.get(Profile, learner_id)
+    if not p:
+        raise HTTPException(404, "Hmm, we can't find that learner.")
+    if body.value and p.disabled:
+        raise HTTPException(400, "This account is paused. Allow it again first.")
+    if not body.value and p.is_admin and not p.disabled and working_admins(db) <= 1:
+        raise HTTPException(400, "There must always be at least one admin. Make someone else an admin first.")
+    p.is_admin = body.value
+    log_admin(db, admin, "Made someone an admin" if body.value else "Removed admin rights", p.full_name or p.id)
+    db.commit()
+    return {"is_admin": p.is_admin}
+
+
+# ---- Content status ----
+
+# Every lesson of every track: is it ready, and what does it have (video, captions, stream, quiz). The thumbnail is checked by the page (the poster files are on the website).
+@app.get("/api/admin/content")
+def admin_content(admin: Profile = Depends(admin_user), db: Session = Depends(get_db)):
+    quiz = {chapter_id: count for chapter_id, count in db.query(QuizQuestion.chapter_id, func.count(QuizQuestion.id)).filter(QuizQuestion.chapter_id.is_not(None)).group_by(QuizQuestion.chapter_id)}
+    tracks = []
+    for t in db.query(Track).order_by(Track.status, Track.title):
+        chapters = track_chapters(db, t.id)
+        numbers = numbers_of(chapters)
+        lessons = [{"id": c.id, "code": c.code, "title": c.title, "module": c.module, "module_number": numbers[c.id][0], "lesson_number": numbers[c.id][1], "minutes": c.duration_min,
+                    "video": bool(c.video_url), "captions": bool(c.captions_url), "hls": bool(c.hls_url), "quiz": quiz.get(c.id, 0), "ready": bool(c.video_url) and quiz.get(c.id, 0) > 0} for c in chapters]
+        tracks.append({"id": t.id, "title": t.title, "status": t.status, "lessons": lessons, "ready": sum(item["ready"] for item in lessons)})
+    return tracks
+
+
+# ---- Notify me ----
+
+# The learners who asked to be told when a track is ready
+@app.get("/api/admin/interest/{track_id}")
+def admin_interest_learners(track_id: str, admin: Profile = Depends(admin_user), db: Session = Depends(get_db)):
+    rows = db.query(TrackInterest, Profile).join(Profile, Profile.id == TrackInterest.user_id).filter(TrackInterest.track_id == track_id).order_by(TrackInterest.created_at.desc()).all()
+    emails = emails_of(db, [p.id for _, p in rows])
+    return [{"id": p.id, "name": p.full_name or "(no name yet)", "email": emails.get(p.id), "asked_on": i.created_at.date().isoformat()} for i, p in rows]
+
+
+# ---- Announcements ----
+
+class AnnouncementIn(BaseModel):
+    text: str = Field(min_length=1, max_length=300)
+    link: str = Field(default="", max_length=500)
+    starts_on: date
+    ends_on: date | None = None
+
+
+# One announcement with its state: scheduled (starts later), live, or ended
+def announcement_json(a: Announcement):
+    today = date.today()
+    state = "scheduled" if a.starts_on > today else "ended" if a.ends_on and a.ends_on < today else "live"
+    return {"id": a.id, "text": a.text, "link": a.link, "starts_on": a.starts_on.isoformat(), "ends_on": a.ends_on.isoformat() if a.ends_on else None, "state": state}
+
+
+# Stops a bad announcement before it reaches the database
+def check_announcement(body: AnnouncementIn):
+    if not body.text.strip():
+        raise HTTPException(400, "Please write the announcement.")
+    if body.link and not body.link.startswith("https://"):
+        raise HTTPException(400, "The link must start with https://")
+    if body.ends_on and body.ends_on < body.starts_on:
+        raise HTTPException(400, "The end date can't be before the start date.")
+
+
+@app.get("/api/admin/announcements")
+def admin_announcements(admin: Profile = Depends(admin_user), db: Session = Depends(get_db)):
+    return [announcement_json(a) for a in db.query(Announcement).order_by(Announcement.starts_on.desc(), Announcement.id.desc())]
+
+
+@app.post("/api/admin/announcements")
+def admin_announcement_add(body: AnnouncementIn, admin: Profile = Depends(admin_user), db: Session = Depends(get_db)):
+    check_announcement(body)
+    a = Announcement(text=body.text.strip(), link=body.link, starts_on=body.starts_on, ends_on=body.ends_on, created_by=admin.full_name)
+    db.add(a)
+    log_admin(db, admin, "Created an announcement", body.text.strip()[:60])
+    db.commit()
+    return announcement_json(a)
+
+
+@app.put("/api/admin/announcements/{announcement_id}")
+def admin_announcement_edit(announcement_id: int, body: AnnouncementIn, admin: Profile = Depends(admin_user), db: Session = Depends(get_db)):
+    a = db.get(Announcement, announcement_id)
+    if not a:
+        raise HTTPException(404, "Hmm, we can't find that announcement.")
+    check_announcement(body)
+    a.text, a.link, a.starts_on, a.ends_on = body.text.strip(), body.link, body.starts_on, body.ends_on
+    log_admin(db, admin, "Edited an announcement", a.text[:60])
+    db.commit()
+    return announcement_json(a)
+
+
+@app.delete("/api/admin/announcements/{announcement_id}")
+def admin_announcement_delete(announcement_id: int, admin: Profile = Depends(admin_user), db: Session = Depends(get_db)):
+    a = db.get(Announcement, announcement_id)
+    if not a:
+        raise HTTPException(404, "Hmm, we can't find that announcement.")
+    log_admin(db, admin, "Deleted an announcement", a.text[:60])
+    db.query(AnnouncementDismissal).filter_by(announcement_id=a.id).delete()
+    db.delete(a)
+    db.commit()
+    return {"deleted": True}
+
+
+# For learners: the banners that are live now and that this learner has not dismissed (at most 3)
+@app.get("/api/announcements")
+def my_announcements(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    today = date.today()
+    dismissed = {row.announcement_id for row in db.query(AnnouncementDismissal).filter_by(user_id=user.id)}
+    live = db.query(Announcement).filter(Announcement.starts_on <= today, or_(Announcement.ends_on.is_(None), Announcement.ends_on >= today)).order_by(Announcement.id.desc()).all()
+    return [{"id": a.id, "text": a.text, "link": a.link} for a in live if a.id not in dismissed][:3]
+
+
+# A learner closes a banner (it does not come back for them)
+@app.post("/api/announcements/{announcement_id}/dismiss")
+def dismiss_announcement(announcement_id: int, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    if db.get(Announcement, announcement_id) and not db.query(AnnouncementDismissal).filter_by(user_id=user.id, announcement_id=announcement_id).first():
+        db.add(AnnouncementDismissal(user_id=user.id, announcement_id=announcement_id))
+        db.commit()
+    return {"dismissed": True}
+
+
+# ---- Certificates, Ask Steppy, Activity ----
+
+# Looks up a certificate by its ID: is it real, and whose is it
+@app.get("/api/admin/certificates/{code}")
+def admin_certificate(code: str, admin: Profile = Depends(admin_user), db: Session = Depends(get_db)):
+    certificate = db.get(Certificate, code.strip().upper()[:40])
+    if not certificate:
+        return {"valid": False}
+    p = db.get(Profile, certificate.user_id)
+    track = db.get(Track, certificate.track_id)
+    return {"valid": True, "id": certificate.id, "name": p.full_name if p else "", "email": emails_of(db, [certificate.user_id]).get(certificate.user_id), "learner_id": certificate.user_id,
+            "track": track.title if track else "", "issued_on": certificate.issued_at.date().isoformat()}
+
+
+# Ask Steppy in numbers: questions a day, and how often the hourly limit stopped someone. Never what anyone asked.
+@app.get("/api/admin/steppy")
+def admin_steppy(admin: Profile = Depends(admin_user), db: Session = Depends(get_db)):
+    days = last_days(14)
+    since = datetime.combine(days[0], datetime.min.time())
+    asked = db.query(ChatMessage.created_at, ChatMessage.user_id, ChatMessage.kind).filter(ChatMessage.role == "user", ChatMessage.created_at >= since).all()
+    guide = [row[0] for row in asked if row[2] == "guide"]
+    hits = db.query(AiLimitHit.created_at, AiLimitHit.user_id).filter(AiLimitHit.created_at >= since).all()
+    return {"per_day": per_day(guide, days), "limit_hits_per_day": per_day([row[0] for row in hits], days), "questions": len(guide), "coach_questions": sum(row[2] == "coach" for row in asked),
+            "learners_asking": len({row[1] for row in asked}), "limit_hits": len(hits), "learners_limited": len({row[1] for row in hits}), "limit_per_hour": settings.ai_limit_per_hour}
+
+
+# The admin action log, newest first, 50 at a time
+@app.get("/api/admin/activity")
+def admin_activity(offset: int = 0, admin: Profile = Depends(admin_user), db: Session = Depends(get_db)):
+    rows = db.query(AdminActivity).order_by(AdminActivity.id.desc()).offset(max(offset, 0)).limit(51).all()
+    return {"more": len(rows) > 50, "items": [{"id": r.id, "who": r.admin_name, "action": r.action, "target": r.target, "when": r.created_at.isoformat()} for r in rows[:50]]}

@@ -2,6 +2,7 @@ import os
 import tempfile
 from pathlib import Path
 
+import re
 import time
 import pytest
 
@@ -2105,3 +2106,258 @@ def test_existing_profile_only_fills_what_is_empty():
         db.add(Profile(id="no-name-yet", full_name="", avatar_url=""))
         db.commit()
         assert current_user({"sub": "no-name-yet", "user_metadata": {"full_name": "Dayo Bello"}}, db).full_name == "Dayo Bello"
+
+
+# ---------- Job B: the admin area ----------
+
+
+# Every admin route (and the speed page) says 403 to a learner and 401 to a signed-out visitor. The list is built from the app's own routes,
+# so a new admin route that forgets its check makes this test fail.
+def test_every_admin_route_is_blocked_for_learners_and_visitors():
+    routes = [(route.path, method) for route in app.routes if hasattr(route, "methods") and (route.path.startswith("/api/admin") or route.path == "/api/health/speed") for method in route.methods if method in ("GET", "POST", "PUT", "DELETE")]
+    assert len(routes) >= 20  # nothing was skipped by mistake
+    learner = login_as("lena-nosy")
+    for path, method in routes:
+        url = re.sub(r"\{[^}]+\}", "1", path)
+        assert learner.request(method, url, json={}).status_code == 403, f"{method} {path} is open to a learner"
+    logout()
+    visitor = TestClient(app)
+    for path, method in routes:
+        url = re.sub(r"\{[^}]+\}", "1", path)
+        assert visitor.request(method, url, json={}).status_code == 401, f"{method} {path} is open to a visitor"
+    # the fake login above skips the real check, so also prove a real admin passes
+    boss = login_as("boss-all", admin=True)
+    assert boss.get("/api/admin/dashboard").status_code == 200
+    logout()
+
+
+# Every admin action is written in the log with who did it; learners cannot read the log
+def test_admin_actions_are_logged():
+    boss = login_as("boss-log", admin=True)
+    made = boss.post("/api/admin/opportunities", json=form(title="Logged grant")).json()
+    boss.put(f"/api/admin/opportunities/{made['id']}", json=form(title="Logged grant v2"))
+    boss.delete(f"/api/admin/opportunities/{made['id']}")
+    boss.post("/api/admin/announcements", json={"text": "Hello log", "starts_on": date.today().isoformat()})
+    items = [i for i in boss.get("/api/admin/activity").json()["items"] if i["who"] == "Test boss-log"]
+    actions = [i["action"] for i in items]
+    assert len(items) == 4 and any("announcement" in action for action in actions) and all(i["when"] for i in items)
+    assert [a for a in boss.get("/api/admin/announcements").json() if a["text"] == "Hello log"]
+    for a in boss.get("/api/admin/announcements").json():
+        boss.delete(f"/api/admin/announcements/{a['id']}")  # tidy up, so later tests start with no banners
+    logout()
+
+
+# Opportunities: tags are cleaned, an old deadline shows as expired for the admin and is hidden from learners, delete removes it
+def test_admin_opportunity_tags_expired_and_delete():
+    boss = login_as("boss-opp", admin=True)
+    old = (date.today() - timedelta(days=3)).isoformat()
+    made = boss.post("/api/admin/opportunities", json=form(title="Past grant", deadline=old, tags="Design, design , Remote,,Youth")).json()
+    assert made["tags_text"] == "Design, Remote, Youth" and made["expired"] is True
+    mine = [o for o in boss.get("/api/admin/opportunities").json() if o["id"] == made["id"]][0]
+    assert mine["expired"] is True
+    learner = login_as("lena-opp")
+    assert all(o["id"] != made["id"] for o in learner.get("/api/opportunities").json())  # an expired one is hidden from learners
+    boss = login_as("boss-opp", admin=True)
+    assert boss.delete(f"/api/admin/opportunities/{made['id']}").status_code == 200
+    assert all(o["id"] != made["id"] for o in boss.get("/api/admin/opportunities").json())
+    assert boss.delete(f"/api/admin/opportunities/{made['id']}").status_code == 404
+    logout()
+
+
+# A paused account is refused by the real login check (current_user), and works again when allowed
+def test_paused_account_is_refused():
+    with SessionLocal() as db:
+        db.add(Profile(id="paused-1", full_name="Paused Pam", disabled=True))
+        db.commit()
+        with pytest.raises(Exception) as caught:
+            current_user({"sub": "paused-1"}, db)
+        assert caught.value.status_code == 403 and "paused" in caught.value.detail
+        db.get(Profile, "paused-1").disabled = False
+        db.commit()
+        assert current_user({"sub": "paused-1"}, db).id == "paused-1"
+
+
+# Pause / allow and make / remove admin, with the safety rules (not yourself, never the last admin)
+def test_admin_can_pause_and_make_admin_with_safety_rules(monkeypatch):
+    monkeypatch.setattr(main, "set_login_ban", lambda learner_id, banned: True)
+    with SessionLocal() as db:
+        db.query(Profile).filter(Profile.is_admin.is_(True)).update({"is_admin": False})
+        db.add(Profile(id="victim", full_name="Vic Tim"))
+        db.commit()
+    boss = login_as("only-admin", admin=True)
+    assert boss.put("/api/admin/learners/only-admin/disabled", json={"value": True}).status_code == 400  # not yourself
+    assert boss.put("/api/admin/learners/only-admin/admin", json={"value": False}).status_code == 400  # never the last admin
+    assert boss.put("/api/admin/learners/nobody/disabled", json={"value": True}).status_code == 404
+    assert boss.put("/api/admin/learners/victim/disabled", json={"value": True}).json() == {"disabled": True, "login_blocked": True}
+    assert boss.put("/api/admin/learners/victim/admin", json={"value": True}).status_code == 400  # a paused account cannot be made admin
+    assert boss.put("/api/admin/learners/victim/disabled", json={"value": False}).json()["disabled"] is False
+    assert boss.put("/api/admin/learners/victim/admin", json={"value": True}).json() == {"is_admin": True}
+    with SessionLocal() as db:
+        assert db.get(Profile, "victim").is_admin is True
+    assert boss.put("/api/admin/learners/victim/admin", json={"value": False}).json() == {"is_admin": False}  # two admins: one may go
+    items = boss.get("/api/admin/activity").json()["items"]
+    assert any(i["action"] == "Paused an account" and i["target"] == "Vic Tim" for i in items)
+    logout()
+
+
+# The learner list searches names (and emails when Supabase's user table can be read) and shows progress
+def test_admin_learner_search_and_detail(monkeypatch):
+    seed()
+    monkeypatch.setattr(main, "emails_of", lambda db, ids: {i: f"{i}@example.com" for i in ids})
+    monkeypatch.setattr(main, "ids_with_email_like", lambda db, word: ["find-by-mail"] if "mail" in word else [])
+    with SessionLocal() as db:
+        db.add(Profile(id="find-by-mail", full_name="Someone Else"))
+        db.add(Profile(id="ngozi-1", full_name="Ngozi Eze", track_id="machine-learning"))
+        first = db.query(Chapter).filter_by(track_id="machine-learning").order_by(Chapter.position).first()
+        db.add(ChapterProgress(user_id="ngozi-1", chapter_id=first.id))
+        db.commit()
+    boss = login_as("boss-learners", admin=True)
+    found = boss.get("/api/admin/learners", params={"search": "ngozi"}).json()
+    assert [l["name"] for l in found["learners"]] == ["Ngozi Eze"] and found["learners"][0]["lessons_done"] == 1 and found["learners"][0]["email"] == "ngozi-1@example.com"
+    assert [l["id"] for l in boss.get("/api/admin/learners", params={"search": "mail"}).json()["learners"]] == ["find-by-mail"]
+    assert boss.get("/api/admin/learners").json()["total"] >= 3
+    detail = boss.get("/api/admin/learners/ngozi-1").json()
+    assert detail["xp"] == 10 and detail["streak"] >= 1 and detail["track"] and detail["certificate_id"] is None
+    assert boss.get("/api/admin/learners/nobody").status_code == 404
+    logout()
+
+
+# When Supabase's user table cannot be read, the learner list still works (names only)
+def test_admin_learners_work_without_emails():
+    with SessionLocal() as db:
+        assert main.emails_of(db, ["x"]) == {} and main.ids_with_email_like(db, "x") == []
+    boss = login_as("boss-noemail", admin=True)
+    rows = boss.get("/api/admin/learners").json()["learners"]
+    assert rows and all(l["email"] is None for l in rows)
+    logout()
+
+
+# Dashboard numbers: learners, new today, active today, lessons completed, pass rate, where learners stop, and 14-day charts
+def test_admin_dashboard_numbers():
+    seed()
+    with SessionLocal() as db:
+        chapters = db.query(Chapter).filter_by(track_id="machine-learning").order_by(Chapter.position).all()
+        before = db.query(Profile).count(), db.query(ChapterProgress).count()
+        db.add(Profile(id="dash-1", full_name="Dash One", track_id="machine-learning"))
+        db.add(Profile(id="dash-2", full_name="Dash Two", track_id="machine-learning", created_at=main.now() - timedelta(days=10)))
+        db.flush()
+        db.add(ChapterProgress(user_id="dash-1", chapter_id=chapters[0].id))
+        db.add(ChapterProgress(user_id="dash-1", chapter_id=chapters[1].id))
+        db.commit()
+        quiz_id = db.query(QuizQuestion.chapter_id).filter(QuizQuestion.chapter_id == chapters[0].id).first()
+        if quiz_id:
+            db.add(QuizAttempt(user_id="dash-1", track_id="machine-learning", chapter_id=chapters[0].id, score=3))
+            db.add(QuizAttempt(user_id="dash-2", track_id="machine-learning", chapter_id=chapters[0].id, score=0))
+            db.commit()
+    boss = login_as("boss-dash", admin=True)
+    d = boss.get("/api/admin/dashboard").json()
+    assert d["learners"] >= before[0] + 2 and d["lessons_completed"] == before[1] + 2
+    assert d["new_today"] >= 1 and d["active_today"] >= 1 and d["new_week"] >= 1
+    assert len(d["signups"]) == 14 and len(d["completions"]) == 14 and sum(x["count"] for x in d["completions"]) >= 2
+    assert any(s["learners"] >= 1 for s in d["where_stop"])  # dash-1 stopped after lesson 2
+    if d["attempts"]:
+        assert 0 <= d["pass_rate"] <= 100
+    logout()
+
+
+# Content status lists every lesson with what it has
+def test_admin_content_status():
+    seed()
+    boss = login_as("boss-content", admin=True)
+    tracks = boss.get("/api/admin/content").json()
+    assert tracks and all({"video", "captions", "hls", "quiz", "ready"} <= set(l) for t in tracks for l in t["lessons"])
+    assert any(t["ready"] >= 1 for t in tracks)
+    logout()
+
+
+# Announcements: scheduled, live and ended states; learners see only live ones; dismiss is remembered per learner; bad dates and links are refused
+def test_announcements_for_learners_and_admin():
+    boss = login_as("boss-ann", admin=True)
+    today, tomorrow, yesterday = date.today(), date.today() + timedelta(days=1), date.today() - timedelta(days=1)
+    live = boss.post("/api/admin/announcements", json={"text": "Live banner", "link": "https://example.com/x", "starts_on": yesterday.isoformat(), "ends_on": tomorrow.isoformat()}).json()
+    later = boss.post("/api/admin/announcements", json={"text": "Later banner", "starts_on": tomorrow.isoformat()}).json()
+    ended = boss.post("/api/admin/announcements", json={"text": "Ended banner", "starts_on": (today - timedelta(days=5)).isoformat(), "ends_on": yesterday.isoformat()}).json()
+    assert (live["state"], later["state"], ended["state"]) == ("live", "scheduled", "ended")
+    assert boss.post("/api/admin/announcements", json={"text": "x", "starts_on": today.isoformat(), "ends_on": yesterday.isoformat()}).status_code == 400
+    assert boss.post("/api/admin/announcements", json={"text": "x", "link": "http://nope", "starts_on": today.isoformat()}).status_code == 400
+    assert boss.post("/api/admin/announcements", json={"text": "   ", "starts_on": today.isoformat()}).status_code in (400, 422)
+    assert boss.put(f"/api/admin/announcements/{live['id']}", json={"text": "Live banner 2", "starts_on": yesterday.isoformat()}).json()["text"] == "Live banner 2"
+    ann = login_as("ann-learner")
+    assert [a["text"] for a in ann.get("/api/announcements").json()] == ["Live banner 2"]
+    assert ann.post(f"/api/announcements/{live['id']}/dismiss").status_code == 200
+    assert ann.post(f"/api/announcements/{live['id']}/dismiss").status_code == 200  # twice is fine
+    assert ann.get("/api/announcements").json() == []
+    other = login_as("ann-learner-2")
+    assert len(other.get("/api/announcements").json()) == 1  # someone else still sees it
+    boss = login_as("boss-ann", admin=True)
+    for item in (live, later, ended):
+        assert boss.delete(f"/api/admin/announcements/{item['id']}").status_code == 200
+    assert boss.delete(f"/api/admin/announcements/{live['id']}").status_code == 404
+    logout()
+
+
+# Certificate lookup: a real ID says whose it is, an unknown one says not valid
+def test_admin_certificate_lookup():
+    seed()
+    with SessionLocal() as db:
+        from database import Certificate
+        db.add(Profile(id="cert-owner", full_name="Cert Owner", track_id="machine-learning"))
+        db.flush()
+        db.add(Certificate(id="SKL-TEST-0001", user_id="cert-owner", track_id="machine-learning"))
+        db.commit()
+    boss = login_as("boss-cert", admin=True)
+    ok = boss.get("/api/admin/certificates/skl-test-0001").json()
+    assert ok["valid"] is True and ok["name"] == "Cert Owner" and ok["track"]
+    assert boss.get("/api/admin/certificates/NOPE").json() == {"valid": False}
+    logout()
+
+
+# Ask Steppy numbers: the AI limit hit is written down (and counted), and no message text is ever returned
+def test_steppy_stats_count_limit_hits_without_messages():
+    from database import AiLimitHit, ChatMessage
+    with SessionLocal() as db:
+        db.add(Profile(id="chatty", full_name="Chatty"))
+        db.flush()
+        db.add(ChatMessage(user_id="chatty", kind="guide", role="user", content="a private question"))
+        db.add(AiLimitHit(user_id="chatty"))
+        db.commit()
+    boss = login_as("boss-steppy", admin=True)
+    raw = boss.get("/api/admin/steppy")
+    data = raw.json()
+    assert data["questions"] >= 1 and data["limit_hits"] >= 1 and data["learners_limited"] >= 1 and len(data["per_day"]) == 14
+    assert "private question" not in raw.text
+    logout()
+
+
+# A learner who goes over the hourly limit leaves a limit-hit row
+def test_check_limit_records_the_hit(monkeypatch):
+    import ai
+    from database import AiLimitHit, ChatMessage
+    monkeypatch.setattr(ai.settings, "ai_limit_per_hour", 1)
+    with SessionLocal() as db:
+        db.add(Profile(id="limit-hitter", full_name="Hitter"))
+        db.flush()
+        db.add(ChatMessage(user_id="limit-hitter", kind="guide", role="user", content="one"))
+        db.commit()
+        user = db.get(Profile, "limit-hitter")
+        with pytest.raises(Exception) as caught:
+            ai.check_limit(db, user)
+        assert caught.value.status_code == 429
+        assert db.query(AiLimitHit).filter_by(user_id="limit-hitter").count() == 1
+
+
+# Notify me: the admin sees who asked
+def test_admin_sees_who_wants_to_be_notified():
+    seed()
+    with SessionLocal() as db:
+        upcoming = db.query(Track).filter(Track.status != "active").first()
+        assert upcoming
+        db.add(Profile(id="waiter", full_name="Wale Waiter"))
+        db.flush()
+        db.add(TrackInterest(user_id="waiter", track_id=upcoming.id))
+        db.commit()
+        track_id = upcoming.id
+    boss = login_as("boss-interest", admin=True)
+    people = boss.get(f"/api/admin/interest/{track_id}").json()
+    assert [p["name"] for p in people] == ["Wale Waiter"]
+    logout()

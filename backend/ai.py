@@ -7,7 +7,7 @@ import httpx
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from database import ChatMessage, Profile, Project, now, settings
+from database import AiLimitHit, ChatMessage, Profile, Project, now, settings
 
 log = logging.getLogger("uvicorn.error")
 BUSY = "The AI is busy right now. Please try again in a minute."
@@ -62,6 +62,8 @@ def check_limit(db: Session, user: Profile):
     since = now() - timedelta(hours=1)
     asked = db.query(ChatMessage).filter(ChatMessage.user_id == user.id, ChatMessage.role == "user", ChatMessage.created_at > since).count()
     if asked >= settings.ai_limit_per_hour:
+        db.add(AiLimitHit(user_id=user.id))  # written down for the admin "Ask Steppy" page (only who and when)
+        db.commit()
         raise HTTPException(429, "You've asked lots of questions this hour. Take a short break and come back later.")
 
 

@@ -89,6 +89,7 @@ class Profile(Base):
     goal: Mapped[str] = mapped_column(default="")  # what the learner wants to reach (optional)
     hours_per_week: Mapped[int | None]  # study time the learner can give (optional)
     avatar_url: Mapped[str] = mapped_column(default="")  # profile photo address in Supabase Storage ("" = none, initials are shown)
+    disabled: Mapped[bool] = mapped_column(default=False)  # an admin paused this account: every private route says no (set from the admin Learners page)
     created_at: Mapped[datetime | None] = mapped_column(default=now)  # when the profile was made ("Member since"); older profiles are filled in by the SQL in README
 
 
@@ -230,6 +231,7 @@ class Opportunity(Base):
     status: Mapped[str] = mapped_column(default="draft")
     event_date: Mapped[date | None]  # events only: the day it happens
     event_time: Mapped[str] = mapped_column(default="")  # events only: for example "10:00 am"
+    tags: Mapped[str] = mapped_column(default="")  # short words separated by commas, for example "remote, beginner" (optional)
     created_at: Mapped[datetime] = mapped_column(default=now)
 
 
@@ -250,13 +252,53 @@ class Certificate(Base):
     issued_at: Mapped[datetime] = mapped_column(default=now)
 
 
+# What an admin did: who, what and when (shown in the admin "Activity" tab). Never holds a learner's messages or passwords.
+class AdminActivity(Base):
+    __tablename__ = "admin_activity"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    admin_id: Mapped[str]
+    admin_name: Mapped[str] = mapped_column(default="")
+    action: Mapped[str]  # for example "Published an opportunity"
+    target: Mapped[str] = mapped_column(default="")  # what it was done to, for example the opportunity's title or the learner's name
+    created_at: Mapped[datetime] = mapped_column(default=now, index=True)
+
+
+# A banner on the learners' Home page, between two dates (written in the admin "Announcements" tab)
+class Announcement(Base):
+    __tablename__ = "announcements"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    text: Mapped[str]
+    link: Mapped[str] = mapped_column(default="")  # optional, must start with https://
+    starts_on: Mapped[date]
+    ends_on: Mapped[date | None]  # empty = until an admin deletes it
+    created_by: Mapped[str] = mapped_column(default="")
+    created_at: Mapped[datetime] = mapped_column(default=now)
+
+
+# A learner pressed "Dismiss" on a banner
+class AnnouncementDismissal(Base):
+    __tablename__ = "announcement_dismissals"
+    __table_args__ = (UniqueConstraint("user_id", "announcement_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("profiles.id"))
+    announcement_id: Mapped[int] = mapped_column(ForeignKey("announcements.id"))
+
+
+# One time a learner was stopped by the hourly limit of Ask Steppy (only who and when, never what they asked)
+class AiLimitHit(Base):
+    __tablename__ = "ai_limit_hits"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("profiles.id"))
+    created_at: Mapped[datetime] = mapped_column(default=now, index=True)
+
+
 # Columns added after the first version. create_tables adds any that an older database is missing (safe: it only adds, never deletes).
 NEW_COLUMNS = {
     "chapters": {"transcript": "TEXT NOT NULL DEFAULT ''", "video_url_low": "TEXT NOT NULL DEFAULT ''", "captions_url": "TEXT NOT NULL DEFAULT ''",
                  "hls_url": "TEXT NOT NULL DEFAULT ''", "video_chapters": "JSON NOT NULL DEFAULT '[]'"},
     "profiles": {"data_saver": "BOOLEAN NOT NULL DEFAULT FALSE", "goal": "TEXT NOT NULL DEFAULT ''", "hours_per_week": "INTEGER",
-                 "avatar_url": "TEXT NOT NULL DEFAULT ''", "created_at": "TIMESTAMP"},
-    "opportunities": {"event_date": "DATE", "event_time": "TEXT NOT NULL DEFAULT ''"},
+                 "avatar_url": "TEXT NOT NULL DEFAULT ''", "created_at": "TIMESTAMP", "disabled": "BOOLEAN NOT NULL DEFAULT FALSE"},
+    "opportunities": {"event_date": "DATE", "event_time": "TEXT NOT NULL DEFAULT ''", "tags": "TEXT NOT NULL DEFAULT ''"},
 }
 
 

@@ -9,7 +9,7 @@
 --   automatically. Without this script the old learners' progress, XP and certificates would stay in the database forever.
 --
 -- WHAT IT NEVER TOUCHES (course content stays exactly as it is)
---   tracks, chapters (the lessons), quiz_questions, projects, opportunities (the real opportunities you added).
+--   tracks, chapters (the lessons), quiz_questions, projects, opportunities (the real opportunities you added), announcements (the banners you wrote).
 --
 -- HOW: Supabase dashboard > SQL Editor > New query > paste everything below > Run.
 -- Afterwards: Storage > bucket "avatars" > select all folders > Delete (SQL cannot remove the picture files), then Authentication > Users > select all > Delete.
@@ -34,6 +34,7 @@ DELETE FROM certificates;         -- certificates (their public verify addresses
 DO $$
 BEGIN
     IF to_regclass('public.announcement_dismissals') IS NOT NULL THEN DELETE FROM announcement_dismissals; END IF;  -- "dismissed" banners
+    IF to_regclass('public.ai_limit_hits') IS NOT NULL THEN DELETE FROM ai_limit_hits; END IF;                      -- "hourly limit reached" records of Ask Steppy
     IF to_regclass('public.admin_activity') IS NOT NULL THEN DELETE FROM admin_activity; END IF;                    -- the admin action log
 END $$;
 
