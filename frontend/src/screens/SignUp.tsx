@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ChevronLeft, Eye, EyeOff } from 'lucide-react'
+import { Check, ChevronLeft, Eye, EyeOff } from 'lucide-react'
 import { CODE_LENGTH, LEGAL_LINKS, MAX_CODES, PASSWORD_MIN, RESEND_SECONDS, checkCode, finishReturn, googleReturn, googleSignIn, hasLogin, recoveryLink, resendCode, resetPassword, returnProblem, send, setNewPassword, signIn, signUp, signedOutForSafety, suggestEmail, useLoggedIn, type AuthProblem } from '../api'
-import { Steppy, SteppySays } from '../components/Steppy'
-import { Fluid, Logo, ProgressMock, ThemeToggle } from './Welcome'
+import { Steppy } from '../components/Steppy'
+import { Fluid, Logo, ThemeToggle } from './Welcome'
 
 // Six boxes for the code. Typing moves to the next box, Backspace goes back, and pasting (or the phone's own "fill the code" button) fills all six.
 // Only the first box carries autocomplete="one-time-code": that is the one the phone fills.
@@ -360,40 +360,59 @@ export default function SignUp() {
   const legal = (words: string, link: string) => (link ? <Link to={link} className="link font-semibold">{words}</Link> : <b className="font-semibold text-ink">{words}</b>)
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-2">
-      {/* Laptop: the gradient panel with a floating Home progress card (Steppy, staircase, streak and XP) */}
-      <Fluid shape="tall" className="hidden text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
+    <div className="min-h-screen bg-page lg:grid lg:grid-cols-2 lg:p-4">
+      {/* Laptop: a rounded navy panel with the orange glow: logo, headline, two small floating cards, and a staircase with Steppy climbing it.
+          Everything sits inside the panel (it is cut off at its edge), so nothing can reach the form. */}
+      <Fluid shape="tall" className="hidden text-white lg:flex lg:min-h-[calc(100vh-2rem)] lg:flex-col lg:rounded-3xl lg:p-12">
         <Link to="/" aria-label="Skillstair home" className="flex min-h-11 w-fit items-center"><Logo light /></Link>
-        <div className="mx-auto flex w-full max-w-sm flex-col gap-8 py-10">
-          <div className="float-y"><ProgressMock /></div>
-          <SteppySays mood="wave" steppyClass="h-20" className="gap-3">Hi, I'm Steppy! Let's climb one small step at a time.</SteppySays>
+        <div className="mt-14 flex max-w-md flex-col gap-3">
+          <h2 className="font-heading text-[40px] leading-[1.1] font-semibold tracking-tight">Every expert started on step one.</h2>
+          <p className="text-lg leading-snug text-onnavy">One skill. Three real projects. One small step at a time.</p>
         </div>
-        <div className="flex flex-col gap-2">
-          <p className="max-w-md font-heading text-3xl leading-tight font-semibold tracking-tight">One skill. Three real projects. One small step at a time.</p>
-          <p className="text-onnavy">Free to start · Works on your phone</p>
+        {/* The bottom row: two small cards (they drift up and down very slowly, not at all with "reduce motion") and the staircase with Steppy on it */}
+        <div className="mt-auto flex items-end justify-between gap-6 pt-10">
+          <div aria-hidden="true" className="hidden w-60 shrink-0 flex-col gap-4 pb-2 xl:flex">
+            <div className="float-y rounded-2xl bg-card p-4 text-ink shadow-pop">
+              <p className="text-xs font-bold tracking-widest text-link uppercase">Module 1 · Foundations</p>
+              <p className="mt-1 text-[15px] font-semibold">3 of 7 lessons</p>
+              <div className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-soft"><div className="h-full w-3/7 rounded-full bg-accent" /></div>
+            </div>
+            <div className="float-y ml-6 flex items-center gap-3 rounded-2xl bg-card p-4 text-ink shadow-pop" style={{ animationDelay: '-3s' }}>
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-tint text-accent-text"><Check size={22} /></span>
+              <p className="text-[15px] leading-snug font-semibold">Step complete! Lesson 4 is now open</p>
+            </div>
+          </div>
+          <div aria-hidden="true" className="pointer-events-none relative -mr-4 -mb-12 ml-auto flex items-end gap-1">
+            {[64, 104, 144, 184, 224].map((height, i) => (
+              <div key={height} style={{ height }} className={`relative w-12 rounded-t-lg border-t-4 pt-1.5 text-center font-heading text-xs font-semibold ${i === 4 ? 'border-accent bg-accent text-accent-ink' : 'border-white/25 bg-linear-to-b from-[#2A3B7A] to-midnight text-onnavy'}`}>
+                {i + 1}
+              </div>
+            ))}
+            <Steppy mood="climb" decorative still className="absolute bottom-[144px] left-[56px] h-36" />
+          </div>
         </div>
       </Fluid>
 
-      {/* Phone and tablet: a short gradient header above the form */}
+      {/* Phone and tablet: a short navy header (logo, headline, Steppy waving); the form sheet overlaps it by 24px */}
       <Fluid className="text-white lg:hidden">
-        <div className="flex items-center justify-between gap-2 px-3 pt-[max(0.5rem,env(safe-area-inset-top))]">
+        <div className="flex items-center justify-between gap-2 px-3 pt-[max(0.25rem,env(safe-area-inset-top))]">
           <Link to="/" className="flex min-h-11 items-center gap-1 px-2 text-sm font-semibold text-white hover:underline">
             <ChevronLeft size={20} aria-hidden="true" />
             Back
           </Link>
           <ThemeToggle className="text-white! hover:bg-white/15! hover:text-white!" />
         </div>
-        <div className="flex items-end justify-between gap-3 px-5 pb-9">
+        <div className="flex items-end justify-between gap-3 px-5 pb-10">
           <div className="flex flex-col gap-2">
             <Logo light />
-            <p className="max-w-[15rem] text-[15px] leading-snug font-semibold text-onnavy">Climb one small step at a time.</p>
+            <p className="max-w-[14.5rem] font-heading text-xl leading-tight font-semibold tracking-tight">Every expert started on step one.</p>
           </div>
           <Steppy mood="wave" decorative className="h-20 shrink-0" />
         </div>
       </Fluid>
 
-      <main className="relative -mt-5 flex flex-col rounded-t-3xl bg-page lg:mt-0 lg:justify-center lg:rounded-none">
-        <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-5 py-6 sm:px-0 lg:py-12">
+      <main className="relative -mt-6 flex flex-col rounded-t-3xl bg-page lg:mt-0 lg:justify-center lg:rounded-none">
+        <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-5 py-6 sm:px-0 lg:py-6">
           <div className="hidden items-center justify-between lg:flex">
             <Link to="/" className="-ml-2.5 flex min-h-11 items-center gap-1 px-2.5 text-sm font-semibold text-muted hover:text-link">
               <ChevronLeft size={20} aria-hidden="true" />
