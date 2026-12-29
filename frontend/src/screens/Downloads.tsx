@@ -130,7 +130,7 @@ export default function Downloads() {
       <p className="-mt-2 text-base text-muted">Lessons saved on this device. They play with no internet, with captions, and no file goes to your Downloads folder.</p>
 
       {!online && (
-        <p role="status" className="flex items-center gap-2 rounded-2xl bg-sky p-3.5 text-[15px] font-semibold text-link">
+        <p role="status" className="flex items-center gap-2 rounded-2xl bg-sky p-3.5 text-[15px] font-semibold text-accent-text">
           <WifiOff size={18} aria-hidden="true" className="shrink-0" />
           You're offline. Your downloaded lessons still play.
         </p>

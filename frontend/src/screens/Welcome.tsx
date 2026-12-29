@@ -86,10 +86,10 @@ function Section({ id, label, title, intro, tint, children }: { id: string; labe
 // the lesson list (small), and tools/make_posters.py photographs it (the /poster/<lesson id> page) to make the poster picture of each lesson.
 
 type Curve = [number, number, number, number, number, number, number, number] // a curved line: start, two bending points, end (x and y of each)
-type Blues = { light: string; mid: string; dark: string }
-const BLUE_RIBBON: Blues = { light: '#8493C8', mid: '#2A3B7A', dark: '#0B1533' } // the light navy ribbon (the old name stayed)
-const DEEP_RIBBON: Blues = { light: '#5A6DAE', mid: '#1B2B5C', dark: '#080F26' } // the deep navy ribbon
-const ORANGE_TIP: Blues = { light: '#FDBA74', mid: '#F97316', dark: '#C2410C' }
+type RibbonColours = { light: string; mid: string; dark: string }
+const BLUE_RIBBON: RibbonColours = { light: '#8493C8', mid: '#2A3B7A', dark: '#0B1533' } // the light navy ribbon (the old name stayed)
+const DEEP_RIBBON: RibbonColours = { light: '#5A6DAE', mid: '#1B2B5C', dark: '#080F26' } // the deep navy ribbon
+const ORANGE_TIP: RibbonColours = { light: '#FDBA74', mid: '#F97316', dark: '#C2410C' }
 
 // Mixes two #rrggbb colours (amount 0 gives the first colour, 1 the second)
 function mixColours(a: string, b: string, amount: number) {
@@ -110,7 +110,7 @@ function seededNumbers(seed: number) {
 
 // One ribbon as many thin slices. Along its length the ribbon turns like a twisted strip: where it faces us it is wide and light, where it turns edge-on it is thin,
 // and where we see its back it is dark. Each slice has its own shade: that is what makes it look 3D. `tip` paints the last slices orange.
-function ribbonSlices(curve: Curve, width: number, twist: number, phase: number, steps: number, colours: Blues, tip = false) {
+function ribbonSlices(curve: Curve, width: number, twist: number, phase: number, steps: number, colours: RibbonColours, tip = false) {
   const [x0, y0, x1, y1, x2, y2, x3, y3] = curve
   const at = (t: number) => {
     const u = 1 - t
@@ -261,7 +261,7 @@ export function PosterPage({ code }: { code: string }) {
 
 
 // A panel with the soft flowing gradient behind it (the picture is in public/illustrations, the slow drift is in index.css).
-// "shape" picks the picture: wide (default), tall or card. The panel is deep blue in light and dark mode. The drift runs only while the panel is on screen.
+// "shape" picks the picture: wide (default), tall or card. The panel is deep navy with an orange glow in light and dark mode. The drift runs only while the panel is on screen.
 export function Fluid({ shape = 'wide', className = '', children }: { shape?: 'wide' | 'tall' | 'card'; className?: string; children: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null)
   const seen = useInView(box, 0.01)
@@ -631,7 +631,7 @@ function WatchDemo({ facts }: { facts: Facts }) {
   )
 }
 
-// A tiny copy of the lesson outline's staircase: one step for each lesson. Blue = climbed, paler = the next step, a dark dot stands on the newest step.
+// A tiny copy of the lesson outline's staircase: one step for each lesson. Orange = climbed, paler = the next step, a dark dot stands on the newest step.
 function MiniStairs({ done, total, standing }: { done: number; total: number; standing: number }) {
   const height = 56
   const bar = (i: number) => (height * (25 + (75 * (i + 1)) / total)) / 100
@@ -668,7 +668,7 @@ function QuizDemo({ facts }: { facts: Facts }) {
         return (
           <div className="absolute inset-0 bg-page" style={{ opacity: ramp(t, 5.3, 5.8), visibility: t < 5.2 ? 'hidden' : 'visible' }}>
             <div className={pad}>
-              <div role="status" className="flex items-center gap-3 rounded-xl bg-sky p-4 text-link">
+              <div role="status" className="flex items-center gap-3 rounded-xl bg-sky p-4 text-accent-text">
                 <Steppy mood="celebrate" size={88} decorative still />
                 <span className="flex items-center gap-2 text-lg font-semibold"><LockOpen size={28} className="shrink-0" aria-hidden="true" /><span>You got 3 of 3. You passed! The next lesson is open.</span></span>
               </div>
@@ -758,7 +758,7 @@ function PracticeDemo({ facts }: { facts: Facts }) {
           <div className={pad}>
             <section className="card flex flex-col gap-4 lg:p-4" aria-label="Practice">
               <div className="flex items-center gap-3">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-sky text-link"><ClipboardCheck size={22} aria-hidden="true" /></span>
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-sky text-accent-text"><ClipboardCheck size={22} aria-hidden="true" /></span>
                 <div>
                   <p className="eyebrow">Practice</p>
                   <p className="h3">Try it yourself</p>
@@ -824,7 +824,7 @@ function BuildDemo({ facts }: { facts: Facts }) {
                 <section key={p.title} className={`flex flex-col rounded-3xl p-5 ${finished ? 'border border-line bg-card shadow-card' : 'border border-brand bg-card shadow-card ring-1 ring-brand'}`}>
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-xs font-semibold tracking-widest text-muted uppercase">Project {p.position}{p.capstone && ' · Capstone'}</p>
-                    {finished ? <span className="inline-flex items-center gap-1 rounded-full bg-sky px-3 py-1 text-sm font-semibold text-link"><Check size={16} aria-hidden="true" />Done</span> : <span className="rounded-full bg-sky px-3 py-1 text-sm font-semibold text-link">In progress</span>}
+                    {finished ? <span className="inline-flex items-center gap-1 rounded-full bg-sky px-3 py-1 text-sm font-semibold text-accent-text"><Check size={16} aria-hidden="true" />Done</span> : <span className="rounded-full bg-sky px-3 py-1 text-sm font-semibold text-accent-text">In progress</span>}
                   </div>
                   <h2 className="h2 mt-2">{p.title}</h2>
                   <p className="mt-1 text-base text-muted">{finished ? 'Reviewed' : 'Milestone by milestone, with your coach'}</p>
@@ -833,12 +833,12 @@ function BuildDemo({ facts }: { facts: Facts }) {
             })}
             <div className="grid grid-cols-2 gap-3">
               <div className="card flex flex-col gap-2 lg:p-4">
-                <span className="flex size-8 items-center justify-center rounded-lg bg-sky text-link"><FileText size={18} aria-hidden="true" /></span>
+                <span className="flex size-8 items-center justify-center rounded-lg bg-sky text-accent-text"><FileText size={18} aria-hidden="true" /></span>
                 <span className="h3 flex flex-wrap items-center gap-x-2">Your CV <span className="chip min-h-6 bg-soft px-2 text-[11px] whitespace-nowrap text-muted">Coming soon</span></span>
                 <span className="text-[15px] text-muted">Built from your work</span>
               </div>
               <div data-spot="portfolio" className="card flex flex-col gap-2 lg:p-4" style={{ transform: `translateY(${hoverCard ? -2 : 0}px)` }}>
-                <span className="flex size-8 items-center justify-center rounded-lg bg-sky text-link"><Globe size={18} aria-hidden="true" /></span>
+                <span className="flex size-8 items-center justify-center rounded-lg bg-sky text-accent-text"><Globe size={18} aria-hidden="true" /></span>
                 <span className="h3">Public portfolio</span>
                 <span className="text-[15px] text-muted">Private · Turn on</span>
               </div>
@@ -1166,7 +1166,7 @@ function TryQuestion() {
           {!checked && <button type="submit" disabled={picked === null} className="btn-main">Check my answer</button>}
           {checked && (
             <div role="status" className="flex flex-col gap-3">
-              <p className={`flex items-center gap-2 rounded-xl p-3 text-base font-semibold ${right ? 'bg-sky text-link' : 'bg-danger-tint text-danger-text'}`}>
+              <p className={`flex items-center gap-2 rounded-xl p-3 text-base font-semibold ${right ? 'bg-sky text-accent-text' : 'bg-danger-tint text-danger-text'}`}>
                 {right ? <Check size={20} aria-hidden="true" /> : null}{right ? 'Right!' : `The answer is: ${q.options[q.correct]}`}
               </p>
               <p className="leading-relaxed text-muted">{q.explanation}</p>
@@ -1237,7 +1237,7 @@ export function Avatar({ name, url, size = 40, decorative = false, className = '
     return <img src={url} alt={decorative ? '' : `Profile photo of ${name || 'the learner'}`} onError={() => setBroken(url)} style={box} className={`shrink-0 rounded-full bg-sky object-cover ${className}`} />
   }
   return (
-    <span aria-hidden="true" style={{ ...box, fontSize: Math.round(size * 0.36) }} className={`flex shrink-0 items-center justify-center rounded-full bg-sky font-semibold text-link ${className}`}>
+    <span aria-hidden="true" style={{ ...box, fontSize: Math.round(size * 0.36) }} className={`flex shrink-0 items-center justify-center rounded-full bg-sky font-semibold text-accent-text ${className}`}>
       {name.trim().slice(0, 2).toUpperCase() || '?'}
     </span>
   )

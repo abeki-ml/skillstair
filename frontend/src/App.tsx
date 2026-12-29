@@ -406,7 +406,7 @@ export default function App() {
   return (
     <div className={framed ? 'flex h-dvh flex-col pt-[env(safe-area-inset-top)] print:block print:h-auto print:pt-0' : ''}>
       {loggedIn && !online && framed && (
-        <div role="status" className="flex shrink-0 flex-wrap items-center justify-center gap-x-2 bg-sky px-4 py-1 text-sm font-semibold text-link print:hidden">
+        <div role="status" className="flex shrink-0 flex-wrap items-center justify-center gap-x-2 bg-sky px-4 py-1 text-sm font-semibold text-accent-text print:hidden">
           <WifiOff size={16} aria-hidden="true" />
           You're offline.
           {pathname !== '/downloads' && <Link to="/downloads" {...hot('/downloads')} className="flex min-h-11 items-center underline">Open your downloads</Link>}

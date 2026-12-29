@@ -36,7 +36,7 @@ export function CountUp({ value, start }: { value: number; start?: number }) {
   return <span>{shown}</span>
 }
 
-// The staircase: one step for each module. Finished steps are blue, the current step glows, the next ones are grey.
+// The staircase: one step for each module. Finished steps are orange, the current step glows, the next ones are grey.
 // Steppy stands on the current step. If "from" is a lower step, he starts there and hops up to the current one.
 export function ModuleStairs({ modules, height = 120, from, remember }: { modules: Row[]; height?: number; from?: number; remember?: string }) {
   const count = modules.length
@@ -76,7 +76,7 @@ export function ModuleStairs({ modules, height = 120, from, remember }: { module
 
 // How each step looks: icon and circle colours
 const look: Record<string, { icon: LucideIcon; circle: string }> = {
-  project: { icon: Layers, circle: 'bg-sky text-link' },
+  project: { icon: Layers, circle: 'bg-sky text-accent-text' },
   done: { icon: Check, circle: 'bg-brand text-white' },
   locked: { icon: Lock, circle: 'bg-soft text-muted' },
   quiz: { icon: ClipboardCheck, circle: 'bg-soft text-muted' },
@@ -119,7 +119,7 @@ function LockedChapter({ chapter, previousTitle }: { chapter: Row; previousTitle
         <span className="w-5"><Lock size={16} aria-hidden="true" /></span>
         <span className="min-w-0 flex-1">{chapter.position}. {chapter.title}<span className="block text-xs">Finish the lesson above first</span></span>
       </button>
-      {why && <p role="status" className="mb-2 rounded-xl bg-sky p-3 text-sm text-link">Finish <strong>{previousTitle}</strong> first: pass its quick check (2 of 3 right), then this one opens.</p>}
+      {why && <p role="status" className="mb-2 rounded-xl bg-sky p-3 text-sm text-accent-text">Finish <strong>{previousTitle}</strong> first: pass its quick check (2 of 3 right), then this one opens.</p>}
     </>
   )
 }
@@ -268,7 +268,7 @@ function FinalQuiz() {
         <>
           <p className="text-base text-muted">{quiz.questions.length} questions. You need {quiz.pass_percent}% to pass. You can try again, and your best score counts.{quiz.best !== null && ` Best score so far: ${quiz.best}%.`}</p>
           {/* Steppy thinks while you answer, then celebrates a pass or cheers you on (one Steppy, so he hops when his mood changes) */}
-          <div role="status" className={`flex items-center gap-3 rounded-xl p-4 text-lg font-semibold ${!result ? 'bg-pale text-ink' : result.score >= quiz.pass_percent ? 'bg-sky text-link' : 'bg-danger-tint text-danger-text'}`}>
+          <div role="status" className={`flex items-center gap-3 rounded-xl p-4 text-lg font-semibold ${!result ? 'bg-pale text-ink' : result.score >= quiz.pass_percent ? 'bg-sky text-accent-text' : 'bg-danger-tint text-danger-text'}`}>
             <Steppy mood={!result ? 'think' : result.score >= quiz.pass_percent ? 'celebrate' : 'encourage'} size={88} decorative />
             <p>
               {!result && 'Take your time and think about each answer. You can try again, so no stress.'}

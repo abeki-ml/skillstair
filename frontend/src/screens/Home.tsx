@@ -138,7 +138,7 @@ function Announcements() {
   return (
     <section aria-label="Announcements" className="flex flex-col gap-2">
       {open.map((a: Row) => (
-        <div key={a.id} className="rise flex items-start gap-3 rounded-2xl bg-sky py-3 pr-1.5 pl-4 text-link">
+        <div key={a.id} className="rise flex items-start gap-3 rounded-2xl bg-sky py-3 pr-1.5 pl-4 text-accent-text">
           <Megaphone size={20} aria-hidden="true" className="mt-2.5 shrink-0" />
           <p className="min-w-0 flex-1 py-2 text-[15px] leading-snug font-semibold break-words">
             {a.text}
@@ -236,7 +236,7 @@ export default function Home() {
             </div>
             <div>
               <div className="h-3 overflow-hidden rounded-full bg-white/20">
-                <div className="fill h-full rounded-full bg-white" style={{ width: `${Math.max(learn.percent, 2)}%` }} />
+                <div className="fill h-full rounded-full bg-accent" style={{ width: `${Math.max(learn.percent, 2)}%` }} />
               </div>
               <div className="mt-2 flex justify-between text-sm text-onnavy">
                 <span>{glue(`${learn.done} of ${learn.total} lessons`)}</span>
@@ -284,7 +284,7 @@ export default function Home() {
         <h2 className="h2">Your next steps</h2>
         <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
           <Link to="/build" {...hot('/build')} className="card lift-card rise flex flex-col gap-3">
-            <span className="flex size-12 items-center justify-center rounded-2xl bg-sky text-link"><Layers size={24} aria-hidden="true" /></span>
+            <span className="flex size-12 items-center justify-center rounded-2xl bg-sky text-accent-text"><Layers size={24} aria-hidden="true" /></span>
             <span>
               <span className="eyebrow block text-muted">Portfolio · {projects.filter((p: Row) => p.status === 'reviewed').length} of {projects.length} ready</span>
               <span className="h3 mt-1 block">{nextProject ? nextProject.title : 'All projects done'}</span>
@@ -330,7 +330,7 @@ export default function Home() {
           <div className="grid gap-3 lg:grid-cols-2 lg:gap-4">
             {matched.slice(1).map((o: Row, n: number) => (
               <Link key={o.id} to={`/opportunities/${o.id}`} {...hot(`/opportunities/${o.id}`)} style={{ animationDelay: `${n * 0.05}s` }} className="card lift-card rise flex items-center gap-4 p-4 lg:p-4">
-                {o.flyer_url ? <img src={o.flyer_url} alt="" width="56" height="56" loading="lazy" decoding="async" className="size-14 shrink-0 rounded-2xl object-cover" /> : <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-sky text-link"><Zap size={22} aria-hidden="true" /></span>}
+                {o.flyer_url ? <img src={o.flyer_url} alt="" width="56" height="56" loading="lazy" decoding="async" className="size-14 shrink-0 rounded-2xl object-cover" /> : <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-sky text-accent-text"><Zap size={22} aria-hidden="true" /></span>}
                 <span className="min-w-0 flex-1">
                   <span className="eyebrow block text-muted">{o.type}{o.location && ` · ${o.location}`}</span>
                   <span className="block text-base font-semibold">{o.title}</span>

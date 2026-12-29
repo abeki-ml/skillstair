@@ -69,7 +69,7 @@ export default function Opportunities() {
       ))}
       </div>
 
-      <Link to="/guide" className="lift-card flex min-h-16 items-center gap-3 rounded-3xl bg-sky px-5 text-base font-semibold text-link shadow-card">
+      <Link to="/guide" className="lift-card flex min-h-16 items-center gap-3 rounded-3xl bg-sky px-5 text-base font-semibold text-accent-text shadow-card">
         <Steppy mood="avatar" size={36} decorative still />
         Not sure which fits you? Ask Steppy
       </Link>

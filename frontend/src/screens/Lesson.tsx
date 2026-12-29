@@ -34,7 +34,7 @@ function Padlock({ size = 20 }: { size?: number }) {
   )
 }
 
-// Three small steps. The first `lit` steps are blue and the top lit one is orange (used for the three "how it works" points)
+// Three small steps. The first `lit` steps are burnt orange and the top lit one is a lighter orange (used for the three "how it works" points)
 function StairGlyph({ lit }: { lit: number }) {
   return (
     <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true" className="shrink-0">
@@ -45,7 +45,7 @@ function StairGlyph({ lit }: { lit: number }) {
   )
 }
 
-// The staircase: one step for each lesson, rising to the right. Blue = climbed, orange = the next step. The learner (a white dot) hops up to the newest step.
+// The staircase: one step for each lesson, rising to the right. Orange = climbed, light orange = the next step. The learner (a white dot) hops up to the newest step.
 function Staircase({ done, total, height = 56, climbed = -1 }: { done: number; total: number; height?: number; climbed?: number }) {
   const barHeight = (i: number) => (height * (25 + (75 * (i + 1)) / total)) / 100
   const standing = Math.min(Math.max(done - 1, 0), total - 1)
@@ -221,7 +221,7 @@ function LessonRow({ lesson, previousTitle, current, fresh, justDone, saved, onP
     return (
       <div>
         <button type="button" onClick={() => setWhy(!why)} aria-expanded={why} className={`${style} opacity-80 hover:bg-pale`}>{body}</button>
-        {why && <p role="status" className="mx-2.5 mb-1 rounded-xl bg-sky p-3 text-sm text-link">Finish <strong>{previousTitle}</strong> first: pass its quick check (2 of 3 right), then this one opens.</p>}
+        {why && <p role="status" className="mx-2.5 mb-1 rounded-xl bg-sky p-3 text-sm text-accent-text">Finish <strong>{previousTitle}</strong> first: pass its quick check (2 of 3 right), then this one opens.</p>}
       </div>
     )
   }
@@ -368,7 +368,7 @@ function ChapterBar({ video, chapters, guessLength, onJump }: { video: React.Ref
 
 function Tool({ label, onClick, disabled, icon: Glyph, sub, expanded, pressed }: { label: string; onClick: () => void; disabled?: boolean; icon: LucideIcon; sub?: string; expanded?: boolean; pressed?: boolean }) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} aria-expanded={expanded} aria-pressed={pressed} className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-semibold transition-colors hover:bg-pale active:bg-sky disabled:opacity-50 ${pressed ? 'bg-pale text-link' : ''}`}>
+    <button type="button" onClick={onClick} disabled={disabled} aria-expanded={expanded} aria-pressed={pressed} className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-semibold transition-colors hover:bg-pale active:bg-sky disabled:opacity-50 ${pressed ? 'bg-pale text-accent-text' : ''}`}>
       <Glyph size={20} aria-hidden="true" />
       {label}
       {sub && <span className="text-[11px] font-normal text-muted">{sub}</span>}
@@ -942,12 +942,12 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
         <p className="mt-1 flex flex-wrap items-center gap-2">
           <span className="chip bg-pale text-link"><Clock size={16} aria-hidden="true" />{lesson.duration_min ? `${lesson.duration_min} min` : 'Video coming soon'}</span>
           {hasQuiz && <span className="chip bg-pale text-link"><SquareCheckBig size={16} aria-hidden="true" />Quick check</span>}
-          {lesson.done && <span className="chip bg-sky text-link"><Tick draw={justDoneId === lessonId} size={16} />Done</span>}
+          {lesson.done && <span className="chip bg-sky text-accent-text"><Tick draw={justDoneId === lessonId} size={16} />Done</span>}
         </p>
       </header>
 
       {showTip && (
-        <div role="status" className="flex flex-col gap-3 rounded-2xl bg-sky p-4 text-link sm:flex-row sm:items-center sm:justify-between">
+        <div role="status" className="flex flex-col gap-3 rounded-2xl bg-sky p-4 text-accent-text sm:flex-row sm:items-center sm:justify-between">
           <p className="text-[15px] font-semibold">Slow or limited data? Switch to Data saver.</p>
           <div className="flex gap-2">
             <button type="button" onClick={() => answerTip(true)} className="btn-main min-h-11 w-auto px-4 text-[15px]">Switch to Data saver</button>
@@ -1043,7 +1043,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
             </div>
           </div>
           {reviewing && (
-            <div ref={banner} key={passed ? 'passed' : misses} role="status" className={`flex items-center gap-3 rounded-xl p-4 ${passed ? 'bg-sky text-link' : `${checked ? 'shake ' : ''}bg-danger-tint text-danger-text`}`}>
+            <div ref={banner} key={passed ? 'passed' : misses} role="status" className={`flex items-center gap-3 rounded-xl p-4 ${passed ? 'bg-sky text-accent-text' : `${checked ? 'shake ' : ''}bg-danger-tint text-danger-text`}`}>
               <Steppy mood={passed ? 'celebrate' : 'encourage'} size={88} decorative />
               <div className="flex flex-col gap-1 text-lg font-semibold">
                 <span className="flex items-center gap-2">
@@ -1107,7 +1107,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
       {unlocked && lesson.practice_task && (
         <section className="card flex flex-col gap-4" aria-label="Practice">
           <div className="flex items-center gap-3">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-sky text-link"><ClipboardCheck size={22} aria-hidden="true" /></span>
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-sky text-accent-text"><ClipboardCheck size={22} aria-hidden="true" /></span>
             <div>
               <p className="eyebrow">Practice</p>
               <p className="h3">Try it yourself</p>
@@ -1232,7 +1232,7 @@ function LessonPage({ id }: { id: number }) {
               {/* the backend refuses a locked lesson with a message about the quick check: show it as a friendly "locked" page */}
               {error.includes('quick check') ? (
                 <div role="alert" className="card flex flex-col items-center gap-3 py-8 text-center">
-                  <span className="flex size-16 items-center justify-center rounded-full bg-sky text-link"><Lock size={28} aria-hidden="true" /></span>
+                  <span className="flex size-16 items-center justify-center rounded-full bg-sky text-accent-text"><Lock size={28} aria-hidden="true" /></span>
                   <h1 className="font-heading text-2xl font-semibold">Finish the lesson before this one first</h1>
                   <p className="max-w-md text-base text-muted">Lessons open one at a time. Pass the quick check on the lesson before this one (2 of 3 right), then this one opens.</p>
                 </div>

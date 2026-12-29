@@ -13,7 +13,7 @@ import { send, useGet, type Row } from '../api'
 const W = 1123
 const H = 794
 const NAVY = '#0B1533'
-const BLUE = '#1B2B5C' // Midnight Blue: the border, watermark and logo (the old name stayed)
+const NAVY_LINE = '#1B2B5C' // Midnight Blue: the border, watermark and logo (the old name stayed)
 const GOLD = '#A9822F'
 const SERIF = "'Cormorant Garamond', Georgia, 'Times New Roman', serif"
 const SCRIPT = "'Pinyon Script', 'Cormorant Garamond', Georgia, serif"
@@ -288,13 +288,13 @@ export function CertificateSheet({ name, track, date, id, sample, className = ''
       <rect width={W} height={H} fill={`url(#${uid}paper)`} />
       <path d={art.fibres} stroke="#8A6B2F" strokeOpacity=".16" strokeWidth=".5" fill="none" />
       {/* The faint rosette watermark */}
-      <g fill="none" stroke={BLUE} strokeOpacity=".085" strokeWidth=".6">{art.watermark.map((d, i) => <path key={i} d={d} />)}<circle cx={W / 2} cy={H / 2} r="270" /><circle cx={W / 2} cy={H / 2} r="150" /></g>
+      <g fill="none" stroke={NAVY_LINE} strokeOpacity=".085" strokeWidth=".6">{art.watermark.map((d, i) => <path key={i} d={d} />)}<circle cx={W / 2} cy={H / 2} r="270" /><circle cx={W / 2} cy={H / 2} r="150" /></g>
       {/* The guilloche border */}
       <rect x="22" y="22" width={W - 44} height={H - 44} fill="none" stroke={NAVY} strokeWidth="2" />
       <rect x="58" y="58" width={W - 116} height={H - 116} fill="none" stroke={NAVY} strokeWidth="1.2" />
-      <g fill="none" stroke={BLUE} strokeOpacity=".8" strokeWidth=".75">{art.border.map((d, i) => <path key={i} d={d} />)}<path d={art.rosettes} strokeWidth=".7" /></g>
+      <g fill="none" stroke={NAVY_LINE} strokeOpacity=".8" strokeWidth=".75">{art.border.map((d, i) => <path key={i} d={d} />)}<path d={art.rosettes} strokeWidth=".7" /></g>
       <rect x="66" y="66" width={W - 132} height={H - 132} fill="none" stroke={`url(#${uid}gold)`} strokeWidth="1.4" />
-      <text fontFamily={SANS} fontSize="4.2" fontWeight="600" fill={BLUE} fillOpacity=".75" letterSpacing=".6" aria-hidden="true"><textPath href={`#${uid}micro`}>{micro}</textPath></text>
+      <text fontFamily={SANS} fontSize="4.2" fontWeight="600" fill={NAVY_LINE} fillOpacity=".75" letterSpacing=".6" aria-hidden="true"><textPath href={`#${uid}micro`}>{micro}</textPath></text>
       {/* The four gold corner ornaments */}
       {[[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([sx, sy]) => (
         <g key={`${sx}${sy}`} transform={`translate(${sx < 0 ? W : 0} ${sy < 0 ? H : 0}) scale(${sx} ${sy})`} fill="none" stroke={`url(#${uid}gold)`} strokeWidth="1.3">
@@ -305,7 +305,7 @@ export function CertificateSheet({ name, track, date, id, sample, className = ''
       ))}
       {/* The header: logo, title, a small gold divider */}
       <g transform="translate(494 76)" aria-hidden="true">
-        <g transform="scale(.34)" fill={BLUE}><rect x="16" y="64" width="20" height="20" rx="5" /><rect x="40" y="64" width="20" height="20" rx="5" /><rect x="64" y="64" width="20" height="20" rx="5" /><rect x="40" y="40" width="20" height="20" rx="5" /><rect x="64" y="40" width="20" height="20" rx="5" /><rect x="64" y="16" width="20" height="20" rx="5" fill={GOLD} /></g>
+        <g transform="scale(.34)" fill={NAVY_LINE}><rect x="16" y="64" width="20" height="20" rx="5" /><rect x="40" y="64" width="20" height="20" rx="5" /><rect x="64" y="64" width="20" height="20" rx="5" /><rect x="40" y="40" width="20" height="20" rx="5" /><rect x="64" y="40" width="20" height="20" rx="5" /><rect x="64" y="16" width="20" height="20" rx="5" fill={GOLD} /></g>
         <text x="40" y="27" fontFamily="'Plus Jakarta Sans', Arial, sans-serif" fontWeight="700" fontSize="30" letterSpacing="-1" fill={NAVY}>skillstair</text>
       </g>
       <text x={W / 2} y="190" textAnchor="middle" fontFamily={SERIF} fontWeight="600" fontSize="60" letterSpacing="3" fill={NAVY}>Certificate of Completion</text>
@@ -325,7 +325,7 @@ export function CertificateSheet({ name, track, date, id, sample, className = ''
           <path fill={NAVY} d={qr.map((row, y) => { let out = ''; let x = 0; while (x < row.length) { if (!row[x]) { x++; continue } let end = x; while (end < row.length && row[end]) end++; out += `M${(x * cell).toFixed(2)} ${(y * cell).toFixed(2)}h${((end - x) * cell).toFixed(2)}v${cell}h-${((end - x) * cell).toFixed(2)}z`; x = end } return out }).join('')} />
         </g>
       )}
-      <text x="222" y={580 + qrSize + 24} textAnchor="middle" fontFamily={SANS} fontWeight="700" fontSize="9.5" letterSpacing="1.8" fill={BLUE}>SCAN TO VERIFY</text>
+      <text x="222" y={580 + qrSize + 24} textAnchor="middle" fontFamily={SANS} fontWeight="700" fontSize="9.5" letterSpacing="1.8" fill={NAVY_LINE}>SCAN TO VERIFY</text>
       <text x="222" y={580 + qrSize + 39} textAnchor="middle" fontFamily={SANS} fontWeight="600" fontSize="11.5" letterSpacing=".6" fill={NAVY}>{sample ? 'SAMPLE' : id}</text>
       {/* Bottom middle: the seal */}
       <g transform={`translate(${W / 2} 630)`}>
@@ -346,7 +346,7 @@ export function CertificateSheet({ name, track, date, id, sample, className = ''
       <text x="920" y="674" textAnchor="middle" fontFamily={SERIF} fontStyle="italic" fontWeight="500" fontSize="19" fill="#3B4660">Founder, Skillstair</text>
       {/* The address to check it */}
       <text x={W / 2} y="720" textAnchor="middle" fontFamily={SANS} fontWeight="500" fontSize="10.5" letterSpacing=".4" fill="#475467">Check this certificate at {verifyAddress}</text>
-      {sample && <text transform={`rotate(-18 ${W / 2} ${H / 2})`} x={W / 2} y={H / 2 + 52} textAnchor="middle" fontFamily={SANS} fontWeight="800" fontSize="190" letterSpacing="14" fill={BLUE} fillOpacity=".08" aria-hidden="true">SAMPLE</text>}
+      {sample && <text transform={`rotate(-18 ${W / 2} ${H / 2})`} x={W / 2} y={H / 2 + 52} textAnchor="middle" fontFamily={SANS} fontWeight="800" fontSize="190" letterSpacing="14" fill={NAVY_LINE} fillOpacity=".08" aria-hidden="true">SAMPLE</text>}
     </svg>
   )
 }

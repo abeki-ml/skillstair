@@ -461,7 +461,7 @@ export default function SignUp() {
           <CodeBoxes digits={digits} onChange={changeDigits} disabled={busy} invalid={Boolean(error) && problem === 'wrong'} focusKey={focusKey} />
           {busy && <p role="status" className="text-center text-sm font-semibold text-muted">One moment...</p>}
           {error && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{error}</p>}
-          {info && <p role="status" className="rounded-xl bg-sky p-3 text-sm font-semibold text-link">{info}</p>}
+          {info && <p role="status" className="rounded-xl bg-sky p-3 text-sm font-semibold text-accent-text">{info}</p>}
           <div className="flex flex-col items-center gap-1 text-center text-sm text-muted">
             {codesSent >= MAX_CODES ? (
               <p>You have asked for a few codes already. Please wait a while and try again.</p>
@@ -493,7 +493,7 @@ export default function SignUp() {
         </div>
       )}
 
-      {safety && mode === 'in' && <p role="status" className="rounded-xl bg-sky p-3 text-sm font-semibold text-link">You've been signed out for safety. Sign in again.</p>}
+      {safety && mode === 'in' && <p role="status" className="rounded-xl bg-sky p-3 text-sm font-semibold text-accent-text">You've been signed out for safety. Sign in again.</p>}
 
       {(mode === 'up' || mode === 'in') && (
         <>
@@ -547,7 +547,7 @@ export default function SignUp() {
             {mode === 'in' && problem === 'wrong' && <button type="button" onClick={() => pick('reset')} className="min-h-11 underline">Reset your password</button>}
           </div>
         )}
-        {info && <p role="status" className="rounded-xl bg-sky p-3 text-sm font-semibold text-link">{info}</p>}
+        {info && <p role="status" className="rounded-xl bg-sky p-3 text-sm font-semibold text-accent-text">{info}</p>}
         <button type="submit" disabled={busy} className="btn-main h-13">
           {busy ? 'One moment...' : { up: 'Create account', in: 'Sign in', reset: 'Send reset link', new: 'Save new password' }[mode]}
         </button>

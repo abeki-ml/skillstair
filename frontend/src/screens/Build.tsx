@@ -33,9 +33,9 @@ export default function Build() {
         <section key={p.id} style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }} className={`rise flex flex-col rounded-3xl p-5 lg:p-6 ${p.unlocked && p.status !== 'reviewed' ? 'lift-card border border-brand bg-card shadow-card ring-1 ring-brand' : p.status === 'locked' ? 'border border-dashed border-line-dark bg-pale' : 'border border-line bg-card shadow-card'}`}>
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-semibold tracking-widest text-muted uppercase">Project {p.position}{p.capstone && ' · Capstone'}</p>
-            {p.status === 'reviewed' && <span className="inline-flex items-center gap-1 rounded-full bg-sky px-3 py-1 text-sm font-semibold text-link"><Check size={16} aria-hidden="true" />Done</span>}
-            {p.status === 'submitted' && <span className="rounded-full bg-sky px-3 py-1 text-sm font-semibold text-link">Waiting for review</span>}
-            {(p.status === 'progress' || p.status === 'open') && <span className="rounded-full bg-sky px-3 py-1 text-sm font-semibold text-link">{p.status === 'open' ? 'Ready to start' : 'In progress'}</span>}
+            {p.status === 'reviewed' && <span className="inline-flex items-center gap-1 rounded-full bg-sky px-3 py-1 text-sm font-semibold text-accent-text"><Check size={16} aria-hidden="true" />Done</span>}
+            {p.status === 'submitted' && <span className="rounded-full bg-sky px-3 py-1 text-sm font-semibold text-accent-text">Waiting for review</span>}
+            {(p.status === 'progress' || p.status === 'open') && <span className="rounded-full bg-sky px-3 py-1 text-sm font-semibold text-accent-text">{p.status === 'open' ? 'Ready to start' : 'In progress'}</span>}
             {p.status === 'locked' && <span className="inline-flex items-center gap-1 text-sm font-semibold text-muted"><Lock size={16} aria-hidden="true" />Locked</span>}
           </div>
           <h2 className="h2 mt-2">{p.title}</h2>
@@ -60,14 +60,14 @@ export default function Build() {
 
       <div className="grid grid-cols-2 gap-3 lg:gap-6">
         <Link to="/portfolio" className="card lift-card flex flex-col gap-2">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-sky text-link" aria-hidden="true">
+          <span className="flex size-8 items-center justify-center rounded-lg bg-sky text-accent-text" aria-hidden="true">
             <FileText size={18} aria-hidden="true" />
           </span>
           <span className="h3">Your CV</span>
           <span className="text-[15px] text-muted">Built from your work</span>
         </Link>
         <Link to="/portfolio" className="card lift-card flex flex-col gap-2">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-sky text-link" aria-hidden="true">
+          <span className="flex size-8 items-center justify-center rounded-lg bg-sky text-accent-text" aria-hidden="true">
             <Globe size={18} aria-hidden="true" />
           </span>
           <span className="h3">Public portfolio</span>

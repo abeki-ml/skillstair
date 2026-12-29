@@ -84,7 +84,7 @@ Name your files in one pattern, for example `ml-m1-l3.mp4` (720p), `ml-m1-l3-360
 
 ### A2. Lesson posters with `tools/make_posters.py` (runs only on your laptop, not part of the app)
 
-Every lesson has a designed thumbnail (blue ribbons, "Module 2 · Lesson 3", the title, the play button). `tools/make_posters.py` saves it as a small picture, `frontend/public/posters/<lesson code>.webp`, used as the video's first picture and in shared links.
+Every lesson has a designed thumbnail (navy ribbons with an orange tip, "Module 2 · Lesson 3", the title, the play button). `tools/make_posters.py` saves it as a small picture, `frontend/public/posters/<lesson code>.webp`, used as the video's first picture and in shared links.
 
 1. Run `python seed.py` (it writes `frontend/public/course.json`), then `cd frontend && npm run build` (the poster tool uses the built website in `frontend/dist`).
 2. From the project folder: `python tools/make_posters.py` (add `--force` to draw all of them again). It needs Google Chrome (or Chromium) and `ffmpeg`. If one is missing it tells you what to install.
@@ -126,7 +126,7 @@ It listens to the video with **faster-whisper** (free and open source, the "smal
 
 ## Lessons unlock in order, and "View as learner"
 - A normal learner opens lesson 1 only. Each next lesson opens when the quiz of the lesson before it is passed (2 of 3 right). The backend enforces this (`open_chapter`), so typing a locked lesson's address, or calling its quiz or "done", is refused. Locked lessons show a padlock and "Pass the previous quiz to unlock"; pressing one explains why.
-- Admins open everything. To see what learners see, open the profile menu and switch **View as learner** on (a blue banner reminds you; "Back to admin view" switches it off). In that view the normal locks apply and admin tools are hidden. It is only a view: nothing about your account changes.
+- Admins open everything. To see what learners see, open the profile menu and switch **View as learner** on (a burnt-orange banner reminds you; "Back to admin view" switches it off). In that view the normal locks apply and admin tools are hidden. It is only a view: nothing about your account changes.
 
 ## Captions, "Ask Steppy about this moment" and offline downloads
 - **CC button:** a **CC** button always sits on the video (top right). With a `captions_url` it turns the captions on and off (only the current caption, 1 or 2 short rows, at the bottom of the video, white on a dark box; the choice is remembered on the device). Without one it says "Captions for this lesson are coming soon." **No lesson has a `captions_url` yet**, so make `.vtt` files (see "Make a 360p video and captions") and paste their links in `content.json`. There is no transcript panel on the lesson page.

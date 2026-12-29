@@ -217,9 +217,9 @@ function Problem({ text }: { text: string }) {
   return text ? <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{text}</p> : null
 }
 
-// A small label: tone "ok" (blue), "warn" (red) or plain (grey). The words always say it too, colour is never the only sign.
+// A small label: tone "ok" (peach), "warn" (red) or plain (grey). The words always say it too, colour is never the only sign.
 function Badge({ tone, children }: { tone?: 'ok' | 'warn'; children: React.ReactNode }) {
-  const look = tone === 'ok' ? 'bg-sky text-link' : tone === 'warn' ? 'bg-danger-tint text-danger-text' : 'bg-soft text-muted'
+  const look = tone === 'ok' ? 'bg-sky text-accent-text' : tone === 'warn' ? 'bg-danger-tint text-danger-text' : 'bg-soft text-muted'
   return <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${look}`}>{children}</span>
 }
 
@@ -497,7 +497,7 @@ function Opportunities() {
   return (
     <Page title="Opportunities" intro="Only add what you have checked yourself. Learners trust every listing." action={<button type="button" onClick={() => { setMessage(''); setProblem(''); setForm(emptyForm) }} className="btn-main w-auto px-6">Add an opportunity</button>}>
       {error && <Problem text={error} />}
-      {message && <p role="status" className="mb-3 rounded-xl bg-sky p-3 text-sm font-semibold text-link">{message}</p>}
+      {message && <p role="status" className="mb-3 rounded-xl bg-sky p-3 text-sm font-semibold text-accent-text">{message}</p>}
       <div className="mb-3"><Problem text={problem} /></div>
       <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_auto_auto]">
         <div className="relative">
@@ -653,7 +653,7 @@ function LearnerDetail({ id, myId, onBack }: { id: string; myId: string; onBack:
               <p className="mt-1 flex flex-wrap gap-1.5">{l.disabled ? <Badge tone="warn">Paused</Badge> : <Badge tone="ok">Active</Badge>}{l.is_admin && <Badge>Admin</Badge>}</p>
             </div>
           </div>
-          {message && <p role="status" className="mt-4 rounded-xl bg-sky p-3 text-sm font-semibold text-link">{message}</p>}
+          {message && <p role="status" className="mt-4 rounded-xl bg-sky p-3 text-sm font-semibold text-accent-text">{message}</p>}
           <div className="mt-4"><Problem text={problem} /></div>
           <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat label="Lessons done" value={l.lessons_total ? `${l.lessons_done} of ${l.lessons_total}` : '0'} note={l.track || 'No track chosen'} />
@@ -844,7 +844,7 @@ function Announcements() {
           </div>
           <div className="sm:col-span-2">
             <p className="mb-2 text-xs font-semibold tracking-widest text-muted uppercase">Preview: what learners see</p>
-            <div className="flex items-start gap-3 rounded-2xl bg-sky p-4 text-link"><Megaphone size={20} aria-hidden="true" className="mt-0.5 shrink-0" /><p className="text-[15px] font-semibold">{form.text || 'Your message'}{form.link && <span className="underline"> Learn more</span>}</p></div>
+            <div className="flex items-start gap-3 rounded-2xl bg-sky p-4 text-accent-text"><Megaphone size={20} aria-hidden="true" className="mt-0.5 shrink-0" /><p className="text-[15px] font-semibold">{form.text || 'Your message'}{form.link && <span className="underline"> Learn more</span>}</p></div>
           </div>
           <div className="sm:col-span-2"><Problem text={problem} /></div>
           <div className="flex justify-end gap-3 sm:col-span-2">
@@ -860,7 +860,7 @@ function Announcements() {
   return (
     <Page title="Announcements" intro="A short message at the top of the learners' Home page. Learners can close it." action={<button type="button" onClick={() => { setMessage(''); setProblem(''); setForm({ text: '', link: '', starts_on: localToday(), ends_on: '' }) }} className="btn-main w-auto px-6">New announcement</button>}>
       {error && <Problem text={error} />}
-      {message && <p role="status" className="mb-3 rounded-xl bg-sky p-3 text-sm font-semibold text-link">{message}</p>}
+      {message && <p role="status" className="mb-3 rounded-xl bg-sky p-3 text-sm font-semibold text-accent-text">{message}</p>}
       <div className="mb-3"><Problem text={problem} /></div>
       {!list && !error && <Loading />}
       {list?.length === 0 && <Empty text="No announcements yet" hint="Use one for news like a new lesson, an event or a holiday break." mood="wave" />}

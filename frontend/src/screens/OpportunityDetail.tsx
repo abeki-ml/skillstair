@@ -76,7 +76,7 @@ export default function OpportunityDetail() {
           </dl>
 
           <section className="card flex gap-3.5">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sky text-link" aria-hidden="true">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sky text-accent-text" aria-hidden="true">
               <Check size={20} aria-hidden="true" />
             </span>
             <div>

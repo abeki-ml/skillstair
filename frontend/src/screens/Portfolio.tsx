@@ -29,14 +29,14 @@ export default function Portfolio() {
     <div className={`mx-auto grid w-full max-w-270 gap-4 lg:grid-cols-[340px_1fr] lg:items-start lg:gap-6 ${id ? 'p-5 lg:py-12' : ''}`}>
       <div className="flex flex-col gap-4 lg:sticky lg:top-10 lg:gap-6">
         <section className="card flex flex-col items-start gap-3 overflow-hidden">
-          {/* The blue gradient cover (kept when printed) with the photo overlapping it */}
+          {/* The navy gradient cover (kept when printed) with the photo overlapping it */}
           <div aria-hidden="true" className="fluid fluid-card -mx-4 -mt-4 h-20 w-[calc(100%+2rem)] [print-color-adjust:exact] lg:-mx-6 lg:-mt-6 lg:w-[calc(100%+3rem)]" />
-          <Avatar name={page.name} url={page.avatar_url} size={80} className="-mt-14 ring-4 ring-card" />
+          <Avatar name={page.name} url={page.avatar_url} size={80} className="relative -mt-14 ring-4 ring-card" />
           <div>
             <h1 className="h1">{page.name}</h1>
             <p className="mt-1 text-lg text-muted">{page.track} learner</p>
           </div>
-          {page.certificate_id && <span className="rounded-full bg-sky px-3.5 py-2 text-base font-semibold text-link">Skillstair certified · ID {page.certificate_id}</span>}
+          {page.certificate_id && <span className="rounded-full bg-sky px-3.5 py-2 text-base font-semibold text-accent-text">Skillstair certified · ID {page.certificate_id}</span>}
           <button type="button" onClick={() => window.print()} className="btn-main mt-1 print:hidden">Download CV</button>
         </section>
 

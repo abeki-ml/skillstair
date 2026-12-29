@@ -63,7 +63,7 @@ export function Toast({ toast }: { toast: { ok: boolean; text: string } | null }
 const trackIcons: Record<string, typeof Layers> = { 'machine-learning': BrainCircuit, 'digital-marketing-ai': Megaphone, 'data-analysis': ChartColumn, 'ai-automation-agents': Workflow, 'ai-engineering': Cpu }
 const fallbackIcon = Layers
 
-// The blue square with the track's picture (grey when the track is not open yet)
+// The orange square with the track's picture (grey when the track is not open yet)
 function TrackIcon({ id, soon, size = 'lg' }: { id: string; soon?: boolean; size?: 'lg' | 'md' }) {
   const Icon = trackIcons[id] ?? (id.includes('bot') ? Bot : fallbackIcon)
   return (
@@ -147,7 +147,7 @@ function NotifySheet({ track, already, onClose, onSaved }: { track: Row; already
           <button type="button" onClick={onClose} aria-label="Close" className="-mt-1 -mr-2 flex size-11 items-center justify-center rounded-full text-muted hover:bg-pale hover:text-link"><X size={22} aria-hidden="true" /></button>
         </div>
         <div>
-          <span className="inline-flex rounded-full bg-sky px-3 py-1 text-[13px] font-semibold text-link">Coming soon</span>
+          <span className="inline-flex rounded-full bg-sky px-3 py-1 text-[13px] font-semibold text-accent-text">Coming soon</span>
           <h2 id="soon-title" className="mt-2 h2">{track.title}</h2>
         </div>
         <div className="flex flex-col gap-2">
@@ -174,18 +174,18 @@ function NotifySheet({ track, already, onClose, onSaved }: { track: Row; already
   )
 }
 
-// One track that is open: a rich card with real numbers. Tapping it chooses it (blue border and a tick).
+// One track that is open: a rich card with real numbers. Tapping it chooses it (orange border and a tick).
 function OpenTrackCard({ track, on, wide, recommended, onPick }: { track: Row; on: boolean; wide: boolean; recommended: boolean; onPick: () => void }) {
   return (
     <button type="button" aria-pressed={on} onClick={onPick} {...lean()} className={`tilt rise lift relative flex w-full flex-col gap-4 rounded-3xl border-2 p-5 text-left shadow-card transition-colors active:scale-[0.99] sm:p-6 ${wide ? 'lg:col-span-2 lg:grid lg:grid-cols-[1.05fr_1fr] lg:gap-x-10' : ''} ${on ? 'border-brand bg-pale' : 'border-line bg-card hover:border-line-dark'}`}>
       <span className="flex flex-col gap-4">
         <span className="flex items-start justify-between gap-3">
           <TrackIcon id={track.id} />
-          {/* The tick: empty ring when not chosen, a blue circle with a tick when chosen */}
+          {/* The tick: empty ring when not chosen, an orange circle with a tick when chosen */}
           <span aria-hidden="true" className={`flex size-7 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${on ? 'border-brand bg-brand text-white' : 'border-line-dark bg-card'}`}>{on && <Check size={16} strokeWidth={3.5} />}</span>
         </span>
         <span className="flex flex-col gap-2">
-          {recommended && <span className="w-fit rounded-full bg-sky px-3 py-1 text-[13px] font-semibold text-link">Recommended for beginners</span>}
+          {recommended && <span className="w-fit rounded-full bg-sky px-3 py-1 text-[13px] font-semibold text-accent-text">Recommended for beginners</span>}
           <span className="h2">{track.title}</span>
           <span className="text-base leading-normal text-muted">{track.summary}</span>
         </span>
@@ -200,7 +200,7 @@ function OpenTrackCard({ track, on, wide, recommended, onPick }: { track: Row; o
           <span className="flex flex-col gap-2">
             <span className="eyebrow">You will build {track.projects.length} {track.projects.length === 1 ? 'project' : 'projects'}</span>
             {track.projects.map((title: string, i: number) => (
-              <span key={title} className="flex items-center gap-2.5 text-[15px] font-semibold"><span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-sky text-xs text-link">{i + 1}</span>{glue(title)}</span>
+              <span key={title} className="flex items-center gap-2.5 text-[15px] font-semibold"><span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-sky text-xs text-accent-text">{i + 1}</span>{glue(title)}</span>
             ))}
           </span>
         )}
