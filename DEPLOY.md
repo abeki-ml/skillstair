@@ -49,7 +49,7 @@ Order of the steps: **0** check, **1** Render, **2** connect `api.skillstair.app
    |---|---|---|
    | `DATABASE_URL` | connects the backend to the database | Supabase > Project Settings > Database > Connection string > **Session pooler** (copy it, then replace `[YOUR-PASSWORD]` with your database password) |
    | `SUPABASE_URL` | lets the backend check logins and use Storage | Supabase > Project Settings > API > **Project URL** |
-   | `SUPABASE_SERVICE_ROLE_KEY` | lets the backend manage Storage (flyers). **Secret: only on Render** | Supabase > Project Settings > API > **service_role** key |
+   | `SUPABASE_SERVICE_ROLE_KEY` | lets the backend manage Storage (flyers) and block a paused learner's login (admin > Learners). **Secret: only on Render** | Supabase > Project Settings > API > **service_role** key |
    | `GROQ_API_KEY` | the AI (Steppy, Project Coach) | https://console.groq.com > API Keys |
    | `GROQ_MODEL` | the main AI model name | https://console.groq.com > Docs > Models (copy the exact name; your `backend/.env` already has the one you use) |
    | `GROQ_FALLBACK_MODEL` | the second model, used if the first fails | same list |

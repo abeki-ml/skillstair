@@ -1387,7 +1387,7 @@ def admin_dashboard(admin: Profile = Depends(admin_user), db: Session = Depends(
             stops[chapter.id] = stops.get(chapter.id, 0) + 1
     where_stop = [{"title": chapters[cid].title, "module": chapters[cid].module, "learners": count} for cid, count in sorted(stops.items(), key=lambda item: -item[1])[:6]]
     return {"learners": db.query(Profile).count(), "new_today": sum(1 for m in joined if m and m.date() == today), "new_week": sum(1 for m in joined if m and m.date() > today - timedelta(days=7)),
-            "active_today": len(active), "lessons_completed": db.query(ChapterProgress).count(),
+            "active_today": len(active), "lessons_completed": db.query(ChapterProgress).count(), "certificates": db.query(Certificate).count(),
             "pass_rate": percent_of(passed, len(attempts)) if attempts else None, "attempts": len(attempts),
             "signups": per_day(joined, days), "completions": per_day(finished, days), "where_stop": where_stop}
 
@@ -1415,7 +1415,11 @@ def admin_learners(search: str = "", offset: int = 0, admin: Profile = Depends(a
     certificates = {c.user_id: c.id for c in db.query(Certificate).filter(Certificate.user_id.in_(ids))}
     sizes = {track_id: count for track_id, count in db.query(Chapter.track_id, func.count(Chapter.id)).group_by(Chapter.track_id)}
     emails = emails_of(db, ids)
-    return {"total": total, "emails_known": bool(emails) or not ids, "learners": [learner_row(p, progress.get(p.id, (0, None))[0], sizes.get(p.track_id, 0), progress.get(p.id, (0, None))[1], certificates.get(p.id), emails.get(p.id)) for p in people]}
+    titles = {track_id: title for track_id, title in db.query(Track.id, Track.title)}
+    rows = [learner_row(p, progress.get(p.id, (0, None))[0], sizes.get(p.track_id, 0), progress.get(p.id, (0, None))[1], certificates.get(p.id), emails.get(p.id)) for p in people]
+    for row in rows:
+        row["track"] = titles.get(row["track_id"], "")
+    return {"total": total, "emails_known": bool(emails) or not ids, "learners": rows}
 
 
 # One learner in detail: progress, XP, streak, certificate

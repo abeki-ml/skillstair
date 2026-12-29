@@ -4,7 +4,7 @@ import { Award, BadgeCheck, Briefcase, CalendarDays, GraduationCap, Search, type
 import { hot, useGet, type Row } from '../api'
 import { Steppy } from '../components/Steppy'
 
-const types = ['All', 'Job', 'Internship', 'Grant', 'Event', 'Training']
+const types = ['All', 'Job', 'Internship', 'Grant', 'Scholarship', 'Event', 'Training']
 
 // A picture for each kind of opportunity (shown when there is no flyer)
 const typeIcons: Record<string, LucideIcon> = { Job: Briefcase, Internship: GraduationCap, Training: GraduationCap, Grant: Award, Event: CalendarDays }

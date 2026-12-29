@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowRight, Flame, Layers, Moon, Play, Smartphone, Sun, Zap } from 'lucide-react'
-import { glue, hot, playChime, saveProfile, setTheme, signOut, soundIsOn, useToast, useGet, useTheme, warmUp, xpOf, type Row } from '../api'
+import { ArrowRight, Flame, Layers, Megaphone, Moon, Play, Smartphone, Sun, X, Zap } from 'lucide-react'
+import { glue, hot, playChime, saveProfile, send, setTheme, signOut, soundIsOn, useToast, useGet, useTheme, warmUp, xpOf, type Row } from '../api'
 import { CountUp, ModuleStairs } from './Learn'
 import { LessonThumb } from './Welcome'
 import { GoalChoices, HoursChoices, Toast } from './ChooseTrack'
@@ -122,6 +122,35 @@ function LookPreview({ value }: { value: 'system' | 'light' | 'dark' }) {
   )
 }
 
+// The banners an admin wrote (Admin > Announcements): live today and not closed by this learner. A failed load shows nothing, Home never waits for it.
+function Announcements() {
+  const { data: list } = useGet('/api/announcements')
+  const [closed, setClosed] = useState<number[]>([])
+
+  // Hides a banner at once and tells the server, so it stays closed
+  function close(id: number) {
+    setClosed([...closed, id])
+    send('POST', `/api/announcements/${id}/dismiss`).catch(() => undefined)
+  }
+
+  const open: Row[] = (list ?? []).filter((a: Row) => !closed.includes(a.id))
+  if (open.length === 0) return null
+  return (
+    <section aria-label="Announcements" className="flex flex-col gap-2">
+      {open.map((a: Row) => (
+        <div key={a.id} className="rise flex items-start gap-3 rounded-2xl bg-sky py-3 pr-1.5 pl-4 text-link">
+          <Megaphone size={20} aria-hidden="true" className="mt-2.5 shrink-0" />
+          <p className="min-w-0 flex-1 py-2 text-[15px] leading-snug font-semibold break-words">
+            {a.text}
+            {a.link && <> <a href={a.link} target="_blank" rel="noopener noreferrer" className="underline">Learn more<span className="sr-only"> (opens in a new tab)</span></a></>}
+          </p>
+          <button type="button" onClick={() => close(a.id)} aria-label="Dismiss this announcement" className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-pale"><X size={20} aria-hidden="true" /></button>
+        </div>
+      ))}
+    </section>
+  )
+}
+
 // Home: next lesson, week, portfolio and matched opportunities
 export default function Home() {
   const navigate = useNavigate()
@@ -167,6 +196,7 @@ export default function Home() {
   return (
     <div className="page lg:gap-8">
       <Toast toast={welcome} />
+      <Announcements />
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="h1">{greeting()}, {firstName} <span aria-hidden="true">👋</span></h1>

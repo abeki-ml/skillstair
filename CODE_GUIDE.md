@@ -196,3 +196,16 @@ A lesson can have two optional extra fields in `content.json`: `hls_url` (the `m
 - **Signed out for safety:** `keepSession(null)` after a refused renewal, or a 401 from our backend (`call`), writes a note; `SignUp` shows it and the app's own redirect brings the learner back to the same page.
 - **Backend `current_user`:** a new profile takes the name and https photo from the login (`identity_of`); an existing one only fills an empty name, and an empty photo right after a Google sign-in (`just_signed_in_with_google`).
 
+
+
+## The admin area (admin job)
+
+- **Who may enter:** `admin_user` in `backend/main.py` (the login check plus `is_admin`). EVERY admin route has `Depends(admin_user)`; the page redirect in `Admin.tsx` is only for looks. `test_every_admin_route_is_blocked_for_learners_and_visitors` loops over all routes starting with `/api/admin`, so a new route that forgets the check fails the test.
+- **Logging:** `log_admin(db, admin, action, target)` adds a row to `admin_activity`; call it BEFORE `db.commit()` so the change and its log line are saved together. Never put a learner's messages or a password in `target`.
+- **Admin routes (all in `main.py`, at the end):** `/api/admin/dashboard`, `/learners` (search, 30 a page), `/learners/{id}`, `/learners/{id}/disabled`, `/learners/{id}/admin`, `/content`, `/interest`, `/interest/{track_id}`, `/announcements` (GET, POST, PUT, DELETE), `/certificates/{code}`, `/steppy`, `/activity`; the old `/opportunities` (now with DELETE and tags), `/reviews`. Learners use `GET /api/announcements` and `POST /api/announcements/{id}/dismiss`.
+- **Pausing:** `Profile.disabled`. `current_user` answers 403 for a paused account, so every private route stops at once. `set_login_ban` also asks Supabase to block the login (best effort). `working_admins` keeps at least one admin.
+- **Emails:** only Supabase's `auth.users` has them. `emails_of` / `ids_with_email_like` read it and fall back to "no emails" on any error, so tests (SQLite) and a locked-down database still work.
+- **Ask Steppy numbers:** `ai.check_limit` writes an `AiLimitHit` row (who and when) before it answers 429. Messages are never sent to the admin page.
+- **`Admin.tsx`:** one file. `Admin` is the frame (sidebar, phone bottom bar, `Sheet`); each page is a function in the same file (`Dashboard`, `Opportunities`, `Learners`/`LearnerDetail`, `ContentStatus`, `Interest`, `Announcements`, `Certificates`, `AskSteppy`, `Activity`, `Reviews`). Small helpers: `Page`, `Confirm` (use it before every delete or serious change), `Empty`, `Badge`, `Mark`, `Stat`, `Bars`. The page is chosen by `?tab=` in the address. Tables use the classes `th`, `td`, `tr` at the top: a table on a laptop, one card per row on a phone.
+- **Home banner:** the `Announcements` function in `Home.tsx`.
+- **New tables:** see `backend/migrations/005_admin.sql` (the backend creates them by itself when it starts).
