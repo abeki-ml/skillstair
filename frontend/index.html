@@ -23,6 +23,35 @@
         document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#0B1220' : '#FAFAF8')
       } catch (e) {}
     </script>
+    <!-- A new release replaces the code and style files, and their names change. If this page (an old copy) asks for a file that is gone, the website answers
+         with an error or with a page instead of the file, and the page would look unstyled or stay empty. Then we throw away the kept copies of the app (never the
+         lessons saved for offline) and reload ONCE from the internet, which gives the new page with the new file names. It never reloads twice within a minute. -->
+    <script>
+      (function () {
+        function reloadOnce() {
+          try {
+            var last = Number(sessionStorage.getItem('release-reload') || 0)
+            if (Date.now() - last < 60000) return
+            sessionStorage.setItem('release-reload', String(Date.now()))
+          } catch (e) {
+            return
+          }
+          var go = function () { location.reload() }
+          if (!window.caches) return go()
+          caches.keys()
+            .then(function (names) {
+              return Promise.all(names.filter(function (n) { return n.indexOf('skillstair-shell-') === 0 }).map(function (n) { return caches.delete(n) }))
+            })
+            .then(go, go)
+        }
+        addEventListener('error', function (e) {
+          var t = e.target
+          var file = t && (t.src || t.href)
+          if (t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK') && file && String(file).indexOf('/assets/') > -1) reloadOnce()
+        }, true)
+        addEventListener('vite:preloadError', reloadOnce)
+      })()
+    </script>
     <!-- The first page and the sign-in page paint a soft gradient picture (about 5 KB). It is asked for now, so it is already here when the page is drawn:
          then it is part of the very first paint, not a late extra picture. Other pages never download it this way. -->
     <script>

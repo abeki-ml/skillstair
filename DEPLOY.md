@@ -214,7 +214,7 @@ The live database is your Supabase project, the same one you use on your compute
 - [ ] Choose a track, open a lesson, the video plays.
 - [ ] Ask Steppy a question (the AI answers).
 - [ ] "Download for offline" works (if not: Step 6).
-- [ ] After you push a change, the app shows "New version available" and refreshes.
+- [ ] After you push a change, a returning visitor sees the new release at once (the page is fetched fresh); a tab that was already open shows "New version ready. Refresh".
 - [ ] After you change `content.json`, run `seed.py` and push, a refresh shows the new lessons. If it still shows old lessons after a few minutes, tell me: it is `course.json` being kept too long.
 
 ## When something goes wrong

@@ -414,7 +414,7 @@ export default function App() {
       )}
       {newRelease && (
         <div role="status" className="flex shrink-0 flex-wrap items-center justify-center gap-x-3 bg-pale px-4 py-1 text-sm font-semibold text-link print:hidden">
-          New version available.
+          New version ready.
           <button type="button" onClick={applyUpdate} className="flex min-h-11 items-center underline">Refresh</button>
         </div>
       )}

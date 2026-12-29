@@ -784,51 +784,57 @@ export function useOnline() {
   )
 }
 
-// A new release of the app waits here until the learner presses "Refresh"
-let waitingWorker: ServiceWorker | null = null
-let applying = false
+// A new release of the app takes over by itself (see public/sw.js). Pages already open keep working; this remembers that one is ready, so the screen can say
+// "New version ready. Refresh". The next time the page is opened (or reloaded) it is the new release anyway.
+let releaseReady = false
 const updateListeners = new Set<() => void>()
 
 // Remembers that a new release is ready and tells the screen
-function updateReady(worker: ServiceWorker) {
-  waitingWorker = worker
+function updateReady() {
+  releaseReady = true
   updateListeners.forEach((listen) => listen())
 }
 
-// true when a new release of the app has been downloaded and waits for the learner ("New version available")
+// true when a new release of the app is ready ("New version ready. Refresh")
 export function useUpdateAvailable() {
   return useSyncExternalStore(
     (listen) => {
       updateListeners.add(listen)
       return () => void updateListeners.delete(listen)
     },
-    () => waitingWorker !== null,
+    () => releaseReady,
   )
 }
 
-// The "Refresh" button: the new release takes over, and the page reloads once it has
+// Asks the internet for the newest page and compares its main code file with the one this page runs on. Only a different one means "a new release is ready"
+// (a page that was opened after the release is already the new one and says nothing).
+async function checkRelease() {
+  const reply = await fetch('/', { cache: 'no-cache' })
+  const mine = document.querySelector('script[type="module"][src*="/assets/"]')?.getAttribute('src')
+  if (reply.ok && mine && !(await reply.text()).includes(mine)) updateReady()
+}
+
+// The "Refresh" button: the new release is already working, so reloading the page is all it takes
 export function applyUpdate() {
-  applying = true
-  waitingWorker?.postMessage({ type: 'skip' })
+  window.location.reload()
 }
 
 // Starts the service worker (public/sw.js) that keeps the app's own files, so the app opens at once and with no internet.
 // A little later it tells the worker which files this page used (including every screen's code), so it keeps them all.
-// When a new release of the worker is found, the learner is told (see useUpdateAvailable) and decides when to refresh.
+// A new release of the worker takes over by itself; when that happens while the app is open, the learner is told (see useUpdateAvailable).
 export function registerOffline() {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
-  // The new worker took over after "Refresh": load the new release (a first-ever install also "takes over", but that must not reload the page)
-  navigator.serviceWorker.addEventListener('controllerchange', () => applying && window.location.reload())
+  // A worker that takes over a page that already had one means a new release (a first-ever install has no worker before it, so it says nothing)
+  let hadWorker = navigator.serviceWorker.controller !== null
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadWorker) checkRelease().catch(() => undefined)
+    hadWorker = true
+  })
   window.addEventListener('load', () => {
     navigator.serviceWorker
-      .register('/sw.js')
+      // updateViaCache none: the browser never uses its own copy of sw.js when it looks for a new release
+      .register('/sw.js', { updateViaCache: 'none' })
       .then((registration) => {
-        // A release that is already waiting, or one that is found later
-        if (registration.waiting && navigator.serviceWorker.controller) updateReady(registration.waiting)
-        registration.addEventListener('updatefound', () => {
-          const worker = registration.installing
-          worker?.addEventListener('statechange', () => worker.state === 'installed' && navigator.serviceWorker.controller && updateReady(worker))
-        })
         // A long-open app looks for a new release when it is opened again
         document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && registration.update().catch(() => undefined))
         return navigator.serviceWorker.ready

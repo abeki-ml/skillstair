@@ -2,30 +2,50 @@
 // It never keeps lesson videos: those are saved by the page itself, in the "skillstair-downloads-v1" box, when a learner presses
 // "Download for offline". It never touches the backend (/api/...), so answers are never old, and it never touches other websites (the videos come from Cloudflare R2).
 
-// BUILD is replaced by vite.config.ts when the app is built, so every release has its own box. A new release is installed in the background and waits:
-// the page shows "New version available - refresh", and only when the learner presses it does the new worker take over. Old boxes are thrown away then.
+// BUILD is replaced by vite.config.ts when the app is built, so every release has its own box.
+// A new release takes over AT ONCE (skipWaiting): it installs, throws away the boxes of older releases and starts answering. Pages always come from
+// the internet first, so the very next visit already uses the new release; the box is only a fallback for when there is no internet.
 const SHELL = 'skillstair-shell-__BUILD_ID__'
 
-// Install: keep the first page and the files it uses (the code, the styles, the fonts), so the app can open with no internet. It does NOT take over by itself.
+// true when a reply is a real file. A missing file on our website answers with the app's page (status 200, but HTML), and that must never be kept as a style or a script.
+function isRealFile(reply) {
+  return reply.ok && !(reply.headers.get('content-type') || '').includes('text/html')
+}
+
+// Fetches one file of the app from the internet and keeps it, but only when it is a real file
+async function keepFile(box, address) {
+  try {
+    const reply = await fetch(address, { cache: 'reload' })
+    if (isRealFile(reply)) await box.put(address, reply)
+  } catch {
+    // One file that cannot be fetched is not a problem
+  }
+}
+
+// Install: keep the first page and the files it uses (the code, the styles, the fonts), so the app can open with no internet. Then start working at once.
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(SHELL).then(async (box) => {
-      const page = await fetch('/', { cache: 'reload' })
-      await box.put('/', page.clone())
-      const html = await page.text()
-      const files = [...html.matchAll(/(?:src|href)="(\/(?:assets|fonts)\/[^"]+)"/g)].map((found) => found[1])
-      await Promise.all(files.map((file) => box.add(file).catch(() => undefined)))
-    }),
+    caches
+      .open(SHELL)
+      .then(async (box) => {
+        const page = await fetch('/', { cache: 'reload' })
+        if (!page.ok) throw new Error('The first page could not be fetched')
+        await box.put('/', page.clone())
+        const html = await page.text()
+        const files = [...html.matchAll(/(?:src|href)="(\/(?:assets|fonts)\/[^"]+)"/g)].map((found) => found[1])
+        await Promise.all(files.map((file) => keepFile(box, file)))
+      })
+      .then(() => self.skipWaiting()),
   )
 })
 
-// The page can ask a waiting worker to start working now (the "Refresh" button)
+// Older pages still have a "Refresh" button that asks a waiting worker to start working now: keep answering it
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'skip') self.skipWaiting()
 })
 
-// Activate: take over the open pages, and throw away boxes of older releases.
-// The downloads box ("skillstair-downloads-v1", the lessons saved for offline) does not start with "skillstair-shell-", so it is never touched here.
+// Activate: throw away every box of older releases and take over the open pages.
+// Only boxes that start with "skillstair-shell-" are touched. The lessons saved for offline live in "skillstair-downloads-v1", which is never deleted here.
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
@@ -42,16 +62,12 @@ self.addEventListener('message', (event) => {
     caches.open(SHELL).then((box) =>
       Promise.all(
         event.data.urls.map(async (address) => {
-          try {
-            const url = new URL(address)
-            const mine = url.origin === self.location.origin
-            if (!mine) return
-            if (await box.match(url.pathname === '/' && mine ? '/' : address)) return
-            const reply = await fetch(address, { mode: mine ? 'same-origin' : 'no-cors' })
-            if (reply.ok || reply.type === 'opaque') await box.put(url.pathname === '/' && mine ? '/' : address, reply)
-          } catch {
-            // One file that cannot be fetched is not a problem
-          }
+          const url = new URL(address)
+          if (url.origin !== self.location.origin) return
+          const name = url.pathname === '/' ? '/' : address
+          if (await box.match(name)) return
+          if (url.pathname === '/') return // the first page is kept by the page requests themselves
+          await keepFile(box, address)
         }),
       ),
     ),
@@ -68,25 +84,28 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(request.mode === 'navigate' ? openPage(request) : openFile(event, request))
 })
 
-// A page (an address in the app): from the internet when there is some, otherwise the kept first page
+// A page (an address in the app): ALWAYS from the internet first (never from the browser's own copy), so a new release is used at once.
+// The kept first page is used only when there is no internet at all (the request fails), never when the website answered.
 async function openPage(request) {
   const box = await caches.open(SHELL)
   try {
-    const reply = await fetch(request)
-    if (reply.ok) box.put('/', reply.clone())
+    const reply = await fetch(request.url, { cache: 'no-cache' })
+    if (reply.ok && (reply.headers.get('content-type') || '').includes('text/html')) box.put('/', reply.clone())
     return reply
   } catch {
     return (await box.match('/')) || Response.error()
   }
 }
 
-// A file: the kept copy at once, and a newer copy is fetched in the background for next time
+// A file: the kept copy at once, and a newer copy is fetched in the background for next time.
+// A reply that is not a real file (a missing file answers with the app's page) is never kept: it is handed back as it is,
+// and the page (see index.html) notices the broken style or script and reloads itself once from the internet.
 async function openFile(event, request) {
   const box = await caches.open(SHELL)
   const kept = await box.match(request)
   const fresh = fetch(request)
     .then((reply) => {
-      if (reply.ok || reply.type === 'opaque') box.put(request, reply.clone())
+      if (isRealFile(reply)) box.put(request, reply.clone())
       return reply
     })
     .catch(() => null)
