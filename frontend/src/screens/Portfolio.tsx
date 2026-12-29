@@ -37,7 +37,7 @@ export default function Portfolio() {
             <p className="mt-1 text-lg text-muted">{page.track} learner</p>
           </div>
           {page.certificate_id && <span className="rounded-full bg-sky px-3.5 py-2 text-base font-semibold text-link">Skillstair certified · ID {page.certificate_id}</span>}
-          <button type="button" onClick={() => window.print()} className="btn-blue mt-1 print:hidden">Download CV</button>
+          <button type="button" onClick={() => window.print()} className="btn-main mt-1 print:hidden">Download CV</button>
         </section>
 
         {!id && (
@@ -55,7 +55,7 @@ export default function Portfolio() {
           <div className="card flex flex-col items-center gap-3 py-8 text-center print:hidden">
             <Steppy mood="sleepy" size={136} />
             <p className="max-w-sm text-base text-muted">Your portfolio is waiting for its first step. Finish a module and your first skill shows up here.</p>
-            <Link to="/learn" className="btn-blue w-auto px-6">Continue</Link>
+            <Link to="/learn" className="btn-main w-auto px-6">Continue</Link>
           </div>
         )}
         <section className="flex flex-col gap-3">

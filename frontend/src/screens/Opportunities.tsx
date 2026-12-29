@@ -48,7 +48,7 @@ export default function Opportunities() {
         <div className="card flex flex-col items-center gap-3 py-10 text-center">
           <Steppy mood="sleepy" size={144} />
           <p className="max-w-sm text-base text-muted">Nothing new here yet. Check back soon, or keep learning in the meantime.</p>
-          <Link to="/learn" {...hot('/learn')} className="btn-blue w-auto px-6">Continue</Link>
+          <Link to="/learn" {...hot('/learn')} className="btn-main w-auto px-6">Continue</Link>
         </div>
       )}
       <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">

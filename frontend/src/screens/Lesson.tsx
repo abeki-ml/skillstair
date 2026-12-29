@@ -39,7 +39,7 @@ function StairGlyph({ lit }: { lit: number }) {
   return (
     <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true" className="shrink-0">
       {[0, 1, 2].map((i) => (
-        <rect key={i} x={2 + i * 11} y={22 - i * 10} width="10" height={12 + i * 10} rx="3" className={i + 1 < lit ? 'fill-link' : i + 1 === lit ? 'fill-brand/45' : 'fill-soft'} />
+        <rect key={i} x={2 + i * 11} y={22 - i * 10} width="10" height={12 + i * 10} rx="3" className={i + 1 < lit ? 'fill-link' : i + 1 === lit ? 'fill-accent/45' : 'fill-soft'} />
       ))}
     </svg>
   )
@@ -54,7 +54,7 @@ function Staircase({ done, total, height = 56, climbed = -1 }: { done: number; t
       <div className="absolute inset-x-0 bottom-0 flex items-end" style={{ height }}>
         {Array.from({ length: total }, (_, i) => (
           <div key={i} className="px-px" style={{ width: `${100 / total}%`, height: barHeight(i) }}>
-            <div className={`h-full rounded-t-sm ${i < done ? 'bg-brand' : i === done ? 'bg-brand/45' : 'bg-soft'} ${i === climbed ? 'climb' : ''}`} />
+            <div className={`h-full rounded-t-sm ${i < done ? 'bg-accent' : i === done ? 'bg-accent/45' : 'bg-soft'} ${i === climbed ? 'climb' : ''}`} />
           </div>
         ))}
       </div>
@@ -71,7 +71,7 @@ function Badge({ size = 104 }: { size?: number }) {
   const blocks = [[17, 59], [38, 59], [59, 59], [38, 38], [59, 38]]
   return (
     <svg viewBox="0 0 96 96" width={size} height={size} role="img" aria-label="Module badge">
-      <rect x="4" y="4" width="88" height="88" rx="26" fill="#1570EF" />
+      <rect x="4" y="4" width="88" height="88" rx="26" fill="#1B2B5C" />
       <rect x="4" y="4" width="88" height="88" rx="26" fill="none" stroke="#F97316" strokeWidth="3" strokeDasharray="1 7" strokeLinecap="round" opacity="0.7" />
       {blocks.map(([x, y], i) => (
         <m.g key={i} style={origin} initial={{ opacity: 0, y: -10, scale: 0.6 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.3, delay: 0.15 + i * 0.1 }}>
@@ -85,8 +85,8 @@ function Badge({ size = 104 }: { size?: number }) {
   )
 }
 
-// Colours of the confetti: Skillstair orange, white and light blue (they show on the blue level-up screen and on the dark cover)
-const confettiColours = ['#F97316', '#FFFFFF', '#DBE4FF', '#FDBA74', '#F97316']
+// Colours of the confetti: Skillstair orange, white and peach (they show on the navy level-up screen and on the dark cover)
+const confettiColours = ['#F97316', '#FFFFFF', '#FFEDD5', '#FDBA74', '#F97316']
 
 // A short confetti burst from the middle of the screen (more pieces for the whole course). It cannot be clicked and is hidden from screen readers.
 function Confetti({ count }: { count: number }) {
@@ -145,23 +145,23 @@ function Celebration({ kind, module, level, onClose, onPath }: { kind: 'module' 
     return (
       <>
         {!calm && <Confetti count={44} />}
-        <m.div role="dialog" aria-modal="true" aria-labelledby="celebration-title" className="fixed inset-0 z-50 overflow-y-auto bg-brand text-white" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
+        <m.div role="dialog" aria-modal="true" aria-labelledby="celebration-title" className="fixed inset-0 z-50 overflow-y-auto bg-night bg-[radial-gradient(circle_at_88%_6%,rgb(249_115_22/0.38),transparent_46%),radial-gradient(circle_at_8%_96%,rgb(27_43_92/0.9),transparent_60%)] text-white" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
           <div className="stair-pattern mx-auto flex min-h-full max-w-md flex-col items-center justify-center gap-3 p-6 text-center">
             <div className="flex items-center justify-center gap-4">
               <m.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.1 }}><Steppy mood="climb" size={140} label="Steppy climbing the stairs" /></m.div>
               <Badge size={84} />
             </div>
             <p className="rounded-2xl bg-card px-4 py-2 font-semibold text-ink shadow-sm shadow-night/20">Module done! You climbed a step.</p>
-            <p className="text-xs font-semibold tracking-widest text-onblue uppercase">Level up</p>
+            <p className="text-xs font-semibold tracking-widest text-onnavy uppercase">Level up</p>
             <h2 id="celebration-title" className="font-heading text-4xl leading-tight font-semibold">You climbed to Step {level.step}!</h2>
-            <p className="text-lg text-onblue">You finished “{module}”.</p>
+            <p className="text-lg text-onnavy">You finished “{module}”.</p>
             <div className="mt-1 w-full max-w-xs"><ModuleStairs modules={level.modules} height={150} from={level.from} /></div>
             <p className="rounded-full bg-accent px-6 py-2 font-heading text-2xl font-semibold text-accent-ink">+<CountUp value={level.xp} start={0} /> XP</p>
-            <p className="text-sm text-onblue">{XP_PER_LESSON} XP for each lesson, and {XP_PER_MODULE} XP for finishing the module.</p>
+            <p className="text-sm text-onnavy">{XP_PER_LESSON} XP for each lesson, and {XP_PER_MODULE} XP for finishing the module.</p>
             {shared && <p role="status" className="text-sm font-semibold">{shared}</p>}
             <div className="mt-2 flex w-full flex-col gap-2 sm:flex-row">
               <button type="button" onClick={share} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-white/60 px-4 text-base font-semibold text-white hover:bg-white/10"><Share2 size={20} aria-hidden="true" />Share</button>
-              <button ref={close} type="button" onClick={onClose} className="btn-blue flex-1">Continue</button>
+              <button ref={close} type="button" onClick={onClose} className="btn-main flex-1">Continue</button>
             </div>
           </div>
         </m.div>
@@ -180,7 +180,7 @@ function Celebration({ kind, module, level, onClose, onPath }: { kind: 'module' 
           <h2 id="celebration-title" className="font-heading text-2xl leading-tight font-semibold">You reached the top!</h2>
           <p className="text-base text-muted">{`You climbed every step of ${module}. Your hard work shows. Now go and build.`}</p>
           <div className="mt-2 flex w-full flex-col gap-2 sm:flex-row-reverse">
-            <button ref={close} type="button" onClick={onPath} className="btn-blue">See my path</button>
+            <button ref={close} type="button" onClick={onPath} className="btn-main">See my path</button>
             <button type="button" onClick={onClose} className="btn-outline">Stay here</button>
           </div>
         </m.div>
@@ -263,7 +263,7 @@ function Outline({ outline, course, currentId, freshId, justDoneId, onPick }: { 
             <span className="font-heading font-semibold text-link">{outline.percent}%</span>
           </div>
           <div className="h-2.5 overflow-hidden rounded-full bg-soft" role="progressbar" aria-valuenow={outline.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Lessons finished">
-            <div className="h-full origin-left rounded-full bg-brand" style={{ transform: `scaleX(${outline.percent / 100})`, transition: 'transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1)' }} />
+            <div className="h-full origin-left rounded-full bg-accent" style={{ transform: `scaleX(${outline.percent / 100})`, transition: 'transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1)' }} />
           </div>
         </div>
       </div>
@@ -355,7 +355,7 @@ function ChapterBar({ video, chapters, guessLength, onJump }: { video: React.Ref
             <button key={c.start} type="button" style={{ flexGrow: endOf(i) - c.start }} aria-label={`${c.title}. Starts at ${clockOf(c.start)}. Jump to it`} aria-current={i === now ? 'true' : undefined}
               onClick={() => { onJump(c.start); setTip(i) }} onPointerEnter={() => setTip(i)} onPointerLeave={() => setTip(null)} onFocus={() => setTip(i)} onBlur={() => setTip(null)} className="group relative flex min-h-11 min-w-3 basis-0 items-center">
               <span aria-hidden="true" className="h-2.5 w-full origin-center scale-y-60 overflow-hidden rounded-full bg-soft transition-transform group-hover:scale-y-100 group-focus-visible:scale-y-100">
-                <span className="block h-full origin-left bg-brand" style={{ transform: `scaleX(${part})` }} />
+                <span className="block h-full origin-left bg-accent" style={{ transform: `scaleX(${part})` }} />
               </span>
               {tip === i && <span role="tooltip" className={`absolute bottom-full z-10 mb-1 w-max max-w-56 rounded-xl bg-night px-3 py-1.5 text-left text-xs font-semibold text-white shadow-pop ${i > chapters.length * 0.6 ? 'right-0' : 'left-0'}`}>{c.title} · {clockOf(c.start)}</span>}
             </button>
@@ -385,7 +385,7 @@ function DownloadTool({ downloading, percent, saved, size, disabled, onStart, on
         <span role="progressbar" aria-label="Download progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent ?? undefined} className="relative flex size-9 items-center justify-center">
           <svg viewBox="0 0 36 36" className={`absolute inset-0 -rotate-90 ${percent === null ? 'animate-spin' : ''}`} aria-hidden="true">
             <circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" className="stroke-soft" />
-            <circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" strokeLinecap="round" className="stroke-brand" strokeDasharray={`${((percent ?? 25) / 100) * 94.2} 94.2`} />
+            <circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" strokeLinecap="round" className="stroke-accent" strokeDasharray={`${((percent ?? 25) / 100) * 94.2} 94.2`} />
           </svg>
           <span className="relative text-[10px] font-bold">{percent === null ? '' : `${percent}%`}</span>
         </span>
@@ -522,7 +522,7 @@ export function PracticeText({ text, saveKey }: { text: string; saveKey?: string
         <>
           <div className="flex items-center gap-3" role="status">
             <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-soft" aria-hidden="true">
-              <div className="h-full origin-left rounded-full bg-brand" style={{ transform: `scaleX(${doneCount / steps.length})`, transition: 'transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1)' }} />
+              <div className="h-full origin-left rounded-full bg-accent" style={{ transform: `scaleX(${doneCount / steps.length})`, transition: 'transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1)' }} />
             </div>
             <span className="small font-semibold text-muted">{doneCount} of {steps.length} steps done</span>
           </div>
@@ -950,7 +950,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
         <div role="status" className="flex flex-col gap-3 rounded-2xl bg-sky p-4 text-link sm:flex-row sm:items-center sm:justify-between">
           <p className="text-[15px] font-semibold">Slow or limited data? Switch to Data saver.</p>
           <div className="flex gap-2">
-            <button type="button" onClick={() => answerTip(true)} className="btn-blue min-h-11 w-auto px-4 text-[15px]">Switch to Data saver</button>
+            <button type="button" onClick={() => answerTip(true)} className="btn-main min-h-11 w-auto px-4 text-[15px]">Switch to Data saver</button>
             <button type="button" onClick={() => answerTip(false)} className="btn-outline min-h-11 w-auto px-4 text-[15px]">Not now</button>
           </div>
         </div>
@@ -1082,10 +1082,10 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
           {!reviewing && (
             <div className="flex flex-col gap-2">
               <p className="small text-center text-muted" role="status">{Object.keys(answers).length} of {total} answered</p>
-              <button type="button" disabled={Object.keys(answers).length < total || busy === 'checking' || Boolean(lesson.pending)} onClick={check} className="btn-blue h-14 text-lg">{busy === 'checking' ? 'Checking...' : 'Check my answers'}</button>
+              <button type="button" disabled={Object.keys(answers).length < total || busy === 'checking' || Boolean(lesson.pending)} onClick={check} className="btn-main h-14 text-lg">{busy === 'checking' ? 'Checking...' : 'Check my answers'}</button>
             </div>
           )}
-          {reviewing && !passed && <button type="button" onClick={tryAgain} className="btn-blue h-13">Try again</button>}
+          {reviewing && !passed && <button type="button" onClick={tryAgain} className="btn-main h-13">Try again</button>}
           {reviewing && passed && <button type="button" onClick={tryAgain} className="link self-start text-sm">Try the quick check again</button>}
         </section>
       )}
@@ -1098,7 +1098,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
           ) : (
             <>
               <p className="text-base text-muted">{hasVideo ? 'Watch the video to the end, then mark this lesson as done.' : 'You can mark this lesson as done as soon as its video is ready.'}</p>
-              <button type="button" disabled={!(hasVideo && ended) || busy === 'saving' || Boolean(lesson.pending)} onClick={markDone} className="btn-blue h-13">{busy === 'saving' ? 'Saving...' : 'Mark as done'}</button>
+              <button type="button" disabled={!(hasVideo && ended) || busy === 'saving' || Boolean(lesson.pending)} onClick={markDone} className="btn-main h-13">{busy === 'saving' ? 'Saving...' : 'Mark as done'}</button>
             </>
           )}
         </section>
@@ -1239,8 +1239,8 @@ function LessonPage({ id }: { id: number }) {
               ) : (
                 <p role="alert" className="card text-danger-text">{error}</p>
               )}
-              {!online && <Link to="/downloads" className="btn-blue w-auto self-start px-6">Open your downloads</Link>}
-              <Link to="/learn" className="btn-blue w-auto self-start px-6">{error.includes('quick check') ? 'Go to my next lesson' : 'Back to the path'}</Link>
+              {!online && <Link to="/downloads" className="btn-main w-auto self-start px-6">Open your downloads</Link>}
+              <Link to="/learn" className="btn-main w-auto self-start px-6">{error.includes('quick check') ? 'Go to my next lesson' : 'Back to the path'}</Link>
             </div>
           ) : !data ? (
             <LessonSkeleton />
@@ -1262,7 +1262,7 @@ function LessonPage({ id }: { id: number }) {
               ) : (
                 <button type="button" disabled className="btn-outline h-13 w-2/5 opacity-50 sm:w-48">Previous</button>
               )}
-              <button type="button" disabled={!ready || !data.done} onClick={goOn} className="btn-blue h-13 flex-1">{ready && !nextId ? 'Finish course' : 'Continue'}</button>
+              <button type="button" disabled={!ready || !data.done} onClick={goOn} className="btn-main h-13 flex-1">{ready && !nextId ? 'Finish course' : 'Continue'}</button>
             </div>
           </div>
         </div>

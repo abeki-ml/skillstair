@@ -11,7 +11,7 @@
     <link rel="preconnect" href="%VITE_SUPABASE_URL%" crossorigin />
     <link rel="preconnect" href="https://api.skillstair.app" crossorigin />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#FFFFFF" />
+    <meta name="theme-color" content="#FAFAF8" />
     <!-- Dark mode is chosen before the first paint, so the page never flashes white. It reads the choice saved on this device
          ("light" or "dark"); with no saved choice it follows the phone. It also sets the color-scheme (scrollbars, form fields) and the phone's top bar colour. -->
     <script>
@@ -20,7 +20,7 @@
         var dark = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
         if (dark) document.documentElement.classList.add('dark')
         document.querySelector('meta[name="color-scheme"]').setAttribute('content', dark ? 'dark' : 'light')
-        document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#0a1224' : '#FFFFFF')
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#0B1220' : '#FAFAF8')
       } catch (e) {}
     </script>
     <!-- The first page and the sign-in page paint a soft gradient picture (about 5 KB). It is asked for now, so it is already here when the page is drawn:
@@ -39,8 +39,8 @@
     </script>
     <!-- The page colour is known at once (before the main stylesheet arrives), so nothing flashes white in dark mode -->
     <style>
-      html { background: #ffffff; }
-      html.dark { background: #0a1224; }
+      html { background: #fafaf8; }
+      html.dark { background: #0b1220; }
     </style>
     <title>Skillstair: learn, build, get hired</title>
     <!-- What a shared link looks like in WhatsApp, LinkedIn and X. The picture is the poster of Lesson 1 (made by tools/make_posters.py).

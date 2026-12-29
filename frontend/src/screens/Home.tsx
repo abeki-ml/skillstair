@@ -111,13 +111,13 @@ function Settings({ me }: { me: Row }) {
 // A tiny picture of how a look will appear: a light card, a dark card, or one split half and half.
 // The colours are written out here (not tokens) because each picture must always show its own look.
 function LookPreview({ value }: { value: 'system' | 'light' | 'dark' }) {
-  const light = '#FFFFFF'
-  const dark = '#0A1224'
+  const light = '#FAFAF8'
+  const dark = '#0B1220'
   const background = value === 'light' ? light : value === 'dark' ? dark : `linear-gradient(135deg, ${light} 50%, ${dark} 50%)`
   return (
     <span aria-hidden="true" className="flex h-9 w-full flex-col justify-end gap-1 rounded-lg border border-line-dark p-1.5" style={{ background }}>
-      <span className="h-1.5 w-2/3 rounded-full" style={{ background: value === 'dark' ? '#7DB2FF' : '#101828' }} />
-      <span className="h-1.5 w-1/2 rounded-full bg-brand" />
+      <span className="h-1.5 w-2/3 rounded-full" style={{ background: value === 'dark' ? '#FB923C' : '#0B1533' }} />
+      <span className="h-1.5 w-1/2 rounded-full bg-accent" />
     </span>
   )
 }
@@ -217,7 +217,7 @@ export default function Home() {
       {learn.streak > 0 && !learn.studied_today && learn.next && (
         <section className="card rise flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" aria-label="Streak reminder">
           <SteppySays mood="sleepy" size={88}>Zzz… your streak misses you!</SteppySays>
-          <Link to={`/lesson/${learn.next.id}`} {...hot(`/lesson/${learn.next.id}`)} className="btn-blue sm:w-auto sm:px-6">Do one lesson today</Link>
+          <Link to={`/lesson/${learn.next.id}`} {...hot(`/lesson/${learn.next.id}`)} className="btn-main sm:w-auto sm:px-6">Do one lesson today</Link>
         </section>
       )}
 
@@ -230,22 +230,22 @@ export default function Home() {
           )}
           <div className="flex flex-col gap-5">
             <div>
-              <p className="text-xs font-bold tracking-widest text-onblue uppercase">{learn.next ? 'Continue where you left off' : 'Course complete'}</p>
+              <p className="text-xs font-bold tracking-widest text-onnavy uppercase">{learn.next ? 'Continue where you left off' : 'Course complete'}</p>
               <h2 className="mt-2 mb-2 font-heading text-[26px] leading-tight font-semibold tracking-tight lg:text-4xl">{learn.next ? learn.next.title : 'All lessons done'}</h2>
-              <p className="text-base text-onblue">{learn.track.title}{learn.next && ` · ${learn.next.module}`}</p>
+              <p className="text-base text-onnavy">{learn.track.title}{learn.next && ` · ${learn.next.module}`}</p>
             </div>
             <div>
               <div className="h-3 overflow-hidden rounded-full bg-white/20">
                 <div className="fill h-full rounded-full bg-white" style={{ width: `${Math.max(learn.percent, 2)}%` }} />
               </div>
-              <div className="mt-2 flex justify-between text-sm text-onblue">
+              <div className="mt-2 flex justify-between text-sm text-onnavy">
                 <span>{glue(`${learn.done} of ${learn.total} lessons`)}</span>
                 <span className="font-bold text-white">{learn.percent}%</span>
               </div>
             </div>
             {learn.next && (estimate
-              ? <p className="text-sm text-onblue">{estimate}</p>
-              : <p className="text-sm text-onblue">Want to know how long it could take? <button type="button" onClick={() => document.getElementById('settings')?.scrollIntoView()} className="inline-flex min-h-11 items-center font-semibold underline">Set your study hours</button>.</p>)}
+              ? <p className="text-sm text-onnavy">{estimate}</p>
+              : <p className="text-sm text-onnavy">Want to know how long it could take? <button type="button" onClick={() => document.getElementById('settings')?.scrollIntoView()} className="inline-flex min-h-11 items-center font-semibold underline">Set your study hours</button>.</p>)}
             <Link to={nextTo} {...hot(nextTo)} className="btn-light h-14 text-lg lg:w-auto lg:self-start lg:px-10">
               <Play size={18} aria-hidden="true" fill="currentColor" strokeWidth={0} />
               {learn.next ? 'Continue' : 'See your certificate'}
@@ -290,7 +290,7 @@ export default function Home() {
               <span className="h3 mt-1 block">{nextProject ? nextProject.title : 'All projects done'}</span>
             </span>
             <span className="grid grid-cols-3 gap-1.5" aria-hidden="true">
-              {projects.map((p: Row) => <span key={p.id} className={`fill h-2 rounded-full ${p.status === 'reviewed' ? 'bg-brand' : p.status === 'locked' ? 'bg-soft' : 'bg-brand/45'}`} />)}
+              {projects.map((p: Row) => <span key={p.id} className={`fill h-2 rounded-full ${p.status === 'reviewed' ? 'bg-accent' : p.status === 'locked' ? 'bg-soft' : 'bg-accent/45'}`} />)}
             </span>
             <span className="small text-muted">{nextProject?.status === 'locked' ? nextProject.unlock_text : 'Build a real project for your portfolio.'}</span>
           </Link>

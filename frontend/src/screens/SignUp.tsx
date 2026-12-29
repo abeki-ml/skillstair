@@ -370,7 +370,7 @@ export default function SignUp() {
         </div>
         <div className="flex flex-col gap-2">
           <p className="max-w-md font-heading text-3xl leading-tight font-semibold tracking-tight">One skill. Three real projects. One small step at a time.</p>
-          <p className="text-onblue">Free to start · Works on your phone</p>
+          <p className="text-onnavy">Free to start · Works on your phone</p>
         </div>
       </Fluid>
 
@@ -386,7 +386,7 @@ export default function SignUp() {
         <div className="flex items-end justify-between gap-3 px-5 pb-9">
           <div className="flex flex-col gap-2">
             <Logo light />
-            <p className="max-w-[15rem] text-[15px] leading-snug font-semibold text-onblue">Climb one small step at a time.</p>
+            <p className="max-w-[15rem] text-[15px] leading-snug font-semibold text-onnavy">Climb one small step at a time.</p>
           </div>
           <Steppy mood="wave" decorative className="h-20 shrink-0" />
         </div>
@@ -428,7 +428,7 @@ export default function SignUp() {
                 <b className="mt-2 block break-all text-ink">{typed}</b>
               </p>
             </div>
-            <button type="button" onClick={() => { pick('in'); setFocusField({ id: 'password', n: Date.now() }) }} className="btn-blue h-13">Sign in</button>
+            <button type="button" onClick={() => { pick('in'); setFocusField({ id: 'password', n: Date.now() }) }} className="btn-main h-13">Sign in</button>
             <button type="button" onClick={() => pick('reset')} className="btn-outline h-13">Reset password</button>
             <button type="button" onClick={() => { setCard(''); setFocusField({ id: 'email', n: Date.now() }) }} className="min-h-11 font-semibold text-link">Use a different email</button>
           </div>
@@ -514,7 +514,7 @@ export default function SignUp() {
             </div>
             {mode !== 'in' && (
               <div id="hint" className="flex items-center gap-3">
-                <span aria-hidden="true" className="flex flex-1 gap-1">{[1, 2, 3].map((n) => <span key={n} className={`h-1.5 flex-1 rounded-full ${strength.steps >= n ? 'bg-brand' : 'bg-line-dark'}`} />)}</span>
+                <span aria-hidden="true" className="flex flex-1 gap-1">{[1, 2, 3].map((n) => <span key={n} className={`h-1.5 flex-1 rounded-full ${strength.steps >= n ? 'bg-accent' : 'bg-line-dark'}`} />)}</span>
                 <span className="text-[13px] text-muted">{password ? strength.label : `At least ${PASSWORD_MIN} characters`}</span>
               </div>
             )}
@@ -529,7 +529,7 @@ export default function SignUp() {
           </div>
         )}
         {info && <p role="status" className="rounded-xl bg-sky p-3 text-sm font-semibold text-link">{info}</p>}
-        <button type="submit" disabled={busy} className="btn-blue h-13">
+        <button type="submit" disabled={busy} className="btn-main h-13">
           {busy ? 'One moment...' : { up: 'Create account', in: 'Sign in', reset: 'Send reset link', new: 'Save new password' }[mode]}
         </button>
       </form>

@@ -253,7 +253,7 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
             <div role="alertdialog" aria-modal="true" aria-labelledby="leave-title" className="flex w-full max-w-md flex-col gap-3 rounded-3xl bg-card p-5 shadow-xl">
               <h2 id="leave-title" className="h2">Remove your downloads from this device?</h2>
               <p className="text-base text-muted">You have {downloads.length} downloaded {downloads.length === 1 ? 'lesson' : 'lessons'}. If you keep them, they are here when you sign in again.</p>
-              <button type="button" onClick={() => finishLeaving(true)} className="btn-blue">Remove them and sign out</button>
+              <button type="button" onClick={() => finishLeaving(true)} className="btn-main">Remove them and sign out</button>
               <button type="button" onClick={() => finishLeaving(false)} className="btn-outline">Keep them and sign out</button>
               <button type="button" onClick={() => setAsking(false)} autoFocus className="link flex min-h-11 items-center justify-center text-sm">Cancel</button>
             </div>

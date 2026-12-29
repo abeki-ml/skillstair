@@ -20,8 +20,8 @@ export default function Build() {
 
       <section className="hero p-5 lg:p-6">
         <div className="relative flex items-baseline justify-between">
-          <span className="text-base font-semibold text-onblue">Portfolio ready</span>
-          <span className="font-heading text-[26px] font-semibold">{ready} <span className="text-lg text-onblue">of {projects.length}</span></span>
+          <span className="text-base font-semibold text-onnavy">Portfolio ready</span>
+          <span className="font-heading text-[26px] font-semibold">{ready} <span className="text-lg text-onnavy">of {projects.length}</span></span>
         </div>
         <div className="relative mt-4 grid grid-cols-3 gap-2">
           {projects.map((p: Row) => <div key={p.id} className={`fill h-2 rounded-full ${p.status === 'reviewed' ? 'bg-white' : 'bg-white/25'}`} />)}
@@ -46,10 +46,10 @@ export default function Build() {
             <div className="mt-auto flex flex-col gap-3.5 pt-3.5">
               {p.status !== 'reviewed' && (
                 <div className="h-1.5 overflow-hidden rounded-full bg-soft">
-                  <div className="fill h-full rounded-full bg-brand" style={{ width: `${(p.steps_done / p.steps_total) * 100}%` }} />
+                  <div className="fill h-full rounded-full bg-accent" style={{ width: `${(p.steps_done / p.steps_total) * 100}%` }} />
                 </div>
               )}
-              <Link to={`/project/${p.id}`} {...hot(`/project/${p.id}`)} className={`${p.status === 'reviewed' ? 'btn-outline' : 'btn-blue'} min-h-11 text-center`}>
+              <Link to={`/project/${p.id}`} {...hot(`/project/${p.id}`)} className={`${p.status === 'reviewed' ? 'btn-outline' : 'btn-main'} min-h-11 text-center`}>
                 {p.status === 'reviewed' ? 'Open project' : p.status === 'open' ? 'Start with Project Coach' : 'Continue with Project Coach'}
               </Link>
             </div>

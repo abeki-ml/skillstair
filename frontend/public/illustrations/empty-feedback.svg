@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" role="img" aria-label="Two speech bubbles">
   <title>Two speech bubbles</title>
-  <ellipse cx="120" cy="146" rx="84" ry="8" fill="#DBE4FF" opacity="0.7"/>
-  <path d="M44 28 H148 a14 14 0 0 1 14 14 V82 a14 14 0 0 1 -14 14 H92 L68 118 V96 H58 a14 14 0 0 1 -14 -14 V42 a14 14 0 0 1 14 -14 Z" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="5" stroke-linejoin="round"/>
-  <circle cx="82" cy="62" r="6" fill="#1E3A8A"/>
-  <circle cx="104" cy="62" r="6" fill="#1E3A8A"/>
-  <circle cx="126" cy="62" r="6" fill="#1E3A8A"/>
+  <ellipse cx="120" cy="146" rx="84" ry="8" fill="#F1F3F8" opacity="0.7"/>
+  <path d="M44 28 H148 a14 14 0 0 1 14 14 V82 a14 14 0 0 1 -14 14 H92 L68 118 V96 H58 a14 14 0 0 1 -14 -14 V42 a14 14 0 0 1 14 -14 Z" fill="#FFFFFF" stroke="#1B2B5C" stroke-width="5" stroke-linejoin="round"/>
+  <circle cx="82" cy="62" r="6" fill="#1B2B5C"/>
+  <circle cx="104" cy="62" r="6" fill="#1B2B5C"/>
+  <circle cx="126" cy="62" r="6" fill="#1B2B5C"/>
   <path d="M176 66 H200 a12 12 0 0 1 12 12 V108 a12 12 0 0 1 -12 12 H196 V136 L178 120 H176 a12 12 0 0 1 -12 -12 V78 a12 12 0 0 1 12 -12 Z" fill="#F97316" stroke="#F97316" stroke-width="3" stroke-linejoin="round"/>
   <path d="M178 90 H198 M178 102 H190" stroke="#431407" stroke-width="4" stroke-linecap="round"/>
 </svg>

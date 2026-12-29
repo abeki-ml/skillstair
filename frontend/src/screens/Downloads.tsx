@@ -66,7 +66,7 @@ function OfflinePlayer({ item, videoUrl, captionsUrl, onClose }: { item: Downloa
             : online ? 'Watched to the end ✓ Your progress is saved.' : "Watched to the end ✓ You're offline right now, so we'll save your progress when you're back online."}
         </p>
       )}
-      {watched && item.hasQuiz && online && <Link to={`/lesson/${item.lessonId}`} className="btn-blue w-auto self-start px-6">Take the quick check</Link>}
+      {watched && item.hasQuiz && online && <Link to={`/lesson/${item.lessonId}`} className="btn-main w-auto self-start px-6">Take the quick check</Link>}
       {item.practiceTask && (
         <div className="rounded-2xl bg-pale p-4">
           <h3 className="font-heading text-base font-semibold">Practice task</h3>
@@ -153,7 +153,7 @@ export default function Downloads() {
           <Steppy mood="sleepy" size={128} />
           <h2 className="h3 flex items-center gap-2"><DownloadIcon size={20} aria-hidden="true" />Nothing saved yet</h2>
           <p className="max-w-sm text-base text-muted">Download a lesson to watch it offline. Open a lesson and tap <b>Download for offline</b>. Then you can watch it with no internet.</p>
-          <Link to="/learn" className="btn-blue w-auto px-6">Go to my lessons</Link>
+          <Link to="/learn" className="btn-main w-auto px-6">Go to my lessons</Link>
         </div>
       ) : (
         <ul className="flex flex-col gap-3" aria-label="Downloaded lessons">
@@ -165,7 +165,7 @@ export default function Downloads() {
                 <p className="text-[15px] text-muted">{sizeInWords(item.bytes)} · {item.quality === 'low' ? 'Data saver (360p)' : 'Normal (720p)'} · Saved {dateInWords(item.savedAt)}{item.hasCaptions && ' · With captions'}</p>
               </div>
               <div className="flex gap-2">
-                <button type="button" onClick={() => play(item)} className="btn-blue w-auto px-6"><Play size={18} fill="currentColor" strokeWidth={0} aria-hidden="true" />Play<span className="sr-only"> {item.title}</span></button>
+                <button type="button" onClick={() => play(item)} className="btn-main w-auto px-6"><Play size={18} fill="currentColor" strokeWidth={0} aria-hidden="true" />Play<span className="sr-only"> {item.title}</span></button>
                 <button type="button" onClick={() => remove(item)} className="btn-outline w-auto px-5"><Trash2 size={18} aria-hidden="true" />Delete<span className="sr-only"> {item.title}</span></button>
               </div>
             </li>
@@ -179,7 +179,7 @@ export default function Downloads() {
           <h2 id="delete-all-title" className="h3">Delete all {items.length} downloads?</h2>
           <p className="text-base text-muted">They are removed from this device. You can download them again any time you have internet.</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={removeAll} className="btn-blue w-auto px-6">Yes, delete all</button>
+            <button type="button" onClick={removeAll} className="btn-main w-auto px-6">Yes, delete all</button>
             <button type="button" onClick={() => setConfirmAll(false)} autoFocus className="btn-outline w-auto px-6">Keep them</button>
           </div>
         </div>

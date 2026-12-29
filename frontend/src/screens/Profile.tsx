@@ -172,7 +172,7 @@ export default function Profile() {
                 <p id="name-rule" className="text-[13px] text-muted">2 to 60 characters.</p>
                 {nameProblem && <p role="alert" className="text-sm font-semibold text-danger-text">{nameProblem}</p>}
                 <div className="flex gap-2">
-                  <button type="submit" disabled={nameBusy} className="btn-blue w-auto px-6">Save</button>
+                  <button type="submit" disabled={nameBusy} className="btn-main w-auto px-6">Save</button>
                   <button type="button" onClick={() => { setEditing(false); setNameProblem('') }} className="btn-outline w-auto px-6">Cancel</button>
                 </div>
               </form>
@@ -190,7 +190,7 @@ export default function Profile() {
             <div className="mt-1 flex flex-wrap justify-center gap-2 sm:justify-start">
               {preview ? (
                 <>
-                  <button type="button" onClick={savePicked} disabled={photoBusy} className="btn-blue w-auto px-6">{photoBusy ? 'Saving...' : 'Save'}</button>
+                  <button type="button" onClick={savePicked} disabled={photoBusy} className="btn-main w-auto px-6">{photoBusy ? 'Saving...' : 'Save'}</button>
                   <button type="button" onClick={() => { setPreview(null); setPhotoProblem('') }} disabled={photoBusy} className="btn-outline w-auto px-6">Cancel</button>
                 </>
               ) : (

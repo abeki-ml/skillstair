@@ -103,7 +103,7 @@ function Ring({ percent }: { percent: number }) {
     <div className="relative size-24 shrink-0">
       <svg viewBox="0 0 100 100" className="size-24 -rotate-90" aria-hidden="true">
         <circle cx="50" cy="50" r="42" fill="none" className="stroke-line" strokeWidth="10" />
-        <m.circle cx="50" cy="50" r="42" fill="none" stroke="var(--color-brand)" strokeWidth="10" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: percent / 100 }} transition={{ duration: 0.9, delay: 0.15, ease: 'easeOut' }} />
+        <m.circle cx="50" cy="50" r="42" fill="none" stroke="var(--color-accent)" strokeWidth="10" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: percent / 100 }} transition={{ duration: 0.9, delay: 0.15, ease: 'easeOut' }} />
       </svg>
       <span className="absolute inset-0 flex items-center justify-center h2">{percent}%</span>
     </div>
@@ -157,10 +157,10 @@ function Path() {
           </div>
         </div>
         <div className="h-2.5 overflow-hidden rounded-full bg-soft" role="progressbar" aria-valuenow={data.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Lessons finished">
-          <div className="fill h-full rounded-full bg-brand" style={{ width: `${data.percent}%` }} />
+          <div className="fill h-full rounded-full bg-accent" style={{ width: `${data.percent}%` }} />
         </div>
         <ModuleStairs modules={data.steps.filter((step: Row) => step.kind === 'module')} height={170} remember={data.track.id} />
-        {data.next && <Link to={`/lesson/${data.next.id}`} {...hot(`/lesson/${data.next.id}`)} className="btn-blue">Continue with Lesson {data.next.position}</Link>}
+        {data.next && <Link to={`/lesson/${data.next.id}`} {...hot(`/lesson/${data.next.id}`)} className="btn-main">Continue with Lesson {data.next.position}</Link>}
         <Link to="/track" {...hot('/track')} className="link text-sm">Change track</Link>
       </section>
 
@@ -185,7 +185,7 @@ function Path() {
                 {step.status === 'current' && data.next ? `Lesson ${data.next.position} · ${data.next.title}` : `${step.done} of ${step.total} lessons${step.status === 'done' ? ' · Completed' : ''}`}
               </p>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-soft" aria-hidden="true">
-                <div className="fill h-full rounded-full bg-brand" style={{ width: `${step.total ? Math.round((step.done / step.total) * 100) : 0}%` }} />
+                <div className="fill h-full rounded-full bg-accent" style={{ width: `${step.total ? Math.round((step.done / step.total) * 100) : 0}%` }} />
               </div>
               <details open={step.chapters.some((c: Row) => String(c.id) === justDone)}>
                 <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-link">See lessons</summary>
@@ -293,9 +293,9 @@ function FinalQuiz() {
             })}
             {problem && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{problem}</p>}
             {result ? (
-              <button type="button" onClick={retake} className="btn-blue h-13">Try again</button>
+              <button type="button" onClick={retake} className="btn-main h-13">Try again</button>
             ) : (
-              <button type="submit" disabled={Object.keys(answers).length < quiz.questions.length} className="btn-blue h-13">See my score</button>
+              <button type="submit" disabled={Object.keys(answers).length < quiz.questions.length} className="btn-main h-13">See my score</button>
             )}
           </form>
         </>

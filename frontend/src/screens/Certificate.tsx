@@ -12,14 +12,14 @@ import { send, useGet, type Row } from '../api'
 
 const W = 1123
 const H = 794
-const NAVY = '#0A1A3F'
-const BLUE = '#1156C4'
+const NAVY = '#0B1533'
+const BLUE = '#1B2B5C' // Midnight Blue: the border, watermark and logo (the old name stayed)
 const GOLD = '#A9822F'
 const SERIF = "'Cormorant Garamond', Georgia, 'Times New Roman', serif"
 const SCRIPT = "'Pinyon Script', 'Cormorant Garamond', Georgia, serif"
 const SANS = "Inter, Arial, sans-serif"
 const SIGNATURE = "'Herr Von Muellerhoff', 'Pinyon Script', cursive"
-const INK = '#14307A' // dark blue pen ink for the signature
+const INK = '#1B2B5C' // dark navy pen ink for the signature
 
 /* ---------- A small QR code maker (byte mode, error correction M, versions 1 to 6: up to 106 characters) ---------- */
 
@@ -279,8 +279,8 @@ export function CertificateSheet({ name, track, date, id, sample, className = ''
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={sentence} className={`block h-auto w-full select-text ${className}`} style={{ touchAction: 'pan-x pan-y pinch-zoom' }} xmlns="http://www.w3.org/2000/svg">
       <defs>
         <radialGradient id={`${uid}paper`} cx="50%" cy="45%" r="75%"><stop offset="0" stopColor="#FFFDF6" /><stop offset="1" stopColor="#F5EDD8" /></radialGradient>
-        <linearGradient id={`${uid}gold`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#C8A55A" /><stop offset=".45" stopColor="#E9D9A6" /><stop offset="1" stopColor="#A47B2A" /></linearGradient>
-        <linearGradient id={`${uid}navy`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#173E86" /><stop offset="1" stopColor="#0A1A3F" /></linearGradient>
+        <linearGradient id={`${uid}gold`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#DDB769" /><stop offset=".45" stopColor="#C9973C" /><stop offset="1" stopColor="#A47B2A" /></linearGradient>
+        <linearGradient id={`${uid}navy`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1B2B5C" /><stop offset="1" stopColor="#0B1533" /></linearGradient>
         <path id={`${uid}ring`} d="M-41 0a41 41 0 1 1 82 0a41 41 0 1 1 -82 0" />
         <path id={`${uid}micro`} d={rect} />
       </defs>
@@ -315,7 +315,7 @@ export function CertificateSheet({ name, track, date, id, sample, className = ''
       <text ref={nameRef} transform={`translate(${W / 2} 352) scale(${nameScale})`} textAnchor="middle" fontFamily={SCRIPT} fontSize="82" fill={NAVY}>{name}</text>
       <path d="M300 374H823" stroke={`url(#${uid}gold)`} strokeWidth="1.2" />
       <text x={W / 2} y="420" textAnchor="middle" fontFamily={SERIF} fontStyle="italic" fontWeight="500" fontSize="27" fill="#3B4660">has successfully completed the</text>
-      <text x={W / 2} y="474" textAnchor="middle" fontFamily={SERIF} fontWeight="600" fontSize="46" fill={BLUE}>{track}</text>
+      <text x={W / 2} y="474" textAnchor="middle" fontFamily={SERIF} fontWeight="600" fontSize="46" fill="#C2410C">{track}</text>
       <text x={W / 2} y="510" textAnchor="middle" fontFamily={SERIF} fontStyle="italic" fontWeight="500" fontSize="27" fill="#3B4660">track at Skillstair</text>
       <text x={W / 2} y="546" textAnchor="middle" fontFamily={SANS} fontWeight="600" fontSize="12.5" letterSpacing="2.4" fill="#475467">ISSUED ON {longDate(date).toUpperCase()}</text>
       {/* Bottom left: the QR code and the ID */}
@@ -391,7 +391,7 @@ function printCertificate(name: string, id: string) {
 function Logo() {
   return (
     <Link to="/" className="flex min-h-11 items-center gap-2.5" aria-label="Skillstair home">
-      <svg viewBox="0 0 100 100" width="30" height="30" className="text-link" aria-hidden="true">
+      <svg viewBox="0 0 100 100" width="30" height="30" className="text-ink" aria-hidden="true">
         <g fill="currentColor"><rect x="16" y="64" width="20" height="20" rx="5" /><rect x="40" y="64" width="20" height="20" rx="5" /><rect x="64" y="64" width="20" height="20" rx="5" /><rect x="40" y="40" width="20" height="20" rx="5" /><rect x="64" y="40" width="20" height="20" rx="5" /></g>
         <rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" />
       </svg>
@@ -422,7 +422,7 @@ function CertificateActions({ name, track, date, id }: { name: string; track: st
   return (
     <div className="flex flex-col gap-3 print:hidden">
       <div className="grid gap-3 sm:grid-cols-3">
-        <button type="button" onClick={() => printCertificate(name, id)} className="btn-blue h-13"><Download size={20} aria-hidden="true" />Download PDF</button>
+        <button type="button" onClick={() => printCertificate(name, id)} className="btn-main h-13"><Download size={20} aria-hidden="true" />Download PDF</button>
         <button type="button" onClick={copyLink} className="btn-outline"><Copy size={20} aria-hidden="true" />Copy verify link</button>
         <a href={linkedinAddress(track, date, id, verifyUrl)} target="_blank" rel="noopener noreferrer" className="btn-outline"><ExternalLink size={20} aria-hidden="true" />Add to LinkedIn</a>
       </div>
@@ -532,7 +532,7 @@ export default function Certificate() {
       </section>
       {problem && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{problem}</p>}
       {!cert && (data.earned
-        ? <button type="button" onClick={claim} className="btn-blue h-13">Get my certificate</button>
+        ? <button type="button" onClick={claim} className="btn-main h-13">Get my certificate</button>
         : <p className="text-base leading-normal text-muted print:hidden">Keep going! Once you've met all three rules, your certificate shows up here.</p>)}
       {cert && <Link to="/portfolio" className="btn-outline print:hidden">Add to my portfolio</Link>}
     </div>

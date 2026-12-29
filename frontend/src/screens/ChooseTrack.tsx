@@ -165,7 +165,7 @@ function NotifySheet({ track, already, onClose, onSaved }: { track: Row; already
         ) : (
           <div className="flex flex-col gap-3">
             {error && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{error}</p>}
-            <button type="button" onClick={notify} disabled={busy} className="btn-blue h-13"><BellRing size={20} aria-hidden="true" />{busy ? 'Saving...' : "Notify me when it's ready"}</button>
+            <button type="button" onClick={notify} disabled={busy} className="btn-main h-13"><BellRing size={20} aria-hidden="true" />{busy ? 'Saving...' : "Notify me when it's ready"}</button>
             <button type="button" onClick={onClose} className="link flex min-h-11 items-center justify-center text-sm">Maybe later</button>
           </div>
         )}
@@ -344,11 +344,11 @@ export default function ChooseTrack() {
       {/* The Continue bar sticks to the bottom on a phone; on a laptop it sits under the cards */}
       <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-card px-5 pt-3.5 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:p-0">
         <div className="mx-auto flex max-w-2xl flex-col items-center gap-1 lg:max-w-none lg:flex-row lg:justify-end lg:gap-4">
-          {step === 'track' && <button type="button" onClick={saveTrack} disabled={busy || !chosen} className="btn-blue h-14 text-lg lg:w-auto lg:px-10">Continue with {chosen?.title}</button>}
+          {step === 'track' && <button type="button" onClick={saveTrack} disabled={busy || !chosen} className="btn-main h-14 text-lg lg:w-auto lg:px-10">Continue with {chosen?.title}</button>}
           {step !== 'track' && (
             <>
               <button type="button" onClick={() => next(step)} disabled={busy} className="link order-2 flex min-h-11 items-center lg:order-1">Skip for now</button>
-              <button type="button" onClick={() => saveAnswer(step)} disabled={busy || (step === 'goal' ? !goal.trim() : !hours)} className="btn-blue order-1 h-14 text-lg lg:order-2 lg:w-auto lg:px-10">Continue</button>
+              <button type="button" onClick={() => saveAnswer(step)} disabled={busy || (step === 'goal' ? !goal.trim() : !hours)} className="btn-main order-1 h-14 text-lg lg:order-2 lg:w-auto lg:px-10">Continue</button>
             </>
           )}
         </div>

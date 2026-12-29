@@ -254,7 +254,7 @@ function Bars({ days, name }: { days: Row[]; name: string }) {
         {days.map((d) => (
           <div key={d.day} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-0.5" title={`${d.label}: ${d.count}`}>
             <span className="text-[11px] leading-none font-semibold text-muted">{d.count || ''}</span>
-            <div className={`w-full max-w-6 rounded-t-md ${d.count ? 'bg-brand' : 'bg-line-dark'}`} style={{ height: d.count ? `${Math.max(6, (d.count / top) * 100)}px` : '2px' }} />
+            <div className={`w-full max-w-6 rounded-t-md ${d.count ? 'bg-accent' : 'bg-line-dark'}`} style={{ height: d.count ? `${Math.max(6, (d.count / top) * 100)}px` : '2px' }} />
           </div>
         ))}
       </div>
@@ -298,7 +298,7 @@ function Dashboard() {
                 {d.where_stop.map((s: Row) => (
                   <li key={s.title} className="flex flex-col gap-1">
                     <div className="flex items-baseline justify-between gap-3 text-[15px]"><span className="min-w-0 font-semibold">{s.title} <span className="font-normal text-muted">· {s.module}</span></span><span className="shrink-0 font-semibold">{s.learners}</span></div>
-                    <div className="h-2.5 rounded-full bg-soft"><div className="h-full rounded-full bg-brand" style={{ width: `${Math.max(4, (s.learners / d.where_stop[0].learners) * 100)}%` }} /></div>
+                    <div className="h-2.5 rounded-full bg-soft"><div className="h-full rounded-full bg-accent" style={{ width: `${Math.max(4, (s.learners / d.where_stop[0].learners) * 100)}%` }} /></div>
                   </li>
                 ))}
               </ol>
@@ -459,7 +459,7 @@ function Opportunities() {
             <div className="sm:col-span-2"><Problem text={problem} /></div>
             <div className="flex flex-wrap items-center justify-end gap-3 sm:col-span-2">
               <button type="submit" value="draft" className="btn-outline w-auto px-6">Save draft</button>
-              <button type="submit" value="published" className="btn-blue w-auto px-8">Publish</button>
+              <button type="submit" value="published" className="btn-main w-auto px-8">Publish</button>
             </div>
           </form>
 
@@ -495,7 +495,7 @@ function Opportunities() {
   })
 
   return (
-    <Page title="Opportunities" intro="Only add what you have checked yourself. Learners trust every listing." action={<button type="button" onClick={() => { setMessage(''); setProblem(''); setForm(emptyForm) }} className="btn-blue w-auto px-6">Add an opportunity</button>}>
+    <Page title="Opportunities" intro="Only add what you have checked yourself. Learners trust every listing." action={<button type="button" onClick={() => { setMessage(''); setProblem(''); setForm(emptyForm) }} className="btn-main w-auto px-6">Add an opportunity</button>}>
       {error && <Problem text={error} />}
       {message && <p role="status" className="mb-3 rounded-xl bg-sky p-3 text-sm font-semibold text-link">{message}</p>}
       <div className="mb-3"><Problem text={problem} /></div>
@@ -849,7 +849,7 @@ function Announcements() {
           <div className="sm:col-span-2"><Problem text={problem} /></div>
           <div className="flex justify-end gap-3 sm:col-span-2">
             <button type="button" onClick={() => setForm(null)} className="btn-outline w-auto px-6">Cancel</button>
-            <button type="submit" className="btn-blue w-auto px-8">Save</button>
+            <button type="submit" className="btn-main w-auto px-8">Save</button>
           </div>
         </form>
       </>
@@ -858,7 +858,7 @@ function Announcements() {
 
   const stateBadge = (s: string) => (s === 'live' ? <Badge tone="ok">Showing now</Badge> : s === 'scheduled' ? <Badge>Starts later</Badge> : <Badge>Ended</Badge>)
   return (
-    <Page title="Announcements" intro="A short message at the top of the learners' Home page. Learners can close it." action={<button type="button" onClick={() => { setMessage(''); setProblem(''); setForm({ text: '', link: '', starts_on: localToday(), ends_on: '' }) }} className="btn-blue w-auto px-6">New announcement</button>}>
+    <Page title="Announcements" intro="A short message at the top of the learners' Home page. Learners can close it." action={<button type="button" onClick={() => { setMessage(''); setProblem(''); setForm({ text: '', link: '', starts_on: localToday(), ends_on: '' }) }} className="btn-main w-auto px-6">New announcement</button>}>
       {error && <Problem text={error} />}
       {message && <p role="status" className="mb-3 rounded-xl bg-sky p-3 text-sm font-semibold text-link">{message}</p>}
       <div className="mb-3"><Problem text={problem} /></div>
@@ -911,7 +911,7 @@ function Certificates() {
       <form onSubmit={look} className="card flex max-w-xl flex-col gap-3 p-5">
         <label htmlFor="cert-id" className={fieldLabel}>Certificate ID</label>
         <input id="cert-id" value={code} onChange={(e) => setCode(e.target.value)} maxLength={40} autoComplete="off" spellCheck={false} placeholder="Paste or type the ID" className="input" />
-        <button type="submit" disabled={busy || !code.trim()} className="btn-blue sm:w-fit sm:px-8">{busy ? 'Checking...' : 'Check it'}</button>
+        <button type="submit" disabled={busy || !code.trim()} className="btn-main sm:w-fit sm:px-8">{busy ? 'Checking...' : 'Check it'}</button>
       </form>
       <div className="mt-4 max-w-xl" aria-live="polite">
         <Problem text={problem} />
@@ -1044,7 +1044,7 @@ function Reviews() {
                 <label htmlFor={`score-${r.id}`} className="text-sm font-semibold">Score (0 to 100)</label>
                 <input id={`score-${r.id}`} name="score" type="number" min={0} max={100} defaultValue={r.score ?? ''} required className="input w-32" />
               </div>
-              <button type="submit" className="btn-blue w-auto px-6">Save score</button>
+              <button type="submit" className="btn-main w-auto px-6">Save score</button>
             </form>
           </li>
         ))}

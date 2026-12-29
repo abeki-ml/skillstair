@@ -86,32 +86,37 @@
 }
 
 /* Skillstair colours and fonts (see AGENTS.md and the palette table in AGENT_LOG.md).
-   The blue is the Health ID blue (#1570EF, read from healthidentitydirectory.com). Orange is only for Steppy, XP, streaks and celebrations. */
+   "Navy & Sunset" (rebrand 2): deep navy = calm and trust, orange = action and celebration, cream = space.
+   White text goes ONLY on Burnt Orange (#C2410C) or navy, never on Sunset Orange (#F97316): that pair fails contrast (2.8:1). */
 @theme {
-  --color-brand: #1570ef; /* main buttons, progress, selected: white text on it is 4.6:1 */
-  --color-brand-dark: #125fd0; /* hover */
-  --color-brand-press: #0f4fb0; /* pressed */
+  --color-brand: #c2410c; /* Burnt Orange: ALL main buttons, selected chips, user chat bubbles. White text on it is 5.2:1 */
+  --color-brand-dark: #9a3412; /* hover (white on it 7.3:1) */
+  --color-brand-press: #7c2d12; /* pressed */
   /* Colours that change in dark mode (see the .dark block below) */
   --color-card: #ffffff;
-  --color-night: #0a1a3f; /* deep blue: the gradient base, the footer, tooltips */
-  --color-link: #1156c4; /* blue TEXT on white and on pale blue (6.7:1 on white) */
-  --color-link-dark: #0e47a0;
-  --color-onblue: #dce8ff; /* text on the deep blue gradient */
-  --color-accent: #f97316; /* orange: Steppy, XP, streaks, celebrations only */
+  --color-night: #0b1533; /* Deep Navy: dark panels, the footer, tooltips, the logo steps */
+  --color-midnight: #1b2b5c; /* Midnight Blue: the second colour of every navy gradient */
+  --color-link: #c2410c; /* Burnt Orange TEXT (links): 5.0:1 on cream, 5.2:1 on white, 4.7:1 on Mist */
+  --color-link-dark: #9a3412; /* link hover */
+  --color-onnavy: #e7ecf7; /* text on the navy gradient */
+  --color-accent: #f97316; /* Sunset Orange: progress bars, highlights, Steppy, the logo's top step. NEVER behind white text */
   --color-accent-ink: #431407;
-  --color-accent-tint: #ffedd5;
-  --color-accent-text: #9a3412;
+  --color-accent-tint: #ffedd5; /* Peach (with Rust text): streak, XP, success */
+  --color-accent-text: #9a3412; /* Rust */
+  --color-focus: #ea580c; /* the keyboard focus ring: 3.4:1 on cream (Sunset Orange itself is only 2.7:1) */
+  --color-gold: #c9973c; /* Seal gold: the certificate seal only */
   --color-danger-tint: #fef3f2; /* mistakes and warnings are red, never orange */
   --color-danger-text: #b42318;
-  --color-ink: #101828;
-  --color-muted: #475467;
-  --color-page: #ffffff;
-  --color-wash: #f7f8fa; /* very light grey sections */
-  --color-line: #eaecf0;
-  --color-line-dark: #d0d5dd;
-  --color-soft: #eef1f6;
-  --color-sky: #ddeafd; /* soft blue background */
-  --color-pale: #eef4fe; /* paler blue background */
+  --color-ink: #0b1533; /* main text */
+  --color-muted: #475467; /* Slate: body text */
+  --color-hint: #64748b; /* Soft grey: labels and hints, ONLY on cream or white (4.5:1 / 4.8:1); on Mist use Slate */
+  --color-page: #fafaf8; /* Cream: the page, never pure white */
+  --color-wash: #f1f3f8; /* Mist: soft sections */
+  --color-line: #e2e6ef;
+  --color-line-dark: #cbd2e0;
+  --color-soft: #e9edf5; /* a little deeper than Mist: empty tracks, disabled buttons, skeletons */
+  --color-sky: #ffedd5; /* Peach: soft highlight background (text on it: Rust or Burnt Orange) */
+  --color-pale: #f1f3f8; /* Mist: secondary cards, hover and selected backgrounds */
   --font-heading: 'Plus Jakarta Sans', 'Plus Jakarta Sans Fallback', Arial, sans-serif;
   --tracking-tight: -0.02em;
   --font-sans: 'Inter', 'Inter Fallback', Arial, sans-serif;
@@ -120,15 +125,15 @@
      SPACING: an 8px grid. Use gap/padding/margin of 2 (8px), 4 (16px), 6 (24px), 8 (32px), 12 (48px), 16 (64px). Half steps (1 = 4px, 3 = 12px) only inside small controls.
      TYPE SCALE: .display (landing hero), .h1 (screen title), .h2 (section title), .h3 (card title), body (16px), .small (14px), .eyebrow (12px label).
      RADIUS: 16px for controls (buttons, inputs, chips: rounded-2xl), 24px for cards and panels (rounded-3xl or .card), full for pills and avatars.
-     DEPTH: soft layered shadows (shadow-card for resting cards, shadow-lift for hover, shadow-pop for menus and panels) and ONE glow, on the main blue button.
+     DEPTH: soft layered shadows (shadow-card for resting cards, shadow-lift for hover, shadow-pop for menus and panels) and ONE glow, on the main orange button.
      MOTION: only transform and opacity, 0.15s for presses and hovers, 0.25s for things that appear, always ease-out (--ease-smooth), nothing blocks a tap, and "reduce motion" turns it all off. */
   --radius-card: 1.5rem;
   --radius-control: 1rem;
   --ease-smooth: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 4px 12px -2px rgb(16 24 40 / 0.06), 0 14px 28px -14px rgb(16 24 40 / 0.08);
-  --shadow-lift: 0 2px 4px rgb(16 24 40 / 0.05), 0 10px 24px -6px rgb(16 24 40 / 0.1), 0 28px 48px -20px rgb(21 112 239 / 0.22);
-  --shadow-pop: 0 4px 8px rgb(16 24 40 / 0.06), 0 18px 40px -8px rgb(16 24 40 / 0.16), 0 40px 80px -30px rgb(10 26 63 / 0.25);
-  --glow-brand: 0 10px 24px -8px rgb(21 112 239 / 0.55);
+  --shadow-card: 0 1px 2px rgb(11 21 51 / 0.04), 0 4px 12px -2px rgb(11 21 51 / 0.06), 0 14px 28px -14px rgb(11 21 51 / 0.08);
+  --shadow-lift: 0 2px 4px rgb(11 21 51 / 0.05), 0 10px 24px -6px rgb(11 21 51 / 0.1), 0 28px 48px -20px rgb(194 65 12 / 0.2);
+  --shadow-pop: 0 4px 8px rgb(11 21 51 / 0.06), 0 18px 40px -8px rgb(11 21 51 / 0.16), 0 40px 80px -30px rgb(11 21 51 / 0.28);
+  --glow-brand: 0 10px 24px -8px rgb(194 65 12 / 0.5);
 }
 
 /* Dark mode: the class "dark" is put on <html> (by index.html and the switch). Only the colour names change, so every screen follows.
@@ -139,21 +144,23 @@
 @custom-variant dark (&:where(.dark, .dark *));
 :root.dark {
   color-scheme: dark;
-  --color-page: #0a1224;
-  --color-card: #101a30;
-  --color-ink: #eaf0fa;
-  --color-muted: #a8b3c9;
-  --color-line: #22304a;
-  --color-line-dark: #34456a;
-  --color-wash: #0d162b;
-  --color-soft: #17233d;
-  --color-sky: #14315f;
-  --color-pale: #0f1d38;
-  --color-brand: #1f6feb; /* the same blue; white text on it is 4.6:1 */
-  --color-brand-dark: #1a5fcf;
-  --color-brand-press: #174fb0;
-  --color-link: #7db2ff; /* the same blue, brighter, for text on the dark background (8:1) */
-  --color-link-dark: #a9cbff;
+  --color-page: #0b1220;
+  --color-card: #131c33;
+  --color-ink: #e7ecf7;
+  --color-muted: #a3aec6;
+  --color-hint: #a3aec6;
+  --color-line: #26314f;
+  --color-line-dark: #3a4870;
+  --color-wash: #0f1830;
+  --color-soft: #1a2547;
+  --color-sky: #2b1d18; /* a dark warm tint (Peach, dimmed) */
+  --color-pale: #17213d;
+  --color-brand: #c2410c; /* main buttons stay Burnt Orange; white on it is 5.2:1 */
+  --color-brand-dark: #a8380a;
+  --color-brand-press: #9a3412;
+  --color-link: #fb923c; /* highlights and links: 8.3:1 on the dark page */
+  --color-link-dark: #fdba74;
+  --color-focus: #fb923c;
   --color-accent-tint: #3a2414;
   --color-accent-text: #fdba74;
   --color-danger-tint: #3a1717;
@@ -161,7 +168,7 @@
   --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 20px -6px rgb(0 0 0 / 0.45);
   --shadow-lift: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 2px 4px rgb(0 0 0 / 0.35), 0 16px 32px -8px rgb(0 0 0 / 0.55);
   --shadow-pop: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 8px 16px rgb(0 0 0 / 0.4), 0 32px 64px -16px rgb(0 0 0 / 0.7);
-  --glow-brand: 0 10px 28px -8px rgb(31 111 235 / 0.6);
+  --glow-brand: 0 10px 28px -8px rgb(194 65 12 / 0.6);
 }
 
 html {
@@ -199,7 +206,7 @@ body {
 
 /* One clear focus ring everywhere (keyboard users) */
 :focus-visible {
-  outline: 3px solid var(--color-brand);
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
   border-radius: 6px;
 }
@@ -225,25 +232,25 @@ body {
   .inset {
     @apply rounded-2xl bg-pale p-4;
   }
-  /* The signature surface: a rounded panel of deep blue "liquid light" (the picture is public/illustrations/fluid-*.avif; see the .fluid rules at the bottom) */
+  /* The signature surface: a rounded panel of deep navy "liquid light" (the picture is public/illustrations/fluid-*.avif; see the .fluid rules at the bottom) */
   .hero {
     @apply rounded-3xl text-white shadow-lift;
   }
-  /* The deep blue surface for pictures that are drawn with CSS (lesson placeholder, profile cover) */
+  /* The navy surface for pictures that are drawn with CSS (lesson placeholder, profile cover): Midnight Blue to Deep Navy */
   .deep {
-    background: linear-gradient(135deg, #1c63d6 0%, #0f3f9e 52%, #0a1a3f 100%);
+    background: linear-gradient(135deg, #24397a 0%, #1b2b5c 48%, #0b1533 100%);
   }
   /* A small round label: streak, XP, status */
   .chip {
     @apply inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-sm font-bold;
   }
-  /* The ONE main button of a screen: the brand blue with a soft glow */
-  .btn-blue {
+  /* The ONE main button of a screen: Burnt Orange with a soft glow */
+  .btn-main {
     @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-b-4 border-black/25 px-4 text-base font-semibold bg-brand text-white hover:bg-brand-dark active:border-b-2 disabled:border-transparent disabled:bg-soft disabled:text-muted;
   }
-  /* The main button when it sits ON a blue gradient panel: white with blue text (a blue button would vanish on blue) */
+  /* The main button when it sits ON a navy gradient panel: the same Burnt Orange (white text, 5.2:1), with a thin light edge so it stands out on navy */
   .btn-light {
-    @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-b-4 border-black/20 bg-white px-4 text-base font-semibold text-[#0e47a0] hover:bg-[#eef4fe] active:border-b-2;
+    @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-b-4 border-black/30 bg-brand px-4 text-base font-semibold text-white ring-1 ring-white/25 hover:bg-brand-dark active:border-b-2;
   }
   .btn-outline {
     @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-b-4 border-line-dark px-4 text-base font-semibold bg-card text-ink hover:bg-pale active:border-b-2;
@@ -273,7 +280,7 @@ body {
     @apply text-xs font-semibold tracking-widest text-link uppercase;
   }
   .input {
-    @apply h-13 w-full rounded-xl border border-line-dark bg-card px-3.5 text-base text-ink hover:border-muted;
+    @apply h-13 w-full rounded-xl border border-line-dark bg-card px-3.5 text-base text-ink placeholder:text-hint hover:border-muted;
   }
   .option {
     @apply flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border-2 border-line bg-card px-4 py-2 text-base transition-colors hover:border-line-dark hover:bg-pale has-checked:border-brand has-checked:bg-pale;
@@ -314,12 +321,12 @@ body {
   }
 
   /* Motion: gentle lift on hover, and a glow that fades in (opacity only) */
-  :is(.btn-blue, .btn-light, .btn-outline, .lift) {
+  :is(.btn-main, .btn-light, .btn-outline, .lift) {
     position: relative;
     isolation: isolate;
     transition: translate 0.15s ease-out;
   }
-  :is(.btn-blue, .btn-light, .btn-outline, .lift)::before {
+  :is(.btn-main, .btn-light, .btn-outline, .lift)::before {
     content: '';
     position: absolute;
     inset: 0;
@@ -330,27 +337,27 @@ body {
     transition: opacity 0.2s;
     box-shadow: 0 10px 22px -8px var(--glow, rgb(21 112 239 / 0.35));
   }
-  :is(.btn-blue, .btn-light, .btn-outline, .lift):hover:not(:disabled) {
+  :is(.btn-main, .btn-light, .btn-outline, .lift):hover:not(:disabled) {
     translate: 0 -2px;
   }
-  :is(.btn-blue, .btn-light, .btn-outline, .lift):hover:not(:disabled)::before {
+  :is(.btn-main, .btn-light, .btn-outline, .lift):hover:not(:disabled)::before {
     opacity: 1;
   }
-  :is(.btn-blue, .btn-light, .btn-outline):active:not(:disabled) {
+  :is(.btn-main, .btn-light, .btn-outline):active:not(:disabled) {
     translate: 0 2px;
   }
   /* The main button has ONE soft glow that is always there and grows a little on hover (opacity only) */
-  .btn-blue {
+  .btn-main {
     --glow: rgb(21 112 239 / 0.55);
   }
-  .btn-blue::before {
+  .btn-main::before {
     opacity: 0.6;
     box-shadow: var(--glow-brand);
   }
-  .btn-blue:hover:not(:disabled)::before {
+  .btn-main:hover:not(:disabled)::before {
     opacity: 1;
   }
-  .btn-blue:disabled::before {
+  .btn-main:disabled::before {
     opacity: 0;
   }
   /* A card that lifts when you point at it (transform and a shadow that fades in, both cheap) */
@@ -407,13 +414,13 @@ body {
   }
   /* A very faint pattern of the logo's blocks (for the landing hero, the level-up screen and the certificate) */
   .stair-pattern {
-    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 100 100'><g fill='%23ffffff' fill-opacity='0.05'><rect x='16' y='64' width='20' height='20' rx='5'/><rect x='40' y='64' width='20' height='20' rx='5'/><rect x='64' y='64' width='20' height='20' rx='5'/><rect x='40' y='40' width='20' height='20' rx='5'/><rect x='64' y='40' width='20' height='20' rx='5'/></g><rect x='64' y='16' width='20' height='20' rx='5' fill='%231570EF' fill-opacity='0.07'/></svg>");
+    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 100 100'><g fill='%23ffffff' fill-opacity='0.05'><rect x='16' y='64' width='20' height='20' rx='5'/><rect x='40' y='64' width='20' height='20' rx='5'/><rect x='64' y='64' width='20' height='20' rx='5'/><rect x='40' y='40' width='20' height='20' rx='5'/><rect x='64' y='40' width='20' height='20' rx='5'/></g><rect x='64' y='16' width='20' height='20' rx='5' fill='%23F97316' fill-opacity='0.1'/></svg>");
   }
   .stair-pattern-light {
-    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 100 100'><g fill='%231e3a8a' fill-opacity='0.05'><rect x='16' y='64' width='20' height='20' rx='5'/><rect x='40' y='64' width='20' height='20' rx='5'/><rect x='64' y='64' width='20' height='20' rx='5'/><rect x='40' y='40' width='20' height='20' rx='5'/><rect x='64' y='40' width='20' height='20' rx='5'/></g><rect x='64' y='16' width='20' height='20' rx='5' fill='%231570EF' fill-opacity='0.07'/></svg>");
+    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 100 100'><g fill='%230B1533' fill-opacity='0.05'><rect x='16' y='64' width='20' height='20' rx='5'/><rect x='40' y='64' width='20' height='20' rx='5'/><rect x='64' y='64' width='20' height='20' rx='5'/><rect x='40' y='40' width='20' height='20' rx='5'/><rect x='64' y='40' width='20' height='20' rx='5'/></g><rect x='64' y='16' width='20' height='20' rx='5' fill='%23F97316' fill-opacity='0.1'/></svg>");
   }
   :root.dark .stair-pattern-light {
-    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 100 100'><g fill='%23ffffff' fill-opacity='0.03'><rect x='16' y='64' width='20' height='20' rx='5'/><rect x='40' y='64' width='20' height='20' rx='5'/><rect x='64' y='64' width='20' height='20' rx='5'/><rect x='40' y='40' width='20' height='20' rx='5'/><rect x='64' y='40' width='20' height='20' rx='5'/></g><rect x='64' y='16' width='20' height='20' rx='5' fill='%237DB2FF' fill-opacity='0.05'/></svg>");
+    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 100 100'><g fill='%23ffffff' fill-opacity='0.03'><rect x='16' y='64' width='20' height='20' rx='5'/><rect x='40' y='64' width='20' height='20' rx='5'/><rect x='64' y='64' width='20' height='20' rx='5'/><rect x='40' y='40' width='20' height='20' rx='5'/><rect x='64' y='40' width='20' height='20' rx='5'/></g><rect x='64' y='16' width='20' height='20' rx='5' fill='%23FB923C' fill-opacity='0.08'/></svg>");
   }
 
   /* Loading placeholders: a soft box with a light shimmer sweeping across it (transform only) */
@@ -598,17 +605,17 @@ video::cue {
   }
 }
 
-/* ===== The signature look: deep blue "liquid light" =====
+/* ===== The signature look: deep navy "liquid light" with a soft orange glow =====
    Three small pictures (public/illustrations/fluid-wide, fluid-tall and fluid-card, AVIF 3 to 8 KB with a WebP copy) are painted once by a script,
    so the phone never draws a gradient. They are used ONLY inside rounded panels on white pages (never behind body text on a whole page).
-   ".fluid" = wide panel (also on .hero cards), ".fluid-tall" = tall panel, ".fluid-card" = small card. The panel is deep blue in light AND dark mode.
+   ".fluid" = wide panel (also on .hero cards), ".fluid-tall" = tall panel, ".fluid-card" = small card. The panel is deep navy with a soft orange glow in light AND dark mode.
    The very slow drift moves only transform, and only while the panel is on screen. */
 .fluid,
 .hero {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background-color: #0a1f55;
+  background-color: #0b1533;
 }
 /* AVIF first; a browser that cannot read image-set() with a type keeps the WebP line above it */
 .fluid::before,

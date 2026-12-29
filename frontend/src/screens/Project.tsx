@@ -89,7 +89,7 @@ export default function Project() {
               <form onSubmit={saveWork} className="mt-4 flex flex-col gap-2 border-t border-line pt-4">
                 <label htmlFor="work" className="text-sm font-semibold">Your work for: {project.milestones[project.current].title}</label>
                 <textarea id="work" rows={3} value={work} onChange={(e) => setWork(e.target.value)} placeholder="Write a short note or paste a link" required className="input h-auto py-3" />
-                <button type="submit" className="btn-blue">{project.current === project.steps_total - 1 ? 'Submit for review' : 'Save milestone'}</button>
+                <button type="submit" className="btn-main">{project.current === project.steps_total - 1 ? 'Submit for review' : 'Save milestone'}</button>
               </form>
             )}
             {project.status === 'submitted' && <p role="status" className="mt-4 rounded-xl bg-sky p-3 text-sm font-semibold text-link">Sent! We'll look at it soon.</p>}
@@ -121,7 +121,7 @@ export default function Project() {
             <div className="flex flex-col items-center gap-2 rounded-xl bg-pale p-4 text-center">
               <Steppy mood="think" size={130} />
               <p className="text-[15px] text-muted">Nothing to review yet. Ask the coach for a hint, or paste your work and we'll look at it together.</p>
-              <button type="button" onClick={() => { setText('Can I have a hint for my current milestone?'); document.getElementById('coach')?.focus() }} className="btn-blue w-auto px-6">Ask for a hint</button>
+              <button type="button" onClick={() => { setText('Can I have a hint for my current milestone?'); document.getElementById('coach')?.focus() }} className="btn-main w-auto px-6">Ask for a hint</button>
             </div>
           )}
           <div className="flex max-h-96 flex-col gap-3 overflow-y-auto" aria-live="polite">

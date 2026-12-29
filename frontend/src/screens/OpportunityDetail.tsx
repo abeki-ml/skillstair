@@ -92,9 +92,9 @@ export default function OpportunityDetail() {
               <Bookmark size={22} aria-hidden="true" fill={isSaved ? 'currentColor' : 'none'} />
             </button>
             {o.official_link ? (
-              <a href={o.official_link} target="_blank" rel="noopener noreferrer" className="btn-blue h-13 flex-1 lg:w-auto lg:flex-none lg:px-8">Apply on official page ↗</a>
+              <a href={o.official_link} target="_blank" rel="noopener noreferrer" className="btn-main h-13 flex-1 lg:w-auto lg:flex-none lg:px-8">Apply on official page ↗</a>
             ) : (
-              <button type="button" disabled className="btn-blue h-13 flex-1 lg:w-auto lg:flex-none lg:px-8">We haven't added the official link yet</button>
+              <button type="button" disabled className="btn-main h-13 flex-1 lg:w-auto lg:flex-none lg:px-8">We haven't added the official link yet</button>
             )}
           </div>
         </div>

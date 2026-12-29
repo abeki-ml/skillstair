@@ -49,7 +49,7 @@ const reveal = (i = 0) => ({ initial: { opacity: 0, y: 24 }, whileInView: { opac
 export function Logo({ light }: { light?: boolean }) {
   return (
     <div className="flex items-center gap-2.5">
-      <svg viewBox="0 0 100 100" width="32" height="32" className="text-link" role="img" aria-label="Skillstair logo">
+      <svg viewBox="0 0 100 100" width="32" height="32" className="text-ink" role="img" aria-label="Skillstair logo">
         <g fill={light ? '#FFFFFF' : 'currentColor'}>
           <rect x="16" y="64" width="20" height="20" rx="5" />
           <rect x="40" y="64" width="20" height="20" rx="5" />
@@ -81,14 +81,14 @@ function Section({ id, label, title, intro, tint, children }: { id: string; labe
 }
 
 // ---------- Lesson thumbnails: ONE design for every lesson video, drawn by code ----------
-// White picture with a soft blue glow and our own flowing ribbons. The ribbons change a little from module to module (so modules look different but belong together).
+// Cream picture with a soft orange glow and our own flowing navy ribbons (the tip of one is orange). The ribbons change a little from module to module (so modules look different but belong together).
 // Everything written on it ("Module 2 · Lesson 3", the title, the length) comes from the lesson's data. The same drawing is used on the lesson page, the first page, Home and
 // the lesson list (small), and tools/make_posters.py photographs it (the /poster/<lesson id> page) to make the poster picture of each lesson.
 
 type Curve = [number, number, number, number, number, number, number, number] // a curved line: start, two bending points, end (x and y of each)
 type Blues = { light: string; mid: string; dark: string }
-const BLUE_RIBBON: Blues = { light: '#9CCBFF', mid: '#1B76F2', dark: '#0E3A92' }
-const DEEP_RIBBON: Blues = { light: '#6FAEFF', mid: '#1560DC', dark: '#0B2F7E' }
+const BLUE_RIBBON: Blues = { light: '#8493C8', mid: '#2A3B7A', dark: '#0B1533' } // the light navy ribbon (the old name stayed)
+const DEEP_RIBBON: Blues = { light: '#5A6DAE', mid: '#1B2B5C', dark: '#080F26' } // the deep navy ribbon
 const ORANGE_TIP: Blues = { light: '#FDBA74', mid: '#F97316', dark: '#C2410C' }
 
 // Mixes two #rrggbb colours (amount 0 gives the first colour, 1 the second)
@@ -168,17 +168,17 @@ function ribbonsOf(moduleNumber: number, steps: number) {
   return all
 }
 
-// The drawing behind everything: soft blue glow and the ribbons
+// The drawing behind everything: soft orange glow and the ribbons
 function ThumbArt({ moduleNumber, steps }: { moduleNumber: number; steps: number }) {
   const id = useId()
   return (
     <svg aria-hidden="true" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full">
       <defs>
-        <radialGradient id={`${id}a`} cx="6%" cy="96%" r="62%"><stop offset="0" stopColor="#1570EF" stopOpacity=".22" /><stop offset="1" stopColor="#1570EF" stopOpacity="0" /></radialGradient>
-        <radialGradient id={`${id}b`} cx="96%" cy="4%" r="58%"><stop offset="0" stopColor="#5AA0FF" stopOpacity=".3" /><stop offset="1" stopColor="#5AA0FF" stopOpacity="0" /></radialGradient>
-        <radialGradient id={`${id}c`} cx="50%" cy="52%" r="46%"><stop offset="0" stopColor="#DDEAFD" stopOpacity=".75" /><stop offset="1" stopColor="#DDEAFD" stopOpacity="0" /></radialGradient>
+        <radialGradient id={`${id}a`} cx="6%" cy="96%" r="62%"><stop offset="0" stopColor="#F97316" stopOpacity=".2" /><stop offset="1" stopColor="#F97316" stopOpacity="0" /></radialGradient>
+        <radialGradient id={`${id}b`} cx="96%" cy="4%" r="58%"><stop offset="0" stopColor="#FDBA74" stopOpacity=".34" /><stop offset="1" stopColor="#FDBA74" stopOpacity="0" /></radialGradient>
+        <radialGradient id={`${id}c`} cx="50%" cy="52%" r="46%"><stop offset="0" stopColor="#FFEDD5" stopOpacity=".8" /><stop offset="1" stopColor="#FFEDD5" stopOpacity="0" /></radialGradient>
       </defs>
-      <rect width="1280" height="720" fill="#FFFFFF" />
+      <rect width="1280" height="720" fill="#FAFAF8" />
       <rect width="1280" height="720" fill={`url(#${id}c)`} />
       <rect width="1280" height="720" fill={`url(#${id}a)`} />
       <rect width="1280" height="720" fill={`url(#${id}b)`} />
@@ -193,8 +193,8 @@ const thumbKicker = (moduleNumber?: number, lessonNumber?: number) => (moduleNum
 // The small Skillstair mark and word at the bottom of a thumbnail
 function ThumbLogo() {
   return (
-    <span className="flex items-center gap-[0.6em] font-heading font-semibold tracking-tighter text-[#0A1A3F]">
-      <svg aria-hidden="true" viewBox="0 0 100 100" className="size-[1.5em]"><g fill="#1570EF"><rect x="16" y="64" width="20" height="20" rx="5" /><rect x="40" y="64" width="20" height="20" rx="5" /><rect x="64" y="64" width="20" height="20" rx="5" /><rect x="40" y="40" width="20" height="20" rx="5" /><rect x="64" y="40" width="20" height="20" rx="5" /></g><rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" /></svg>
+    <span className="flex items-center gap-[0.6em] font-heading font-semibold tracking-tighter text-[#0B1533]">
+      <svg aria-hidden="true" viewBox="0 0 100 100" className="size-[1.5em]"><g fill="#0B1533"><rect x="16" y="64" width="20" height="20" rx="5" /><rect x="40" y="64" width="20" height="20" rx="5" /><rect x="64" y="64" width="20" height="20" rx="5" /><rect x="40" y="40" width="20" height="20" rx="5" /><rect x="64" y="40" width="20" height="20" rx="5" /></g><rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" /></svg>
       skillstair
     </span>
   )
@@ -210,7 +210,7 @@ export function LessonThumb({ title, moduleNumber, lessonNumber, minutes, size =
   const titleSize = letters <= 26 ? 6.4 : letters <= 44 ? 5.6 : letters <= 62 ? 4.8 : 4.2
   const playSize = size === 'small' ? '1.4rem' : 'clamp(64px, 11cqw, 112px)'
   const disc = (
-    <span className="grid shrink-0 place-items-center rounded-full bg-night text-white shadow-[0_10px_26px_rgb(10_26_63/0.38),0_2px_6px_rgb(10_26_63/0.3)] transition-transform duration-200 group-hover:scale-110 group-focus-visible:scale-110 group-active:scale-95" style={{ width: playSize, height: playSize }}>
+    <span className="grid shrink-0 place-items-center rounded-full bg-night text-white shadow-[0_10px_26px_rgb(11_21_51/0.38),0_2px_6px_rgb(11_21_51/0.3)] transition-transform duration-200 group-hover:scale-110 group-focus-visible:scale-110 group-active:scale-95" style={{ width: playSize, height: playSize }}>
       {loading ? <span className="size-[42%] animate-spin rounded-full border-[3px] border-white/35 border-t-white" /> : <svg aria-hidden="true" viewBox="0 0 24 24" className="ml-[7%] w-[40%]"><path d="M6 3.5v17L21 12z" fill="#fff" /></svg>}
     </span>
   )
@@ -224,11 +224,11 @@ export function LessonThumb({ title, moduleNumber, lessonNumber, minutes, size =
       <>
         <ThumbArt moduleNumber={moduleNumber ?? 1} steps={80} />
         <span className="relative flex size-full flex-col items-center px-[5cqw] pt-[3.4cqw] pb-[2.6cqw] text-center">
-          <span className="text-[length:max(10.5px,1.9cqw)] font-bold tracking-[0.14em] text-[#1156C4] uppercase">{kicker}</span>
+          <span className="text-[length:max(10.5px,1.9cqw)] font-bold tracking-[0.14em] text-[#C2410C] uppercase">{kicker}</span>
           <span className="flex min-h-0 flex-1 items-center justify-center py-[0.8cqw]">
-            <span className="max-w-[64cqw] font-heading leading-[1.12] font-bold tracking-tight text-balance text-[#101828]" style={{ fontSize: `max(14px, ${titleSize}cqw)` }}>{glue(title)}</span>
+            <span className="max-w-[64cqw] font-heading leading-[1.12] font-bold tracking-tight text-balance text-[#0B1533]" style={{ fontSize: `max(14px, ${titleSize}cqw)` }}>{glue(title)}</span>
           </span>
-          {soon ? <span className="rounded-full bg-white px-[1.8em] py-[0.7em] text-[length:max(13px,2cqw)] font-semibold text-night shadow-card ring-1 ring-[#D0D5DD]">Video coming soon</span> : disc}
+          {soon ? <span className="rounded-full bg-white px-[1.8em] py-[0.7em] text-[length:max(13px,2cqw)] font-semibold text-night shadow-card ring-1 ring-[#CBD2E0]">Video coming soon</span> : disc}
           <span className="mt-[1.8cqw] flex w-full items-center justify-between text-[length:max(11px,1.9cqw)] font-semibold">
             <span className="flex items-center gap-[0.45em] text-[#475467]">{minutes ? <><Clock aria-hidden="true" className="size-[1.2em]" />{minutes}&nbsp;min</> : null}</span>
             <ThumbLogo />
@@ -236,7 +236,7 @@ export function LessonThumb({ title, moduleNumber, lessonNumber, minutes, size =
         </span>
       </>
     )
-  const frame = `thumb group @container relative block aspect-video w-full overflow-hidden bg-white text-left text-[#101828] ring-1 ring-[#D0D5DD] ${size === 'small' ? 'rounded-lg' : 'rounded-3xl shadow-pop'} ${className}`
+  const frame = `thumb group @container relative block aspect-video w-full overflow-hidden bg-[#FAFAF8] text-left text-[#0B1533] ring-1 ring-[#CBD2E0] ${size === 'small' ? 'rounded-lg' : 'rounded-3xl shadow-pop'} ${className}`
   if (onPlay) {
     return <button type="button" onClick={onPlay} disabled={loading} aria-busy={loading} aria-label={label} className={`${frame} cursor-pointer`}>{inner}</button>
   }
@@ -253,7 +253,7 @@ export function PosterPage({ code }: { code: string }) {
   const moduleNumber = modules.indexOf(lesson.module) + 1
   const lessonNumber = lessons.filter((l) => l.module === lesson.module).findIndex((l) => l.code === code) + 1
   return (
-    <div data-poster-ready="yes" className="fixed top-0 left-0 w-[1280px] bg-white">
+    <div data-poster-ready="yes" className="fixed top-0 left-0 w-[1280px] bg-[#FAFAF8]">
       <LessonThumb title={lesson.title} moduleNumber={moduleNumber} lessonNumber={lessonNumber} minutes={lesson.duration_min} className="rounded-none! shadow-none! ring-0!" />
     </div>
   )
@@ -295,7 +295,7 @@ export function ProgressMock({ className = '' }: { className?: string }) {
       </div>
       <div className="flex flex-col gap-1.5">
         <div className="flex justify-between text-sm font-semibold"><span>Up next: Where ML is used</span><span className="text-link">40%</span></div>
-        <div className="h-2.5 overflow-hidden rounded-full bg-soft"><div className="h-full w-2/5 rounded-full bg-brand" /></div>
+        <div className="h-2.5 overflow-hidden rounded-full bg-soft"><div className="h-full w-2/5 rounded-full bg-accent" /></div>
       </div>
     </div>
   )
@@ -330,12 +330,12 @@ function HomeMock() {
           </span>
         </div>
         <div className="deep rounded-2xl p-4 text-white sm:p-5">
-          <p className="text-[11px] font-bold tracking-widest text-onblue uppercase">Continue where you left off</p>
+          <p className="text-[11px] font-bold tracking-widest text-onnavy uppercase">Continue where you left off</p>
           <p className="mt-1.5 font-heading text-lg leading-snug font-semibold sm:text-xl">{lesson?.title ?? 'Your next lesson'}</p>
-          {facts && lesson && <p className="mt-1 text-sm text-onblue">{facts.track} · {lesson.module}</p>}
+          {facts && lesson && <p className="mt-1 text-sm text-onnavy">{facts.track} · {lesson.module}</p>}
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/20"><div className="h-full rounded-full bg-white" style={{ width: facts ? `${Math.round((2 / facts.total) * 100)}%` : '5%' }} /></div>
-          <div className="mt-1.5 flex justify-between text-xs text-onblue"><span>{facts ? `2 of ${facts.total} lessons` : ''}</span><span>{facts ? `${Math.round((2 / facts.total) * 100)}%` : ''}</span></div>
-          <span className="mt-4 inline-flex h-11 items-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-[#0e47a0]"><Play size={16} fill="currentColor" />Continue</span>
+          <div className="mt-1.5 flex justify-between text-xs text-onnavy"><span>{facts ? `2 of ${facts.total} lessons` : ''}</span><span>{facts ? `${Math.round((2 / facts.total) * 100)}%` : ''}</span></div>
+          <span className="mt-4 inline-flex h-11 items-center gap-2 rounded-xl bg-brand px-5 text-sm font-semibold text-white"><Play size={16} fill="currentColor" />Continue</span>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-2xl border border-line p-3 sm:p-4">
@@ -478,7 +478,7 @@ function Frame({ title, app, children }: { title: string; app: App; children: Re
           {app.kind === 'lesson' && (
             <div className="shrink-0 border-t border-line bg-card px-4 pt-3 pb-4">
               <p className="mb-2 text-center text-sm text-muted">Pass the quick check (2 of 3 right) to continue.</p>
-              <div className="flex gap-3"><span className="btn-outline h-13 w-2/5 opacity-50 sm:w-40">Previous</span><span className="btn-blue h-13 flex-1 bg-soft text-muted border-transparent">Continue</span></div>
+              <div className="flex gap-3"><span className="btn-outline h-13 w-2/5 opacity-50 sm:w-40">Previous</span><span className="btn-main h-13 flex-1 bg-soft text-muted border-transparent">Continue</span></div>
             </div>
           )}
           {app.kind === 'tab' && (
@@ -607,7 +607,7 @@ function WatchDemo({ facts }: { facts: Facts }) {
                 {lesson.questions.length > 0 && <span className="chip bg-pale text-link"><SquareCheckBig size={16} aria-hidden="true" />Quick check</span>}
               </p>
             </header>
-            <div className="relative aspect-video overflow-hidden rounded-3xl bg-linear-to-br from-[#1c63d6] via-[#0f3f9e] to-night text-white shadow-card">
+            <div className="relative aspect-video overflow-hidden rounded-3xl bg-linear-to-br from-[#24397a] via-midnight to-night text-white shadow-card">
               <span className="absolute inset-x-4 bottom-4 font-heading text-xl leading-tight font-semibold" style={{ opacity: 1 - started }}>{lesson.title}</span>
               <span className="absolute inset-0 flex items-center justify-center" style={{ opacity: 1 - started }}>
                 <span data-spot="play" className="flex size-16 items-center justify-center rounded-full bg-white text-link shadow-lift" style={{ transform: `scale(${pressed ? 0.92 : 1})` }}><Play size={30} fill="currentColor" className="ml-1" /></span>
@@ -639,7 +639,7 @@ function MiniStairs({ done, total, standing }: { done: number; total: number; st
     <div className="relative" style={{ height: height + 12 }}>
       <div className="absolute inset-x-0 bottom-0 flex items-end" style={{ height }}>
         {Array.from({ length: total }, (_, i) => (
-          <div key={i} className="px-px" style={{ width: `${100 / total}%`, height: bar(i) }}><div className={`h-full rounded-t-sm ${i < done ? 'bg-brand' : i === done ? 'bg-brand/45' : 'bg-soft'}`} /></div>
+          <div key={i} className="px-px" style={{ width: `${100 / total}%`, height: bar(i) }}><div className={`h-full rounded-t-sm ${i < done ? 'bg-accent' : i === done ? 'bg-accent/45' : 'bg-soft'}`} /></div>
         ))}
       </div>
       <div className="absolute bottom-0 left-0 flex justify-center" style={{ width: `${100 / total}%`, transform: `translateX(${standing * 100}%)` }}>
@@ -683,7 +683,7 @@ function QuizDemo({ facts }: { facts: Facts }) {
                     <span className="font-semibold">{done} of {facts.total} lessons done</span>
                     <span className="font-heading font-semibold text-link">{Math.round((done / facts.total) * 100)}%</span>
                   </div>
-                  <div className="h-2.5 overflow-hidden rounded-full bg-soft"><div className="h-full origin-left rounded-full bg-brand" style={{ transform: `scaleX(${(done0 + ramp(t, 6.3, 7.1)) / facts.total})` }} /></div>
+                  <div className="h-2.5 overflow-hidden rounded-full bg-soft"><div className="h-full origin-left rounded-full bg-accent" style={{ transform: `scaleX(${(done0 + ramp(t, 6.3, 7.1)) / facts.total})` }} /></div>
                 </div>
               </div>
               <div className="relative flex min-h-14 items-center gap-3 rounded-2xl px-2.5 py-2">
@@ -734,7 +734,7 @@ function QuizDemo({ facts }: { facts: Facts }) {
               ))}
               <div className="flex flex-col gap-2">
                 <p className="small text-center text-muted">{ready ? 3 : 2} of {questions.length} answered</p>
-                <button type="button" data-spot="check" tabIndex={-1} disabled={!ready} className={`btn-blue h-14 text-lg ${hoverButton || pressedButton ? 'bg-brand-dark' : ''} ${pressedButton ? 'border-b-2' : ''}`}>Check my answers</button>
+                <button type="button" data-spot="check" tabIndex={-1} disabled={!ready} className={`btn-main h-14 text-lg ${hoverButton || pressedButton ? 'bg-brand-dark' : ''} ${pressedButton ? 'border-b-2' : ''}`}>Check my answers</button>
               </div>
             </section>
             <Pointer t={t} spots={spots} stops={[{ t: 0.6, at: 'answer', dx: 150, dy: 110 }, { t: 1.9, at: 'answer', dx: 30, dy: 4 }, { t: 3.2, at: 'check', dx: 60, dy: -90 }, { t: 4.4, at: 'check', dx: 20, dy: 4 }]} clicks={[2.5, 5.0]} />
@@ -767,7 +767,7 @@ function PracticeDemo({ facts }: { facts: Facts }) {
               <div className="flex flex-col gap-4 text-base leading-relaxed">
                 {intro && <p>{intro}</p>}
                 <div className="flex items-center gap-3">
-                  <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-soft"><div className="h-full origin-left rounded-full bg-brand" style={{ transform: `scaleX(${count / steps.length})`, transition: 'transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1)' }} /></div>
+                  <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-soft"><div className="h-full origin-left rounded-full bg-accent" style={{ transform: `scaleX(${count / steps.length})`, transition: 'transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1)' }} /></div>
                   <span className="small font-semibold text-muted">{count} of {steps.length} steps done</span>
                 </div>
                 <ol className="flex flex-col gap-2">
@@ -811,8 +811,8 @@ function BuildDemo({ facts }: { facts: Facts }) {
             </div>
             <section className="hero p-5">
               <div className="relative flex items-baseline justify-between">
-                <span className="text-base font-semibold text-onblue">Portfolio ready</span>
-                <span className="font-heading text-[26px] font-semibold">{ready} <span className="text-lg text-onblue">of {projects.length}</span></span>
+                <span className="text-base font-semibold text-onnavy">Portfolio ready</span>
+                <span className="font-heading text-[26px] font-semibold">{ready} <span className="text-lg text-onnavy">of {projects.length}</span></span>
               </div>
               <div className="relative mt-4 grid grid-cols-3 gap-2">
                 {projects.map((p, i) => <div key={p.title} className="h-2 rounded-full bg-white/25"><div className="h-full origin-left rounded-full bg-white" style={{ transform: `scaleX(${ramp(t, doneAt[i] - 0.3, doneAt[i])})` }} /></div>)}
@@ -896,7 +896,7 @@ function CertificatePreview({ facts }: { facts: Facts }) {
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <label htmlFor="cert-name" className="text-sm font-semibold">Type your name</label>
           <input id="cert-name" type="text" value={typed} onChange={(event) => setTyped(cleanName(event.target.value))} maxLength={40} autoComplete="off" autoCapitalize="words" spellCheck={false}
-            placeholder="Your Name" className="min-h-12 w-full rounded-xl border-2 border-line-dark bg-card px-3 text-base text-ink placeholder:text-muted focus-visible:border-brand" />
+            placeholder="Your Name" className="min-h-12 w-full rounded-xl border-2 border-line-dark bg-card px-3 text-base text-ink placeholder:text-hint focus-visible:border-brand" />
           <p className="text-sm leading-snug text-muted">{cheer ? `Nice, ${cleanName(typed).trim().split(' ')[0]}! Yours comes with a link anyone can check.` : 'Yours comes with a link anyone can check.'} <span className="whitespace-nowrap">A sample: nothing is saved.</span></p>
         </div>
       </div>
@@ -1132,7 +1132,7 @@ function OpportunitiesSection() {
       <m.div {...reveal()} className="flex flex-col items-center gap-6">
         <Fluid className="w-full rounded-3xl p-3 shadow-card sm:p-8 lg:p-10"><OpportunitiesDemo cards={example ? exampleListings : real} example={example} /></Fluid>
         {example && <p className="text-center text-sm text-muted">These are examples. Real, checked opportunities show up here as we add them.</p>}
-        <Link to={loggedIn ? '/opportunities' : '/signup'} className="btn-blue h-14 text-lg sm:w-auto sm:px-10">Explore opportunities</Link>
+        <Link to={loggedIn ? '/opportunities' : '/signup'} className="btn-main h-14 text-lg sm:w-auto sm:px-10">Explore opportunities</Link>
       </m.div>
     </Section>
   )
@@ -1163,7 +1163,7 @@ function TryQuestion() {
               </label>
             ))}
           </fieldset>
-          {!checked && <button type="submit" disabled={picked === null} className="btn-blue">Check my answer</button>}
+          {!checked && <button type="submit" disabled={picked === null} className="btn-main">Check my answer</button>}
           {checked && (
             <div role="status" className="flex flex-col gap-3">
               <p className={`flex items-center gap-2 rounded-xl p-3 text-base font-semibold ${right ? 'bg-sky text-link' : 'bg-danger-tint text-danger-text'}`}>
@@ -1171,7 +1171,7 @@ function TryQuestion() {
               </p>
               <p className="leading-relaxed text-muted">{q.explanation}</p>
               <p className="font-heading text-lg font-semibold">Want more? It's free to start.</p>
-              <Link to="/signup" className="btn-blue">Start learning free</Link>
+              <Link to="/signup" className="btn-main">Start learning free</Link>
               <button type="button" onClick={() => { setPicked(null); setChecked(false) }} className="link self-start">Try again</button>
             </div>
           )}
@@ -1221,7 +1221,7 @@ function TryLesson() {
         <div className="card flex flex-col gap-3 lg:p-6">
           <h3 className="h2">{ended ? 'Nice one! That was Lesson 1.' : 'Like what you see?'}</h3>
           <p className="leading-relaxed text-muted">To take the quick check, save your progress or open Lesson&nbsp;2, you'll need a free account. It only takes a minute.</p>
-          <Link to="/signup" className="btn-blue">Start learning free</Link>
+          <Link to="/signup" className="btn-main">Start learning free</Link>
         </div>
       </div>
     </Section>
@@ -1268,7 +1268,7 @@ export default function Welcome() {
           <div className="flex items-center gap-0.5 sm:gap-2">
             <ThemeToggle />
             <Link to="/signup?mode=in" className="link px-2 text-[15px] whitespace-nowrap max-[359px]:hidden sm:px-3">Sign in</Link>
-            <Link to="/signup" className="btn-blue h-11 min-h-11 w-auto px-4 text-[15px] whitespace-nowrap sm:px-5">Start free</Link>
+            <Link to="/signup" className="btn-main h-11 min-h-11 w-auto px-4 text-[15px] whitespace-nowrap sm:px-5">Start free</Link>
           </div>
         </div>
       </header>
@@ -1278,7 +1278,7 @@ export default function Welcome() {
           <m.h1 {...enter(0.05)} className="display max-w-3xl">Learn machine learning, one small step at&nbsp;a&nbsp;time.</m.h1>
           <m.p {...enter(0.15)} className="lead mt-3 text-balance">Short video lessons, a friendly helper called Steppy and three real projects for your portfolio. Free to start, and it works on your phone.</m.p>
           <m.div {...enter(0.25)} className="mt-6 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-            <Link to="/signup" className="btn-blue h-14 text-lg sm:w-auto sm:px-10">Start learning free</Link>
+            <Link to="/signup" className="btn-main h-14 text-lg sm:w-auto sm:px-10">Start learning free</Link>
             <Link to="/signup?mode=in" className="btn-outline h-14 text-lg sm:w-auto sm:px-8">I have an account</Link>
           </m.div>
         </div>
@@ -1324,7 +1324,7 @@ export default function Welcome() {
         </div>
       </section>
 
-      <footer className="bg-night py-10 text-sm text-onblue">
+      <footer className="bg-night py-10 text-sm text-onnavy">
         <div className="wrap flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <Logo light />
           <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-1">
