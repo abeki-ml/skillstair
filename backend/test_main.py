@@ -2,6 +2,7 @@ import os
 import tempfile
 from pathlib import Path
 
+import time
 import pytest
 
 # Test settings: a throwaway database, no real keys. Set before importing the app.
@@ -2069,100 +2070,38 @@ def test_seed_poster_step_never_stops_the_seed(tmp_path):
     assert note  # it says something, and nothing was raised
 
 
-# ---------- "Does this email have an account?" (sign-up and sign-in screens) ----------
+# ---------- Name and photo from the login (Google) ----------
 
-# Clears the memory of the rate limiter between tests
-@pytest.fixture
-def fresh_email_limits():
-    main.email_asks.clear()
-    yield
-    main.email_asks.clear()
+# What Supabase puts in a Google login
+def google_claims(user_id, fresh=True, **meta):
+    return {"sub": user_id, "user_metadata": {"full_name": "Ada Obi", "picture": "https://lh3.googleusercontent.com/a/ada", **meta},
+            "amr": [{"method": "oauth", "timestamp": time.time() - (10 if fresh else 3600)}]}
 
 
-# Asks the backend about one email, as a signed-out visitor (no login token is needed or sent)
-def ask_email(email, ip="1.2.3.4"):
-    return TestClient(app).post("/api/auth/email-status", json={"email": email}, headers={"X-Forwarded-For": ip})
-
-
-# The three answers come from the lookup; a signed-out visitor may ask
-def test_email_status_answers(monkeypatch, fresh_email_limits):
-    answers = {"a@example.com": "confirmed", "b@example.com": "unconfirmed", "c@example.com": "none"}
-    monkeypatch.setattr(main, "account_status", lambda db, email: answers[email])
-    assert [ask_email(email).json() for email in answers] == [{"status": "confirmed"}, {"status": "unconfirmed"}, {"status": "none"}]
-    assert ask_email("  A@Example.COM ").json() == {"status": "confirmed"}  # spaces and capital letters do not matter
-
-
-# The real lookup reads Supabase's users table; SQLite has no such table, so we make a small one to test the SQL itself.
-# When the lookup cannot work at all, the answer is "unknown" (the screens then just send the code, as before).
-def test_email_lookup_sql_and_fallback():
+# A new Google user gets their Google name and photo; an email sign-up has a name and no photo; an http (not https) photo is ignored
+def test_new_profile_takes_name_and_photo_from_the_login():
     with SessionLocal() as db:
-        assert main.account_status(db, "a@example.com") == "unknown"  # no "auth.users" table here
-        db.execute(text("ATTACH DATABASE ':memory:' AS auth"))
-        db.execute(text("CREATE TABLE auth.users (email TEXT, email_confirmed_at TEXT)"))
-        db.execute(text("INSERT INTO auth.users VALUES ('Done@Example.com', '2026-01-01'), ('half@example.com', NULL)"))
-        assert main.account_status(db, "done@example.com") == "confirmed"  # the capital letters in the table do not matter
-        assert main.account_status(db, "half@example.com") == "unconfirmed"
-        assert main.account_status(db, "nobody@example.com") == "none"
+        google = current_user(google_claims("g-new"), db)
+        assert (google.full_name, google.avatar_url) == ("Ada Obi", "https://lh3.googleusercontent.com/a/ada")
+        plain = current_user({"sub": "e-new", "user_metadata": {"full_name": "Bola Ade"}}, db)
+        assert (plain.full_name, plain.avatar_url) == ("Bola Ade", "")
+        sneaky = current_user(google_claims("g-http", picture="http://example.com/x.png"), db)
+        assert sneaky.avatar_url == ""
 
 
-# A wrong-looking email is refused and does not count as an answer about anyone
-def test_email_status_rejects_bad_emails(fresh_email_limits):
-    for bad in ["", "no-at-sign", "a@b", "two words@example.com", "a@@example.com"]:
-        assert ask_email(bad).status_code == 400
-    assert TestClient(app).post("/api/auth/email-status", json={"email": "x" * 300 + "@example.com"}).status_code == 422
-
-
-# 5 asks a minute for one email (from any address): the 6th is refused with a friendly message and a wait time
-def test_email_status_limit_per_email(monkeypatch, fresh_email_limits):
-    monkeypatch.setattr(main, "account_status", lambda db, email: "none")
-    assert all(ask_email("one@example.com", ip=f"9.9.9.{n}").status_code == 200 for n in range(5))
-    refused = ask_email("one@example.com", ip="9.9.9.99")
-    assert refused.status_code == 429 and "Too many tries" in refused.json()["detail"] and "minute" in refused.json()["detail"]
-    assert 0 < int(refused.headers["retry-after"]) <= 60
-    assert ask_email("two@example.com", ip="9.9.9.99").status_code == 200  # another email is fine
-
-
-# 5 asks a minute from one IP address, whatever emails they try (so nobody can go down a list of emails)
-def test_email_status_limit_per_ip(monkeypatch, fresh_email_limits):
-    monkeypatch.setattr(main, "account_status", lambda db, email: "none")
-    assert all(ask_email(f"person{n}@example.com", ip="5.5.5.5").status_code == 200 for n in range(5))
-    assert ask_email("person99@example.com", ip="5.5.5.5").status_code == 429
-    assert ask_email("person99@example.com", ip="6.6.6.6").status_code == 200  # someone else
-
-
-# The limits use the clock: after a minute 5 more are allowed, and the hour limit (30) stops a slow list-walker
-def test_email_limit_windows():
-    main.email_asks.clear()
-    assert [main.seconds_to_wait("k", at=1000 + n) for n in range(5)] == [0] * 5
-    wait = main.seconds_to_wait("k", at=1010)
-    assert 45 <= wait <= 50  # the oldest of the 5 was at 1000 and counts for 60 seconds
-    assert main.seconds_to_wait("k", at=1061) == 0  # a minute later it works again
-    main.email_asks.clear()
-    allowed = sum(main.seconds_to_wait("slow", at=n * 13) == 0 for n in range(40))  # one ask every 13 seconds: under 5 a minute, but 4.6 a minute is over 30 an hour
-    assert allowed == 30 and main.seconds_to_wait("slow", at=40 * 13) > 60
-    main.email_asks.clear()
-
-
-# A refused ask is not written down, so waiting the time told always works
-def test_refused_asks_do_not_extend_the_wait():
-    main.email_asks.clear()
-    for n in range(5):
-        main.seconds_to_wait("k", at=1000 + n)
-    for n in range(20):
-        main.seconds_to_wait("k", at=1010 + n)  # keeps asking while refused
-    assert main.seconds_to_wait("k", at=1061) == 0
-    main.email_asks.clear()
-
-
-# Only the END of X-Forwarded-For counts (what Render saw); a faked first part changes nothing
-def test_client_ip_cannot_be_faked(monkeypatch, fresh_email_limits):
-    monkeypatch.setattr(main, "account_status", lambda db, email: "none")
-    for n in range(5):
-        assert TestClient(app).post("/api/auth/email-status", json={"email": f"p{n}@example.com"}, headers={"X-Forwarded-For": f"fake-{n}, 7.7.7.7"}).status_code == 200
-    assert TestClient(app).post("/api/auth/email-status", json={"email": "p9@example.com"}, headers={"X-Forwarded-For": "fake-9, 7.7.7.7"}).status_code == 429
-
-
-# The answer is about ONE email only: nothing else about the account (no name, no id) is sent
-def test_email_status_gives_nothing_else(monkeypatch, fresh_email_limits):
-    monkeypatch.setattr(main, "account_status", lambda db, email: "confirmed")
-    assert set(ask_email("a@example.com").json()) == {"status"}
+# A learner who already has a name keeps it. An empty photo is filled right after a Google sign-in (the linked-account case), but not by an old login,
+# and a photo the learner removed does not come back later.
+def test_existing_profile_only_fills_what_is_empty():
+    with SessionLocal() as db:
+        db.add(Profile(id="linked", full_name="Chidi Okeke", avatar_url=""))
+        db.commit()
+        old = current_user(google_claims("linked", fresh=False), db)
+        assert (old.full_name, old.avatar_url) == ("Chidi Okeke", "")  # an old login does not give a photo
+        fresh = current_user(google_claims("linked"), db)
+        assert (fresh.full_name, fresh.avatar_url) == ("Chidi Okeke", "https://lh3.googleusercontent.com/a/ada")  # name kept, photo filled
+        fresh.avatar_url = ""  # the learner removes the photo...
+        db.commit()
+        assert current_user(google_claims("linked", fresh=False), db).avatar_url == ""  # ...and it stays removed
+        db.add(Profile(id="no-name-yet", full_name="", avatar_url=""))
+        db.commit()
+        assert current_user({"sub": "no-name-yet", "user_metadata": {"full_name": "Dayo Bello"}}, db).full_name == "Dayo Bello"

@@ -112,16 +112,6 @@ export function glue(text: string) {
     .replace(/\bof (\d)/g, 'of\u00a0$1')
 }
 
-// Turns Supabase error words into friendly sentences
-function friendly(message: string) {
-  if (message.includes('Invalid login')) return "That email and password don't match. Try again?"
-  if (message.includes('already registered')) return 'You already have an account with this email. Try signing in instead.'
-  if (message.includes('at least')) return 'Your password needs at least 8 characters.'
-  if (message.includes('not confirmed')) return 'Check your inbox first. We sent you an email to confirm your address.'
-  if (message.includes('fetch')) return 'Hmm, your internet dropped. Check your connection and try again.'
-  return 'Hmm, something went wrong on our side. Try again in a moment.'
-}
-
 // Asks Supabase's login service. A problem comes back as an Error with the answer's words and its status (0 = could not reach it).
 async function authCall(method: string, path: string, body?: unknown, bearer = ''): Promise<Row> {
   let response: Response
@@ -135,7 +125,7 @@ async function authCall(method: string, path: string, body?: unknown, bearer = '
     throw Object.assign(new Error('fetch failed'), { status: 0 })
   }
   const answer = await response.json().catch(() => ({}))
-  if (!response.ok) throw Object.assign(new Error(answer.msg || answer.message || answer.error_description || answer.error || ''), { status: response.status })
+  if (!response.ok) throw Object.assign(new Error(answer.msg || answer.message || answer.error_description || answer.error || ''), { status: response.status, code: String(answer.error_code ?? answer.code ?? '') })
   return answer
 }
 
@@ -149,8 +139,12 @@ function readSession(): Session | null {
   }
 }
 
+// True when a login is saved on this device
+export const hasLogin = () => readSession() !== null
+
 // Saves a new login (or forgets it with null), plans the renewal a little before it runs out, and tells whoever is listening
 function keepSession(session: Session | null) {
+  if (session) sessionStorage.removeItem('signedOutForSafety')
   if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session))
   else localStorage.removeItem(SESSION_KEY)
   window.clearTimeout(refreshTimer)
@@ -179,6 +173,7 @@ export function getSession(): Promise<Session | null> {
       (error) => {
         // Supabase said no (the login is over): sign out here. If we just could not reach it, keep the old login.
         if (error.status >= 400 && error.status < 500) {
+          sessionStorage.setItem('signedOutForSafety', '1')
           keepSession(null)
           return null
         }
@@ -216,88 +211,140 @@ async function sessionFromLink() {
 window.addEventListener('storage', (e) => e.key === SESSION_KEY && sessionListeners.forEach((listen) => listen(readSession())))
 document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && getSession().catch(() => undefined))
 
-// ---------- Sign in with a 6-digit code (Supabase "email OTP") ----------
+// ---------- Sign up, sign in, Google and reset password (Supabase Auth) ----------
 
-// How many digits the code has. In Supabase: Authentication > Providers > Email > "Email OTP Length" must be 6 (see docs/email-templates/README.md).
+// How many digits the sign-up code has. In Supabase: Authentication > Providers > Email > "Email OTP Length" must be 6 (see docs/email-templates/README.md).
 export const CODE_LENGTH = 6
-// How long a code works. In Supabase, "Email OTP Expiration" is set to the same time (600 seconds = 10 minutes). Supabase answers "expired" and "wrong"
+// How long a code works. In Supabase, "Email OTP Expiration" is set to the same time (3600 seconds = 1 hour). Supabase answers "expired" and "wrong"
 // with the same words, so we know a code is "expired" only because this much time passed since we sent it.
-export const CODE_MINUTES = 10
+export const CODE_MINUTES = 60
 // The learner may ask for a new code after this many seconds, and for at most this many codes in one visit
 export const RESEND_SECONDS = 60
 export const MAX_CODES = 5
+// The passwords are at least this long (Supabase: Authentication > Sign In / Providers > Email > "Minimum password length" is set to the same number)
+export const PASSWORD_MIN = 8
 
-// What went wrong with a code, in words the learner can act on. `kind` tells the screen what to do next.
-export type CodeProblem = Error & { kind: 'wrong' | 'expired' | 'wait' | 'noaccount' | 'offline' | 'other'; seconds: number }
+// Where the "Terms" and "Privacy Policy" words on the sign-up screen lead. Skillstair has no such pages yet, so both are empty and the words are not links.
+// When you have the pages, write their addresses here (for example '/terms') and the words become links.
+export const LEGAL_LINKS = { terms: '', privacy: '' }
 
-// Makes a CodeProblem
-function codeProblem(kind: CodeProblem['kind'], message: string, seconds = 0) {
-  return Object.assign(new Error(message), { kind, seconds }) as CodeProblem
+// What went wrong, in words the learner can act on. `kind` tells the screen what to do next.
+export type AuthProblem = Error & { kind: 'wrong' | 'expired' | 'wait' | 'unconfirmed' | 'weak' | 'offline' | 'other'; seconds: number }
+
+// Makes an AuthProblem
+function authProblem(kind: AuthProblem['kind'], message: string, seconds = 0) {
+  return Object.assign(new Error(message), { kind, seconds }) as AuthProblem
 }
 
-// Turns Supabase's answer to "send a code" into a CodeProblem
-function sendProblem(error: Error & { status?: number }) {
+// Turns a failed Supabase call into an AuthProblem. The same friendly words are used for every call, so they never differ from screen to screen.
+function problemFrom(error: Error & { status?: number; code?: string }, doing: string) {
   const said = error.message.toLowerCase()
-  if (error.status === 0) return codeProblem('offline', 'Hmm, your internet dropped. Check your connection and try again.')
-  if (error.status === 429) {
-    const seconds = Number(said.match(/(\d+) seconds?/)?.[1]) || RESEND_SECONDS
-    return codeProblem('wait', `Please wait ${seconds} seconds before asking for another code.`, seconds)
+  if (error.status === 0) return authProblem('offline', 'Hmm, your internet dropped. Check your connection and try again.')
+  if (error.status === 429 || error.code === 'over_email_send_rate_limit' || error.code === 'over_request_rate_limit') {
+    const seconds = Number(said.match(/(\d+) seconds?/)?.[1]) || 60
+    return authProblem('wait', 'Too many tries. Please wait a minute, then try again.', seconds)
   }
-  if (said.includes('signups not allowed') || said.includes('not found')) return codeProblem('noaccount', "We couldn't find an account with that email.")
-  if (said.includes('valid email') || said.includes('invalid format')) return codeProblem('other', 'That email does not look right. Check it and try again.')
-  return codeProblem('other', "Hmm, we couldn't send the code. Try again in a moment.")
+  if (error.code === 'weak_password' || said.includes('at least') || said.includes('password should')) return authProblem('weak', `Your password needs at least ${PASSWORD_MIN} characters.`)
+  if (said.includes('valid email') || said.includes('invalid format')) return authProblem('other', 'That email does not look right. Check it and try again.')
+  return authProblem('other', `Hmm, we couldn't ${doing}. Try again in a moment.`)
 }
 
-// Sends a 6-digit code to the email. With a name it is a sign-up (an account is made when there is none); without a name it is a sign-in (no account is made).
-export async function sendCode(email: string, name?: string) {
+// Common typos in the end of an email address, and what the person most likely meant
+const EMAIL_FIXES: Record<string, string> = {
+  'gmial.com': 'gmail.com', 'gmal.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gmail.con': 'gmail.com', 'gmail.cm': 'gmail.com', 'gmail.om': 'gmail.com', 'gmail.comm': 'gmail.com', 'gamil.com': 'gmail.com', 'gnail.com': 'gmail.com',
+  'yaho.com': 'yahoo.com', 'yahooo.com': 'yahoo.com', 'yahoo.con': 'yahoo.com', 'yhoo.com': 'yahoo.com', 'yahoo.cm': 'yahoo.com',
+  'hotmal.com': 'hotmail.com', 'hotmail.con': 'hotmail.com', 'hotmial.com': 'hotmail.com', 'outlok.com': 'outlook.com', 'outlook.con': 'outlook.com', 'icloud.con': 'icloud.com', 'icoud.com': 'icloud.com',
+}
+
+// An email with an obvious typo in its ending gives the fixed email back ("ada@gmial.com" -> "ada@gmail.com"). Empty text when it looks fine.
+export function suggestEmail(email: string) {
+  const clean = email.trim().toLowerCase()
+  const at = clean.lastIndexOf('@')
+  if (at < 1) return ''
+  const fixed = EMAIL_FIXES[clean.slice(at + 1)]
+  return fixed ? `${clean.slice(0, at)}@${fixed}` : ''
+}
+
+// Sign up with a name, an email and a password. Supabase emails a 6-digit code ("Confirm signup" template).
+// Answers: "code" (the code was sent), "exists" (Supabase gave a pretend user with no identities: this email already has an account, so no email was sent)
+// or "signedin" (only when Supabase's "Confirm email" is switched off).
+export async function signUp(name: string, email: string, password: string): Promise<'code' | 'exists' | 'signedin'> {
   try {
-    await authCall('POST', '/otp', { email, create_user: name !== undefined, ...(name ? { data: { full_name: name } } : {}) })
+    const answer = await authCall('POST', '/signup', { email, password, data: { full_name: name } })
+    if (answer.access_token) {
+      keepSession(sessionFrom(answer))
+      return 'signedin'
+    }
+    const identities = answer.identities ?? answer.user?.identities
+    return Array.isArray(identities) && identities.length === 0 ? 'exists' : 'code'
   } catch (err) {
-    throw sendProblem(err as Error & { status?: number })
+    const error = err as Error & { status?: number }
+    if (error.message.toLowerCase().includes('already registered')) return 'exists'
+    throw problemFrom(error, 'create your account')
   }
 }
 
-// What our backend says about an email: a confirmed account, a sign-up that was started but never finished ("unconfirmed"), or no account ("none").
-// "unknown" means the check did not work (no internet to our server, or it could not look): the screen then simply sends the code, as before.
-// Too many asks (5 a minute, 30 an hour) throws a CodeProblem of kind "wait" with a friendly message.
-export type EmailStatus = 'confirmed' | 'unconfirmed' | 'none' | 'unknown'
-export async function emailStatus(email: string): Promise<EmailStatus> {
-  let response: Response
+// Sends the sign-up code again
+export async function resendCode(email: string) {
   try {
-    response = await fetch(API + '/api/auth/email-status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) })
-  } catch {
-    return 'unknown'
+    await authCall('POST', '/resend', { type: 'signup', email })
+  } catch (err) {
+    throw problemFrom(err as Error & { status?: number }, 'send the code')
   }
-  if (response.status === 429) {
-    const problem = await response.json().catch(() => ({}))
-    throw codeProblem('wait', typeof problem.detail === 'string' ? problem.detail : 'Too many tries. Wait a minute, then try again.', 60)
-  }
-  if (!response.ok) return 'unknown'
-  const found = (await response.json().catch(() => ({}))).status
-  return found === 'confirmed' || found === 'unconfirmed' || found === 'none' ? found : 'unknown'
 }
 
 // Checks the code the learner typed. When it is right, the learner is signed in. `sentAt` is when we sent it (to tell "wrong" from "expired").
 export async function checkCode(email: string, code: string, sentAt: number) {
   clearCache()
   try {
-    keepSession(sessionFrom(await authCall('POST', '/verify', { type: 'email', email, token: code })))
+    keepSession(sessionFrom(await authCall('POST', '/verify', { type: 'signup', email, token: code })))
   } catch (err) {
     const status = (err as { status?: number }).status
-    if (status === 0) throw codeProblem('offline', 'Hmm, your internet dropped. Check your connection and try again.')
-    if (status === 429) throw codeProblem('wait', 'Too many tries. Wait a minute, then try again.', 60)
-    if (Date.now() - sentAt > CODE_MINUTES * 60_000) throw codeProblem('expired', "This code has expired. We've sent you a new one.")
-    throw codeProblem('wrong', "That code isn't right. Try again?")
+    if (status === 0 || status === 429) throw problemFrom(err as Error & { status?: number }, 'check the code')
+    if (Date.now() - sentAt > CODE_MINUTES * 60_000) throw authProblem('expired', "This code has expired. We've sent you a new one.")
+    throw authProblem('wrong', "That code isn't right. Try again?")
   }
 }
 
+// Sign in with an email and a password. Supabase never says which of the two is wrong, and neither do we.
+// An account whose email was never confirmed (right password, no code used) gets the kind "unconfirmed": the screen then sends a new code.
 export async function signIn(email: string, password: string) {
   clearCache()
   try {
     keepSession(sessionFrom(await authCall('POST', '/token?grant_type=password', { email, password })))
   } catch (err) {
-    throw new Error(friendly((err as Error).message))
+    const error = err as Error & { status?: number; code?: string }
+    if (error.code === 'email_not_confirmed' || error.message.toLowerCase().includes('not confirmed')) throw authProblem('unconfirmed', "Looks like you didn't finish signing up. We've sent you a new code.")
+    if (error.status === 400 || error.status === 401 || error.status === 422) throw authProblem('wrong', "That email and password don't match. Try again or reset your password.")
+    throw problemFrom(error, 'sign you in')
   }
+}
+
+// ---- Continue with Google ----
+
+// The way back from Google: Supabase sends the learner to /signup with the login after the "#" (or an error in the "#" or after the "?").
+// We write down that we sent them to Google, so we only treat the way back as a Google return when we really did.
+const queryParams = new URLSearchParams(window.location.search)
+const returnedError = linkParams.get('error') || queryParams.get('error') || ''
+export const googleReturn = sessionStorage.getItem('googlePending') === '1' && Boolean(linkParams.get('access_token') || returnedError)
+// A problem in the address: the person said no at Google ("cancelled"), something else went wrong ("failed"), or an email link is old ("link")
+export const returnProblem: '' | 'cancelled' | 'failed' | 'link' = !returnedError ? '' : !googleReturn ? 'link' : returnedError === 'access_denied' ? 'cancelled' : 'failed'
+
+// Forgets that we sent the learner to Google, and cleans the error out of the address
+export function finishReturn() {
+  sessionStorage.removeItem('googlePending')
+  if (returnedError) window.history.replaceState(null, '', window.location.pathname)
+}
+
+// Sends the whole page to Google (through Supabase). Google brings the learner back to /signup.
+export function googleSignIn() {
+  sessionStorage.setItem('googlePending', '1')
+  window.location.assign(`${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(`${window.location.origin}/signup`)}`)
+}
+
+// True when the learner was signed out because the login ran out (not when they pressed "Sign out"). The note goes away at the next sign in.
+export function signedOutForSafety() {
+  return sessionStorage.getItem('signedOutForSafety') === '1'
 }
 
 export async function signOut() {
@@ -309,12 +356,12 @@ export async function signOut() {
   keepSession(null)
 }
 
-// Sends the "reset your password" email
+// Sends the "reset your password" email (a link that opens "Choose a new password")
 export async function resetPassword(email: string) {
   try {
     await authCall('POST', `/recover?redirect_to=${encodeURIComponent(`${window.location.origin}/signup`)}`, { email })
   } catch (err) {
-    throw new Error(friendly((err as Error).message))
+    throw problemFrom(err as Error & { status?: number }, 'send the email')
   }
 }
 
@@ -324,7 +371,7 @@ export async function setNewPassword(password: string) {
   try {
     await authCall('PUT', '/user', { password }, session?.access_token ?? '')
   } catch (err) {
-    throw new Error(friendly((err as Error).message))
+    throw problemFrom(err as Error & { status?: number }, 'save your new password')
   }
 }
 
@@ -407,6 +454,11 @@ async function call(method: string, path: string, body?: unknown) {
     throw new Error(navigator.onLine ? NETWORK_PROBLEM : OFFLINE_PROBLEM)
   }
   if (!response.ok) {
+    // Our backend says the login is not good any more (it ran out): sign out here, and the app sends the learner to sign in, then back to this page
+    if (response.status === 401 && token) {
+      sessionStorage.setItem('signedOutForSafety', '1')
+      keepSession(null)
+    }
     const problem = await response.json().catch(() => ({}))
     throw new Error(typeof problem.detail === 'string' ? problem.detail : 'Hmm, something went wrong. Try again in a moment.')
   }

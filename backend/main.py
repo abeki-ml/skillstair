@@ -2,7 +2,6 @@ from contextlib import asynccontextmanager
 from contextvars import ContextVar
 import re
 import secrets
-import threading
 import time
 from datetime import date, timedelta
 from math import ceil
@@ -15,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import func, or_, text
+from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -120,12 +119,28 @@ def read_token(request: Request):
         raise HTTPException(401, "Your sign-in ran out. Please sign in again.")
 
 
-# Every private route uses this: finds (or creates) the profile of the logged-in user
+# The name and photo a login brings with it. An email sign-up sends "full_name"; Google sends "full_name" or "name" and "avatar_url" or "picture".
+# The photo must be a web address (https) and not too long; anything else is ignored.
+def identity_of(claims: dict):
+    meta = claims.get("user_metadata") or {}
+    name = str(meta.get("full_name") or meta.get("name") or "").strip()[:120]
+    photo = str(meta.get("avatar_url") or meta.get("picture") or "")
+    return name, photo if photo.startswith("https://") and len(photo) <= 500 else ""
+
+
+# True when this login came from Google (Supabase writes how the learner signed in in "amr") in the last 5 minutes
+def just_signed_in_with_google(claims: dict):
+    return any(step.get("method") == "oauth" and time.time() - float(step.get("timestamp") or 0) < 300 for step in claims.get("amr") or [] if isinstance(step, dict))
+
+
+# Every private route uses this: finds (or creates) the profile of the logged-in user.
+# A new profile takes the name and photo from the login (this is how a Google name and photo arrive). An existing profile only fills an EMPTY name, and an empty photo
+# only right after a Google sign-in (so a learner who removed their photo does not get it back later).
 def current_user(claims: dict = Depends(read_token), db: Session = Depends(get_db)):
     profile = db.get(Profile, claims["sub"])
+    name, photo = identity_of(claims)
     if not profile:
-        name = (claims.get("user_metadata") or {}).get("full_name", "")
-        profile = Profile(id=claims["sub"], full_name=name)
+        profile = Profile(id=claims["sub"], full_name=name, avatar_url=photo)
         db.add(profile)
         try:
             db.commit()
@@ -133,6 +148,10 @@ def current_user(claims: dict = Depends(read_token), db: Session = Depends(get_d
             # Another request from the same new learner made the profile a moment ago: use that one
             db.rollback()
             profile = db.get(Profile, claims["sub"])
+    elif (name and not profile.full_name) or (photo and not profile.avatar_url and just_signed_in_with_google(claims)):
+        profile.full_name = profile.full_name or name
+        profile.avatar_url = profile.avatar_url or (photo if just_signed_in_with_google(claims) else "")
+        db.commit()
     return profile
 
 
@@ -141,65 +160,6 @@ def admin_user(user: Profile = Depends(current_user)):
     if not is_admin_now(user):
         raise HTTPException(403, "Only admins can open this." if not user.is_admin else "Only admins can open this. You're viewing as a learner, so switch back in your profile menu.")
     return user
-
-
-# ---------- Does this email already have an account? (the sign-up and sign-in screens ask this before they send a code) ----------
-
-# At most this many asks from one address: (seconds, how many). So 5 in one minute and 30 in one hour, for each IP address and for each email.
-EMAIL_ASK_LIMITS = [(60, 5), (3600, 30)]
-email_asks: dict[str, list[float]] = {}  # "ip:1.2.3.4" or "email:a@b.c" -> the times of its latest asks (kept in memory; a restart forgets them)
-email_asks_lock = threading.Lock()
-
-
-# Writes down one ask for `key`. Returns 0 when it is allowed, or how many seconds the person must wait (a refused ask is NOT written down, so waiting always works).
-def seconds_to_wait(key: str, at: float | None = None):
-    at = time.time() if at is None else at
-    longest = max(seconds for seconds, _ in EMAIL_ASK_LIMITS)
-    with email_asks_lock:
-        if len(email_asks) > 5000:  # forget the people who have not asked for an hour, so the memory never grows forever
-            for old in [k for k, times in email_asks.items() if not times or times[-1] < at - longest]:
-                del email_asks[old]
-        times = [t for t in email_asks.get(key, []) if t > at - longest]
-        wait = 0
-        for seconds, most in EMAIL_ASK_LIMITS:
-            recent = [t for t in times if t > at - seconds]
-            if len(recent) >= most:
-                wait = max(wait, ceil(recent[-most] + seconds - at))
-        email_asks[key] = times if wait else times + [at]
-    return wait
-
-
-# The address of the person asking. Render adds the address it saw at the END of X-Forwarded-For; anything before it was written by the caller (so it can be faked).
-def client_ip(request: Request):
-    parts = [part.strip() for part in request.headers.get("x-forwarded-for", "").split(",") if part.strip()]
-    return parts[-1] if parts else (request.client.host if request.client else "unknown")
-
-
-# Looks the email up in Supabase's own users table (the "auth" schema, which our database login can read). Returns "confirmed", "unconfirmed" (the sign-up was
-# started but the code was never used), "none" or "unknown" (the lookup did not work: the screens then simply send the code, as before).
-def account_status(db: Session, email: str):
-    try:
-        row = db.execute(text("select email_confirmed_at is not null from auth.users where lower(email) = :email limit 1"), {"email": email}).first()
-    except Exception:
-        db.rollback()
-        return "unknown"
-    return "none" if row is None else "confirmed" if row[0] else "unconfirmed"
-
-
-class EmailIn(BaseModel):
-    email: str = Field(max_length=254)
-
-
-# Tells the sign-up and sign-in screens what to say. It never lists users: it answers about ONE email, and only a few times a minute per address and per email.
-@app.post("/api/auth/email-status")
-def email_status(body: EmailIn, request: Request, db: Session = Depends(get_db)):
-    email = body.email.strip().lower()
-    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
-        raise HTTPException(400, "That email does not look right. Check it and try again.")
-    wait = seconds_to_wait(f"ip:{client_ip(request)}") or seconds_to_wait(f"email:{email}")
-    if wait:
-        raise HTTPException(429, "Too many tries. Wait a minute, then try again." if wait <= 60 else f"Too many tries. Please try again in about {ceil(wait / 60)} minutes.", headers={"Retry-After": str(wait)})
-    return {"status": account_status(db, email)}
 
 
 # ---------- Basics ----------

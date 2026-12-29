@@ -41,7 +41,7 @@ backend/
   content.json      ALL lesson content: tracks, modules, chapters, video
                     links, practice tasks, quizzes (Faridat updates it)
   seed.py           loads content.json into the database, then writes frontend/public/course.json
-  migrations/       plain SQL files to run in Supabase by hand (001_speed_indexes.sql; added in the speed job; 002_video_streaming.sql; 003_track_interest.sql, the "Notify me" table, added in the track picker job)
+  migrations/       plain SQL files to run in Supabase by hand (001_speed_indexes.sql; added in the speed job; 002_video_streaming.sql; 003_track_interest.sql, the "Notify me" table, added in the track picker job; 004_fresh_start.sql, a one-time cleanup of the learner tables, added in the sign-up job)
   test_main.py      tests
   requirements.txt
   .env.example      names of the settings needed (no real values)

@@ -149,13 +149,44 @@ The backend already allows exactly `https://skillstair.app` and `https://www.ski
 
 ---
 
-## Step 5. Supabase: allow the new addresses
+## Step 5. Supabase: allow the new addresses and set the sign-in rules
 
 Supabase > **Authentication** > **URL Configuration**:
 - **Site URL**: `https://skillstair.app`
-- **Redirect URLs**: add `https://skillstair.app/**` and `https://www.skillstair.app/**`, and keep `http://localhost:5173/**`.
+- **Redirect URLs**: add `https://skillstair.app/**` and `https://www.skillstair.app/**`, and keep `http://localhost:5173/**`. (Google sign-in and the reset-password email both send people back to `/signup` on these addresses.)
 
-Then do the sign-in-code settings in `docs/email-templates/README.md`: paste the two email templates, set **Email OTP Length** = 6 and **Email OTP Expiration** = 600, and set up **SMTP** (a real email service), because Supabase's built-in sender only sends a couple of emails an hour.
+Then do the sign-up settings and the email wording in `docs/email-templates/README.md`: **Confirm email** On, **Email OTP Length** 6, **Email OTP Expiration** 3600, **Minimum password length** 8, paste the Confirm sign up template, and set up **SMTP** (a real email service), because Supabase's built-in sender only sends a couple of emails an hour.
+
+## Step 5b. Continue with Google (about 20 minutes, free)
+
+You do this once. You need a Google account. **The Google client secret goes only into Supabase's dashboard, never into our code, never into a `.env` file of the website, and never into GitHub.** The website only ever knows the Supabase address; Supabase talks to Google.
+
+**Part 1: Supabase gives you an address to copy**
+1. Supabase > **Authentication** > **Sign In / Providers** > **Google**. Do not turn it on yet.
+2. Copy the **Callback URL (for OAuth)**. It looks like `https://abcdefgh.supabase.co/auth/v1/callback`. Keep this tab open.
+
+**Part 2: Google Cloud**
+3. Go to <https://console.cloud.google.com> and sign in with your Google account.
+4. Top bar > the project name > **New project** > name it `Skillstair` > **Create**. Make sure it is the selected project.
+5. Menu (three lines) > **APIs & Services** > **OAuth consent screen** (newer name: **Google Auth Platform**). Press **Get started**.
+   - **App name**: `Skillstair`. **User support email**: your email.
+   - **Audience**: **External**. **Contact email**: your email. Accept the policy and press **Create**.
+6. **Branding** (left menu): upload the Skillstair logo if you like. Under **Authorized domains** add `skillstair.app` and `supabase.co`. Save.
+7. **Data Access** (left menu) > **Add or remove scopes** > tick `.../auth/userinfo.email`, `.../auth/userinfo.profile` and `openid` > **Update** > **Save**. (These three are the basic ones: Google does not need to review the app.)
+8. **Audience** (left menu) > **Publish app** > confirm, so the status says **In production**. (If it stays on "Testing", only the test users you list can sign in.)
+9. **Clients** (left menu; older name: **Credentials** > **Create credentials** > **OAuth client ID**) > **Create client**:
+   - **Application type**: **Web application**. **Name**: `Skillstair website`.
+   - **Authorized JavaScript origins**: add `https://skillstair.app`, `https://www.skillstair.app` and `http://localhost:5173`.
+   - **Authorized redirect URIs**: **paste the Callback URL you copied from Supabase in step 2** (only that one).
+   - Press **Create**. Google shows a **Client ID** and a **Client secret**. Copy both now (keep the secret private).
+
+**Part 3: Back in Supabase**
+10. Supabase > **Authentication** > **Sign In / Providers** > **Google**: turn it **On**, paste the **Client ID** and the **Client secret**, leave "Skip nonce checks" Off, press **Save**.
+11. Check **Authentication > URL Configuration** (Step 5 above).
+
+**Test it:** open the website, press **Continue with Google**, choose an account. A new person lands on "Choose a track". Someone who already has an account lands on Home with "Welcome back".
+
+**What happens when the same email is used both ways** (from Supabase's own documentation, [Identity Linking](https://supabase.com/docs/guides/auth/auth-identity-linking)): when someone signs in with Google and an account with the same email already exists, Supabase **links** the Google sign-in to that same account (same user id, so the same progress, XP and certificate). Both ways of signing in then work. I could not try this against your real Supabase from here, so please test it once yourself: sign up with email and password, sign out, press **Continue with Google** with the same email, and check you see the same progress. Two cautions: (a) the linking only happens when the email addresses match, so someone who uses a different Google email gets a separate, new account; (b) keep **Allow unverified email sign-ins** Off. An email-and-password account that was never confirmed (the code never typed) is replaced when the same email signs in with Google: Supabase removes the unconfirmed one, so nobody can take over an address by signing up with it first.
 
 ## Step 6. R2: allow the new addresses (for "Download for offline" and captions)
 
@@ -179,7 +210,7 @@ The live database is your Supabase project, the same one you use on your compute
 - [ ] `https://skillstair.app` opens the Welcome screen.
 - [ ] `https://www.skillstair.app` jumps to `https://skillstair.app`.
 - [ ] Reload `https://skillstair.app/learn` (or any inner address): the app opens, not a "not found" page.
-- [ ] Sign up and sign in work: the 6-digit code email arrives and the code is accepted. (If the password-reset email opens a wrong address, fix Step 5. If no code arrives, check SMTP in `docs/email-templates/README.md`.)
+- [ ] Sign up works: the 6-digit code email arrives and the code is accepted. Sign in with the password works. "Forgot your password?" sends a link that opens "Choose a new password". Continue with Google works (Step 5b). (If the password-reset email opens a wrong address, fix Step 5. If no code arrives, check SMTP in `docs/email-templates/README.md`.)
 - [ ] Choose a track, open a lesson, the video plays.
 - [ ] Ask Steppy a question (the AI answers).
 - [ ] "Download for offline" works (if not: Step 6).
@@ -199,7 +230,11 @@ The live database is your Supabase project, the same one you use on your compute
 | Deploy fails with "name" or "assets directory" errors | the Worker is named `skillstair`; the build command ran (`dist` exists) |
 | Blank page after a deploy | hard refresh; if it stays, tell me what the console (F12) says |
 
-## Check: the sign-up and sign-in email check (optional, 1 minute)
+## Start fresh: delete every account (only when you want a clean start)
 
-The sign-up and sign-in screens ask the backend whether an email already has an account (`POST /api/auth/email-status`). The backend reads Supabase's `auth.users` table with the same database login as `DATABASE_URL`. In Supabase > **SQL Editor** run `select email_confirmed_at is not null from auth.users limit 1;`: if it shows a result, the check works. If it says "permission denied", nothing breaks: the check answers "unknown" and the screens send the code as before, just without the friendly cards. The check is limited to 5 asks a minute and 30 an hour per IP address and per email (kept in the server's memory).
+Deleting users removes only the **login** (Supabase's `auth.users`). Our own tables (profiles, progress, quiz attempts, XP, goals, certificates, saved opportunities, notify-me, chat history) have **no link to `auth.users`**, so they are **not** cleaned automatically. The photos in the `avatars` bucket are not removed either. Lessons, quizzes, projects and opportunities are never touched. Do it in this order:
 
+1. **Our tables first:** Supabase > **SQL Editor** > New query > paste `backend/migrations/004_fresh_start.sql` (read the line-by-line comments inside it first) > Run. It is made so you can run it again safely.
+2. **The photos:** Supabase > **Storage** > bucket `avatars` > tick all the folders > **Delete**. (Deleting rows with SQL would leave the picture files behind, so use the dashboard.)
+3. **The logins:** Supabase > **Authentication** > **Users** > tick the box at the top of the list (select all) > **Delete users** > confirm. (Or in the SQL editor: `delete from auth.users;`.)
+4. **Your own admin account:** sign up again with the website, then make yourself admin (README, "Supabase setup", step 5).
