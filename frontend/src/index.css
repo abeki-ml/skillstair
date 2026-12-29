@@ -649,6 +649,80 @@ video::cue {
 }
 
 
+/* ===== The sign-up page's warm panel (laptop side panel and phone header): cream to peach with a soft orange glow. Dark mode: deep navy card to a brown-orange glow.
+   Steppy hops up the stairs one step at a time, cheers at the top, then hops back down (7 seconds, then again).
+   Only transform and opacity move. With "reduce motion" he just stands on the middle step. SignUp.tsx pauses it when the tab is hidden (data-paused). */
+.warm {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid #e2e6ef;
+  color: #0b1533;
+  background:
+    radial-gradient(70% 55% at 88% 100%, rgb(249 115 22 / 0.3), transparent 70%),
+    radial-gradient(50% 40% at 0% 0%, rgb(249 115 22 / 0.12), transparent 70%),
+    linear-gradient(160deg, #fafaf8 0%, #ffedd5 100%);
+}
+:root.dark .warm {
+  border-color: #26314f;
+  color: #e7ecf7;
+  background:
+    radial-gradient(70% 55% at 88% 100%, rgb(194 90 20 / 0.42), transparent 70%),
+    radial-gradient(50% 40% at 0% 0%, rgb(249 115 22 / 0.1), transparent 70%),
+    linear-gradient(160deg, #131c33 0%, #2a1b16 100%);
+}
+.hop-rider {
+  transform: translate3d(124px, -104px, 0);
+}
+.hop-cheer {
+  opacity: 0;
+}
+@keyframes hop-path {
+  0%, 6% { transform: translate3d(-12px, -40px, 0); }
+  8.5% { transform: translate3d(22px, -94px, 0); }
+  11%, 16% { transform: translate3d(56px, -72px, 0); }
+  18.5% { transform: translate3d(90px, -126px, 0); }
+  21%, 26% { transform: translate3d(124px, -104px, 0); }
+  28.5% { transform: translate3d(158px, -158px, 0); }
+  31%, 36% { transform: translate3d(192px, -136px, 0); }
+  38.5% { transform: translate3d(226px, -190px, 0); }
+  41%, 62% { transform: translate3d(260px, -168px, 0); }
+  64% { transform: translate3d(226px, -182px, 0); }
+  66% { transform: translate3d(192px, -136px, 0); }
+  68% { transform: translate3d(158px, -150px, 0); }
+  70% { transform: translate3d(124px, -104px, 0); }
+  72% { transform: translate3d(90px, -118px, 0); }
+  74% { transform: translate3d(56px, -72px, 0); }
+  76% { transform: translate3d(22px, -86px, 0); }
+  78%, 100% { transform: translate3d(-12px, -40px, 0); }
+}
+@keyframes hop-climb-fade {
+  0%, 40% { opacity: 1; }
+  41%, 62% { opacity: 0; }
+  63%, 100% { opacity: 1; }
+}
+@keyframes hop-cheer-fade {
+  0%, 40% { opacity: 0; }
+  41%, 62% { opacity: 1; }
+  63%, 100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hop-rider {
+    animation: hop-path 7s ease-in-out infinite;
+  }
+  .hop-climb {
+    animation: hop-climb-fade 7s linear infinite;
+  }
+  .hop-cheer {
+    animation: hop-cheer-fade 7s linear infinite;
+  }
+  [data-paused='1'] .hop-rider,
+  [data-paused='1'] .hop-climb,
+  [data-paused='1'] .hop-cheer {
+    animation-play-state: paused;
+  }
+}
+
 /* Printing the certificate ("Download PDF"): only the certificate is printed, on one A4 landscape page, as vector drawing.
    (The page size itself is added by printCertificate in Certificate.tsx.) */
 @media print {

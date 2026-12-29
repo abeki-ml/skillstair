@@ -1300,3 +1300,7 @@ Certificate authenticity: 9 (cream paper, guilloche border, watermark, microtext
 | Admin (all pages) | 8 | 9 | 9 | tables scroll in their own box on a phone; kept |
 
 Nothing is below 8 after round 2. Honest limits: no real phone was used (Chromium with touch and mobile settings only); the lesson player was checked without a real video (the sandbox cannot reach the video host), so the Quality and Parts sheets and the real full-screen button were not exercised; the scroll text reveal needs a browser with CSS scroll timelines (current Chrome, Edge, Firefox and Safari 26); LinkedIn may ignore the prefilled link (see the research notes).
+
+## Sign-up page: warm panel and Steppy hopping the stairs
+- SignUp.tsx: the navy panel (laptop) and header (phone) are now a warm cream-to-peach panel with a soft orange glow (the `.warm` class in index.css; dark mode: deep navy card to a brown-orange glow). Text is navy/Slate, cards are white, the stairs are navy-tint with an orange top step. The form is untouched; everything stays inside the panel (overflow hidden).
+- New `HopStairs` function in SignUp.tsx: Steppy hops up 5 steps, cheers (steppy-celebrate) at the top, hops back down; 7-second loop, transform and opacity only (keyframes `hop-path` in index.css). Reduce motion: he stands still on step 3. Paused while the tab is hidden. Checks: tsc, oxlint and vite build pass; no screenshots taken (as asked).

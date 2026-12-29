@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Check, ChevronLeft, Eye, EyeOff } from 'lucide-react'
 import { CODE_LENGTH, LEGAL_LINKS, MAX_CODES, PASSWORD_MIN, RESEND_SECONDS, checkCode, finishReturn, googleReturn, googleSignIn, hasLogin, recoveryLink, resendCode, resetPassword, returnProblem, send, setNewPassword, signIn, signUp, signedOutForSafety, suggestEmail, useLoggedIn, type AuthProblem } from '../api'
 import { Steppy } from '../components/Steppy'
-import { Fluid, Logo } from './Welcome'
+import { Logo } from './Welcome'
 
 // Six boxes for the code. Typing moves to the next box, Backspace goes back, and pasting (or the phone's own "fill the code" button) fills all six.
 // Only the first box carries autocomplete="one-time-code": that is the one the phone fills.
@@ -96,6 +96,38 @@ function strengthOf(password: string) {
   if (/\d/.test(password)) points++
   if (/[^A-Za-z0-9]/.test(password)) points++
   return points >= 4 ? { steps: 3, label: 'Strong password' } : points === 3 ? { steps: 2, label: 'Good password' } : { steps: 1, label: 'Weak: add numbers or more letters' }
+}
+
+// The staircase with Steppy hopping up it, cheering at the top and hopping back down (the movement is in index.css: .hop-rider).
+// Five steps, the top one orange. scale makes the whole picture smaller (the phone header uses 0.4). It is only decoration, and it stops moving while the tab is hidden.
+function HopStairs({ scale }: { scale: number }) {
+  const [paused, setPaused] = useState(false)
+  const heights = [40, 72, 104, 136, 168]
+
+  // Pauses the hopping while the tab is hidden, and plays it again when the tab is back
+  useEffect(() => {
+    function check() {
+      setPaused(document.hidden)
+    }
+    document.addEventListener('visibilitychange', check)
+    return () => document.removeEventListener('visibilitychange', check)
+  }, [])
+
+  return (
+    <div aria-hidden="true" data-paused={paused ? '1' : '0'} className="pointer-events-none relative shrink-0" style={{ width: 336 * scale, height: 264 * scale }}>
+      <div className="absolute bottom-0 left-0 flex items-end gap-1 origin-bottom-left" style={{ width: 336, height: 264, transform: `scale(${scale})` }}>
+        {heights.map((height, i) => (
+          <div key={height} style={{ height }} className={`w-16 rounded-t-lg border-t-4 pt-1.5 text-center font-heading text-xs font-semibold ${i === 4 ? 'border-accent bg-accent text-accent-ink' : 'border-ink/20 bg-ink/15 text-muted'}`}>
+            {i + 1}
+          </div>
+        ))}
+        <div className="hop-rider absolute bottom-0 left-0 z-10 h-24 w-[87px]">
+          <Steppy mood="climb" decorative still className="hop-climb absolute inset-0 h-full w-full" />
+          <Steppy mood="celebrate" decorative still className="hop-cheer absolute inset-0 h-full w-full" />
+        </div>
+      </div>
+    </div>
+  )
 }
 
 // Sign up, sign in (email and password), Continue with Google, the 6-digit sign-up code, reset password, and "choose a new password" (after the reset email)
@@ -361,15 +393,15 @@ export default function SignUp() {
 
   return (
     <div className="min-h-screen bg-page lg:grid lg:grid-cols-2 lg:p-4">
-      {/* Laptop: a rounded navy panel with the orange glow: logo, headline, two small floating cards, and a staircase with Steppy climbing it.
+      {/* Laptop: a rounded warm panel (cream to peach, soft orange glow): logo, headline, two small floating cards, and the staircase with Steppy hopping up it.
           Everything sits inside the panel (it is cut off at its edge), so nothing can reach the form. */}
-      <Fluid shape="tall" className="hidden text-white lg:flex lg:min-h-[calc(100vh-2rem)] lg:flex-col lg:rounded-3xl lg:p-12">
-        <Link to="/" aria-label="Skillstair home" className="flex min-h-11 w-fit items-center"><Logo light /></Link>
+      <div className="warm hidden lg:flex lg:min-h-[calc(100vh-2rem)] lg:flex-col lg:rounded-3xl lg:p-12">
+        <Link to="/" aria-label="Skillstair home" className="flex min-h-11 w-fit items-center"><Logo /></Link>
         <div className="mt-14 flex max-w-md flex-col gap-3">
           <h2 className="font-heading text-[40px] leading-[1.1] font-semibold tracking-tight">Every expert started on step one.</h2>
-          <p className="text-lg leading-snug text-onnavy">One skill. Three real projects. One small step at a time.</p>
+          <p className="text-lg leading-snug text-muted">One skill. Three real projects. One small step at a time.</p>
         </div>
-        {/* The bottom row: two small cards (they drift up and down very slowly, not at all with "reduce motion") and the staircase with Steppy on it */}
+        {/* The bottom row: two small cards (they drift up and down very slowly, not at all with "reduce motion") and the staircase */}
         <div className="mt-auto flex items-end justify-between gap-6 pt-10">
           <div aria-hidden="true" className="hidden w-60 shrink-0 flex-col gap-4 pb-2 xl:flex">
             <div className="float-y rounded-2xl bg-card p-4 text-ink shadow-pop">
@@ -382,33 +414,26 @@ export default function SignUp() {
               <p className="text-[15px] leading-snug font-semibold">Step complete! Lesson 4 is now open</p>
             </div>
           </div>
-          <div aria-hidden="true" className="pointer-events-none relative -mr-4 -mb-12 ml-auto flex items-end gap-1">
-            {[64, 104, 144, 184, 224].map((height, i) => (
-              <div key={height} style={{ height }} className={`relative w-12 rounded-t-lg border-t-4 pt-1.5 text-center font-heading text-xs font-semibold ${i === 4 ? 'border-accent bg-accent text-accent-ink' : 'border-white/25 bg-linear-to-b from-[#2A3B7A] to-midnight text-onnavy'}`}>
-                {i + 1}
-              </div>
-            ))}
-            <Steppy mood="climb" decorative still className="absolute bottom-[144px] left-[56px] h-36" />
-          </div>
+          <div className="ml-auto"><HopStairs scale={1} /></div>
         </div>
-      </Fluid>
+      </div>
 
-      {/* Phone and tablet: a short navy header (logo, headline, Steppy waving); the form sheet overlaps it by 24px */}
-      <Fluid className="text-white lg:hidden">
+      {/* Phone and tablet: a short warm header (logo, headline, the little staircase with Steppy); the form sheet overlaps it by 24px */}
+      <div className="warm lg:hidden">
         <div className="flex items-center justify-between gap-2 px-3 pt-[max(0.25rem,env(safe-area-inset-top))]">
-          <Link to="/" className="flex min-h-11 items-center gap-1 px-2 text-sm font-semibold text-white hover:underline">
+          <Link to="/" className="flex min-h-11 items-center gap-1 px-2 text-sm font-semibold text-ink hover:underline">
             <ChevronLeft size={20} aria-hidden="true" />
             Back
           </Link>
         </div>
         <div className="flex items-end justify-between gap-3 px-5 pb-10">
-          <div className="flex flex-col gap-2">
-            <Logo light />
-            <p className="max-w-[14.5rem] font-heading text-xl leading-tight font-semibold tracking-tight">Every expert started on step one.</p>
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <Logo />
+            <p className="max-w-[11rem] font-heading text-xl leading-tight font-semibold tracking-tight">Every expert started on step one.</p>
           </div>
-          <Steppy mood="wave" decorative className="h-20 shrink-0" />
+          <HopStairs scale={0.4} />
         </div>
-      </Fluid>
+      </div>
 
       <main className="relative -mt-6 flex flex-col rounded-t-3xl bg-page lg:mt-0 lg:justify-center lg:rounded-none">
         <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-5 py-6 sm:px-0 lg:py-6">
