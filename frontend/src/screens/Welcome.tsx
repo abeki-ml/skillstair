@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Award, BadgeCheck, Menu, X, ChevronLeft, BookOpen, Briefcase, CalendarDays, Check, ClipboardCheck, Clock, Download, FileText, Flame, Globe, GraduationCap, House, Layers, Lock, LockOpen, Maximize, MessageCircle, Moon, MousePointer2, Pause, Play, Plus, RotateCcw, RotateCw, Search, Send, Share2, SquareCheckBig, Volume2, Zap, type LucideIcon } from 'lucide-react'
+import { Award, BadgeCheck, Menu, X, ChevronLeft, BookOpen, Briefcase, CalendarDays, Check, ClipboardCheck, Clock, Download, FileText, Flame, Globe, GraduationCap, House, Layers, Lock, LockOpen, Maximize, MessageCircle, MousePointer2, Pause, Play, Plus, RotateCcw, RotateCw, Search, Send, Share2, SquareCheckBig, Volume2, Zap, type LucideIcon } from 'lucide-react'
 import { m, useReducedMotion } from 'motion/react'
 import { glue, useGet, useInView, useLoggedIn, usePublicCourse, type Row } from '../api'
 import { Steppy, SteppySays } from '../components/Steppy'
@@ -405,14 +405,13 @@ function Frame({ title, app, children }: { title: string; app: App; children: Re
           {app.kind === 'tab' && (
             <div className="flex shrink-0 items-center justify-between border-b border-line bg-card px-4 py-1 shadow-card @lg:hidden">
               <Logo />
-              <span className="flex items-center gap-1"><span className="flex size-11 items-center justify-center"><Moon size={20} aria-hidden="true" /></span><Avatar name="Your Name" size={36} decorative /></span>
+              <Avatar name="Your Name" size={36} decorative />
             </div>
           )}
           {app.kind === 'lesson' && (
             <div className="flex shrink-0 items-center gap-1 border-b border-line bg-card px-2 py-1 @lg:hidden">
               <span className="flex size-11 items-center justify-center"><ChevronLeft size={22} aria-hidden="true" /></span>
               <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-muted">{app.label}</span>
-              <span className="flex size-11 items-center justify-center"><Moon size={20} aria-hidden="true" /></span>
               <span className="flex min-h-11 items-center gap-2 rounded-full border-2 border-line-dark bg-card px-3.5 text-[15px] font-bold text-link">
                 <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="1" y="12" width="5" height="7" rx="1.5" className="fill-link" /><rect x="7.5" y="7" width="5" height="12" rx="1.5" className="fill-link" /><rect x="14" y="1" width="5" height="18" rx="1.5" fill="#F97316" /></svg>
                 {app.percent}%

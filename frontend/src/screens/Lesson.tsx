@@ -936,9 +936,9 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
-        <p className="eyebrow">{lesson.module} · Lesson {lesson.position} of {lesson.total}</p>
-        <h1 className="h1">{lesson.title}</h1>
-        <p className="mt-1 flex flex-wrap items-center gap-2">
+        <p className="eyebrow land-hide">{lesson.module} · Lesson {lesson.position} of {lesson.total}</p>
+        <h1 className="h1 land-sr">{lesson.title}</h1>
+        <p className="land-hide mt-1 flex flex-wrap items-center gap-2">
           <span className="chip bg-pale text-link"><Clock size={16} aria-hidden="true" />{lesson.duration_min ? `${lesson.duration_min} min` : 'Video coming soon'}</span>
           {hasQuiz && <span className="chip bg-pale text-link"><SquareCheckBig size={16} aria-hidden="true" />Quick check</span>}
           {lesson.done && <span className="chip bg-sky text-accent-text"><Tick draw={justDoneId === lessonId} size={16} />Done</span>}
@@ -1259,7 +1259,7 @@ function LessonPage({ id }: { id: number }) {
 
         <div className="shrink-0 border-t border-line bg-card px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <div className="mx-auto max-w-4xl lg:px-4">
-            {ready && !data.done && <p className="mb-2 text-center text-sm text-muted">{blockedHint}</p>}
+            {ready && !data.done && <p className="land-hide mb-2 text-center text-sm text-muted">{blockedHint}</p>}
             <div className="flex gap-3">
               {previousId ? (
                 <Link to={`/lesson/${previousId}`} {...hot(`/lesson/${previousId}`)} className="btn-outline h-13 w-2/5 sm:w-48">Previous</Link>

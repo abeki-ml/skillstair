@@ -204,9 +204,9 @@ function GuideChat({ variant, lessonId, prefill, onJump }: { variant: 'page' | '
         <div ref={end} className={variant === 'page' ? 'scroll-mb-56' : ''} />
       </div>
 
-      <div className={variant === 'panel' ? 'border-t border-line bg-card p-3' : 'sticky -bottom-21 z-10 flex flex-col gap-3 rounded-3xl border border-line bg-card/95 p-3 shadow-lg backdrop-blur-sm lg:-bottom-16'}>
+      <div className={`group/ask ${variant === 'panel' ? 'border-t border-line bg-card p-3' : 'sticky -bottom-21 z-10 flex flex-col gap-3 rounded-3xl border border-line bg-card/95 p-3 shadow-lg backdrop-blur-sm lg:-bottom-16'}`}>
         {problem && <p role="alert" className="mb-2 rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{problem}</p>}
-        <div className="mb-2.5 flex flex-wrap gap-2" role="group" aria-label="Starter questions">
+        <div className="mb-2.5 flex flex-wrap gap-2 max-sm:group-focus-within/ask:hidden" role="group" aria-label="Starter questions">
           {chips.map((c) => (
             <button key={c.text} type="button" onClick={() => pick(c)} disabled={busy} className="min-h-11 shrink-0 rounded-full border border-line-dark bg-card px-4 text-[15px] font-semibold shadow-card hover:bg-pale active:translate-y-px disabled:opacity-50">{c.text}</button>
           ))}

@@ -694,8 +694,21 @@ video::cue {
 /* A phone held sideways is short: keep the whole video between the top bar and the Previous/Continue bar, centred, so its controls are never pushed off the screen. */
 @media (orientation: landscape) and (max-height: 500px) {
   .player-box {
-    width: min(100%, calc((100dvh - 9rem) * 16 / 9));
+    width: min(100%, calc((100dvh - 11.5rem) * 16 / 9));
     margin-inline: auto;
+  }
+  /* A phone on its side is short: the small lines around the video (the lesson label, the chips, the hint above the Continue bar) give their room to the video */
+  .land-hide {
+    display: none;
+  }
+  /* The lesson title is read out but not drawn (the video picture shows it) */
+  .land-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
