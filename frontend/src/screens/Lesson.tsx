@@ -956,7 +956,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
       )}
       {hasVideo ? (
         <div className="player-box relative">
-          <video ref={video} controls={started} playsInline preload="none" controlsList="nodownload" crossOrigin={hasCaptions ? 'anonymous' : undefined} poster={lesson.code ? `/posters/${lesson.code}.webp` : undefined}
+          <video ref={video} controls={started} playsInline preload={started ? 'metadata' : 'none'} controlsList="nodownload" crossOrigin={hasCaptions ? 'anonymous' : undefined} poster={lesson.code ? `/posters/${lesson.code}.webp` : undefined}
             src={!started ? undefined : mode === 'mp4' ? videoSrc : mode === 'native' ? nativeSrc : undefined} onLoadedMetadata={restorePlace} onPlaying={() => { setLoading(false); setCovered(false) }} onEnded={() => setEnded(true)} className="aspect-video w-full rounded-3xl bg-black shadow-pop ring-1 ring-night/15">
             {hasCaptions && started && <track kind="captions" srcLang="en" label="English" src={lesson.captions_url} />}
           </video>
