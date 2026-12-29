@@ -1182,3 +1182,44 @@ Round one found: faceted ribbons, the duration label sitting on a dark ribbon, a
 **Changes.** `frontend/public/sw.js`: network-first pages with `cache: 'no-cache'` and the kept page only when the request fails; `isRealFile` (not OK or HTML = never kept); `skipWaiting` right after install; activate deletes all older `skillstair-shell-*` boxes and never `skillstair-downloads-v1`. `frontend/index.html`: a small script that, when a file under `/assets/` fails to load or a lazy screen fails (`vite:preloadError`), clears the kept app files and reloads once (never twice in a minute). `frontend/src/api.ts`: `registerOffline` with `updateViaCache: 'none'`; the "waiting worker" code is replaced by `checkRelease`; `applyUpdate` just reloads. `frontend/src/App.tsx`: the bar says "New version ready. Refresh". `DEPLOY.md` checklist and `CODE_GUIDE.md` updated.
 
 **Tests** (outside the project, `scratchpad/sw/swtest.mjs`, real Chromium with a server that behaves like Cloudflare): 15/15 passed with the new code: A then B with different file names (styled, no clearing, old box deleted, downloads box kept, banner only in the old tab), stale page with missing files (one reload, no loop, with and without a worker), offline before and after an upgrade. Honest limit: with the previous code the plain A-to-B visit also worked in my test, so I could not reproduce your exact black-and-white page; the holes above (a wrong HTML answer kept as a file, old boxes kept until a tap, the old page used as the fallback when the network flickers) are the ways it can happen, and all are closed and tested. Visitors already stuck are fixed when their browser fetches the new `sw.js` (it checks on every visit); if one is still stuck, a reload does it.
+
+## Job: certificate, verification, landing and phone polish (branch: dev)
+
+Branch check: `git branch --show-current` printed `dev` before starting.
+
+### Checklist made BEFORE building (what already exists)
+
+| Part | Item | State | Where |
+|---|---|---|---|
+| 1 | Research: certificates, mobile web, hero entrances | missing, now done | notes below |
+| 2 | Landscape A4 certificate drawn by code (SVG) | already done | `Certificate.tsx` `CertificateSheet` (1123x794) |
+| 2 | Cream paper #FBF8F1 with a subtle texture | partly done | paper is a #FFFDF6 to #F5EDD8 gradient with fibres; the exact #FBF8F1 is missing |
+| 2 | Guilloche border, rosette watermark, corner ornaments, microtext | already done | `makePatterns()` in `Certificate.tsx` |
+| 2 | Seal with stair logo, navy + gold #C9973C, small orange touch | partly done | seal is navy + gold with a white logo; the orange touch is missing |
+| 2 | Serif title, script name, calm sans; self-hosted fonts only | already done | Cormorant Garamond, Pinyon Script, Herr Von Muellerhoff in `public/fonts` |
+| 2 | Text, issue date, unique ID, QR to the verify page | already done | `CertificateSheet`, own QR maker |
+| 2 | Handwritten signature, tilted, navy ink, printed name and title | already done | Herr Von Muellerhoff, `rotate(-4)` |
+| 2 | Cream in dark mode, premium at every size | already done | SVG paint is fixed, scales with the width (checked again below) |
+| 3 | Public `/verify/<id>` page, valid and invalid, no personal data | already done | `Certificate.tsx` (public branch), `GET /api/verify/{id}` |
+| 3 | Random hard-to-guess IDs | already done | `new_certificate_id` (test: 200 different) |
+| 3 | Admin Certificates page links to the public page | already done | `Admin.tsx` "Open the public page" |
+| 3 | Tests: valid ID, invalid ID, no leak | already done | `test_verify_page_data_and_no_leak`, `test_certificate_rules_and_verify` |
+| 4 | Download PDF (vector, same as screen) | already done | `printCertificate` (A4 landscape print sheet, Save as PDF) |
+| 4 | Copy verify link | already done | `CertificateActions` |
+| 4 | Add to LinkedIn (prefilled link) | already done | `linkedinAddress`; research below says LinkedIn may ignore the prefill |
+| 5 | Hero entrance: words one by one, then subheading, buttons, mockup, under 1.2 s | partly done | `Welcome.tsx` fades each block (no word-by-word) |
+| 5 | Certificate preview with "Type your name", live script name, Sample label, ID SAMPLE, Steppy cheer, 40 chars, line under it | already done | `CertificatePlayground` in `Welcome.tsx` |
+| 5 | Scroll text reveal on at most two headlines | partly done | `ScrollWords` (2 headlines) uses a scroll listener; will use the CSS scroll timeline where the browser has it |
+| 6 | Test every screen at 9 widths, light and dark | already done | outside-project `audit.mjs` (558 runs: clean except a sandbox-only video error) |
+| 6 | E2E check that fails if a page is wider than the screen | partly done | inside `audit.mjs` (`page-wider`); a small stand-alone script is added |
+| 6 | Tap targets, 16px text and inputs, no hover-only, tables, pinch-zoom certificate | already done | earlier phone-polish job, re-verified by the audit |
+| 6 | Safe areas | partly done | tab bar and landing header have them; check the rest |
+| 6 | Menus and modals as bottom sheets on phones | partly done | leave dialog is a sheet; profile menu and others are pop-overs |
+| 6 | Player settings menu fits the screen; landscape lesson | partly done | to check |
+| 6 | Landing: hamburger menu under 768px with a right slide-in panel | missing | links are hidden under 1024px with no menu |
+| 6 | App: bottom tab bar, orange active tab, safe-area padding, no hamburger | already done | `Layout` in `App.tsx` |
+| 6 | No sideways swipe rows (chips wrap) | partly done | Opportunities filters and Ask Steppy starter questions still scroll sideways |
+| 6 | Remove the light/dark toggle from landing and app header | missing | `ThemeToggle` is in 7 places |
+| 6 | Appearance setting in Profile with System / Light / Dark, no flash | partly done | exists in the profile menu and in Home's "Settings" (named "Phone setting"); not in Profile; no-flash script is in `index.html` |
+| 6 | Big screens: max width | already done | `max-w-270` app, `wrap` on landing |
+| 7 | Screenshots, scoring, two rounds | missing | below |

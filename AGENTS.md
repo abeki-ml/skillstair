@@ -63,6 +63,8 @@ Simple, beginner-readable code. No clever tricks.
 A short comment above every function saying what it does.
 Clean and safe: handle errors, show friendly error messages, never put secrets in code, check who is logged in on every private route.
 Real <button>, <a>, <label> elements. Text contrast at least 4.5:1. Buttons at least 44px tall.
+Branch rule (added in the "certificate, landing and phone polish" job)
+Work only on the "dev" branch. Before starting any job, run: git branch --show-current. If it is not "dev", stop and tell Faridat. Never work on main, never push, never merge.
 Working style
 Build in the order of the stages in BUILD_PROMPTS.md.
 After EACH stage: run the tests, lint and build, fix all errors, then commit locally with a message like "Stage 3: login".
