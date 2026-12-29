@@ -5,15 +5,13 @@ Usage, from the project root:   python tools/prepare_video.py ml-m1-l1
 What it does, in order:
   1. checks that ffmpeg and wrangler (Cloudflare's tool) are installed, and tells you how to install them if not
   2. finds the lesson's MP4 (videos/ml-m1-l1.mp4 on your laptop, or it downloads it from R2)
-  2b. puts the Skillstair watermark on the lesson and joins the intro and outro to it (tools/brand/), into <name>-branded.mp4
   3. makes the streaming version (HLS): 720p and 360p, in 6 second pieces, in hls-output/ml-m1-l1/
   4. uploads every file to R2 (bucket skillstair-videos, folder hls/ml-m1-l1/)
   5. finds the slide changes and prints them as chapters
   6. makes captions with faster-whisper (the same tool as tools/make_captions.py), checks them and uploads captions/ml-m1-l1.vtt
   7. prints the links and the chapters, ready to copy into backend/content.json
 
-Extra options:  --no-brand    skip the watermark, intro and outro (your original MP4 is never changed either way)
-                --no-upload   make everything on your laptop only (no wrangler needed, nothing is sent to R2)
+Extra options:  --no-upload   make everything on your laptop only (no wrangler needed, nothing is sent to R2)
                 --no-captions skip the captions step
                 --scene 0.1   how sensitive the slide finder is (smaller finds more changes)
                 --videos-dir PATH / --output-dir PATH   use other folders than videos/ and hls-output/
@@ -36,10 +34,6 @@ R2_PUBLIC = "https://videos.skillstair.app"
 SEGMENT_SECONDS = 6  # one streaming piece
 # name, height, video bitrate, max rate, buffer, audio bitrate
 RENDITIONS = [("720p", 720, "2500k", "2675k", "5000k", "128k"), ("360p", 360, "700k", "750k", "1400k", "64k")]
-BRAND_DIR = ROOT / "tools" / "brand"
-WATERMARK_WIDTH = 0.135  # the watermark is this share of the lesson's width
-WATERMARK_MARGIN = 0.025  # its distance from the bottom and right edges, as a share of the lesson's width
-WATERMARK_OPACITY = 0.85
 SCENE_LEVEL = 0.1  # 0 to 1: how much the picture must change to count as a new slide
 MIN_SLIDE_GAP = 3.0  # changes closer than this many seconds are one change
 UPLOADS_AT_ONCE = 8
@@ -158,70 +152,7 @@ def probe(video: Path) -> dict:
     picture = next((s for s in streams if s.get("codec_type") == "video"), None)
     if not picture:
         raise SystemExit("There is no picture in this video file.")
-    sound = next((s for s in streams if s.get("codec_type") == "audio"), None)
-    return {"duration": float(info["format"]["duration"]), "height": int(picture["height"]), "width": int(picture["width"]),
-            "fps": picture.get("r_frame_rate", "30/1"), "picture_seconds": float(picture.get("duration") or info["format"]["duration"]),
-            "sample_rate": int(sound.get("sample_rate", 44100)) if sound else 44100, "audio": sound is not None}
-
-
-# Moves every time in a .vtt captions text forward by some seconds ("00:01:02.500 --> 00:01:05.000" and the short "01:02.500" form)
-def shift_vtt(text: str, seconds: float) -> str:
-    def moved(found) -> str:
-        parts = found.group(0).split(":")
-        total = sum(float(part) * 60 ** i for i, part in enumerate(reversed(parts))) + seconds
-        hours, rest = divmod(total, 3600)
-        minutes, secs = divmod(rest, 60)
-        return f"{int(hours):02d}:{int(minutes):02d}:{secs:06.3f}"
-
-    lines = []
-    for line in text.split("\n"):
-        if "-->" in line:
-            line = re.sub(r"(?:\d+:)?\d+:\d+\.\d+", moved, line)
-        lines.append(line)
-    return "\n".join(lines)
-
-
-# The chapter starts moved forward by the intro's length (the first chapter stays at 0, so it also covers the intro)
-def shift_starts(starts: list, seconds: float) -> list:
-    return [start if i == 0 else start + seconds for i, start in enumerate(starts)]
-
-
-# Step 2b: the branded video. The watermark goes on the lesson only (bottom-right), then intro + lesson + outro are joined with
-# ffmpeg's concat filter. The intro and outro are made the same size, fps and sound format as the lesson.
-# Writes <name>-branded.mp4 next to the original (never touches the original). Returns (branded video, intro length in seconds).
-def brand_video(video: Path, info: dict, lesson_id: str, videos_dir: Path):
-    intro, outro, mark = BRAND_DIR / "skillstair-intro.mp4", BRAND_DIR / "skillstair-outro.mp4", BRAND_DIR / "skillstair-watermark.png"
-    for needed in (intro, outro, mark):
-        if not needed.is_file():
-            raise SystemExit(f"The brand file {needed} is missing. Put it there, or run again with --no-brand.")
-    intro_info, outro_info = probe(intro), probe(outro)
-    intro_seconds, outro_seconds = intro_info["picture_seconds"], outro_info["picture_seconds"]
-    lesson_seconds = info["picture_seconds"]
-    width, height, fps, rate = info["width"], info["height"], info["fps"], info["sample_rate"]
-    mark_width = round(width * WATERMARK_WIDTH / 2) * 2
-    margin = round(width * WATERMARK_MARGIN)
-    size = f"scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={fps},format=yuv420p"
-    sound = f"aresample={rate},aformat=sample_fmts=fltp:channel_layouts=stereo"
-    lesson_sound = f"[1:a]{sound},apad,atrim=0:{lesson_seconds},asetpts=N/SR/TB[la]" if info["audio"] else \
-        f"anullsrc=r={rate}:cl=stereo,atrim=0:{lesson_seconds},asetpts=N/SR/TB[la]"
-    graph = ";".join([
-        f"[0:v]{size}[iv]", f"[0:a]{sound},apad,atrim=0:{intro_seconds},asetpts=N/SR/TB[ia]",
-        f"[1:v]setsar=1,fps={fps},format=yuv420p[plain]",
-        f"[3:v]format=rgba,scale={mark_width}:-1,colorchannelmixer=aa={WATERMARK_OPACITY}[mark]",
-        f"[plain][mark]overlay=x=W-w-{margin}:y=H-h-{margin}:format=auto,format=yuv420p[lv]", lesson_sound,
-        f"[2:v]{size}[ov]", f"[2:a]{sound},apad,atrim=0:{outro_seconds},asetpts=N/SR/TB[oa]",
-        "[iv][ia][lv][la][ov][oa]concat=n=3:v=1:a=1[v][a]"])
-    branded = videos_dir / f"{lesson_id}-branded.mp4"
-    videos_dir.mkdir(parents=True, exist_ok=True)
-    command = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(intro), "-i", str(video), "-i", str(outro), "-i", str(mark),
-               "-filter_complex", graph, "-map", "[v]", "-map", "[a]", "-sn", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
-               "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(branded)]
-    print(f"Adding the watermark, intro ({intro_seconds:.2f}s) and outro (this takes about as long as the video is)...")
-    done = subprocess.run(command)
-    if done.returncode != 0 or not branded.is_file():
-        raise SystemExit("ffmpeg could not make the branded video. The message above says why. (Your original is untouched. You can run with --no-brand.)")
-    print(f"Branded video: {branded}")
-    return branded, intro_seconds
+    return {"duration": float(info["format"]["duration"]), "height": int(picture["height"]), "audio": any(s.get("codec_type") == "audio" for s in streams)}
 
 
 # Step 3: the streaming version. One ffmpeg run makes both qualities with pieces of 6 seconds that start on the same frame
@@ -290,7 +221,7 @@ def find_slides(video: Path, level: float, duration: float) -> list:
 
 # Step 6: captions. Uses the existing tools/make_captions.py (with faster-whisper in captions-venv). Returns the captions link, or None when skipped.
 # Nothing here can stop the rest: a missing tool, a failed model download or bad captions only print a message.
-def captions_step(video: Path, lesson_id: str, folder: Path, videos_dir: Path, upload: bool, offset: float = 0.0):
+def captions_step(video: Path, lesson_id: str, folder: Path, videos_dir: Path, upload: bool):
     python = next((p for p in (ROOT / "captions-venv" / "bin" / "python", ROOT / "captions-venv" / "Scripts" / "python.exe") if p.exists()), None)
     ready = python is not None and run([str(python), "-c", "import faster_whisper"])[0] == 0
     kept = videos_dir / f"{lesson_id}.vtt"
@@ -318,8 +249,6 @@ def captions_step(video: Path, lesson_id: str, folder: Path, videos_dir: Path, u
                 print("The captions could not be made. Captions were SKIPPED. Everything else is done. The message above says why.")
             return None
         shutil.copy(written, made)
-    if offset:  # the branded video starts with the intro: captions (made from the original) move forward by its length
-        made.write_text(shift_vtt(made.read_text(encoding="utf-8"), offset), encoding="utf-8")
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import make_captions
 
@@ -362,17 +291,11 @@ def main(args: list) -> int:
         video = find_video(lesson_id, videos_dir, temp)
         info = probe(video)
         print(f"The video is {clock(info['duration'])} long, {info['height']}p, {'with' if info['audio'] else 'WITHOUT'} sound.")
-        original, intro_seconds = video, 0.0
-        if "--no-brand" not in args:
-            video, intro_seconds = brand_video(original, info, lesson_id, videos_dir)
-            info = probe(video)
-            print(f"The branded video is {clock(info['duration'])} long.")
         make_hls(video, folder, info)
         if upload:
             upload_all(plan_uploads(lesson_id, folder))
-        # slides and captions are found on the ORIGINAL lesson, then moved forward by the intro's length
-        starts = shift_starts(find_slides(original, float(option(args, "--scene", SCENE_LEVEL)), info["duration"]), intro_seconds)
-        captions = None if "--no-captions" in args else captions_step(original, lesson_id, folder, videos_dir, upload, intro_seconds)
+        starts = find_slides(video, float(option(args, "--scene", SCENE_LEVEL)), info["duration"])
+        captions = None if "--no-captions" in args else captions_step(video, lesson_id, folder, videos_dir, upload)
     finally:
         shutil.rmtree(temp, ignore_errors=True)  # the temporary download (a folder this program made)
     print(f"\n==== Ready: lesson {lesson_id} ====")
