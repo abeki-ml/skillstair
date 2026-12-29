@@ -1223,3 +1223,27 @@ Branch check: `git branch --show-current` printed `dev` before starting.
 | 6 | Appearance setting in Profile with System / Light / Dark, no flash | partly done | exists in the profile menu and in Home's "Settings" (named "Phone setting"); not in Profile; no-flash script is in `index.html` |
 | 6 | Big screens: max width | already done | `max-w-270` app, `wrap` on landing |
 | 7 | Screenshots, scoring, two rounds | missing | below |
+
+### Part 1: research notes (read on 2026-12-29; "not verified" = I could not open the page; principles only, no design was copied)
+
+**Certificates** (what makes them feel genuine)
+- edX's public certificate page shows a "Verified Certificate" label, the learner and course sentence, two named signatories with titles, an issue date, the status word "Valid" and a long random ID that is also the web address. https://courses.edx.org/certificates/16dd4c253a33426089c90a396a26e3de
+- Udacity's page is plain: "Awarded to", a date, a verification line, and a random UUID in the address. https://www.udacity.com/certificate/e/164aeb0e-e854-11ee-b565-4b866292bf9c
+- Coursera prints its verify address in the lower right corner of the certificate. https://blog.coursera.org/the-anatomy-of-a-verified-certificate-shareable
+- Microsoft Learn shares a link from the learner's profile with an "Online Verifiable" tag. https://learn.microsoft.com/en-us/credentials/certifications/cred-share-validate
+- Google, IBM, PMI and AWS badges sit on Credly; I could not verify the layout of their verify pages (AWS's page returned 404), so I make no claim about them. Professional bodies (CFA, PMI) use a public member or registry search (search results only, not verified).
+- Guilloche (interlaced spirograph lines), microprinting and watermarks are the classic look of banknotes and diplomas. https://en.wikipedia.org/wiki/Guilloch%C3%A9 , https://en.wikipedia.org/wiki/Microprinting , https://en.wikipedia.org/wiki/Security_printing
+- **Honest limit:** a drawn pattern gives the FEEL of security, not security. edX, Udacity and Coursera all rely on a public page with an unguessable ID. So the verify page is our trust anchor, and we never call the artwork "secure printing".
+- Design rules we follow: serif title, script only for the name, sans for small print, signer's printed name and title under the signature line, seal bottom centre, ID and short verify address printed small, a QR to the verify page, cream paper with a very faint texture.
+- **LinkedIn:** the old link `linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name&organizationName&issueYear&issueMonth&certUrl&certId` (parameter list from a third-party builder, https://certfusion.com/linkedin-add-to-profile-url-builder). LinkedIn's own help says prefill no longer works for customised links (https://www.linkedin.com/help/linkedin/answer/a523318, https://www.linkedin.com/help/linkedin/answer/a528030). So our button may open an empty form; Faridat should know this. The certificate page shows the ID and the verify link so they can be pasted.
+
+**Mobile web**
+- Marketing sites use a menu button with a panel (Coursera "Open Navigation Menu", Stripe, Apple, Notion); apps use a bottom bar (Duolingo keeps its bottom icons fixed, https://blog.duolingo.com/core-tabs-redesign ; Linear's phone app uses a bottom toolbar, https://linear.app/changelog/2025-10-16-mobile-app-redesign). We do the same: menu on the landing page, bottom tabs in the app, no hamburger inside the app.
+- Tap targets: WCAG 2.2 minimum 24px, enhanced 44px (https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html). We use 44px.
+- Inputs under 16px make iOS Safari zoom in (only search summaries; not read in full), so every input is 16px or more. `env(safe-area-inset-*)` needs `viewport-fit=cover` (https://developer.mozilla.org/en-US/docs/Web/CSS/env). `interactive-widget` controls how the keyboard resizes the page (https://developer.mozilla.org/en-US/docs/Web/API/VirtualKeyboard_API). `inputmode` is a hint, so `type="email"` stays (https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/inputmode).
+- A modal should make the page behind it inert, close with Esc, and have a visible close button (https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog). Apple HIG and Material 3 pages only gave short outlines (not verified in detail).
+
+**Hero entrances**
+- Linear's headline is one `<span>` per word with `--delay` from 0.2s in 0.03s steps; `animation: enter 1s cubic-bezier(.25,.1,.25,1) backwards` from `opacity:0; translateY(20%)`. I found no reduced-motion rule for it (https://linear.app). Stripe's most used easing is `cubic-bezier(.25,1,.5,1)`; it uses `animation-timeline: view()` on a decorative gradient (https://stripe.com). I could not verify how Apple or Stripe animate their headlines.
+- Scroll-linked word reveal: CSS `animation-timeline: view()` with a per-word `animation-range` can run off the main thread (Chrome and Edge 115, Firefox 159, Safari 26; https://developer.chrome.com/docs/css-ui/scroll-driven-animations , https://developer.mozilla.org/en-US/docs/Web/CSS/animation-timeline). IntersectionObserver is fine for one-shot reveals; scroll listeners should be avoided.
+- **What we did with it:** the headline is one span per word, 60ms apart, each rising 12px with `cubic-bezier(.25,1,.5,1)`, only when the device allows motion; the scroll reveal now uses the CSS timeline (the old scroll listener is gone) and shows full colour where it is not supported.
