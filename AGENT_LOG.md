@@ -1247,3 +1247,56 @@ Branch check: `git branch --show-current` printed `dev` before starting.
 - Linear's headline is one `<span>` per word with `--delay` from 0.2s in 0.03s steps; `animation: enter 1s cubic-bezier(.25,.1,.25,1) backwards` from `opacity:0; translateY(20%)`. I found no reduced-motion rule for it (https://linear.app). Stripe's most used easing is `cubic-bezier(.25,1,.5,1)`; it uses `animation-timeline: view()` on a decorative gradient (https://stripe.com). I could not verify how Apple or Stripe animate their headlines.
 - Scroll-linked word reveal: CSS `animation-timeline: view()` with a per-word `animation-range` can run off the main thread (Chrome and Edge 115, Firefox 159, Safari 26; https://developer.chrome.com/docs/css-ui/scroll-driven-animations , https://developer.mozilla.org/en-US/docs/Web/CSS/animation-timeline). IntersectionObserver is fine for one-shot reveals; scroll listeners should be avoided.
 - **What we did with it:** the headline is one span per word, 60ms apart, each rising 12px with `cubic-bezier(.25,1,.5,1)`, only when the device allows motion; the scroll reveal now uses the CSS timeline (the old scroll listener is gone) and shows full colour where it is not supported.
+
+### What was built or changed in this job (after the checklist above)
+
+| Part | Change | Where |
+|---|---|---|
+| 2 | Paper is #FBF8F1 with a light vignette; the top step of the logo in the seal is Sunset Orange | `Certificate.tsx` |
+| 5 | Hero entrance: words one by one (60 ms apart, 12 px rise), then sentence, buttons, picture; all done in 1.17 s; pure CSS, text in the page from the start; nothing moves with reduce motion | `Welcome.tsx` `HeroWords`, `index.css` |
+| 5 | Scroll text reveal now uses the CSS scroll timeline (the JavaScript scroll listener is gone); full colour where unsupported or with reduce motion | `ScrollWords`, `index.css` |
+| 6 | Landing phone menu under 768 px (button "Open menu", right slide-in panel, X, tap outside, Esc, focus handling) | `Welcome.tsx` `PhoneMenu` |
+| 6 | Light/dark button removed everywhere (landing, app header, lesson, sign up, track picker, admin) and from the demo pictures | many screens |
+| 6 | Appearance (System / Light / Dark) in Profile > Settings; "Phone setting" renamed "System"; the old "Look" block left Home | `Profile.tsx`, `Home.tsx`, `App.tsx` |
+| 6 | Filter chips and starter questions wrap (no swipe rows) | `Opportunities.tsx`, `Guide.tsx` |
+| 6 | Profile menu and the player's Quality and Parts menus are bottom sheets on phones | `App.tsx`, `Lesson.tsx` |
+| 6 | Keyboard helper scrolls a tapped field above the keyboard; starter chips hide while typing on phones; score field gets a number keypad | `api.ts`, `main.tsx`, `Guide.tsx`, `Admin.tsx` |
+| 6 | Phone landscape lesson: the whole video and the Continue bar fit | `index.css`, `Lesson.tsx` |
+| 6 | Three leftover blue glows (`rgb(21 112 239 ...)`) from the old palette changed to burnt and sunset orange (the rebrand scan had only looked for hex colours) | `index.css` |
+| 6 | Track picker header uses the real logo | `ChooseTrack.tsx` |
+
+### Checks run (all outside the project except tests, lint and build)
+
+- Backend 122 passed; `tsc` and oxlint clean; speed budget 150.4 of 170 KB JS, 17.1 of 20 KB CSS.
+- `audit.mjs` (taps 44px, text and inputs 16px, cut-off, hidden-under-bars, errors): 558 runs (every screen incl. 10 admin pages x 9 widths x light and dark) clean, twice (round 1 and round 2); the only message is a CORS error for the real video address, which the sandbox cannot reach.
+- `overflow_check.mjs` (the new "wider than the screen" check): 578 page loads (adds phone landscape 568x320, 667x375, 740x360, 844x390, 896x414 on the lesson pages) passed twice; `SELFTEST=1` proves it fails when a page is too wide.
+- `hero2.mjs`: 28 checks (hero timing, only opacity and transform, 60 ms steps, text present, reduce motion, menu: 44px, Esc, X, outside tap, Tab trap, focus return, page scroll back, 768 px shows the links, no theme button).
+- `contrast_audit.mjs`: 116 loads, the same 9 false positives as before (disabled buttons and a gradient the script cannot read); no real failure.
+- `auth.mjs` 64/64 and `adminflow.mjs` 32/32. (One test, "expired session", had stopped passing only because the test froze the page clock at 10:00 UTC and the real time had moved past it; the test now builds its times from its own clock. The app was fine.)
+- Certificate PDF: 1 page, 0 pictures, 23 font entries: vector, same as the screen.
+
+### Self-review, scores 1-10 (round 1 = first screenshots, round 2 = after fixes and all checks again)
+
+Certificate authenticity: 9 (cream paper, guilloche border, watermark, microtext, seal with orange step, QR, ID, signature, vector PDF). I would not give 10: a drawn pattern is a look, not security; the real trust is the verify page.
+
+| Screen | Mobile usability | Layout | Polish | Round-1 fix |
+|---|---|---|---|---|
+| Landing (phone menu, hero) | 9 | 9 | 9 | the first hero frames lost the spaces between words; fixed (space outside the moving span) |
+| Sign in / up | 9 | 9 | 9 | |
+| Choose a track | 9 | 9 | 9 | header was plain text "skillstair" (8): now the logo |
+| Home | 9 | 9 | 9 | |
+| Learn | 9 | 9 | 9 | |
+| Lesson + player (portrait) | 9 | 9 | 9 | |
+| Lesson (phone landscape) | 9 | 9 | 8 | video was cut by the bar (7): now fits |
+| Quiz and practice | 9 | 9 | 9 | |
+| Ask Steppy | 9 | 9 | 9 | wrapped chips took 4 lines (8): they hide while typing on phones |
+| Build / Project | 9 | 9 | 9 | |
+| Opportunities and detail | 9 | 9 | 9 | chips wrap |
+| Profile (Settings > Appearance) | 9 | 9 | 9 | |
+| Downloads | 9 | 9 | 9 | |
+| Certificate | 9 | 9 | 9 | |
+| Verify (valid and not found) | 9 | 9 | 9 | |
+| Portfolio | 9 | 9 | 9 | |
+| Admin (all pages) | 8 | 9 | 9 | tables scroll in their own box on a phone; kept |
+
+Nothing is below 8 after round 2. Honest limits: no real phone was used (Chromium with touch and mobile settings only); the lesson player was checked without a real video (the sandbox cannot reach the video host), so the Quality and Parts sheets and the real full-screen button were not exercised; the scroll text reveal needs a browser with CSS scroll timelines (current Chrome, Edge, Firefox and Safari 26); LinkedIn may ignore the prefilled link (see the research notes).
