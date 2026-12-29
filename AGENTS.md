@@ -22,7 +22,7 @@ frontend/public/sw.js   the service worker: keeps the app's own files so the app
 frontend/public/fonts/   our own font files (.woff2, Latin letters only): Inter and Plus Jakarta Sans, both free under the SIL Open Font Licence (added in the speed job; no Google Fonts links); the certificate's own fonts Cormorant Garamond (600, italic 500) and Pinyon Script (Latin and Latin-extended) and Herr Von Muellerhoff (Latin; the handwritten signature), also SIL Open Font Licence (added in the certificate job; they only load when a certificate is on the screen)
 frontend/public/course.json   the PUBLIC course content (lessons, video links, quiz questions without answers), written by backend/seed.py (added in the speed job)
 frontend/public/posters/   one small WebP picture (1280x720, under 40 KB) per lesson video plus manifest.json, drawn by tools/make_posters.py from the lesson thumbnail (added in the "lesson thumbnails" job; used as the video's poster and in link previews)
-frontend/public/illustrations/   our SVG pictures for the landing page, empty states and the level-up screen (added in the "catchy and memorable" job), and the navy "liquid light" gradient pictures with a soft orange glow, fluid-wide, fluid-tall and fluid-card, as .avif and .webp (under 80 KB each; painted by a laptop-only script; added in the "rebrand" job and repainted in the "Navy & Sunset" job; the old fluid-dark and fluid-light files are no longer used)
+frontend/public/illustrations/   our SVG pictures for the landing page, empty states and the level-up screen (added in the "catchy and memorable" job), and the navy "liquid light" gradient pictures with a soft orange glow, fluid-wide, fluid-tall and fluid-card, as .avif and .webp (under 80 KB each; painted by a laptop-only script; added in the "rebrand" job and repainted in the "Navy & Sunset" job)
 frontend/src/
   main.tsx          app starts here (Vite creates it)
   App.tsx           routes + layout (bottom tab bar on phone,
@@ -50,7 +50,7 @@ AGENTS.md, AGENT_LOG.md, README.md, CODE_GUIDE.md,
 render.yaml, DEPLOY.md, frontend/wrangler.jsonc and frontend/public/_headers (Stage 9 / first deployment; the website is a Cloudflare Worker with static assets, and frontend/vercel.json is gone),
 design/ (reference only, never edit),
 docs/design-research.md (design research notes),
-docs/email-templates/ (README.md, confirm-signup.html, magic-link.html: the two Supabase emails for the 6-digit sign-in code, pasted into Supabase by hand; added in the "sign in with a code" job)
+docs/email-templates/ (README.md, confirm-signup.html: the Supabase email for the 6-digit sign-up code, pasted into Supabase by hand; added in the "sign in with a code" job)
 tools/make_posters.py (helper script for Faridat's laptop only, NOT part of the app: draws the poster WebP of every lesson with headless Chrome + ffmpeg; seed.py runs it for you when it can; added in the "lesson thumbnails" job)
 tools/make_captions.py (helper script for Faridat's laptop only, NOT part of the app: makes .vtt captions with faster-whisper)
 tools/prepare_video.py (helper script for Faridat's laptop only, NOT part of the app: makes the HLS stream of a lesson video, uploads it to R2, finds slide changes and makes captions; added in the speed job)

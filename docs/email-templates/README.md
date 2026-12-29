@@ -7,7 +7,7 @@ Skillstair sends learners two kinds of email. Supabase sends them; you paste the
 | **Confirm sign up** | right after someone signs up with an email and a password | **Confirm sign up** | `confirm-signup.html` in this folder: shows the **6-digit code** (`{{ .Token }}`) |
 | **Reset password** | when someone taps "Forgot your password?" | **Reset Password** | Supabase's own default template: a **link** (`{{ .ConfirmationURL }}`). Leave it as it is, or add your own words around the link. |
 
-`magic-link.html` is **not used any more** (Skillstair no longer signs people in with a code, only a password or Google). It is still in this folder; tell me if you want it deleted.
+`magic-link.html` was deleted at Faridat's request (Skillstair no longer signs people in with a code, only a password or Google).
 The "Magic Link", "Change Email Address" and "Invite user" templates are never sent by Skillstair.
 
 ## What to do in Supabase (about 10 minutes)

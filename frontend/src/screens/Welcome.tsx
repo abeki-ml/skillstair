@@ -268,39 +268,6 @@ export function Fluid({ shape = 'wide', className = '', children }: { shape?: 'w
   return <div ref={box} data-live={seen ? '1' : '0'} className={`fluid ${shape === 'wide' ? '' : 'fluid-' + shape} ${className}`}>{children}</div>
 }
 
-// A picture of the Home progress card (your staircase, streak and XP), built from the same pieces as the real Home screen. Decoration only.
-export function ProgressMock({ className = '' }: { className?: string }) {
-  const heights = [44, 60, 78, 96, 114]
-  return (
-    <div aria-hidden="true" className={`card flex w-full max-w-sm flex-col gap-4 text-ink shadow-pop lg:p-6 ${className}`}>
-      <div className="flex items-end justify-between gap-3">
-        <div>
-          <p className="eyebrow">Your staircase</p>
-          <p className="h2">Step 3 of 5</p>
-        </div>
-        <div className="flex flex-col items-end gap-1.5">
-          <span className="chip min-h-8 bg-accent-tint text-accent-text"><Flame size={16} />5-day streak</span>
-          <span className="chip min-h-8 bg-accent-tint text-accent-text"><Zap size={16} />240 XP</span>
-        </div>
-      </div>
-      <div className="relative" style={{ height: 172 }}>
-        <div className="absolute inset-x-0 bottom-0 flex items-end gap-1" style={{ height: 114 }}>
-          {heights.map((h, i) => (
-            <div key={h} style={{ height: h }} className={`flex flex-1 items-start justify-center rounded-t-lg pt-1.5 font-heading text-sm font-semibold ${i < 2 ? 'bg-brand text-white' : i === 2 ? 'bg-pale text-link ring-2 ring-brand' : 'bg-soft text-muted'}`}>{i + 1}</div>
-          ))}
-        </div>
-        <div className="absolute flex justify-center" style={{ left: '40%', width: '20%', bottom: heights[2] - 2 }}>
-          <Steppy mood="wave" decorative still className="h-14" />
-        </div>
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <div className="flex justify-between text-sm font-semibold"><span>Up next: Where ML is used</span><span className="text-link">40%</span></div>
-        <div className="h-2.5 overflow-hidden rounded-full bg-soft"><div className="h-full w-2/5 rounded-full bg-accent" /></div>
-      </div>
-    </div>
-  )
-}
-
 // The hero picture: a small copy of the real Home screen inside an app window (greeting, the "Continue where you left off" card, staircase, week). Decoration only.
 function HomeMock() {
   const facts = useFacts()
