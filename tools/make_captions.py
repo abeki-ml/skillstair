@@ -4,16 +4,17 @@ Usage:   python tools/make_captions.py path/to/ml-m1-l3.mp4
 Result:  path/to/ml-m1-l3.vtt (next to the video), and the full text printed at the end so you can check the spelling.
 
 Check:   python tools/make_captions.py --check path/to/ml-m1-l3.vtt [more.vtt ...]
-Result:  says OK, or lists the captions that are too long (more than 2 rows, more than 42 characters a row, or more than 6 seconds).
+Result:  says OK, or lists the captions that are too long (more than 1 row, more than 36 characters a row, or more than 6 seconds).
          A file with problems should be made again with --force.
 
-It uses faster-whisper (free, open source) with the "small" English model, on the CPU. See README.md for the install steps.
+It uses faster-whisper (free, open source) with the "small" English model (or the one named in the CAPTIONS_MODEL setting, for example base.en), on the CPU. See README.md for the install steps.
 """
+import os
 import sys
 from pathlib import Path
 
-MAX_CHARS = 42  # characters in one row of a caption
-MAX_ROWS = 2  # rows in one caption
+MAX_CHARS = 36  # characters in one row of a caption (short, so one line fits a phone)
+MAX_ROWS = 1  # rows in one caption: one line at a time
 MAX_SECONDS = 6.0  # one caption stays on screen at most this long
 PAUSE_SECONDS = 1.0  # a pause this long (the speaker stops) starts a new caption
 SENTENCE_MIN_CHARS = 25  # a caption that ends a sentence and has this much text is closed early
@@ -31,7 +32,7 @@ def add_word(rows: list, word: str):
 
 
 # Turns timed words [(start, end, text), ...] into captions [(start, end, [row, row]), ...]
-# A caption has at most 2 rows of at most 42 characters (one very long word may be longer, it is never cut).
+# A caption is one row of at most 36 characters (one very long word may be longer, it is never cut).
 def make_cues(words: list):
     cues = []
     rows: list = []
@@ -123,14 +124,27 @@ def check_files(paths: list):
     return worst
 
 
+# Reads the sound of a video with ffmpeg as 16000 Hz mono numbers (faster-whisper's own reader breaks with some versions of PyAV)
+def read_sound(video: Path):
+    import subprocess
+    import numpy
+
+    command = ["ffmpeg", "-nostdin", "-v", "error", "-i", str(video), "-vn", "-ac", "1", "-ar", "16000", "-f", "f32le", "-"]
+    result = subprocess.run(command, capture_output=True)
+    if result.returncode != 0:
+        raise SystemExit("ffmpeg could not read the sound of this video: " + result.stderr.decode(errors="ignore")[-200:])
+    return numpy.frombuffer(result.stdout, dtype=numpy.float32)
+
+
 # Listens to the video and returns the timed words and the full text (this is the slow part: a few minutes)
 def transcribe(video: Path):
     from faster_whisper import WhisperModel  # imported here, so the rest of this file works without it
 
-    print("Loading the speech model (the first time it is downloaded, about 500 MB)...")
-    model = WhisperModel("small", device="cpu", compute_type="int8")
+    name = os.environ.get("CAPTIONS_MODEL", "small")  # "base.en" is smaller and faster (less exact)
+    print(f"Loading the speech model {name} (the first time it is downloaded)...")
+    model = WhisperModel(name, device="cpu", compute_type="int8")
     print("Listening to the video. This takes a few minutes on a laptop...")
-    segments, info = model.transcribe(str(video), language="en", word_timestamps=True, vad_filter=True)
+    segments, info = model.transcribe(read_sound(video), language="en", word_timestamps=True, vad_filter=True)
     words, sentences = [], []
     for segment in segments:
         sentences.append(segment.text.strip())

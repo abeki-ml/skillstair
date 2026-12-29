@@ -94,7 +94,7 @@ Every lesson has a designed thumbnail (navy ribbons with an orange tip, "Module 
 
 ### B. Captions with `tools/make_captions.py` (runs only on your laptop, not part of the app)
 
-It listens to the video with **faster-whisper** (free and open source, the "small" English model, on the CPU) and writes a `.vtt` file with captions of at most 2 rows and 42 characters per row.
+It listens to the video with **faster-whisper** (free and open source, the "small" English model, on the CPU) and writes a `.vtt` file with captions of one row of at most 36 characters (one line at a time).
 
 1. **One-time install.** It is NOT in `backend/requirements.txt` and does not touch the app. Make a separate Python environment outside the project and install it there (you need Python 3.9 or newer, and internet the first time):
 
@@ -119,7 +119,7 @@ It listens to the video with **faster-whisper** (free and open source, the "smal
    python tools/make_captions.py --check path/to/ml-m1-l3.vtt
    ```
 
-   It says `OK`, or `MAKE IT AGAIN` and lists the captions that are too long (more than 2 rows, more than 42 characters in a row, or on screen more than about 6 seconds). A caption file where all the words sit in one long caption cannot follow the voice: make that one again with `--force`.
+   It says `OK`, or `MAKE IT AGAIN` and lists the captions that are too long (more than 1 row, more than 36 characters in a row, or on screen more than about 6 seconds). A caption file where all the words sit in one long caption cannot follow the voice: make that one again with `--force`.
 5. Upload the `.vtt` to R2 and paste its link into `captions_url`.
 
 **R2 and captions:** when a lesson has captions, the video is loaded with the `crossorigin` setting so the caption file can load from R2. That means the CORS policy below must allow your website for the MP4 files too (it already does if you pasted the policy below), and your `.vtt` must be in the same public bucket.

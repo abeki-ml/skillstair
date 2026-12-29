@@ -583,7 +583,8 @@ body {
   }
 }
 
-/* Captions: big, white text on a dark see-through box, easy to read on a phone */
+/* Captions: white text on a dark see-through box. The browser puts one caption line at the bottom of the video, centred, and lifts it above
+   the control bar when the bar shows (also in full screen). The CC button is at the TOP of the video, so nothing covers the caption. */
 video::cue {
   color: #ffffff;
   background-color: rgb(0 0 0 / 0.78);
@@ -594,8 +595,11 @@ video::cue {
 }
 @media (max-width: 640px) {
   video::cue {
-    font-size: 18px;
+    font-size: 16px;
   }
+}
+video:fullscreen::cue {
+  font-size: 30px;
 }
 
 /* ===== The signature look: deep navy "liquid light" with a soft orange glow =====

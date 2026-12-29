@@ -13,6 +13,8 @@ What it does, in order:
 
 Extra options:  --no-upload   make everything on your laptop only (no wrangler needed, nothing is sent to R2)
                 --no-captions skip the captions step
+                --captions-only   only make the captions (no streaming, no slides); with --no-upload nothing is sent to R2
+                (set CAPTIONS_MODEL=base.en to use the smaller speech model)
                 --scene 0.1   how sensitive the slide finder is (smaller finds more changes)
                 --videos-dir PATH / --output-dir PATH   use other folders than videos/ and hls-output/
 See README.md ("Prepare a lesson video") for the one-time setup and what to do with the output.
@@ -118,7 +120,7 @@ def check_tools(need_wrangler: bool) -> list:
 def download(url: str, destination: Path):
     print(f"Downloading {url}")
     try:
-        with urllib.request.urlopen(url, timeout=60) as reply, open(destination, "wb") as out:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Skillstair video tool)"}), timeout=60) as reply, open(destination, "wb") as out:
             total = int(reply.headers.get("Content-Length") or 0)
             got, shown = 0, -1
             while chunk := reply.read(1024 * 256):
@@ -279,6 +281,7 @@ def main(args: list) -> int:
     if not re.fullmatch(r"[A-Za-z0-9_-]+", lesson_id):
         print("The lesson id may only have letters, numbers, - and _ (for example ml-m1-l1).")
         return 1
+    captions_only = "--captions-only" in args
     upload = "--no-upload" not in args
     videos_dir = Path(option(args, "--videos-dir", ROOT / "videos"))
     folder = Path(option(args, "--output-dir", ROOT / "hls-output")) / lesson_id
@@ -289,15 +292,25 @@ def main(args: list) -> int:
     temp = Path(tempfile.mkdtemp(prefix="skillstair-video-"))
     try:
         video = find_video(lesson_id, videos_dir, temp)
-        info = probe(video)
-        print(f"The video is {clock(info['duration'])} long, {info['height']}p, {'with' if info['audio'] else 'WITHOUT'} sound.")
-        make_hls(video, folder, info)
-        if upload:
-            upload_all(plan_uploads(lesson_id, folder))
-        starts = find_slides(video, float(option(args, "--scene", SCENE_LEVEL)), info["duration"])
-        captions = None if "--no-captions" in args else captions_step(video, lesson_id, folder, videos_dir, upload)
+        if captions_only:
+            folder.mkdir(parents=True, exist_ok=True)
+            captions = captions_step(video, lesson_id, folder, videos_dir, upload)
+        else:
+            info = probe(video)
+            print(f"The video is {clock(info['duration'])} long, {info['height']}p, {'with' if info['audio'] else 'WITHOUT'} sound.")
+            make_hls(video, folder, info)
+            if upload:
+                upload_all(plan_uploads(lesson_id, folder))
+            starts = find_slides(video, float(option(args, "--scene", SCENE_LEVEL)), info["duration"])
+            captions = None if "--no-captions" in args else captions_step(video, lesson_id, folder, videos_dir, upload)
     finally:
         shutil.rmtree(temp, ignore_errors=True)  # the temporary download (a folder this program made)
+    if captions_only:
+        print(f"\n==== Captions: lesson {lesson_id} ====")
+        print(f"File to read and fix: {folder / (lesson_id + '.vtt')}")
+        print(f"Upload (after you checked it):  npx wrangler r2 object put {BUCKET}/captions/{lesson_id}.vtt --file {folder / (lesson_id + '.vtt')} --content-type text/vtt --remote")
+        print(f'Then paste into this lesson in backend/content.json:   "captions_url": "{R2_PUBLIC}/captions/{lesson_id}.vtt",   and run python seed.py')
+        return 0
     print(f"\n==== Ready: lesson {lesson_id} ====")
     if upload:
         print(f'Streaming link (hls_url):   {R2_PUBLIC}/hls/{lesson_id}/master.m3u8')

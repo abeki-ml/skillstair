@@ -1224,7 +1224,7 @@ def load_captions_tool():
     return module
 
 
-# Captions have at most 2 rows of at most 42 characters, in time order, and keep every word
+# Captions have one row of at most 36 characters, in time order, and keep every word
 def test_caption_lines_fit_the_phone():
     tool = load_captions_tool()
     text = ("Machine learning lets a computer find patterns in examples instead of following fixed rules written by a person. "
@@ -1237,8 +1237,8 @@ def test_caption_lines_fit_the_phone():
     cues = tool.make_cues(words)
     assert len(cues) >= 3
     for start, end, rows in cues:
-        assert 1 <= len(rows) <= 2 and end > start
-        assert all(len(row) <= 42 or " " not in row for row in rows)  # only a single very long word may pass 42
+        assert len(rows) == 1 and end > start
+        assert all(len(row) <= 36 or " " not in row for row in rows)  # only a single very long word may pass 36
         assert end - start <= 6.5
     assert [c[0] for c in cues] == sorted(c[0] for c in cues)
     assert " ".join(" ".join(rows) for _, _, rows in cues) == text
@@ -1249,7 +1249,7 @@ def test_caption_lines_fit_the_phone():
 # --check finds captions that are too long to follow the voice (the whole text in one caption), and passes good files
 def test_caption_check_finds_long_captions(tmp_path, capsys, monkeypatch):
     tool = load_captions_tool()
-    good = "WEBVTT\n\n00:00:01.000 --> 00:00:04.000\nMachine learning finds patterns\nin examples.\n\n00:00:04.500 --> 00:00:07.000\nFor example, spam.\n"
+    good = "WEBVTT\n\n00:00:01.000 --> 00:00:04.000\nMachine learning finds patterns.\n\n00:00:04.500 --> 00:00:07.000\nFor example, spam.\n"
     assert tool.check_vtt(good) == []
     long_text = " ".join(["word"] * 60)
     bad = f"WEBVTT\n\n00:00:00.000 --> 00:00:40.000\n{long_text}\n\n00:00:41.000 --> 00:00:44.000\na\nb\nc\n"
