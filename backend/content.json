@@ -1,5 +1,5 @@
 {
-  "version": 11,
+  "version": 12,
   "tracks": [
     {
       "slug": "machine-learning",
@@ -140,7 +140,7 @@
                   "explanation": "There are no labels and the goal is to find groups, so it's clustering (unsupervised)."
                 }
               ],
-              "transcript": "Welcome back to Skillstair. So far you know what machine learning is and where it shows up in everyday life. Today we answer a very useful question: what kind of machine learning does a problem need? By the end of this lesson, you'll be able to look at a problem and say which type of ML fits it.\n\nQuick recap. In machine learning, we don't write every rule by hand. We give the computer examples, it learns patterns from them, and then it makes predictions on new data. But not every problem gives us the same kind of examples. That difference is what decides the type of machine learning we use.\n\nHere's the one question to ask first: does our data already contain the answers? For example, we have past houses and the price each one sold for. Or past emails and whether each was spam. That answer column is called the label. If we have labels, it's supervised learning. If we don't, it's unsupervised learning.\n\nSupervised learning is like preparing for an exam with past questions and the marking guide. You see the question, you see the correct answer, and after enough practice you learn the pattern. The model does the same. It sees many examples with their correct answers, then predicts answers for new examples it has never seen. Supervised learning has two main kinds: regression and classification.\n\nThe first kind is regression. Use it when the answer is a number that can go up or down: the price of a house, how many bags of rice a shop will sell next week, tomorrow's temperature in degrees. If your question starts with \"how much\" or \"how many\", you're usually looking at regression.\n\nThe second kind is classification. Here the answer is a category, a group the example belongs to. Is this email spam or not spam? Will this customer leave, yes or no? Is this cassava leaf healthy or diseased? There can be two categories or many. If your question is \"which one?\" or \"yes or no?\", that's classification.\n\nHere's a quick trick. Ask what the answer looks like. \"How much\" or \"how many\" usually means regression. \"Which one\" or \"yes or no\" usually means classification. Look at these two questions about rain. \"Will it rain tomorrow?\" has a yes-or-no answer, so it's classification. \"How many millimetres of rain will fall?\" has a number answer, so it's regression. Same topic, different type.\n\nNow unsupervised learning. Here there are no answers in the data. Imagine pouring a big pile of mixed clothes on the bed. Nobody tells you the groups, but you naturally sort them: shirts here, trousers there, wrappers over there. Clustering does the same with data. A supermarket could use it to find groups of customers who shop in similar ways, without anyone naming those groups first.\n\nThere's one more type you'll hear about: reinforcement learning. Here the model learns by trying things, getting a reward when it does well and a penalty when it doesn't, like learning a new game by playing it again and again. It powers game-playing programs and robots. It's exciting, but it isn't the focus of this track. We'll stay with supervised and unsupervised learning.\n\nLet's put it all side by side. Regression and classification are both supervised, because the data has answers. Regression predicts a number, and classification predicts a category. Clustering is unsupervised: there are no answers, so the model finds groups on its own. Keep this picture in mind, because the rest of this track is built around these three.\n\nLet's try three together. Pause the video if you want to think first. One: predict how much a used laptop will sell for. That's a number, so regression. Two: decide if a bank transfer is fraud or not. Yes or no, so classification. Three: group news articles by topic when no topics are given. No answers, just finding groups, so clustering. Well done if you got all three.\n\nTo wrap up: always start by asking whether your data has answers. If it does and the answer is a number, use regression. If the answer is a category, use classification. If there are no answers and you want to find groups, use clustering. Now do the practice task and the quick check below this video. In the next lesson, we'll walk through the full workflow of an ML project, from the first question to a working model. See you there."
+              "transcript": ""
             },
             {
               "order": 4,
@@ -182,7 +182,7 @@
                   "explanation": "Prices, habits and situations change, so a model trained on old data can get worse and need retraining."
                 }
               ],
-              "transcript": "Welcome back to Skillstair. You now know the main types of machine learning. But how do people actually build a machine learning project from start to finish? Today you'll learn the workflow: the steps every ML project follows, in order. Once you know these steps, every project in this track will feel familiar.\n\nQuick recap of the last lesson. Regression predicts a number, like a house price. Classification predicts a category, like spam or not spam. Clustering finds groups when the data has no answers. Today we zoom out and look at the whole journey of a project, whichever type it uses.\n\nThink about cooking jollof rice. You don't put raw rice in the pot before washing it, or serve it before tasting it. The order matters, and if you skip a step, the result suffers. Machine learning is the same. A workflow is simply a list of steps in the right order, so you don't forget anything important.\n\nHere are the nine steps. One: define the question. Two: get the data. Three: explore it. Four: clean it. Five: train a model. Six: evaluate it. Seven: improve it. Eight: deploy it, which means putting it into a real app. And nine: monitor it. Like a staircase, you climb one step at a time. Let's walk through each one.\n\nEvery project starts with a clear question. What exactly do we want to predict, and why does it matter? \"Which customers will stop using our app next month?\" is a good question. It's specific, and you already know it's classification: yes or no. \"Use AI to grow the business\" is too vague, because you can't build a model for it. A clear question saves you weeks of work.\n\nNext, you need data that can answer your question. It can come from a company's own records, from forms and surveys, from sensors, or from free open datasets on sites like Kaggle. One important rule: data is often about real people. Make sure you're allowed to use it, and protect their privacy. Good data is the foundation of everything that follows.\n\nBefore building anything, look at your data. How many rows are there? What does each column mean? What do the numbers look like on a chart? Exploring is like walking around a house before you buy it. You notice patterns, and you also spot problems, like missing values or strange numbers. In Module 2, you'll learn to do this with Python.\n\nReal data is messy. Some values are missing, some rows appear twice, and some numbers are saved as text. Cleaning fixes these problems. People in ML often say \"garbage in, garbage out\": if you train a model on messy data, you get a messy model. Cleaning isn't glamorous, but it's often the step that matters most.\n\nNow the exciting part: training. You choose the type of model that fits your question, and you show it examples so it can learn the patterns. One key habit: keep some of your data hidden from the model during training. You'll use it in the next step to test the model fairly. You'll practise this properly in Module 3.\n\nHow good is your model? To find out, test it on the data you kept aside, data it has never seen. It's like a teacher giving a new exam instead of the same past questions. Then compare the result with a simple guess, called a baseline. If your model can't beat a simple guess, it isn't ready yet.\n\nYour first model is rarely your best one. To improve it, you might collect more data, create better features, or try a different type of model. This often means going back a few steps: maybe you need to clean more, or explore again. That's normal. The ML workflow isn't a straight line; it's a loop you go around until the model is good enough.\n\nWhen the model is good enough, you deploy it. That means putting it into a real app or website where people can use it. But the work doesn't stop there. You monitor it, because the world changes. For example, prices rise, or customers behave differently, and a model trained on old data slowly gets worse. When that happens, you retrain it with fresh data.\n\nLet's run one example through all nine steps. Question: what will a house in Ilorin sell for? Data: records of past sales. Explore and clean them. Train a regression model, because the answer is a number. Evaluate it on houses it hasn't seen. Improve it. Deploy it in a property app. Then monitor it as prices change. You'll build a project just like this in Module 3.\n\nTo wrap up: every ML project follows the same nine steps, starting with a clear question and ending with monitoring the model in the real world. And remember, it's a loop: you go back and improve. Now do the practice task and the quick check below this video. In the next lesson, we'll set up Google Colab, the free tool where you'll write your first code. See you there."
+              "transcript": ""
             },
             {
               "order": 5,
@@ -224,7 +224,7 @@
                   "explanation": "Colab saves automatically to your Google Drive, in the Colab Notebooks folder."
                 }
               ],
-              "transcript": "Welcome back to Skillstair. This is the last lesson of Module 1, and it's a special one: today you'll write and run your first line of code. We'll use Google Colab, a free tool that runs in your browser. You don't need to install anything, and you don't need a powerful laptop. Let's set it up together.\n\nGoogle Colab is a free online notebook where you can write and run Python, the language we use for machine learning. The code runs on Google's computers, not yours, so even an older laptop works fine. And everything you make is saved in your Google Drive. All you need is a Google account and an internet connection.\n\nA notebook is like an exercise book where some boxes hold code and other boxes hold notes. Each box is called a cell. A code cell holds Python that you can run, and the result appears right under it. A text cell holds your notes, like headings and explanations. Mixing both makes your work easy to read and easy to share.\n\nLet's open it. In your browser, go to colab dot research dot google dot com, and sign in with your Google account. You'll see a welcome page like this one. Don't worry about everything on it yet. We only need one button to get started.\n\nClick File, then New notebook in Drive. A new, empty notebook opens. At the top left, it has a name like Untitled zero dot ipynb. Click that name and change it to my-first-notebook dot ipynb. The ending, dot ipynb, just means it's a notebook file. Good names help you find your work later.\n\nNow click inside the grey code cell and type this: print, open bracket, quote, Hello comma Skillstair exclamation mark, close quote, close bracket. print is a Python command that shows text on the screen. The text goes inside quotes, so Python knows it's words, not code. Type it exactly as you see it.\n\nTo run the cell, click the round play button on its left, or press Shift and Enter together. The very first time, Colab takes a few seconds to connect to Google's computers, so be patient. After that, cells run almost instantly. Let's see what happens.\n\nAnd there it is: Hello, Skillstair! appears right under the cell. That's called the output. You just wrote and ran your first line of Python. Notice the output shows the words without the quotes. The quotes were only there to tell Python where the text starts and ends. Congratulations, you're officially writing code!\n\nLet's try one more. Click the plus Code button to add a new cell, and type these two lines. The first line stores the word Amina in a box called name. That box is called a variable. The second line prints \"My name is\", then whatever is inside the name box. Run it, and you get: My name is Amina. Try it with your own name.\n\nColab is also a calculator. Here we store a price of two thousand five hundred naira and a quantity of three. The star means multiply. When the last line of a cell is a calculation, Colab shows the answer automatically, even without print. The output is seven thousand five hundred. Machine learning is built on calculations like this, just many more of them.\n\nNow let's make a mistake on purpose. If you type Print with a capital P, Python shows a red error: NameError, name Print is not defined. Python is case-sensitive, so capital P and small p are different. The fix is simple: use a small p. Every programmer sees errors every day. Read the last line of the error, and it usually tells you what's wrong.\n\nNotebooks are for explaining, too. Click the plus Text button to add a text cell. Type a hash sign, a space, and My first notebook. The hash turns it into a big heading. Use text cells to describe what your code does, so anyone reading your notebook, including future you, understands it.\n\nColab saves your notebook automatically in your Google Drive, in a folder called Colab Notebooks. To share it, click Share at the top right, change access to Anyone with the link, keep it as Viewer so nobody can change your work, and copy the link. You'll share notebooks like this for your practice tasks and projects.\n\nWell done! You've finished Module 1. You set up Google Colab, ran your first Python code, stored information in a variable, did a calculation, and even fixed an error. Now do the practice task and the quick check below. In Module 2, we'll learn the Python skills every machine learning project uses. Keep climbing, see you there!"
+              "transcript": ""
             }
           ]
         },
@@ -272,7 +272,7 @@
                   "explanation": "return sends the result back, so you can print it, store it or use it in another calculation."
                 }
               ],
-              "transcript": "Welcome to Module 2. In this lesson, you'll learn the Python basics that every machine learning notebook uses. Open Google Colab and type along with me. Pause the video whenever you need to. By the end, you'll be able to read and write the kind of code you'll see in the rest of this track.\n\nHere's the plan. First, variables, numbers and text. Then two ways to store many values: lists and dictionaries. Then three tools for making decisions and repeating work: if statements, for loops and functions. Finally, importing libraries, which is how we bring in powerful ML tools. Let's start.\n\nA variable is a labelled box that stores a value. Here, name holds text, age holds a whole number, price holds a number with a decimal point, and is_student holds True or False. Each value has a type. type tells us that age is an int, short for integer, a whole number, and price is a float, a decimal number. Text is called a string, and True or False is called a boolean.\n\nText goes inside quotes. A very useful trick is the f-string: put the letter f before the quotes, and anything inside curly brackets is replaced by the variable's value. So this prints: Tunde lives in Ilorin. You'll use f-strings all the time to print clear results from your models.\n\nPython is a powerful calculator. Plus adds, minus subtracts, star multiplies, and a single slash divides, which gives three point three three three. A double slash divides and drops the decimal, giving three. The percent sign gives the remainder, which is one. And double star means \"to the power of\", so a to the power of two is one hundred.\n\nA list stores many values in order, inside square brackets. Python counts from zero, so prices zero is the first item: one thousand two hundred. Minus one means the last item: nine hundred and fifty. len tells you how many items there are, four. And append adds a new item at the end. Lists are everywhere in machine learning.\n\nA dictionary stores values with labels, called keys, inside curly brackets. It's like a contact card: name, age, track. To get a value, use its key, so student name gives Aisha. You can also change a value: here we update age to twenty-one. Each row of a dataset is very much like a dictionary.\n\nif lets your code make decisions. If the score is seventy or more, print Distinction. elif, short for \"else if\", checks the next condition: fifty or more prints Pass. else catches everything else. Our score is seventy-two, so we get Distinction. Notice two things: each condition ends with a colon, and the line under it is pushed in by four spaces.\n\nA for loop repeats work for each item in a list. Here we start with a total of zero. Then, for each price in the list, we add it to the total. After the loop, we print the total: three thousand five hundred. The indented line runs once for every item. The print line isn't indented, so it runs only once, at the end.\n\nIn Python, the spaces at the start of a line are part of the code. If you forget to indent the line under a for loop, Python shows an IndentationError: expected an indented block. The fix is simple: push the line in by four spaces. Colab usually indents for you after a colon, but it's good to know what this error means.\n\nA function is a reusable recipe. You create it with def, give it a name and some inputs in brackets, and use return to send back a result. greet takes a name and returns a greeting. total_cost takes a price and a quantity and returns their product. Once written, you can use a function again and again with different inputs.\n\nA library is a collection of ready-made tools that someone else wrote. You bring one in with import. Here we import math and use its square root tool: the square root of sixteen is four. In the next lessons, you'll import NumPy and pandas, the two libraries at the heart of data work. In Colab, they're already installed.\n\nNow let's combine everything. We have a dictionary of students and their scores. items gives us each name and score together. The for loop goes through them, and the if decides what to print. Ada and Chika passed, and Bayo needs help. In just six lines, you used a dictionary, a loop and a decision. That's real programming.\n\nHere are the mistakes almost every beginner makes. Forgetting the quotes around text. Forgetting the colon at the end of an if, for or def line. Wrong indentation. And capital letters, like Print with a capital P. When you see an error, check these four first. And remember, errors are normal: they're how you learn.\n\nGreat work! You learned variables, text and maths, lists and dictionaries, if statements, for loops, functions and importing libraries. That's the Python foundation for everything ahead. Now do the practice task and the quick check below. In the next lesson, we'll meet NumPy, the library that makes working with numbers fast. Keep climbing!"
+              "transcript": ""
             },
             {
               "order": 2,
@@ -314,14 +314,14 @@
                   "explanation": "The check inside the brackets keeps only the values where it's True, so it filters the array."
                 }
               ],
-              "transcript": "Welcome back to Skillstair. Machine learning is all about numbers: prices, scores, sales, and thousands of them at once. Today you'll meet NumPy, the library that makes working with many numbers fast and easy. Open Colab and type along. By the end, you'll calculate totals, averages and more in a single line.\n\nLet's see why we need NumPy. Here's a list of prices, and we want to double each one. But when we multiply the list by two, Python simply repeats the list. That's not what we wanted. To do maths on every number, we'd need a loop. NumPy solves this, and it's much faster too.\n\nFirst, we import NumPy and give it the short name np. Everyone uses this nickname. Then np dot array turns our list into a NumPy array. When we print it, there are no commas, just spaces. That's how you recognise an array. Its type is ndarray, short for n-dimensional array. Think of it as a super-powered list made only for numbers.\n\nNow watch the magic. Multiply the array by two, and every price doubles. Add one hundred, and one hundred is added to every price. No loop needed. NumPy applies the maths to each number for you. This is called vectorised maths, and it's a big reason ML code is short and fast.\n\nLet's give every item a ten percent discount, by multiplying by zero point nine. Every price drops by ten percent at once. Notice the dot after each number in the output. Multiplying by a decimal turned our whole numbers into decimal numbers, called floats. One thousand and eighty dot simply means one thousand and eighty point zero.\n\nArrays can work together. Here's how many of each item a shop sold. Multiplying prices by quantity matches them up one by one: the first price times the first quantity, the second times the second, and so on. That gives the revenue for each item. Then dot sum adds them all up: ten thousand seven hundred and fifty naira in total.\n\nNumPy gives you statistics instantly. Mean is the average: one thousand one hundred and twelve point five. Min is the smallest price, eight hundred. Max is the biggest, one thousand five hundred. And sum is the total, four thousand four hundred and fifty. You'll use these every time you explore a dataset.\n\nYou pick items from an array just like a list. Position zero is the first price, and minus one is the last. A slice, written one colon three, takes a section: it starts at position one and stops just before position three. So we get eight hundred and one thousand five hundred. Remember: the end number is not included.\n\nThis is one of NumPy's most powerful tricks. prices greater than one thousand checks every price and gives True or False for each. Then, if we put that check inside the square brackets, NumPy keeps only the prices where the answer is True. So we get only the expensive items: one thousand two hundred and one thousand five hundred. You'll filter data like this all the time.\n\nArrays can also be tables. Here, each row is a student, and each column is a subject. shape tells us the size: two rows and three columns. To pick one number, give the row and then the column. Row zero, column one is the first student's second subject score: eighty-five. Datasets in ML are tables just like this, only much bigger.\n\nWith tables, you choose the direction. axis equals zero goes down each column, giving the average for each subject: sixty-five, eighty and eighty-five. axis equals one goes across each row, giving each student's average. We use np dot round to keep one decimal place: eighty-one point seven and seventy-one point seven. Axis zero is down, axis one is across.\n\nmax tells you the biggest value, but sometimes you want to know where it is. argmax gives the position of the biggest value. Here it's two, because one thousand five hundred is at position two. Remember, we count from zero. There's also argmin for the position of the smallest value. You'll need argmax in your practice task.\n\nHere's an error you'll meet. If you add an array of three numbers to an array of two numbers, NumPy can't match them up, so it shows a ValueError about shapes. The message even tells you the two shapes: three and two. The fix is to make sure both arrays have the same length. When you see shapes, check your array sizes.\n\nWell done! You learned to create NumPy arrays, do maths on all numbers at once, get quick statistics, pick and filter values, and work with tables of numbers. Now do the practice task and the quick check below. In the next lesson, we'll use pandas to load and explore a real dataset. Keep climbing!"
+              "transcript": ""
             },
             {
               "order": 3,
               "id": "ml-m2-l3",
               "title": "pandas: loading and exploring data",
-              "status": "not_ready",
-              "video_url": "",
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m2-l3.mp4",
               "duration_min": 6,
               "practice_task": "Load the dataset in a new Colab notebook named pandas-practice.ipynb, using the same url as the lesson: https://videos.skillstair.app/data/houses.csv. Then answer: 1) How many rows and columns are there? 2) Which city and area has the most expensive house, and what is its price? 3) What is the average price of houses in Abuja? 4) How many houses have 4 or more bedrooms? 5) What is the cheapest house in Lagos (area and price)? Check your answers: 20 rows and 6 columns; Lekki, Lagos at 210.0 million; 76.6 million; 8 houses; Surulere at 38.0 million.",
               "quiz": [
@@ -356,47 +356,173 @@
                   "explanation": "Column names must match exactly. This one is called price_m."
                 }
               ],
-              "transcript": "Welcome back to Skillstair. So far you've worked with numbers you typed yourself. Today, you'll load a real dataset and explore it like a data scientist. We'll use pandas, the most popular Python library for working with tables of data. Open Colab and type along. By the end, you'll answer real questions about a dataset in a few lines of code.\n\npandas gives Python a new kind of object called a DataFrame. A DataFrame is simply a table, with rows and columns, like a spreadsheet inside Python. In today's dataset, each row is one house, and each column is one fact about it: the city, the area, the number of bedrooms and bathrooms, the size, and the price in millions of naira. This is sample data, made for practice.\n\nFirst, import pandas and give it the short name pd. Then we store the web address of our data file, a CSV file, which is a simple table saved as text. pd dot read_csv loads it into a DataFrame we call df. Finally, df dot head shows the first five rows. Always look at the first rows first, so you know what your data looks like.\n\nNext, how big is our dataset? df dot shape gives rows and columns: twenty houses and six columns. Then df dot columns, turned into a list, shows the name of every column. Knowing the exact column names matters, because you'll type them again and again. price_m means the price in millions of naira, so eighteen point five means eighteen and a half million naira.\n\ndescribe gives a full summary of a column in one line. Count is how many values: twenty. Mean is the average price: sixty point nine million. Min and max are the cheapest and most expensive houses: twelve million and two hundred and ten million. The fifty percent line is the median, the middle price: forty-six point five million. We'll explain std, the spread, in the statistics lesson.\n\nTo pick one column, put its name in square brackets, like df, open bracket, quote, price_m. That gives a single column, called a Series. To pick several columns, use double square brackets with a list of names. Here we get city and price together, still as a small table. Notice the numbers on the left: that's the index, the row number pandas gives each row.\n\nNow let's keep only the houses in Ilorin. Inside the brackets, df city double-equals Ilorin checks every row, just like filtering in NumPy. Only rows where the answer is True are kept. We store them in a new table called ilorin, print it, and count the rows with len: five houses. Remember, two equals signs mean \"is equal to\". One equals sign stores a value.\n\nYou can combine conditions. Here we want houses in Lagos that also have three or more bedrooms. The and-sign means both conditions must be true. Put each condition inside its own round brackets, or pandas gets confused. The result: four houses in Lagos with at least three bedrooms. With conditions like these, you can ask almost any question of your data.\n\nWhich houses are the most expensive? sort_values sorts the table by a column. ascending equals False means biggest first. Then head three shows the top three. Two houses in Lekki, Lagos, top the list, followed by a house in Wuse, Abuja. Without ascending equals False, pandas sorts from smallest to biggest, which is great for finding the cheapest houses.\n\nHere's a sneak peek at something powerful. groupby city splits the table into one group per city. Then we take the price column, calculate the mean for each group, and round to one decimal place. Lagos has the highest average, ninety-five point two million, and Ilorin the lowest, twenty-nine point one million. In one line, you compared four cities.\n\nHere's an error you'll see often. If you type Price with a capital P, pandas shows a KeyError, because there's no column with that exact name. Our column is called price underscore m, all small letters. Column names must match exactly, including capital letters and underscores. When you see a KeyError, print df dot columns and copy the name from there.\n\nWell done! You loaded a real dataset with read_csv, looked at it with head, shape and columns, summarised prices with describe, selected columns, filtered rows, sorted, and even compared cities with groupby. That's real data exploration. Now do the practice task and the quick check below. In the next lesson, we'll clean messy data, because real data is rarely perfect. Keep climbing!"
+              "transcript": ""
             },
             {
               "order": 4,
               "id": "ml-m2-l4",
               "title": "Cleaning data: missing values and duplicates",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/captions/ml-m2-l4.mp4",
+              "duration_min": 6,
+              "practice_task": "Clean a messy class register in a new Colab notebook named cleaning-practice.ipynb. Load it with pd.read_csv(\"https://videos.skillstair.app/data/scores_messy.csv\"). 1) Count and remove duplicate rows. 2) Fix the class column so every value is either JSS1 or JSS2 (use str.strip() and str.upper()). 3) Convert maths to numbers with pd.to_numeric(..., errors=\"coerce\") (\"absent\" becomes NaN). 4) Count the missing values in each column. 5) One English score is 950, a typing mistake: the teacher's record says 95. Fix it. 6) Fill the missing maths and english scores with each column's median. 7) Print the average maths and english scores, rounded to 2 decimal places. Check your answers: 1 duplicate (7 rows left); classes JSS1 and JSS2; 1 missing in maths and 1 in english; medians 74.5 (maths) and 78.5 (english); averages 73.64 (maths) and 78.36 (english).",
+              "quiz": [
+                {
+                  "question": "What does df.isna().sum() tell you?",
+                  "options": [
+                    "How many missing values each column has",
+                    "The total of each column",
+                    "How many rows are duplicated"
+                  ],
+                  "answer": 0,
+                  "explanation": "isna() marks missing cells as True, and sum() counts them for each column."
+                },
+                {
+                  "question": "You run df.drop_duplicates() but the shape doesn't change. What's the most likely reason?",
+                  "options": [
+                    "The file has no rows",
+                    "pandas can't find duplicates in text",
+                    "You didn't store the result: df = df.drop_duplicates()"
+                  ],
+                  "answer": 2,
+                  "explanation": "drop_duplicates() returns a new, cleaned table. You must assign it back to keep it."
+                },
+                {
+                  "question": "The price column (what we want to predict) is missing for one house. What's the safest choice?",
+                  "options": [
+                    "Fill it with the average price",
+                    "Drop that row",
+                    "Fill it with zero"
+                  ],
+                  "answer": 1,
+                  "explanation": "Never guess the answer you want the model to learn. Drop rows where the target is missing; fill only the clues (features)."
+                }
+              ],
+              "transcript": ""
             },
             {
               "order": 5,
               "id": "ml-m2-l5",
               "title": "Charts with matplotlib",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m2-l5%20(1).mp4",
+              "duration_min": 6,
+              "practice_task": "In a new Colab notebook named charts-practice.ipynb, load https://videos.skillstair.app/data/houses.csv and: 1) Draw a bar chart of the NUMBER of houses in each city (hint: df[\"city\"].value_counts()). 2) Draw a bar chart of the average size in square metres for each city. 3) Draw a scatter plot of bedrooms and price. Give every chart a title and labels, and save the first as houses-per-city.png. Check your answers: Lagos has the most houses (6) and Ibadan the fewest (4); Ilorin has the largest average size (168 square metres).",
+              "quiz": [
+                {
+                  "question": "You want to compare the average house price in four cities. Which chart fits best?",
+                  "options": [
+                    "A bar chart",
+                    "A histogram",
+                    "A scatter plot"
+                  ],
+                  "answer": 0,
+                  "explanation": "A bar chart compares groups, with one bar for each city."
+                },
+                {
+                  "question": "What does a histogram show?",
+                  "options": [
+                    "How one value changes over time",
+                    "How the values of one column are spread",
+                    "The names of all the columns"
+                  ],
+                  "answer": 1,
+                  "explanation": "A histogram splits values into ranges (bins) and counts how many fall in each."
+                },
+                {
+                  "question": "Why should you call plt.savefig before plt.show?",
+                  "options": [
+                    "It makes the chart load faster",
+                    "It changes the chart colour",
+                    "After show, the chart is cleared, so you would save an empty picture"
+                  ],
+                  "answer": 2,
+                  "explanation": "Save first, then show."
+                }
+              ],
+              "transcript": ""
             },
             {
               "order": 6,
               "id": "ml-m2-l6",
               "title": "Statistics you need for ML",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m2-l6.mp4",
+              "duration_min": 6,
+              "practice_task": "In a new Colab notebook named statistics-practice.ipynb, load https://videos.skillstair.app/data/houses.csv and: 1) Find the mean and median of size_sqm. 2) Find the smallest size, the biggest size and the range. 3) Find the standard deviation of size_sqm, rounded to 2 decimal places (use df[\"size_sqm\"].std()). 4) Find the mode of bathrooms. 5) Use groupby to find the median price in each city. 6) In a text cell, explain why the mean size is bigger than the median. Check your answers: mean 158.0, median 135.0; smallest 70, biggest 320, range 250; std 74.68; mode 2; median price Abuja 85.0, Lagos 64.0, Ibadan 27.0, Ilorin 25.0.",
+              "quiz": [
+                {
+                  "question": "One house in a list is far more expensive than the rest. Which gives a better idea of a typical price?",
+                  "options": [
+                    "The median",
+                    "The mean",
+                    "The maximum"
+                  ],
+                  "answer": 0,
+                  "explanation": "The median is the middle value, so one huge number barely moves it. The mean gets pulled up."
+                },
+                {
+                  "question": "What does a small standard deviation tell you?",
+                  "options": [
+                    "The values are all very large",
+                    "The values are close to the average",
+                    "There are missing values"
+                  ],
+                  "answer": 1,
+                  "explanation": "Standard deviation measures spread. Small means the values sit near the average."
+                },
+                {
+                  "question": "Size and price have a correlation of 0.65. What does this mean?",
+                  "options": [
+                    "Size is 65% of the price",
+                    "Bigger size always causes a higher price",
+                    "Bigger houses tend to cost more, but not always"
+                  ],
+                  "answer": 2,
+                  "explanation": "A positive correlation means they tend to rise together. It does not prove one causes the other."
+                }
+              ]
             },
             {
               "order": 7,
               "id": "ml-m2-l7",
               "title": "Exploring a dataset step by step (EDA)",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m2-l7.mp4",
+              "duration_min": 6,
+              "practice_task": "In a new Colab notebook named eda-practice.ipynb, load https://videos.skillstair.app/data/houses.csv and explore it: 1) Print the shape, and count missing values and duplicates. 2) Add a column: df[\"price_per_sqm\"] = df[\"price_m\"] / df[\"size_sqm\"]. 3) Use groupby to find the average price_per_sqm in each city, rounded to 2 decimal places, sorted from highest to lowest. 4) Count the houses that cost more than 100 million. 5) Draw a histogram of size_sqm with a title and labels. 6) In a text cell, write three things you learned about the data. Check your answers: 20 rows and 6 columns, 0 missing, 0 duplicates; price per sqm Lagos 0.58, Abuja 0.49, Ibadan 0.19, Ilorin 0.17; 3 houses above 100 million.",
+              "quiz": [
+                {
+                  "question": "What is the main aim of exploratory data analysis (EDA)?",
+                  "options": [
+                    "To understand the data before building a model",
+                    "To make the model run faster",
+                    "To delete as many rows as possible"
+                  ],
+                  "answer": 0,
+                  "explanation": "EDA is getting to know your data: its shape, problems, patterns and unusual values."
+                },
+                {
+                  "question": "What should you do first with a new dataset?",
+                  "options": [
+                    "Train a model",
+                    "Look at its rows, columns and data types",
+                    "Remove every large value"
+                  ],
+                  "answer": 1,
+                  "explanation": "Start by looking. head(), shape and info() show what you are working with."
+                },
+                {
+                  "question": "You find a house priced far above the others. What should you do?",
+                  "options": [
+                    "Delete it immediately",
+                    "Replace it with zero",
+                    "Check whether it is a real value or a mistake"
+                  ],
+                  "answer": 2,
+                  "explanation": "An unusual value can be real, like an expensive area. Check before you change it."
+                }
+              ]
             }
           ]
         },
@@ -408,61 +534,247 @@
               "order": 1,
               "id": "ml-m3-l1",
               "title": "What regression is",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m3-l1.mp4",
+              "duration_min": 6,
+              "practice_task": "In a new Colab notebook named regression-practice.ipynb, load https://videos.skillstair.app/data/houses.csv and: 1) Find the average price per square metre: rate = df[\"price_m\"].sum() / df[\"size_sqm\"].sum(), and print it rounded to 3 decimal places. 2) Use the rate to guess the price of a 200 square metre house. 3) Add a column: df[\"guess\"] = df[\"size_sqm\"] * rate. 4) Add a column called error: the real price minus the guess. 5) In a text cell, write two other things that could affect a house price. Check your answers: rate 0.385; guess for 200 square metres 77.1 million.",
+              "quiz": [
+                {
+                  "question": "Which of these is a regression problem?",
+                  "options": [
+                    "Predicting the price of a house",
+                    "Deciding if an email is spam",
+                    "Grouping customers who are similar"
+                  ],
+                  "answer": 0,
+                  "explanation": "Regression predicts a number. Spam or not spam is a category, and grouping is a different task."
+                },
+                {
+                  "question": "In house price prediction, what is the target?",
+                  "options": [
+                    "The size of the house",
+                    "The price of the house",
+                    "The city"
+                  ],
+                  "answer": 1,
+                  "explanation": "The target is what we want to predict. Size and city are features."
+                },
+                {
+                  "question": "What is the error of a prediction?",
+                  "options": [
+                    "A bug in the code",
+                    "A missing value",
+                    "The difference between the real value and the guess"
+                  ],
+                  "answer": 2,
+                  "explanation": "Error tells us how far a guess is from the truth. Smaller is better."
+                }
+              ]
             },
             {
               "order": 2,
               "id": "ml-m3-l2",
               "title": "Train and test split: why we hide some data",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m3-l2.mp4",
+              "duration_min": 6,
+              "practice_task": "In a new Colab notebook named split-practice.ipynb, load https://videos.skillstair.app/data/houses.csv and: 1) Set X = df[[\"size_sqm\", \"bedrooms\"]] and y = df[\"price_m\"]. 2) Split with train_test_split(X, y, test_size=0.25, random_state=42). 3) Print the shapes of X_train and X_test. 4) Print X_test to see which houses were hidden. 5) In a text cell, explain why we do not test on the training data. Check your answers: X_train is (15, 2) and X_test is (5, 2).",
+              "quiz": [
+                {
+                  "question": "Why do we hide some data as a test set?",
+                  "options": [
+                    "To check how the model does on data it has not seen",
+                    "To make the dataset smaller",
+                    "To remove missing values"
+                  ],
+                  "answer": 0,
+                  "explanation": "Testing on unseen data shows how the model is likely to do on new cases."
+                },
+                {
+                  "question": "You have 100 rows and use test_size=0.2. How many rows are for testing?",
+                  "options": [
+                    "80",
+                    "20",
+                    "2"
+                  ],
+                  "answer": 1,
+                  "explanation": "0.2 means 20 percent, so 20 rows are for testing and 80 for training."
+                },
+                {
+                  "question": "What does random_state=42 do?",
+                  "options": [
+                    "Keeps 42 rows for testing",
+                    "Makes the model 42 percent accurate",
+                    "Gives the same split every time you run it"
+                  ],
+                  "answer": 2,
+                  "explanation": "It fixes the random shuffle, so your results can be repeated."
+                }
+              ]
             },
             {
               "order": 3,
               "id": "ml-m3-l3",
               "title": "Linear regression",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m3-l3%20(1).mp4",
+              "duration_min": 6,
+              "practice_task": "In a new Colab notebook named linear-regression-practice.ipynb, load https://videos.skillstair.app/data/houses.csv and: 1) Set X = df[[\"size_sqm\", \"bedrooms\"]] and y = df[\"price_m\"]. 2) Split with test_size=0.25 and random_state=42. 3) Train a LinearRegression model. 4) Print the coefficients rounded to 3 decimal places and the intercept rounded to 2. 5) Find the mean absolute error on the test set. 6) In a text cell, say why a negative number for bedrooms does not prove that bedrooms lower the price. Check your answers: coefficients 0.558 and -22.396, intercept 43.1, mean absolute error 36.9.",
+              "quiz": [
+                {
+                  "question": "What does linear regression look for?",
+                  "options": [
+                    "The straight line that fits the data best",
+                    "The most expensive house",
+                    "The number of missing values"
+                  ],
+                  "answer": 0,
+                  "explanation": "It finds the line that keeps the overall gap between the guesses and the real values small."
+                },
+                {
+                  "question": "What does model.fit(X_train, y_train) do?",
+                  "options": [
+                    "Draws a chart",
+                    "Teaches the model from the training data",
+                    "Splits the data into two parts"
+                  ],
+                  "answer": 1,
+                  "explanation": "fit is the learning step. The model finds its slope and starting value from the training data."
+                },
+                {
+                  "question": "A model's coefficient for size is 0.234 (price in millions). What does it suggest?",
+                  "options": [
+                    "Every house costs 0.234 million",
+                    "The model is 23 percent accurate",
+                    "Each extra square metre adds about 0.234 million to the guess"
+                  ],
+                  "answer": 2,
+                  "explanation": "The coefficient is how much the guess changes when the feature goes up by one."
+                }
+              ]
             },
             {
               "order": 4,
               "id": "ml-m3-l4",
               "title": "Measuring errors: MAE, RMSE, R²",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m3-l4.mp4",
+              "duration_min": 6,
+              "practice_task": "In a new Colab notebook named errors-practice.ipynb, load https://videos.skillstair.app/data/houses.csv and: 1) Set X = df[[\"size_sqm\", \"bedrooms\"]] and y = df[\"price_m\"]. 2) Split with test_size=0.25 and random_state=42, and train a LinearRegression model. 3) Print the MAE and RMSE on the test set, rounded to 1 decimal place. 4) Print the R² rounded to 2 decimal places. 5) In a text cell, explain what your R² says about this model. Check your answers: MAE 36.9, RMSE 49.5, R² 0.52.",
+              "quiz": [
+                {
+                  "question": "Your model's MAE is 5 (price in millions). What does it mean?",
+                  "options": [
+                    "The guesses are wrong by 5 million on average",
+                    "The model is 5 percent accurate",
+                    "Five houses were guessed wrongly"
+                  ],
+                  "answer": 0,
+                  "explanation": "MAE is the average size of the errors, in the same unit as the target."
+                },
+                {
+                  "question": "Which measure punishes a few very big mistakes more?",
+                  "options": [
+                    "MAE",
+                    "RMSE",
+                    "The number of rows"
+                  ],
+                  "answer": 1,
+                  "explanation": "RMSE squares each error before averaging, so big errors count much more."
+                },
+                {
+                  "question": "What does a negative R² mean?",
+                  "options": [
+                    "The prices are negative",
+                    "The code has an error",
+                    "The model does worse than always guessing the average"
+                  ],
+                  "answer": 2,
+                  "explanation": "R² of 0 is as good as guessing the average. Below 0 is worse than that."
+                }
+              ]
             },
             {
               "order": 5,
               "id": "ml-m3-l5",
               "title": "Overfitting and underfitting",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m3-l5.mp4",
+              "duration_min": 6,
+              "practice_task": "In a new Colab notebook named overfitting-practice.ipynb, load https://videos.skillstair.app/data/houses.csv and: 1) Set X = df[[\"size_sqm\", \"bedrooms\"]] and y = df[\"price_m\"]. 2) Split with test_size=0.25 and random_state=42. 3) Train DecisionTreeRegressor(max_depth=1, random_state=42) and print the training and test mean absolute error, rounded to 1 decimal place. 4) Do the same with max_depth=None. 5) In a text cell, say which model is overfitting and how you know. Check your answers: depth 1 gives 26.7 (training) and 39.4 (test); no limit gives 2.4 (training) and 47.0 (test).",
+              "quiz": [
+                {
+                  "question": "A model has a tiny training error and a large test error. What is happening?",
+                  "options": [
+                    "Overfitting",
+                    "Underfitting",
+                    "The data is perfect"
+                  ],
+                  "answer": 0,
+                  "explanation": "It has memorised the training data and does badly on new data."
+                },
+                {
+                  "question": "What is underfitting?",
+                  "options": [
+                    "The model memorises every row",
+                    "The model is too simple to see the pattern",
+                    "The test set is too large"
+                  ],
+                  "answer": 1,
+                  "explanation": "An underfit model does poorly on both training and new data."
+                },
+                {
+                  "question": "Which can help reduce overfitting?",
+                  "options": [
+                    "Test on the training data",
+                    "Make the model more complex",
+                    "Use a simpler model or more data"
+                  ],
+                  "answer": 2,
+                  "explanation": "A simpler model has less room to memorise, and more data gives it a real pattern to learn."
+                }
+              ]
             },
             {
               "order": 6,
               "id": "ml-m3-l6",
               "title": "Project 1: House price prediction",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m3-l6.mp4",
+              "duration_min": 12,
+              "practice_task": "In a new Colab notebook named house-price-project.ipynb, build the whole project yourself using https://videos.skillstair.app/data/houses.csv: 1) Load and look at the data. 2) Drop the area column and turn city into number columns with pd.get_dummies. 3) Use size_sqm and the four city columns as X, and price_m as y. 4) Split with test_size=0.25 and random_state=42. 5) Train a LinearRegression model. 6) Print the MAE (1 decimal place) and R² (2 decimal places) on the test set. 7) Predict the price of a 200 square metre house in Abuja. 8) In a text cell, write what your model does well and two of its limits. Check your answers: 15 training rows and 5 test rows, MAE 22.7, R² 0.83.",
+              "quiz": [
+                {
+                  "question": "Why do we use get_dummies on the city column?",
+                  "options": [
+                    "To turn city names into numbers the model can use",
+                    "To delete the city column",
+                    "To sort the cities"
+                  ],
+                  "answer": 0,
+                  "explanation": "The model works with numbers, so each city becomes its own column of 0s and 1s."
+                },
+                {
+                  "question": "Adding the city lowered the test error from 43.0 to 26.8. What does this suggest?",
+                  "options": [
+                    "The model is now perfect",
+                    "Location gives useful information about price",
+                    "Size no longer matters"
+                  ],
+                  "answer": 1,
+                  "explanation": "City tells the model something size cannot. The model still makes errors, and size still matters."
+                },
+                {
+                  "question": "The model guessed a negative price for one house. What should you do?",
+                  "options": [
+                    "Hide it from your report",
+                    "Change it to a positive number and say nothing",
+                    "Report it as a limit of the model"
+                  ],
+                  "answer": 2,
+                  "explanation": "A price cannot be negative. It shows the model is weak, especially with so little data."
+                }
+              ]
             }
           ]
         },
@@ -474,71 +786,288 @@
               "order": 1,
               "id": "ml-m4-l1",
               "title": "What classification is",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m4-l1.mp4",
+              "duration_min": 9,
+              "practice_task": "In a new Colab notebook named classification-practice.ipynb: 1) Type the students table from the lesson (hours and result). 2) Count how many students passed and failed with value_counts(). 3) Make a rule: guess \"Pass\" when hours is 3 or more, otherwise \"Fail\". 4) Count the correct guesses and work out the accuracy. 5) Do the same with 5 or more. 6) In a text cell, write two examples of classification from your own life. Check your answers: 5 passed and 5 failed; rule of 3 gets 8 correct (0.8); rule of 5 gets 9 correct (0.9).",
+              "quiz": [
+                {
+                  "question": "Which of these is a classification problem?",
+                  "options": [
+                    "Deciding if a message is spam or not",
+                    "Predicting the price of a house",
+                    "Predicting tomorrow's temperature"
+                  ],
+                  "answer": 0,
+                  "explanation": "Classification predicts a category. Price and temperature are numbers, so they are regression."
+                },
+                {
+                  "question": "In the students example, what is the label?",
+                  "options": [
+                    "The hours studied",
+                    "The result: Pass or Fail",
+                    "The row number"
+                  ],
+                  "answer": 1,
+                  "explanation": "The label is what we want to predict. Hours is the feature, the clue."
+                },
+                {
+                  "question": "A rule gets 8 out of 10 guesses right. What is its accuracy?",
+                  "options": [
+                    "8 percent",
+                    "20 percent",
+                    "80 percent"
+                  ],
+                  "answer": 2,
+                  "explanation": "Accuracy is correct guesses divided by all guesses: 8 / 10 = 0.8, or 80 percent."
+                }
+              ]
             },
             {
               "order": 2,
               "id": "ml-m4-l2",
               "title": "Logistic regression",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m4-l2.mp4",
+              "duration_min": 10,
+              "practice_task": "In a new Colab notebook named logistic-practice.ipynb: 1) Type the students table with columns hours and passed (1 = passed, 0 = failed). 2) Split with train_test_split(X, y, test_size=0.4, random_state=42, stratify=y). 3) Train a LogisticRegression model. 4) Print the accuracy on the test set. 5) Use predict_proba and predict for a student who studied 5 hours. 6) In a text cell, say why the result on so few students cannot be trusted. Check your answers: accuracy 0.75; for 5 hours the probabilities are about 0.34 (fail) and 0.66 (pass), so the guess is 1.",
+              "quiz": [
+                {
+                  "question": "What is logistic regression used for?",
+                  "options": [
+                    "Predicting a category",
+                    "Predicting a house price",
+                    "Cleaning missing values"
+                  ],
+                  "answer": 0,
+                  "explanation": "Despite the name, logistic regression is a classification model."
+                },
+                {
+                  "question": "A model gives a 0.8 chance of passing. With the usual 0.5 cut-off, what is the guess?",
+                  "options": [
+                    "Fail",
+                    "Pass",
+                    "No guess"
+                  ],
+                  "answer": 1,
+                  "explanation": "0.8 is above 0.5, so the model chooses Pass."
+                },
+                {
+                  "question": "What does predict_proba give?",
+                  "options": [
+                    "The accuracy of the model",
+                    "The number of rows",
+                    "The chance of each class"
+                  ],
+                  "answer": 2,
+                  "explanation": "It returns a probability for each class, and the two add up to 1."
+                }
+              ]
             },
             {
               "order": 3,
               "id": "ml-m4-l3",
               "title": "Decision trees",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m4-l3.mp4",
+              "duration_min": 10,
+              "practice_task": "In a new Colab notebook named tree-practice.ipynb: 1) Type the students table from the lesson (hours, attendance, passed). 2) Split with test_size=0.25, random_state=42, stratify=y. 3) Train DecisionTreeClassifier(max_depth=1, random_state=42) and print the training and test accuracy, rounded to 2 decimal places. 4) Do the same with max_depth=2. 5) With the depth 2 tree, predict a student with 2 hours and 95 attendance. 6) Print the tree with export_text and explain one path in your own words. Check your answers: depth 1 gives 0.89 (training) and 0.33 (test); depth 2 gives 1.0 and 1.0; the new student is predicted 0 (fail).",
+              "quiz": [
+                {
+                  "question": "How does a decision tree make a guess?",
+                  "options": [
+                    "By asking a series of yes or no questions",
+                    "By drawing one straight line",
+                    "By taking the average of all rows"
+                  ],
+                  "answer": 0,
+                  "explanation": "It follows questions from the top until it reaches an answer."
+                },
+                {
+                  "question": "What is a leaf in a decision tree?",
+                  "options": [
+                    "The first question",
+                    "An end point that gives the answer",
+                    "A missing value"
+                  ],
+                  "answer": 1,
+                  "explanation": "A leaf has no more questions. It holds the guess."
+                },
+                {
+                  "question": "Why might we set max_depth?",
+                  "options": [
+                    "To add more rows",
+                    "To change the column names",
+                    "To stop the tree from memorising the training data"
+                  ],
+                  "answer": 2,
+                  "explanation": "Limiting the depth keeps the tree simpler and helps avoid overfitting."
+                }
+              ]
             },
             {
               "order": 4,
               "id": "ml-m4-l4",
               "title": "Random forests",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m4-l4.mp4",
+              "duration_min": 10,
+              "practice_task": "In a new Colab notebook named forest-practice.ipynb: 1) Load the wine data with load_wine(as_frame=True). 2) Split with test_size=0.25, random_state=42, stratify=y. 3) Train RandomForestClassifier(n_estimators=10, max_depth=2, random_state=42). 4) Print the test accuracy rounded to 3 decimal places. 5) Change n_estimators to 100 (keep max_depth=2) and print it again. 6) In a text cell, explain in your own words how a forest makes a guess. Check your answer for step 4: 0.933.",
+              "quiz": [
+                {
+                  "question": "What is a random forest?",
+                  "options": [
+                    "Many decision trees working together",
+                    "One very deep decision tree",
+                    "A chart of trees"
+                  ],
+                  "answer": 0,
+                  "explanation": "A random forest trains many trees and combines their answers."
+                },
+                {
+                  "question": "How does a random forest classifier choose a class?",
+                  "options": [
+                    "It asks only the first tree",
+                    "It combines the trees' answers, like a vote",
+                    "It picks a class at random"
+                  ],
+                  "answer": 1,
+                  "explanation": "scikit-learn averages the chances from all the trees and picks the highest."
+                },
+                {
+                  "question": "What does n_estimators=100 mean?",
+                  "options": [
+                    "100 rows",
+                    "100 features",
+                    "100 trees"
+                  ],
+                  "answer": 2,
+                  "explanation": "n_estimators is the number of trees in the forest."
+                }
+              ]
             },
             {
               "order": 5,
               "id": "ml-m4-l5",
               "title": "Measuring results: accuracy, precision, recall, F1",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m4-l5%20(1).mp4",
+              "duration_min": 10,
+              "practice_task": "In a new Colab notebook named metrics-practice.ipynb: 1) Type actual = [0]*15 + [1]*5 and guesses = [0]*13 + [1]*2 + [1]*4 + [0]. 2) Print the confusion matrix. 3) Print accuracy, precision, recall and F1, each rounded to 2 decimal places. 4) In a text cell, say what the false alarms and the missed cases would mean for a bank checking fraud. Check your answers: matrix [[13, 2], [1, 4]]; accuracy 0.85, precision 0.67, recall 0.8, F1 0.73.",
+              "quiz": [
+                {
+                  "question": "Which measure answers: of all the real fraud, how much did we catch?",
+                  "options": [
+                    "Recall",
+                    "Precision",
+                    "Accuracy"
+                  ],
+                  "answer": 0,
+                  "explanation": "Recall is the share of real positive cases that the model found."
+                },
+                {
+                  "question": "Which measure answers: of everything we flagged as fraud, how much really was?",
+                  "options": [
+                    "Recall",
+                    "Precision",
+                    "The number of rows"
+                  ],
+                  "answer": 1,
+                  "explanation": "Precision is the share of flagged cases that were truly positive."
+                },
+                {
+                  "question": "Why can accuracy mislead when fraud is rare?",
+                  "options": [
+                    "It cannot use numbers",
+                    "It only works with prices",
+                    "A model can score high while catching no fraud"
+                  ],
+                  "answer": 2,
+                  "explanation": "Guessing 'not fraud' every time is right for most rows but finds nothing."
+                }
+              ]
             },
             {
               "order": 6,
               "id": "ml-m4-l6",
               "title": "Unbalanced data",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m4-l6%20(2).mp4",
+              "duration_min": 11,
+              "practice_task": "In a new Colab notebook named unbalanced-practice.ipynb: 1) Make the data with make_classification exactly as in the lesson and split it the same way. 2) Train a LogisticRegression model. 3) Get the chances with predict_proba(X_test)[:, 1]. 4) Use a threshold of 0.1: guesses = (chances >= 0.1).astype(int). 5) Print the confusion matrix, precision and recall (2 decimal places). 6) In a text cell, compare the result with the usual 0.5 threshold. Check your answers: matrix [[224, 13], [3, 10]], precision 0.43, recall 0.77.",
+              "quiz": [
+                {
+                  "question": "What is unbalanced data?",
+                  "options": [
+                    "One class is much more common than the other",
+                    "The table has too many columns",
+                    "Some values are missing"
+                  ],
+                  "answer": 0,
+                  "explanation": "For example, far more genuine payments than fraud."
+                },
+                {
+                  "question": "What does class_weight=\"balanced\" do?",
+                  "options": [
+                    "Deletes the common class",
+                    "Makes mistakes on the rare class count more",
+                    "Adds new columns"
+                  ],
+                  "answer": 1,
+                  "explanation": "The model pays more attention to the rare class while learning."
+                },
+                {
+                  "question": "You lower the threshold from 0.5 to 0.2. What usually happens?",
+                  "options": [
+                    "Nothing changes",
+                    "Recall falls and there are fewer flags",
+                    "More cases are flagged, so recall tends to rise"
+                  ],
+                  "answer": 2,
+                  "explanation": "A lower threshold flags more cases. You catch more, but may get more false alarms."
+                }
+              ]
             },
             {
               "order": 7,
               "id": "ml-m4-l7",
               "title": "Project 2: Customer churn prediction",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m4-l7%20(1).mp4",
+              "duration_min": 13,
+              "practice_task": "In a new Colab notebook named churn-project.ipynb, build the whole project yourself using https://videos.skillstair.app/data/churn.csv: 1) Load and look at the data. 2) Count how many customers left and stayed. 3) Turn contract into numbers with pd.get_dummies(df, columns=[\"contract\"], drop_first=True, dtype=int). 4) Split with test_size=0.25, random_state=42, stratify=y. 5) Train LogisticRegression(max_iter=1000, class_weight=\"balanced\"). 6) Use predict_proba and flag customers with a chance of 0.4 or more. 7) Print the confusion matrix, precision and recall (2 decimal places). 8) In a text cell, say what the business should do with flagged customers and two limits of your model. Check your answers: matrix [[46, 30], [15, 34]], precision 0.53, recall 0.69.",
+              "quiz": [
+                {
+                  "question": "What does churn mean?",
+                  "options": [
+                    "A customer stops using the service",
+                    "A customer pays early",
+                    "A customer makes a complaint"
+                  ],
+                  "answer": 0,
+                  "explanation": "Churn is when customers leave."
+                },
+                {
+                  "question": "A model that says nobody will leave is about 61% accurate here. How useful is it?",
+                  "options": [
+                    "Very useful",
+                    "Not useful, because it finds no one who will leave",
+                    "Perfect for the business"
+                  ],
+                  "answer": 1,
+                  "explanation": "Its recall is zero. It never tells the business who to help."
+                },
+                {
+                  "question": "The model flags a customer as likely to leave. What is a sensible next step?",
+                  "options": [
+                    "Cancel their account",
+                    "Ignore it completely",
+                    "Contact them and ask how to help, knowing the model can be wrong"
+                  ],
+                  "answer": 2,
+                  "explanation": "A prediction is an estimate. Use it to offer help, not to punish."
+                }
+              ]
             }
           ]
         },
@@ -550,21 +1079,83 @@
               "order": 1,
               "id": "ml-m5-l1",
               "title": "What unsupervised learning is",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m5-l1.mp4",
+              "duration_min": 10,
+              "practice_task": "In a new Colab notebook named unsupervised-practice.ipynb: 1) Type the customers table from the lesson. 2) Draw a scatter plot of visits and spend with a title and labels. 3) Find the distance between customer 6 and customer 7. 4) Find the distance between customer 6 and customer 0. 5) In a text cell, say which pair is more alike, and give two other examples of finding groups without labels. Check your answers: 6 to 7 is about 5.1; 6 to 0 is about 35.1.",
+              "quiz": [
+                {
+                  "question": "What makes learning unsupervised?",
+                  "options": [
+                    "The data has no labels (answers)",
+                    "Nobody writes any code",
+                    "The data has no numbers"
+                  ],
+                  "answer": 0,
+                  "explanation": "There is no correct answer to learn from. The goal is to find patterns."
+                },
+                {
+                  "question": "Which is an unsupervised task?",
+                  "options": [
+                    "Predicting a house price from past prices",
+                    "Grouping customers by how they shop",
+                    "Deciding if an email is spam using labelled emails"
+                  ],
+                  "answer": 1,
+                  "explanation": "Grouping without given answers is called clustering."
+                },
+                {
+                  "question": "Two customers have a small distance between them. What does that suggest?",
+                  "options": [
+                    "One of them is a mistake",
+                    "They are very different",
+                    "They are similar on the features used"
+                  ],
+                  "answer": 2,
+                  "explanation": "A small distance means their values are close."
+                }
+              ]
             },
             {
               "order": 2,
               "id": "ml-m5-l2",
               "title": "Clustering with k-means",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m5-l2%20(1).mp4",
+              "duration_min": 11,
+              "practice_task": "In a new Colab notebook named kmeans-practice.ipynb: 1) Type the customers table from the lesson (visits and spend). 2) Scale it with StandardScaler. 3) Run KMeans(n_clusters=2, n_init=10, random_state=42) and add the result as a column called cluster. 4) Print the average visits and spend of each cluster with groupby. 5) In a text cell, describe the two groups in your own words and say whether 2 or 4 clusters is more useful for a shop. Check your answer: one cluster holds the 4 high spenders (customers 6 to 9) and the other holds the 6 low spenders (0 to 5).",
+              "quiz": [
+                {
+                  "question": "In k-means, what does k stand for?",
+                  "options": [
+                    "The number of clusters",
+                    "The number of rows",
+                    "The number of columns"
+                  ],
+                  "answer": 0,
+                  "explanation": "You choose k, the number of groups the algorithm should make."
+                },
+                {
+                  "question": "Why do we scale the data before k-means?",
+                  "options": [
+                    "To delete unusual rows",
+                    "So columns with bigger numbers do not dominate the distance",
+                    "To add labels"
+                  ],
+                  "answer": 1,
+                  "explanation": "k-means uses distance, so columns should be on a similar scale."
+                },
+                {
+                  "question": "What do we look for in the elbow method?",
+                  "options": [
+                    "The highest inertia",
+                    "The largest k",
+                    "The point where adding clusters stops helping much"
+                  ],
+                  "answer": 2,
+                  "explanation": "After the elbow, inertia only falls a little, so extra clusters add little."
+                }
+              ]
             },
             {
               "order": 3,
@@ -572,9 +1163,40 @@
               "title": "Reducing dimensions with PCA",
               "status": "not_ready",
               "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "duration_min": 11,
+              "practice_task": "In a new Colab notebook named pca-practice.ipynb: 1) Load the wine data with load_wine(as_frame=True). 2) Scale it with StandardScaler. 3) Run PCA(n_components=3) and print the new shape. 4) Print how much of the variation the 3 components keep together, rounded to 2 decimal places. 5) In a text cell, explain why we scale before PCA and one thing we lose when we use PCA. Check your answers: shape (178, 3); the 3 components keep 0.67.",
+              "quiz": [
+                {
+                  "question": "What does PCA do?",
+                  "options": [
+                    "Makes fewer new columns that keep much of the variation",
+                    "Adds labels to the data",
+                    "Deletes rows with missing values"
+                  ],
+                  "answer": 0,
+                  "explanation": "PCA combines the original columns into a smaller set of new ones."
+                },
+                {
+                  "question": "Why do we scale the data before PCA?",
+                  "options": [
+                    "To add more columns",
+                    "So columns with bigger numbers do not take over",
+                    "To remove the labels"
+                  ],
+                  "answer": 1,
+                  "explanation": "PCA follows variation, so a column with very large numbers would dominate."
+                },
+                {
+                  "question": "Two components keep 0.55 of the variation. What does that mean?",
+                  "options": [
+                    "The model is 55 percent accurate",
+                    "55 rows were kept",
+                    "About 55 percent of the spread is kept and the rest is lost"
+                  ],
+                  "answer": 2,
+                  "explanation": "Explained variance says how much of the spread in the data remains."
+                }
+              ]
             },
             {
               "order": 4,
@@ -582,9 +1204,40 @@
               "title": "Finding unusual data (anomaly detection)",
               "status": "not_ready",
               "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "duration_min": 11,
+              "practice_task": "In a new Colab notebook named anomaly-practice.ipynb: 1) Make the same payments table as in the lesson. 2) Train IsolationForest with contamination=0.05 and random_state=42 on amount and hour. 3) Count how many payments are flagged (-1). 4) Print the flagged rows. 5) In a text cell, explain why a flagged payment is not proof of fraud. Check your answer: 11 payments are flagged.",
+              "quiz": [
+                {
+                  "question": "What does anomaly detection look for?",
+                  "options": [
+                    "Data points that are very different from the rest",
+                    "The average of a column",
+                    "Missing column names"
+                  ],
+                  "answer": 0,
+                  "explanation": "It points out rows that do not look like most of the data."
+                },
+                {
+                  "question": "In IsolationForest, what does a result of -1 mean?",
+                  "options": [
+                    "The row is normal",
+                    "The row is flagged as unusual",
+                    "The row was deleted"
+                  ],
+                  "answer": 1,
+                  "explanation": "The model gives 1 for normal rows and -1 for unusual ones."
+                },
+                {
+                  "question": "What should you do with a flagged payment?",
+                  "options": [
+                    "Block the customer at once",
+                    "Delete the row",
+                    "Have it checked, because unusual is not proof of fraud"
+                  ],
+                  "answer": 2,
+                  "explanation": "The model only says a row is different. A person checks why."
+                }
+              ]
             }
           ]
         },
