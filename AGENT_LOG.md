@@ -1363,3 +1363,8 @@ Lesson unlocking: the server enforces the order correctly.
 - Every screen that fails to load now has a "Try again" button. Text symbols used as icons removed. Laptop sidebar has one "Sign out". index.html no longer preloads the gradient pictures.
 - Files public/illustrations/fluid-* are no longer used; not deleted.
 - Lint and build pass.
+
+## Redesign, step 2: landing page (31 Dec 2026)
+- Removed the six animated demos, the mock Home screen (made-up streak, XP, progress), example opportunities, scroll effects and slogans. Removed "CV coming soon" (the app already has it).
+- Now: headline with the real Lesson 1 video, four steps, a real question, the certificate sample, real listings only, questions.
+- Page title no longer says "get hired". Lint and build pass.

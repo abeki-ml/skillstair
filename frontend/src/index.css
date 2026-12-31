@@ -607,27 +607,6 @@ html {
   from { opacity: 0; transform: translateY(40px); }
 }
 
-/* The first page's entrance (plays once): the headline words one after another (60ms apart, each rising 12px), then the sentence, the buttons and the picture.
-   Everything is in the page from the start; only opacity and transform move, and only when the device allows motion. All of it ends in about 1.2 seconds. */
-@keyframes hero-in {
-  from { opacity: 0; transform: translateY(12px); }
-}
-@keyframes hero-up {
-  from { opacity: 0; transform: translateY(28px); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .hero-word {
-    display: inline-block;
-    animation: hero-in 0.4s cubic-bezier(0.25, 1, 0.5, 1) calc(var(--i) * 60ms) backwards;
-  }
-  .hero-fade {
-    animation: hero-in 0.4s cubic-bezier(0.25, 1, 0.5, 1) var(--d) backwards;
-  }
-  .hero-up {
-    animation: hero-up 0.45s cubic-bezier(0.25, 1, 0.5, 1) var(--d) backwards;
-  }
-}
-
 /* The phone menu of the first page slides in from the right (and its dark background fades in); with "reduce motion" on it simply appears */
 @keyframes menu-in {
   from { transform: translateX(100%); }
@@ -641,25 +620,6 @@ html {
   }
   .menu-scrim {
     animation: menu-fade 0.25s ease-out backwards;
-  }
-}
-
-/* Scroll text reveal: each word goes from light to full colour as the headline climbs the screen (one word after another). It runs only where the browser knows
-   scroll timelines and the device allows motion; everywhere else the words are in full colour at once. */
-@keyframes word-light {
-  from { opacity: 0.22; }
-}
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .scroll-words {
-      view-timeline: --headline block;
-    }
-    .scroll-word {
-      display: inline-block;
-      animation: word-light linear both;
-      animation-timeline: --headline;
-      animation-range: cover calc(8% + var(--w) * 24% / var(--n)) cover calc(24% + var(--w) * 24% / var(--n));
-    }
   }
 }
 
