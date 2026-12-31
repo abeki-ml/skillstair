@@ -1530,3 +1530,7 @@ Lesson unlocking: the server enforces the order correctly.
 - Project.tsx no longer shows Coach messages twice; Guide.tsx guards the same case.
 - ai.py, main.py, Project.tsx, Guide.tsx, test_main.py. No library or database change.
 - 152 tests pass, lint and build pass (same 500 kB warning). Not tried in a browser or with real Groq.
+
+## "I merged but don't see changes" check (31 Dec 2026, asked for by Faridat)
+- dev, main and GitHub were all on 76c82cb; nothing uncommitted or stashed (skillstair-brand.zip left out).
+- Website (Cloudflare): built from 76c82cb, up to date. Backend (Render): old, missing the routes added from 31 Dec 15:34 (CV, portfolio form, voice notes, coach streaming, mentor). To check in the Render dashboard. Report only, no code changed.
