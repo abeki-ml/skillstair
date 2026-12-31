@@ -1384,3 +1384,7 @@ Lesson unlocking: the server enforces the order correctly.
 - Build: one main button (the project you are on); the two cards that opened the same page are now one "Portfolio and CV" link.
 - Project: one main button, "Saving..." state (no double taps), the coach chat scrolls to the newest reply.
 - Lint and build pass.
+
+## Redesign, step 7: opportunities and detail (31 Dec 2026)
+- List: a Type menu and two switches instead of nine pills; "nothing matches" now says so and offers "Clear filters".
+- Detail: facts in one list, Share says "Link copied", the Save button has words. Lint and build pass.

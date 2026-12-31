@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Award, Bookmark, Briefcase, CalendarDays, Check, ChevronLeft, ExternalLink, GraduationCap, Share2 } from 'lucide-react'
+import { Award, Bookmark, Briefcase, CalendarDays, ChevronLeft, ExternalLink, GraduationCap, Share2 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { send, useGet } from '../api'
 import { LoadError } from './Welcome'
@@ -15,6 +15,7 @@ export default function OpportunityDetail() {
   const { data: tracks } = useGet('/api/tracks')
   const [saved, setSaved] = useState<boolean | null>(null)
   const [problem, setProblem] = useState('')
+  const [copied, setCopied] = useState(false)
   const Glyph = typeIcons[o?.type ?? ''] ?? Briefcase
 
   if (error) return <div className="page-narrow"><LoadError text={error} retry={reload} /><Link to="/opportunities" className="link">Back to opportunities</Link></div>
@@ -31,7 +32,14 @@ export default function OpportunityDetail() {
   // Opens the phone share menu, or copies the link on a laptop
   async function share() {
     if (navigator.share) await navigator.share({ title: o?.title, url: window.location.href }).catch(() => undefined)
-    else await navigator.clipboard?.writeText(window.location.href)
+    else {
+      try {
+        await navigator.clipboard.writeText(window.location.href)
+        setCopied(true)
+      } catch {
+        setProblem("We couldn't copy the link. Copy it from the address bar.")
+      }
+    }
   }
 
   // Saves or un-saves this opportunity
@@ -51,8 +59,9 @@ export default function OpportunityDetail() {
           <ChevronLeft size={20} aria-hidden="true" />
           All opportunities
         </Link>
-        <button type="button" aria-label="Share" onClick={share} className="-mr-2.5 flex size-11 items-center justify-center">
-          <Share2 size={22} aria-hidden="true" />
+        <button type="button" onClick={share} className="flex min-h-11 items-center gap-2 px-2.5 text-[15px] font-semibold text-muted hover:text-link">
+          <Share2 size={18} aria-hidden="true" />
+          <span role="status">{copied ? 'Link copied' : 'Share'}</span>
         </button>
       </div>
 
@@ -62,40 +71,35 @@ export default function OpportunityDetail() {
         <div className="flex flex-col gap-4 lg:gap-6">
           <div>
             <p className="eyebrow">{o.type}{o.location && ` · ${o.location}`}</p>
-            <h1 className="mt-1 font-heading text-[32px] leading-tight font-semibold tracking-tight lg:text-4xl">{o.title}</h1>
+            <h1 className="h1 mt-1">{o.title}</h1>
             <p className="mt-1.5 text-lg text-muted">{o.organisation}</p>
             {o.description && <p className="mt-3 text-base leading-normal">{o.description}</p>}
           </div>
 
-          <dl className="grid grid-cols-2 gap-3">
+          <dl className="divide-y divide-line border-y border-line">
             {facts.map((f) => (
-              <div key={f.label} className="card px-4 py-3 lg:p-4">
-                <dt className="text-[15px] text-muted">{f.label}</dt>
-                <dd className={`mt-0.5 text-lg font-semibold ${f.hot ? 'text-link' : ''}`}>{f.value}</dd>
+              <div key={f.label} className="flex justify-between gap-4 py-3">
+                <dt className="text-muted">{f.label}</dt>
+                <dd className={`text-right font-semibold ${f.hot ? 'text-link' : ''}`}>{f.value}</dd>
               </div>
             ))}
           </dl>
 
-          <section className="card flex gap-3.5">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sky text-accent-text" aria-hidden="true">
-              <Check size={20} aria-hidden="true" />
-            </span>
-            <div>
-              <h2 className="h3">How we checked it</h2>
-              <p className="text-base text-muted">{o.how_checked || 'Checked by the Skillstair team.'}</p>
-              <p className="mt-2 text-sm font-semibold">Apply only on the official page. Never pay to apply.</p>
-            </div>
+          <section>
+            <h2 className="h3">How we checked it</h2>
+            <p className="text-muted">{o.how_checked || 'Checked by the Skillstair team.'}</p>
+            <p className="mt-2 text-sm font-semibold">Apply only on the official page. Never pay to apply.</p>
           </section>
           {problem && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{problem}</p>}
 
           <div className="fixed inset-x-0 bottom-0 flex gap-3 border-t border-line bg-card px-5 pt-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:p-0">
-            <button type="button" aria-pressed={isSaved} aria-label={isSaved ? 'Remove from saved' : 'Save'} onClick={toggleSave} className={`flex size-13 shrink-0 items-center justify-center rounded-2xl border border-line-dark ${isSaved ? 'bg-pale text-link' : 'bg-card'}`}>
-              <Bookmark size={22} aria-hidden="true" fill={isSaved ? 'currentColor' : 'none'} />
+            <button type="button" aria-pressed={isSaved} onClick={toggleSave} className={`flex h-13 shrink-0 items-center justify-center gap-2 rounded-2xl border border-line-dark px-4 font-semibold hover:border-muted ${isSaved ? 'bg-pale text-link' : 'bg-card'}`}>
+              <Bookmark size={20} aria-hidden="true" fill={isSaved ? 'currentColor' : 'none'} />{isSaved ? 'Saved' : 'Save'}
             </button>
             {o.official_link ? (
               <a href={o.official_link} target="_blank" rel="noopener noreferrer" className="btn-main h-13 flex-1 lg:w-auto lg:flex-none lg:px-8">Apply on official page<ExternalLink size={18} aria-hidden="true" /></a>
             ) : (
-              <button type="button" disabled className="btn-main h-13 flex-1 lg:w-auto lg:flex-none lg:px-8">We haven't added the official link yet</button>
+              <button type="button" disabled className="btn-main h-13 flex-1 lg:w-auto lg:flex-none lg:px-8">Link not added yet</button>
             )}
           </div>
         </div>
