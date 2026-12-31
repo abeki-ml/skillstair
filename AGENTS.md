@@ -95,6 +95,8 @@ Version 1 scope
 
 IN: welcome, sign up/in, choose one track, learning path, lessons (the video must be watched to the end before "Mark chapter done"), 3 projects with an AI Project Coach, opportunities (added by admin only, with a required "How you checked it" note), AI Guide that answers ONLY from our database, certificate, public portfolio + CV.
 
-OUT (do not build): WhatsApp anything, mentor chat, an agent that searches the internet.
+IN (added in the "Talk to a mentor" job): a "Talk to a mentor" button that opens WhatsApp, for signed-in learners only, with the number kept in backend settings (never in code, frontend files or logs).
+
+OUT (do not build): any other WhatsApp feature, mentor chat inside Skillstair, an agent that searches the internet.
 
 Never invent opportunities, deadlines, links, video links or lesson content. Leave them empty and tell me what to fill in.
