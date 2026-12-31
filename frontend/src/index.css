@@ -627,11 +627,14 @@ html {
   .landing .eyebrow { @apply text-xs tracking-widest text-link uppercase; }
   .landing .deep { background: linear-gradient(135deg, #24397a 0%, #1b2b5c 48%, #0b1533 100%); }
 
-  /* Smaller, calmer text: main heading 30px (phone) / 40px (laptop), section headings 22px / 28px, body 16px */
-  .landing .display { @apply text-[30px] leading-tight lg:text-[40px]; }
-  .landing .h1 { @apply text-[22px] leading-snug lg:text-[28px]; }
-  .landing .h2 { @apply text-lg leading-snug lg:text-xl; }
-  .landing .lead { @apply text-base; }
+  /* Smaller, calmer text: main heading 28px (phone) / 36px (laptop), section headings 20px / 24px, running text 15px. Boxes you type in stay 16px. */
+  .landing .display { @apply text-[28px] leading-tight lg:text-[36px]; }
+  .landing .h1 { @apply text-xl leading-snug lg:text-2xl; }
+  .landing .h2 { @apply text-lg leading-snug; }
+  .landing .lead { @apply text-[15px]; }
+  .landing { font-size: 0.9375rem; }
+  .landing .mock { font-size: 1rem; }
+  .landing :is(.btn-main, .btn-light, .btn-outline) { font-size: 0.9375rem; }
 
   .landing :is(.btn-main, .btn-light) { @apply border-b-4 border-black/25 active:border-b-2 disabled:border-transparent; }
   .landing .btn-light { @apply ring-1 ring-white/25; }
@@ -664,14 +667,18 @@ html {
 .landing .thumb-kicker,
 .landing .thumb-foot { font-size: max(12px, 1.9cqw); }
 
-/* On a wide screen the app previews are drawn at three quarters of their size. Their small text is made 16px first, so it still shows at 12px. */
+/* The thumbnail inside a preview is small: only its title and play button are drawn */
+.landing .mock :is(.thumb-kicker, .thumb-foot) { display: none; }
+
+/* On a wide screen the app previews are drawn at three quarters of their size. All their text is made 16px or more first, so it still shows at 12px. */
 @media (min-width: 1024px) {
   .landing .mock {
     zoom: 0.75;
     --text-xs: 1rem;
     --text-sm: 1rem;
   }
-  .landing .mock :is([class*='text-[13px]'], [class*='text-[15px]']) { font-size: 1rem; }
+  .landing .mock :is([class*='text-[13px]'], [class*='text-[15px]'], .btn-main, .btn-outline) { font-size: 1rem; }
+  .landing .mock .thumb span[style*='font-size'] { font-size: max(16px, 5cqw) !important; }
 }
 
 /* The navy "liquid light" panels (pictures in public/illustrations/fluid-*) */

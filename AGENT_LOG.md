@@ -1507,3 +1507,9 @@ Lesson unlocking: the server enforces the order correctly.
 - New public pages /terms and /privacy (LegalPage in Welcome.tsx, no new file). Linked from the sign-up and sign-in screen and the landing footer. One line about age (13+, under 18 with permission) on that screen.
 - Written from the code. Faridat must confirm the facts listed in the reply, and a lawyer should check the wording.
 - Welcome.tsx, App.tsx, api.ts, SignUp.tsx. No backend, database or library change.
+
+## Landing page polish (31 Dec 2026, asked for by Faridat)
+- Previews redrawn to match today's screens: new-learner Home, lesson page, project button, voice note in Ask Steppy, Build, portfolio, CV builder, Opportunities. Certificate keeps its EXAMPLE mark; the "Example" chips and made-up listings are gone. With no real opportunities there is no preview.
+- Smaller headings, text and buttons; narrower previews on laptop. Removed the captions claim (no lesson in course.json has captions yet).
+- Welcome.tsx and index.css only. No new library, database or backend change.
+- Lint and build pass (same 500 kB warning). Headless Chrome with fake public answers (360, 375, 1280px): no page errors or sideways scroll. No screenshots; not looked at by eye or on a real phone.
