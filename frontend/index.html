@@ -52,6 +52,18 @@
         addEventListener('vite:preloadError', reloadOnce)
       })()
     </script>
+    <!-- The landing page paints a soft gradient picture (about 5 KB). It is asked for now, so it is part of the first paint. Other pages never download it. -->
+    <script>
+      if (location.pathname === '/') {
+        var gradient = document.createElement('link')
+        gradient.rel = 'preload'
+        gradient.as = 'image'
+        gradient.type = 'image/avif'
+        gradient.href = '/illustrations/fluid-wide.avif'
+        gradient.setAttribute('fetchpriority', 'low')
+        document.head.appendChild(gradient)
+      }
+    </script>
     <!-- The page colour is known at once (before the main stylesheet arrives), so nothing flashes white in dark mode -->
     <style>
       html { background: #fafaf8; }

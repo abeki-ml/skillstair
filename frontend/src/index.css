@@ -593,3 +593,131 @@ html {
     --color-link: #c2410c;
   }
 }
+
+/* ===== The landing page keeps its original style (see AGENTS.md). Everything here starts with ".landing", so no other page changes. ===== */
+.landing {
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.5rem;
+  --glow-brand: 0 10px 24px -8px rgb(194 65 12 / 0.5);
+  --shadow-card: 0 1px 2px rgb(11 21 51 / 0.04), 0 4px 12px -2px rgb(11 21 51 / 0.06), 0 14px 28px -14px rgb(11 21 51 / 0.08);
+  --shadow-lift: 0 2px 4px rgb(11 21 51 / 0.05), 0 10px 24px -6px rgb(11 21 51 / 0.1), 0 28px 48px -20px rgb(194 65 12 / 0.2);
+  --shadow-pop: 0 4px 8px rgb(11 21 51 / 0.06), 0 18px 40px -8px rgb(11 21 51 / 0.16), 0 40px 80px -30px rgb(11 21 51 / 0.28);
+}
+:root.dark .landing {
+  --glow-brand: 0 10px 28px -8px rgb(194 65 12 / 0.6);
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 20px -6px rgb(0 0 0 / 0.45);
+  --shadow-lift: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 2px 4px rgb(0 0 0 / 0.35), 0 16px 32px -8px rgb(0 0 0 / 0.55);
+  --shadow-pop: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 8px 16px rgb(0 0 0 / 0.4), 0 32px 64px -16px rgb(0 0 0 / 0.7);
+}
+
+/* Tailwind writes shadow sizes straight into its classes, so the landing page's softer shadows are set here */
+@layer utilities {
+  .landing .shadow-card { --tw-shadow: var(--shadow-card); }
+  .landing .shadow-lift { --tw-shadow: var(--shadow-lift); }
+  .landing .shadow-pop { --tw-shadow: var(--shadow-pop); }
+}
+
+@layer components {
+  .landing .card { box-shadow: var(--shadow-card); }
+  .landing .eyebrow { @apply text-xs tracking-widest text-link uppercase; }
+  .landing .deep { background: linear-gradient(135deg, #24397a 0%, #1b2b5c 48%, #0b1533 100%); }
+
+  /* Smaller, calmer text: main heading 30px (phone) / 40px (laptop), section headings 22px / 28px, body 16px */
+  .landing .display { @apply text-[30px] leading-tight lg:text-[40px]; }
+  .landing .h1 { @apply text-[22px] leading-snug lg:text-[28px]; }
+  .landing .h2 { @apply text-lg leading-snug lg:text-xl; }
+  .landing .lead { @apply text-base; }
+
+  .landing :is(.btn-main, .btn-light) { @apply border-b-4 border-black/25 active:border-b-2 disabled:border-transparent; }
+  .landing .btn-light { @apply ring-1 ring-white/25; }
+  .landing .btn-outline { @apply border-2 border-b-4 active:border-b-2; }
+  .landing :is(.btn-main, .btn-light, .btn-outline) {
+    position: relative;
+    isolation: isolate;
+    transition: translate 0.15s ease-out;
+  }
+  /* The soft glow under a button (only its opacity changes) */
+  .landing :is(.btn-main, .btn-light, .btn-outline)::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    box-shadow: 0 10px 22px -8px rgb(194 65 12 / 0.35);
+  }
+  .landing .btn-main::before { opacity: 0.6; box-shadow: var(--glow-brand); }
+  .landing :is(.btn-main, .btn-light, .btn-outline):hover:not(:disabled) { translate: 0 -2px; }
+  .landing :is(.btn-main, .btn-light, .btn-outline):hover:not(:disabled)::before { opacity: 1; }
+  .landing :is(.btn-main, .btn-light, .btn-outline):active:not(:disabled) { translate: 0 2px; }
+  .landing .btn-main:disabled::before { opacity: 0; }
+}
+
+/* Nothing under 12px on the lesson thumbnail */
+.landing .thumb-kicker,
+.landing .thumb-foot { font-size: max(12px, 1.9cqw); }
+
+/* On a wide screen the app previews are drawn at three quarters of their size. Their small text is made 16px first, so it still shows at 12px. */
+@media (min-width: 1024px) {
+  .landing .mock {
+    zoom: 0.75;
+    --text-xs: 1rem;
+    --text-sm: 1rem;
+  }
+  .landing .mock :is([class*='text-[13px]'], [class*='text-[15px]']) { font-size: 1rem; }
+}
+
+/* The navy "liquid light" panels (pictures in public/illustrations/fluid-*) */
+.landing :is(.fluid, .hero) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: #0b1533;
+}
+.landing :is(.fluid, .hero)::before {
+  content: '';
+  position: absolute;
+  inset: -8%;
+  z-index: -1;
+  background: url('/illustrations/fluid-wide.webp') center / cover no-repeat;
+  background: image-set(url('/illustrations/fluid-wide.avif') type('image/avif'), url('/illustrations/fluid-wide.webp') type('image/webp')) center / cover no-repeat;
+}
+@keyframes fluid-drift {
+  from { transform: translate3d(-2.5%, -1.5%, 0) scale(1.04); }
+  to { transform: translate3d(2.5%, 1.5%, 0) scale(1.14); }
+}
+
+/* The entrance (plays once) and the headlines that light up word by word as you scroll */
+@keyframes hero-in {
+  from { opacity: 0; transform: translateY(12px); }
+}
+@keyframes hero-up {
+  from { opacity: 0; transform: translateY(28px); }
+}
+@keyframes word-light {
+  from { opacity: 0.22; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landing .fluid[data-live='1']::before { animation: fluid-drift 40s ease-in-out infinite alternate; }
+  .landing .hero-word {
+    display: inline-block;
+    animation: hero-in 0.4s cubic-bezier(0.25, 1, 0.5, 1) calc(var(--i) * 60ms) backwards;
+  }
+  .landing .hero-fade { animation: hero-in 0.4s cubic-bezier(0.25, 1, 0.5, 1) var(--d) backwards; }
+  .landing .hero-up { animation: hero-up 0.45s cubic-bezier(0.25, 1, 0.5, 1) var(--d) backwards; }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .landing .scroll-words { view-timeline: --headline block; }
+    .landing .scroll-word {
+      display: inline-block;
+      animation: word-light linear both;
+      animation-timeline: --headline;
+      animation-range: cover calc(8% + var(--w) * 24% / var(--n)) cover calc(24% + var(--w) * 24% / var(--n));
+    }
+  }
+}

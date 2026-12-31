@@ -1407,3 +1407,9 @@ Lesson unlocking: the server enforces the order correctly.
 - Sentence-case small labels (menu, admin previews, Guide, level-up) and a clearer line on the level-up screen.
 - Changed one test: the gradient picture test now checks the gradients are gone and that all animations move only transform and opacity.
 - Lint and build pass. Tests: 116 pass, 8 older ones fail (they expect the old empty ML track). Pushing dev once, with permission.
+
+## Landing page back to its original style (31 Dec 2026, asked for by Faridat)
+- Restored the pre-redesign landing page (sections, demos, gradient pictures, animations). Shared pieces other pages use are unchanged; old styles are scoped under ".landing".
+- Smaller headings and text, laptop previews at 75% on wide screens, "Example" labels on demo previews, CV no longer "coming soon".
+- AGENTS.md: noted the exception. Updated the gradient picture test.
+- Lint, build and tests run; not tried in a browser (no screenshots).

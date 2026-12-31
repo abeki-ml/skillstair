@@ -1905,12 +1905,18 @@ def test_prepare_video_upload_plan(tmp_path):
     assert [name for name, *_ in pv.RENDITIONS] == ["720p", "360p"]
 
 
-# The old gradient pictures are no longer used (design rules: no gradients or glow), and every animation moves only transform and opacity
-def test_no_gradient_pictures_and_cheap_animations():
+# The navy gradient pictures belong to the landing page only (it keeps its original style, see AGENTS.md), and every animation moves only transform and opacity
+def test_gradient_pictures_only_on_landing_and_cheap_animations():
     frontend = Path(__file__).resolve().parent.parent / "frontend"
+    for mode in ("wide", "tall", "card"):
+        for kind in ("avif", "webp"):
+            assert (frontend / "public" / "illustrations" / f"fluid-{mode}.{kind}").stat().st_size < 80 * 1024
     html = (frontend / "index.html").read_text(encoding="utf-8")
     css = (frontend / "src" / "index.css").read_text(encoding="utf-8")
-    assert "fluid-" not in html and "fluid-" not in css
+    assert "location.pathname === '/')" in html and "fluid-wide.avif" in html
+    # every style rule that draws a gradient picture is under ".landing", so no other page shows one
+    before, marker, landing = css.partition("/* ===== The landing page keeps its original style")
+    assert marker and "fluid-" not in before and ".landing :is(.fluid, .hero)::before" in landing
     import re
     frames = re.findall(r"@keyframes [a-z0-9-]+ \{(.*?\})\s*\}", css, flags=re.S)
     assert frames

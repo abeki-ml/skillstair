@@ -90,6 +90,7 @@ Use realistic content, make it work well on mobile and desktop, and include hove
 Before showing me, review your design critically and fix anything that looks generic, unbalanced or unfinished."
 Our identity stays: orange is the accent, navy and cream are the neutrals. Keep the logo and Steppy. Never invent learners, reviews or numbers.
 Where these rules and older lines above disagree (for example the navy gradient pictures, the button glow or matching design/), these rules win.
+Exception: the landing page (the first page in Welcome.tsx) keeps its original style from before the redesign (navy gradient pictures, button glow, demos and animations). Those styles sit under ".landing" in index.css; keep them there. Its text stays small (main heading 40px laptop / 30px phone, section headings 28px / 22px, body 16px, nothing under 12px), and demo numbers and example opportunities are labelled "Example".
 Version 1 scope
 
 IN: welcome, sign up/in, choose one track, learning path, lessons (the video must be watched to the end before "Mark chapter done"), 3 projects with an AI Project Coach, opportunities (added by admin only, with a required "How you checked it" note), AI Guide that answers ONLY from our database, certificate, public portfolio + CV.
