@@ -52,20 +52,6 @@
         addEventListener('vite:preloadError', reloadOnce)
       })()
     </script>
-    <!-- The first page and the sign-in page paint a soft gradient picture (about 5 KB). It is asked for now, so it is already here when the page is drawn:
-         then it is part of the very first paint, not a late extra picture. Other pages never download it this way. -->
-    <script>
-      if (location.pathname === '/' || location.pathname === '/signup') {
-        var gradient = document.createElement('link')
-        gradient.rel = 'preload'
-        gradient.as = 'image'
-        gradient.type = 'image/avif'
-        // the sign-in page shows the tall panel on a laptop and the wide one on a phone
-        gradient.href = location.pathname === '/signup' && innerWidth >= 1024 ? '/illustrations/fluid-tall.avif' : '/illustrations/fluid-wide.avif'
-        gradient.setAttribute('fetchpriority', 'low')
-        document.head.appendChild(gradient)
-      }
-    </script>
     <!-- The page colour is known at once (before the main stylesheet arrives), so nothing flashes white in dark mode -->
     <style>
       html { background: #fafaf8; }

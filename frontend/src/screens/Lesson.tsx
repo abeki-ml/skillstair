@@ -6,7 +6,7 @@ import type Hls from 'hls.js'
 import { XP_PER_LESSON, XP_PER_MODULE, askAboutMoment, cancelDownload, changeAll, clockOf, downloadLesson, hot, markWatched, onJumpVideo, playChime, prefetch, restore, send, sizeInWords, snapshot, useDownloads, useGet, useOnline, wasWatched, type Row } from '../api'
 import { CountUp, ModuleStairs } from './Learn'
 import { Steppy } from '../components/Steppy'
-import { LessonThumb } from './Welcome'
+import { LessonThumb, LoadError } from './Welcome'
 
 // Lesson page: the course outline on the left, the lesson on the right.
 // The page frame (outline, bars) stays on screen while you move between lessons. Only the lesson area is swapped.
@@ -146,7 +146,7 @@ function Celebration({ kind, module, level, onClose, onPath }: { kind: 'module' 
       <>
         {!calm && <Confetti count={44} />}
         <m.div role="dialog" aria-modal="true" aria-labelledby="celebration-title" className="fixed inset-0 z-50 overflow-y-auto bg-night bg-[radial-gradient(circle_at_88%_6%,rgb(249_115_22/0.38),transparent_46%),radial-gradient(circle_at_8%_96%,rgb(27_43_92/0.9),transparent_60%)] text-white" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
-          <div className="stair-pattern mx-auto flex min-h-full max-w-md flex-col items-center justify-center gap-3 p-6 text-center">
+          <div className="mx-auto flex min-h-full max-w-md flex-col items-center justify-center gap-3 p-6 text-center">
             <div className="flex items-center justify-center gap-4">
               <m.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.1 }}><Steppy mood="climb" size={140} label="Steppy climbing the stairs" /></m.div>
               <Badge size={84} />
@@ -376,7 +376,7 @@ function Tool({ label, onClick, disabled, icon: Glyph, sub, expanded, pressed }:
 }
 
 // The download button. Three looks: "Download for offline"; a progress circle with a Cancel button while it downloads;
-// and "Downloaded ✓" (it opens the Downloads page). percent is null while the file size is not known.
+// and "Downloaded" (it opens the Downloads page). percent is null while the file size is not known.
 function DownloadTool({ downloading, percent, saved, size, disabled, onStart, onCancel, onOpen }: { downloading: boolean; percent: number | null; saved: string | null; size: number | null; disabled: boolean; onStart: () => void; onCancel: () => void; onOpen: () => void }) {
   if (downloading) {
     return (
@@ -392,7 +392,7 @@ function DownloadTool({ downloading, percent, saved, size, disabled, onStart, on
       </button>
     )
   }
-  if (saved) return <Tool label="Downloaded ✓" sub={`${saved} · open Downloads`} onClick={onOpen} pressed icon={Download} />
+  if (saved) return <Tool label="Downloaded" sub={`${saved} · open Downloads`} onClick={onOpen} pressed icon={Download} />
   return <Tool label="Download for offline" sub={size ? sizeInWords(size) : undefined} onClick={onStart} disabled={disabled} icon={Download} />
 }
 
@@ -849,7 +849,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
     setNote('')
     try {
       const result = await downloadLesson(lesson, videoSrc, quality)
-      if (result === 'done') setNote('Downloaded ✓ It plays with no internet, with captions. Find it in Downloads.')
+      if (result === 'done') setNote('Downloaded. It plays with no internet, with captions. Find it in Downloads.')
     } catch (err) {
       setSaveProblem((err as Error).message)
     }
@@ -1072,7 +1072,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
                     <span className="flex-1">
                       {option}
                       {reviewing && i === q.correct_index && <span className="flex items-center gap-1 text-sm font-semibold text-link"><Check size={16} aria-hidden="true" />Right answer</span>}
-                      {reviewing && picked && i !== q.correct_index && <span className="block text-sm font-semibold text-danger-text">✗ Your answer</span>}
+                      {reviewing && picked && i !== q.correct_index && <span className="flex items-center gap-1 text-sm font-semibold text-danger-text"><X size={16} aria-hidden="true" />Your answer</span>}
                     </span>
                   </label>
                 )
@@ -1130,7 +1130,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
 function LessonPage({ id }: { id: number }) {
   const navigate = useNavigate()
   // keepPrevious: while the next lesson loads, the current one stays on screen
-  const { data, error, switching } = useGet(`/api/chapters/${id}`, true)
+  const { data, error, switching, reload } = useGet(`/api/chapters/${id}`, true)
   const [sheet, setSheet] = useState(false)
   const [justDoneId, setJustDoneId] = useState<number | null>(null)
   const [freshId, setFreshId] = useState<number | null>(null)
@@ -1222,7 +1222,7 @@ function LessonPage({ id }: { id: number }) {
           <Link to="/learn" aria-label="Back to the path" className="flex size-11 items-center justify-center"><ChevronLeft size={22} aria-hidden="true" /></Link>
           <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-muted">{ready ? `Lesson ${data.position} of ${data.total}` : 'Lesson'}</span>
           {outline && (
-            <button type="button" onClick={() => setSheet(true)} aria-haspopup="dialog" aria-expanded={sheet} aria-label={`Course outline, ${outline.percent} percent done`} className="lift flex min-h-11 items-center gap-2 rounded-full border-2 border-line-dark bg-card px-3.5 text-[15px] font-bold text-link">
+            <button type="button" onClick={() => setSheet(true)} aria-haspopup="dialog" aria-expanded={sheet} aria-label={`Course outline, ${outline.percent} percent done`} className="flex min-h-11 items-center gap-2 rounded-full border-2 border-line-dark bg-card px-3.5 text-[15px] font-bold text-link">
               <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="1" y="12" width="5" height="7" rx="1.5" className="fill-link" /><rect x="7.5" y="7" width="5" height="12" rx="1.5" className="fill-link" /><rect x="14" y="1" width="5" height="18" rx="1.5" fill="#F97316" /></svg>
               {outline.percent}%
             </button>
@@ -1241,9 +1241,9 @@ function LessonPage({ id }: { id: number }) {
                   <p className="max-w-md text-base text-muted">Lessons open one at a time. Pass the quick check on the lesson before this one (2 of 3 right), then this one opens.</p>
                 </div>
               ) : (
-                <p role="alert" className="card text-danger-text">{error}</p>
+                <LoadError text={error} retry={reload} />
               )}
-              {!online && <Link to="/downloads" className="btn-main w-auto self-start px-6">Open your downloads</Link>}
+              {!online && <Link to="/downloads" className="btn-outline w-auto self-start px-6">Open your downloads</Link>}
               <Link to="/learn" className="btn-main w-auto self-start px-6">{error.includes('quick check') ? 'Go to my next lesson' : 'Back to the path'}</Link>
             </div>
           ) : !data ? (

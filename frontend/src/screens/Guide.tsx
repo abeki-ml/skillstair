@@ -4,7 +4,7 @@ import { m, useReducedMotion } from 'motion/react'
 import { Play, Send, X } from 'lucide-react'
 import { askGuide, changeAll, clockOf, hot, jumpVideoTo, momentOf, useGet, useOnline, type Row } from '../api'
 import { Steppy } from '../components/Steppy'
-import { Avatar } from './Welcome'
+import { Avatar, LoadError } from './Welcome'
 
 // The four starter questions. "code" opens the box with a template, because the Guide needs the code to help.
 const chips = [
@@ -52,7 +52,7 @@ function Inline({ text, onJump }: { text: string; onJump?: (seconds: number) => 
         if (jump) {
           const seconds = Number(jump[1]) * 60 + Number(jump[2])
           return onJump
-            ? <button key={i} type="button" onClick={() => onJump(seconds)} className="mx-1 my-1 inline-flex min-h-11 items-center gap-1.5 rounded-full border-b-4 border-black/25 bg-brand px-4 text-[15px] font-bold text-white hover:bg-brand-dark"><Play size={14} fill="currentColor" strokeWidth={0} aria-hidden="true" />Jump to {clockOf(seconds)}</button>
+            ? <button key={i} type="button" onClick={() => onJump(seconds)} className="mx-1 my-1 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand px-4 text-[15px] font-bold text-white hover:bg-brand-dark"><Play size={14} fill="currentColor" strokeWidth={0} aria-hidden="true" />Jump to {clockOf(seconds)}</button>
             : <b key={i}>{clockOf(seconds)}</b>
         }
         return part.startsWith('`') && part.endsWith('`') && part.length > 2 ? <code key={i} className="rounded bg-soft px-1.5 py-0.5 text-[0.9em]">{part.slice(1, -1)}</code>
@@ -96,7 +96,7 @@ function Typing() {
 // lessonId = the lesson that is open on screen (the Guide then knows what the learner is looking at).
 // prefill = text to put in the box ("About 3:20: ", from the button next to the video). onJump = what "Jump to 3:20" does (only when a lesson video is open).
 function GuideChat({ variant, lessonId, prefill, onJump }: { variant: 'page' | 'panel'; lessonId: number | null; prefill?: { text: string; n: number }; onJump?: (seconds: number) => void }) {
-  const { data: history, error } = useGet('/api/guide')
+  const { data: history, error, reload } = useGet('/api/guide')
   const { data: me } = useGet('/api/me')
   const online = useOnline()
   const [pending, setPending] = useState<{ id: number; question: string; text: string } | null>(null)
@@ -132,7 +132,7 @@ function GuideChat({ variant, lessonId, prefill, onJump }: { variant: 'page' | '
 
   // No internet and nothing remembered yet: say so plainly (with answers already remembered, the chat opens and sending says it)
   if ((!history || !me) && !online) return <p role="alert" className="card m-4 text-danger-text">You're offline. Connect to ask Steppy.</p>
-  if (error) return <p role="alert" className="card text-danger-text">{error}</p>
+  if (error) return <LoadError text={error} retry={reload} />
   if (!history || !me) return <div className="flex flex-col gap-3 p-1" role="status" aria-label="Getting things ready..."><div className="h-16 w-3/4 rounded-3xl skeleton" /><div className="h-24 rounded-3xl skeleton" /></div>
   const firstName = (me.full_name ?? '').split(' ')[0] || 'there'
   const greeting = `Hi ${firstName}! I'm Steppy. I can explain lessons, help with your code, suggest where to start, and find grants, internships and tech events from our own list. What do you need?`
@@ -208,7 +208,7 @@ function GuideChat({ variant, lessonId, prefill, onJump }: { variant: 'page' | '
         {problem && <p role="alert" className="mb-2 rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{problem}</p>}
         <div className="mb-2.5 flex flex-wrap gap-2 max-sm:group-focus-within/ask:hidden" role="group" aria-label="Starter questions">
           {chips.map((c) => (
-            <button key={c.text} type="button" onClick={() => pick(c)} disabled={busy} className="min-h-11 shrink-0 rounded-full border border-line-dark bg-card px-4 text-[15px] font-semibold shadow-card hover:bg-pale active:translate-y-px disabled:opacity-50">{c.text}</button>
+            <button key={c.text} type="button" onClick={() => pick(c)} disabled={busy} className="min-h-11 shrink-0 rounded-full border border-line-dark bg-card px-4 text-[15px] font-semibold shadow-card hover:bg-pale disabled:opacity-50">{c.text}</button>
           ))}
         </div>
         <form onSubmit={(e) => { e.preventDefault(); ask(text) }} className="flex items-end gap-2.5">
@@ -216,7 +216,7 @@ function GuideChat({ variant, lessonId, prefill, onJump }: { variant: 'page' | '
           <textarea ref={box} id={`ask-${variant}`} value={text} rows={text.includes('\n') ? 4 : 1} maxLength={6000} onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(text) } }}
             placeholder="Ask about a lesson, your code, or opportunities..." className="input max-h-48 min-h-13 flex-1 resize-none rounded-2xl" />
-          <button type="submit" disabled={busy || !text.trim()} aria-label="Send" className="flex size-13 shrink-0 items-center justify-center rounded-2xl border-b-4 border-black/20 bg-brand text-white shadow-(--glow-brand) hover:bg-brand-dark active:translate-y-0.5 disabled:opacity-50 disabled:shadow-none">
+          <button type="submit" disabled={busy || !text.trim()} aria-label="Send" className="flex size-13 shrink-0 items-center justify-center rounded-2xl bg-brand text-white hover:bg-brand-dark disabled:opacity-50">
             <Send size={22} aria-hidden="true" />
           </button>
         </form>

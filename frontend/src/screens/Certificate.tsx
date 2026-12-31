@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 're
 import { BadgeCheck, Check, Copy, Download, ExternalLink, ShieldAlert } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { send, useGet, type Row } from '../api'
+import { LoadError } from './Welcome'
 
 /* ------------------------------------------------------------------------------------------------
    THE CERTIFICATE DRAWING
@@ -455,7 +456,7 @@ export default function Certificate() {
       </div>
     )
   }
-  if (error) return <div className="page-narrow p-5"><p role="alert" className="card text-danger-text">{error}</p><Link to="/" className="link">Go to Skillstair</Link></div>
+  if (error) return <div className="page-narrow p-5"><LoadError text={error} retry={reload} /><Link to="/" className="link">Go to Skillstair</Link></div>
   if (!data) return <div className="flex flex-col gap-3 p-5" role="status" aria-label="Getting things ready..."><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="aspect-[297/210] rounded-xl skeleton" /><div className="h-24 rounded-2xl skeleton" /></div>
   const cert = id ? { id: id.toUpperCase(), date: data.date } : data.certificate
 

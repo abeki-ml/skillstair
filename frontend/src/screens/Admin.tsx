@@ -211,8 +211,8 @@ function Empty({ text, hint, mood = 'think' }: { text: string; hint?: string; mo
 }
 
 // A red message for a problem (the server's own friendly words)
-function Problem({ text }: { text: string }) {
-  return text ? <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{text}</p> : null
+function Problem({ text, retry }: { text: string; retry?: () => void }) {
+  return text ? <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text"><p>{text}</p>{retry && <button type="button" onClick={retry} className="btn-outline w-auto px-4">Try again</button>}</div> : null
 }
 
 // A small label: tone "ok" (peach), "warn" (red) or plain (grey). The words always say it too, colour is never the only sign.
@@ -263,10 +263,10 @@ function Bars({ days, name }: { days: Row[]; name: string }) {
 
 // Dashboard: the numbers that say how learning is going
 function Dashboard() {
-  const { data: d, error } = useGet('/api/admin/dashboard')
+  const { data: d, error, reload } = useGet('/api/admin/dashboard')
   return (
     <Page title="Dashboard" intro="How Skillstair is doing. Numbers are live and counted from the database.">
-      {error && <Problem text={error} />}
+      {error && <Problem text={error} retry={reload} />}
       {!d && !error && <Loading />}
       {d && (
         <div className="flex flex-col gap-6">
@@ -494,7 +494,7 @@ function Opportunities() {
 
   return (
     <Page title="Opportunities" intro="Only add what you have checked yourself. Learners trust every listing." action={<button type="button" onClick={() => { setMessage(''); setProblem(''); setForm(emptyForm) }} className="btn-main w-auto px-6">Add an opportunity</button>}>
-      {error && <Problem text={error} />}
+      {error && <Problem text={error} retry={reload} />}
       {message && <p role="status" className="mb-3 rounded-xl bg-sky p-3 text-sm font-semibold text-accent-text">{message}</p>}
       <div className="mb-3"><Problem text={problem} /></div>
       <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_auto_auto]">
@@ -549,7 +549,7 @@ function Learners({ myId }: { myId: string }) {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(0)
   const [openId, setOpenId] = useState('')
-  const { data, error } = useGet(`/api/admin/learners?search=${encodeURIComponent(search)}&offset=${page * 30}`, true)
+  const { data, error, reload } = useGet(`/api/admin/learners?search=${encodeURIComponent(search)}&offset=${page * 30}`, true)
 
   // Waits until the admin stops typing, then searches
   useEffect(() => {
@@ -566,7 +566,7 @@ function Learners({ myId }: { myId: string }) {
         <input id="learner-search" type="search" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Search by name or email" className="input pl-10" />
       </div>
       {data && !data.emails_known && <p className="mb-3 rounded-xl bg-pale p-3 text-sm text-muted">Emails cannot be read from the sign-in system right now, so search works on names only.</p>}
-      {error && <Problem text={error} />}
+      {error && <Problem text={error} retry={reload} />}
       {!data && !error && <Loading />}
       {data && data.learners.length === 0 && <Empty text={search ? 'No learner found' : 'No learners yet'} hint={search ? 'Check the spelling, or try part of the email.' : 'When people sign up they appear here.'} mood="sleepy" />}
       {data && data.learners.length > 0 && (
@@ -639,7 +639,7 @@ function LearnerDetail({ id, myId, onBack }: { id: string; myId: string; onBack:
   return (
     <>
       <button type="button" onClick={onBack} className="link mt-2 text-[15px]"><ChevronLeft size={18} aria-hidden="true" />All learners</button>
-      {error && <div className="mt-3"><Problem text={error} /></div>}
+      {error && <div className="mt-3"><Problem text={error} retry={reload} /></div>}
       {!l && !error && <div className="mt-4"><Loading /></div>}
       {l && (
         <>
@@ -682,7 +682,7 @@ function LearnerDetail({ id, myId, onBack }: { id: string; myId: string; onBack:
 
 // Content status: every lesson and what it has
 function ContentStatus() {
-  const { data: tracks, error } = useGet('/api/admin/content')
+  const { data: tracks, error, reload } = useGet('/api/admin/content')
   const [posters, setPosters] = useState<Row | null>(null)
   const [onlyGaps, setOnlyGaps] = useState(false)
 
@@ -693,7 +693,7 @@ function ContentStatus() {
 
   return (
     <Page title="Content status" intro="Every lesson, and what is still missing. A lesson shows to learners as ready when it has a video and a quick check.">
-      {error && <Problem text={error} />}
+      {error && <Problem text={error} retry={reload} />}
       {(!tracks || !posters) && !error && <Loading />}
       {tracks && posters && (
         <>
@@ -738,13 +738,13 @@ function ContentStatus() {
 
 // Notify me: how many learners want each coming-soon track, and who
 function Interest() {
-  const { data: rows, error } = useGet('/api/admin/interest')
+  const { data: rows, error, reload } = useGet('/api/admin/interest')
   const [openId, setOpenId] = useState('')
   const { data: people, error: peopleError } = useGet(openId ? `/api/admin/interest/${openId}` : null)
   const total = (rows ?? []).reduce((sum: number, row: Row) => sum + row.count, 0)
   return (
     <Page title="Notify me" intro="How many learners asked to be told when a track is ready. Each learner is counted once for each track.">
-      {error && <Problem text={error} />}
+      {error && <Problem text={error} retry={reload} />}
       {!rows && !error && <Loading />}
       {rows?.length === 0 && <Empty text="Every track is open" hint="Nobody is waiting for a track." mood="wave" />}
       {rows && rows.length > 0 && (
@@ -857,7 +857,7 @@ function Announcements() {
   const stateBadge = (s: string) => (s === 'live' ? <Badge tone="ok">Showing now</Badge> : s === 'scheduled' ? <Badge>Starts later</Badge> : <Badge>Ended</Badge>)
   return (
     <Page title="Announcements" intro="A short message at the top of the learners' Home page. Learners can close it." action={<button type="button" onClick={() => { setMessage(''); setProblem(''); setForm({ text: '', link: '', starts_on: localToday(), ends_on: '' }) }} className="btn-main w-auto px-6">New announcement</button>}>
-      {error && <Problem text={error} />}
+      {error && <Problem text={error} retry={reload} />}
       {message && <p role="status" className="mb-3 rounded-xl bg-sky p-3 text-sm font-semibold text-accent-text">{message}</p>}
       <div className="mb-3"><Problem text={problem} /></div>
       {!list && !error && <Loading />}
@@ -936,10 +936,10 @@ function Certificates() {
 
 // Ask Steppy: how much it is used and how often the hourly limit stops someone. Never what anyone asked.
 function AskSteppy() {
-  const { data: s, error } = useGet('/api/admin/steppy')
+  const { data: s, error, reload } = useGet('/api/admin/steppy')
   return (
     <Page title="Ask Steppy" intro="How often learners ask Steppy, and how often the limit stops them. You never see what anyone asked.">
-      {error && <Problem text={error} />}
+      {error && <Problem text={error} retry={reload} />}
       {!s && !error && <Loading />}
       {s && (
         <div className="flex flex-col gap-6">
@@ -968,10 +968,10 @@ function AskSteppy() {
 // Activity: what every admin did (newest first)
 function Activity() {
   const [page, setPage] = useState(0)
-  const { data, error } = useGet(`/api/admin/activity?offset=${page * 50}`, true)
+  const { data, error, reload } = useGet(`/api/admin/activity?offset=${page * 50}`, true)
   return (
     <Page title="Activity" intro="Everything an admin did: who, what and when. It cannot be changed or deleted from here.">
-      {error && <Problem text={error} />}
+      {error && <Problem text={error} retry={reload} />}
       {!data && !error && <Loading />}
       {data && data.items.length === 0 && <Empty text="Nothing yet" hint="When an admin adds, edits or deletes something, it is written here." mood="sleepy" />}
       {data && data.items.length > 0 && (
@@ -1021,7 +1021,8 @@ function Reviews() {
 
   return (
     <Page title="Project reviews" intro="Read the work, then give a score from 0 to 100. The capstone needs its pass mark for the certificate.">
-      {(error || problem) && <Problem text={error || problem} />}
+      <Problem text={error} retry={reload} />
+      <Problem text={problem} />
       {!reviews && !error && <Loading />}
       {reviews?.length === 0 && <Empty text="No projects to review" hint="When a learner sends a project for review, it shows up here." mood="sleepy" />}
       <ul className="flex flex-col gap-4">

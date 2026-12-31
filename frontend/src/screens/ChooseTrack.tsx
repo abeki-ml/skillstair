@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { BellRing, BookOpen, BrainCircuit, Bot, ChartColumn, Check, ChevronLeft, ChevronRight, Clock, Cpu, Gauge, Hammer, Laptop, Layers, Megaphone, Workflow, X } from 'lucide-react'
 import { changeAll, glue, goalChoices, hoursButton, hourChoices, send, useGet, type Row } from '../api'
-import { Logo } from './Welcome'
+import { LoadError, Logo } from './Welcome'
 
 // Makes a card lean a little toward the mouse. Only on a laptop with a mouse, and never with "reduce motion".
 function lean() {
@@ -49,12 +49,12 @@ export function HoursChoices({ value, onChange }: { value: number | null; onChan
   )
 }
 
-// The short message from useToast ("Saved ✓" or a "Couldn't save" message), shown at the top of the screen
+// The short message from useToast ("Saved" or a "Couldn't save" message), shown at the top of the screen
 export function Toast({ toast }: { toast: { ok: boolean; text: string } | null }) {
   if (!toast) return null
   return (
     <div className="pointer-events-none fixed inset-x-0 top-16 z-50 flex justify-center px-4 lg:top-6">
-      <p role={toast.ok ? 'status' : 'alert'} className={`rise rounded-full border border-white/25 px-5 py-3 text-sm font-semibold shadow-lg ${toast.ok ? 'bg-night text-white' : 'bg-danger-tint text-danger-text'}`}>{toast.text}</p>
+      <p role={toast.ok ? 'status' : 'alert'} className={`rise rounded-full border border-white/25 px-5 py-3 text-sm font-semibold shadow-lg ${toast.ok ? 'bg-night text-white' : 'bg-danger-tint text-danger-text'}`}>{toast.ok && <Check size={16} aria-hidden="true" className="mr-1.5 inline" />}{toast.text}</p>
     </div>
   )
 }
@@ -231,7 +231,7 @@ function SoonCard({ track, told, onOpen }: { track: Row; told: boolean; onOpen: 
 // Tracks that are not open yet say "Coming soon".
 export default function ChooseTrack() {
   const navigate = useNavigate()
-  const { data: tracks, error: loadError } = useGet('/api/tracks')
+  const { data: tracks, error: loadError, reload } = useGet('/api/tracks')
   const { data: me } = useGet('/api/me')
   const [picked, setPicked] = useState('')
   const [error, setError] = useState('')
@@ -244,7 +244,7 @@ export default function ChooseTrack() {
   const [looking, setLooking] = useState<Row | null>(null) // the coming-soon track whose sheet is open
   const closeSheet = useCallback(() => setLooking(null), [])
 
-  if (loadError) return <p role="alert" className="m-5 rounded-xl bg-danger-tint p-4 text-danger-text">{loadError}</p>
+  if (loadError) return <div className="page-narrow p-5"><LoadError text={loadError} retry={reload} /></div>
   if (!tracks || !me) return <div className="m-5"><div className="flex flex-col gap-4" role="status" aria-label="Getting things ready..."><div className="h-10 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-3xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div></div>
   const open = tracks.filter((t: { status: string }) => t.status === 'active')
   const soon = tracks.filter((t: { status: string }) => t.status !== 'active')

@@ -1357,3 +1357,9 @@ Lesson unlocking: the server enforces the order correctly.
 - AGENTS.md: added the design rules (they win over older design lines).
 - Read the code of every screen against them. No screenshots, no screen changed. Suggested order: shared styles, landing, sign up, choose track, home, lesson, learn, build + project, opportunities, guide, portfolio + certificate, profile + downloads, admin.
 - No code changed, so tests were not run. Not committed.
+
+## Redesign, step 1: shared styles and app frame (31 Dec 2026)
+- index.css: flat buttons (no 3D edge, glow or lift), smaller corners, one quiet shadow, no gradient pictures, patterns or drifting; the small label above titles is now plain grey text.
+- Every screen that fails to load now has a "Try again" button. Text symbols used as icons removed. Laptop sidebar has one "Sign out". index.html no longer preloads the gradient pictures.
+- Files public/illustrations/fluid-* are no longer used; not deleted.
+- Lint and build pass.

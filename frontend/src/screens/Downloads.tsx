@@ -62,8 +62,8 @@ function OfflinePlayer({ item, videoUrl, captionsUrl, onClose }: { item: Downloa
       {watched && (
         <p role="status" className="rounded-xl bg-pale p-3 text-[15px] font-semibold text-link">
           {item.hasQuiz
-            ? online ? 'Watched to the end ✓ Your quick check is ready.' : "Watched to the end ✓ You're offline right now. Connect to the internet to take the quick check."
-            : online ? 'Watched to the end ✓ Your progress is saved.' : "Watched to the end ✓ You're offline right now, so we'll save your progress when you're back online."}
+            ? online ? 'Watched to the end. Your quick check is ready.' : "Watched to the end. You're offline right now. Connect to the internet to take the quick check."
+            : online ? 'Watched to the end. Your progress is saved.' : "Watched to the end. You're offline right now, so we'll save your progress when you're back online."}
         </p>
       )}
       {watched && item.hasQuiz && online && <Link to={`/lesson/${item.lessonId}`} className="btn-main w-auto self-start px-6">Take the quick check</Link>}
@@ -111,7 +111,7 @@ export default function Downloads() {
   async function remove(item: Download) {
     if (playing?.item.lessonId === item.lessonId) setPlaying(null)
     await deleteDownload(item.lessonId)
-    showToast({ ok: true, text: 'Deleted ✓' })
+    showToast({ ok: true, text: 'Deleted' })
   }
 
   // Deletes every download of this learner, after the learner confirmed
@@ -119,7 +119,7 @@ export default function Downloads() {
     setPlaying(null)
     setConfirmAll(false)
     await deleteAllDownloads()
-    showToast({ ok: true, text: 'All downloads deleted ✓' })
+    showToast({ ok: true, text: 'All downloads deleted' })
   }
 
   const running = [...active.keys()].length

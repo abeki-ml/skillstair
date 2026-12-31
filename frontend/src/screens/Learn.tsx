@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import { m, useReducedMotion } from 'motion/react'
 import { Award, Check, ChevronLeft, ClipboardCheck, Download, Layers, Lock, Play, type LucideIcon } from 'lucide-react'
 import { glue, hot, send, useDownloads, useGet, type Row } from '../api'
-import { StairMascot } from './Welcome'
+import { LoadError, StairMascot } from './Welcome'
 import { Steppy } from '../components/Steppy'
 
 // ---------- Shared "climb" pieces (the Home page and the level-up screen use them too) ----------
@@ -60,7 +60,7 @@ export function ModuleStairs({ modules, height = 120, from, remember }: { module
     <div className="relative" style={{ height }} role="img" aria-label={`${done} of ${count} steps climbed`}>
       <div className="absolute inset-x-0 bottom-0 flex items-end gap-1" style={{ height: height - head + 4 }}>
         {modules.map((mod, i) => (
-          <div key={i} className={`relative flex flex-1 items-start justify-center rounded-t-lg pt-1.5 font-heading text-sm font-semibold ${mod.status === 'done' ? 'bg-brand text-white' : mod.status === 'current' || i === standing ? 'step-glow bg-pale text-link ring-2 ring-brand' : 'bg-soft text-muted'}`} style={{ height: stepHeight(i) }}>
+          <div key={i} className={`relative flex flex-1 items-start justify-center rounded-t-lg pt-1.5 font-heading text-sm font-semibold ${mod.status === 'done' ? 'bg-brand text-white' : mod.status === 'current' || i === standing ? 'bg-pale text-link ring-2 ring-brand' : 'bg-soft text-muted'}`} style={{ height: stepHeight(i) }}>
             {i + 1}
           </div>
         ))}
@@ -126,7 +126,7 @@ function LockedChapter({ chapter, previousTitle }: { chapter: Row; previousTitle
 
 // The learning path: a summary on the left (laptop) and the steps on the right
 function Path() {
-  const { data, error } = useGet('/api/learn')
+  const { data, error, reload } = useGet('/api/learn')
   const { items: savedLessons } = useDownloads()
   const savedIds = new Set(savedLessons.map((d) => d.lessonId)) // lessons downloaded on this device get a small icon
   // The chapter the learner has just finished (saved by the lesson page); its tick pops in and its module opens
@@ -138,7 +138,7 @@ function Path() {
   // every chapter in order (to name the lesson before a locked one)
   const order: Row[] = (data?.steps ?? []).filter((st: Row) => st.kind === 'module').flatMap((st: Row) => st.chapters)
 
-  if (error) return <p role="alert" className="card text-danger-text">{error}</p>
+  if (error) return <LoadError text={error} retry={reload} />
   if (!data) return <div className="grid gap-6 lg:grid-cols-[320px_1fr]" role="status" aria-label="Getting things ready..."><div className="h-96 rounded-3xl skeleton" /><div className="flex flex-col gap-4"><div className="h-32 rounded-3xl skeleton" /><div className="h-32 rounded-3xl skeleton" /><div className="h-32 rounded-3xl skeleton" /></div></div>
   if (!data.track) return <Navigate to="/track" replace />
 
@@ -234,7 +234,7 @@ function FinalQuiz() {
   const [result, setResult] = useState<Row | null>(null)
   const [problem, setProblem] = useState('')
 
-  if (error) return <p role="alert" className="card text-danger-text">{error}</p>
+  if (error) return <LoadError text={error} retry={reload} />
   if (!quiz) return <div className="flex flex-col gap-3" role="status" aria-label="Getting things ready..."><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
 
   // Sends the answers to be marked

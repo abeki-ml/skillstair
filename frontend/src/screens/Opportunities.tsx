@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Award, BadgeCheck, Briefcase, CalendarDays, GraduationCap, Search, type LucideIcon } from 'lucide-react'
 import { hot, useGet, type Row } from '../api'
 import { Steppy } from '../components/Steppy'
+import { LoadError } from './Welcome'
 
 const types = ['All', 'Job', 'Internship', 'Grant', 'Scholarship', 'Event', 'Training']
 
@@ -16,7 +17,7 @@ export default function Opportunities() {
   const [remote, setRemote] = useState(false)
   const [soon, setSoon] = useState(false)
   const query = new URLSearchParams({ search, type, remote: String(remote), closing_soon: String(soon) })
-  const { data: list, error } = useGet(`/api/opportunities?${query}`)
+  const { data: list, error, reload } = useGet(`/api/opportunities?${query}`)
 
   const chip = (on: boolean) => `min-h-11 shrink-0 rounded-full border px-5 text-base font-semibold shadow-card ${on ? 'border-brand bg-brand text-white' : 'border-line-dark bg-card hover:bg-pale'}`
 
@@ -42,7 +43,7 @@ export default function Opportunities() {
         <button type="button" aria-pressed={soon} onClick={() => setSoon(!soon)} className={chip(soon)}>Closing soon</button>
       </div>
 
-      {error && <p role="alert" className="card text-danger-text">{error}</p>}
+      {error && <LoadError text={error} retry={reload} />}
       {!list && !error && <div className="grid gap-4 lg:grid-cols-2 lg:gap-6" role="status" aria-label="Getting things ready..."><div className="h-36 rounded-3xl skeleton" /><div className="h-36 rounded-3xl skeleton" /><div className="h-36 rounded-3xl skeleton" /><div className="h-36 rounded-3xl skeleton" /></div>}
       {list?.length === 0 && (
         <div className="card flex flex-col items-center gap-3 py-10 text-center">

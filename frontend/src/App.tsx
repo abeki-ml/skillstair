@@ -1,5 +1,5 @@
 import { Suspense, use, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react'
-import { BookOpen, Briefcase, Check, ChevronUp, Download, Eye, FlaskConical, House, Layers, LogOut, MessageCircle, Moon, Smartphone, Sun, WifiOff, type LucideIcon } from 'lucide-react'
+import { BookOpen, Briefcase, Check, ChevronUp, Download, Eye, FlaskConical, House, Layers, LogOut, MessageCircle, Moon, Shield, Smartphone, Sun, WifiOff, type LucideIcon } from 'lucide-react'
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { applyUpdate, deleteAllDownloads, hot, screenChanged, onAskMoment, setScreenLoader, setTheme, setViewAsLearner, setTestMode, signOut, testMode, useDownloads, viewingAsLearner, useGet, useLoggedIn, useOnline, useTheme, useUpdateAvailable, type Theme } from './api'
 import Welcome, { Avatar, PosterPage } from './screens/Welcome'
@@ -228,7 +228,7 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
 
   return (
     <div className="flex h-full print:block print:h-auto">
-      <aside className="hidden w-65 shrink-0 flex-col gap-8 overflow-y-auto border-r border-line bg-card p-4 py-6 shadow-card lg:flex print:hidden">
+      <aside className="hidden w-65 shrink-0 flex-col gap-8 overflow-y-auto border-r border-line bg-card p-4 py-6 lg:flex print:hidden">
         <Logo />
         <nav aria-label="Main" className="flex flex-col gap-1">
           {tabs.map((t) => (
@@ -237,16 +237,15 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
               {t.label}
             </NavLink>
           ))}
-          {me?.is_admin && <Link to="/admin" {...hot('/admin')} className="flex min-h-12 items-center gap-3 rounded-xl px-3.5 text-[15px] font-semibold text-muted hover:bg-pale">Admin</Link>}
+          {me?.is_admin && <Link to="/admin" {...hot('/admin')} className="flex min-h-12 items-center gap-3 rounded-2xl px-4 text-[15px] font-semibold text-muted hover:bg-pale hover:text-ink"><Shield size={20} aria-hidden="true" />Admin</Link>}
         </nav>
         <div className="mt-auto flex flex-col gap-2 p-2">
           <ProfileMenu name={name} photo={photo} onLeave={leave} placement="up" adminAccount={Boolean(me?.admin_account)} />
-          <button type="button" onClick={leave} className="link text-sm">Sign out</button>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col print:block">
-        <header className="flex shrink-0 items-center justify-between border-b border-line bg-card px-4 py-1 shadow-card lg:hidden print:hidden">
+        <header className="flex shrink-0 items-center justify-between border-b border-line bg-card px-4 py-1 lg:hidden print:hidden">
           <Link to="/home" {...hot('/home')} aria-label="Skillstair home" className="flex min-h-11 items-center"><Logo /></Link>
           <ProfileMenu name={name} photo={photo} onLeave={leave} placement="down" adminAccount={Boolean(me?.admin_account)} />
         </header>
@@ -266,7 +265,7 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
         )}
 
         {showTabs && (
-          <nav aria-label="Main" className="grid min-h-19 shrink-0 grid-cols-5 border-t border-line bg-card shadow-pop pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden print:hidden">
+          <nav aria-label="Main" className="grid min-h-19 shrink-0 grid-cols-5 border-t border-line bg-card pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden print:hidden">
             {tabs.map((t) => (
               <NavLink key={t.to} to={t.to} {...hot(t.to)} className={({ isActive }) => `flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${isActive ? 'text-link' : 'text-muted'}`}>
                 {({ isActive }) => (
@@ -305,7 +304,7 @@ function AskSteppy({ pathname }: { pathname: string }) {
     <div className="print:hidden">
       {!open && !onLesson && (
         <button type="button" onClick={() => setOpen(true)} onPointerEnter={() => GuidePanel.start().catch(() => undefined)} aria-label="Ask Steppy"
-          className="lift fixed right-8 bottom-8 z-30 hidden h-14 items-center justify-center gap-2 rounded-full bg-brand px-6 font-semibold text-white shadow-pop ring-4 ring-page/80 hover:bg-brand-dark lg:flex">
+          className="fixed right-8 bottom-8 z-30 hidden h-14 items-center justify-center gap-2 rounded-full bg-brand px-6 font-semibold text-white shadow-pop hover:bg-brand-dark lg:flex">
           <Steppy mood="avatar" size={36} decorative still />
           <span className="hidden lg:inline">Ask Steppy</span>
         </button>

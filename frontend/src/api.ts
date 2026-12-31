@@ -1283,8 +1283,8 @@ export const hourChoices = [2, 5, 10]
 // Which hours button matches a saved number (older saved numbers, like 4 or 15, land on the nearest button)
 export const hoursButton = (hours: number | null) => (!hours ? null : hours <= 3 ? 2 : hours <= 7 ? 5 : 10)
 
-// A short message that shows for a moment: "Saved ✓" for 2 seconds, or a "Couldn't save" message for 5.
-// Use: const [toast, showToast] = useToast(), then showToast({ ok: true, text: 'Saved ✓' }) and <Toast toast={toast} />
+// A short message that shows for a moment: "Saved" for 2 seconds, or a "Couldn't save" message for 5.
+// Use: const [toast, showToast] = useToast(), then showToast({ ok: true, text: 'Saved' }) and <Toast toast={toast} />
 export function useToast() {
   const [toast, show] = useState<{ ok: boolean; text: string } | null>(null)
   useEffect(() => {

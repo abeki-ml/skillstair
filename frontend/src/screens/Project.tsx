@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { ArrowRight, Check, ChevronLeft, MessageCircle } from 'lucide-react'
 import { send, useGet, type Row } from '../api'
 import { Steppy } from '../components/Steppy'
+import { LoadError } from './Welcome'
 
 // Project: brief, milestones (with your work) and the AI Project Coach
 export default function Project() {
@@ -14,7 +15,7 @@ export default function Project() {
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
 
-  if (error) return <div className="page-narrow"><p role="alert" className="card text-danger-text">{error}</p><Link to="/build" className="link">Back to Build</Link></div>
+  if (error) return <div className="page-narrow"><LoadError text={error} retry={reload} /><Link to="/build" className="link">Back to Build</Link></div>
   if (!project) return <div className="flex flex-col gap-3" role="status" aria-label="Getting things ready..."><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
   const messages = [...project.messages, ...chat]
   // A failed capstone counts as not finished: the form comes back so it can be improved
@@ -136,7 +137,7 @@ export default function Project() {
           <form onSubmit={ask} className="flex gap-3">
             <label htmlFor="coach" className="sr-only">Message the Project Coach</label>
             <input id="coach" value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask the coach or paste your work" className="input flex-1 rounded-2xl" />
-            <button type="submit" disabled={busy} aria-label="Send" className="flex size-13 shrink-0 items-center justify-center rounded-2xl border-b-4 border-black/25 bg-brand text-white hover:bg-brand-dark disabled:opacity-50">
+            <button type="submit" disabled={busy} aria-label="Send" className="flex size-13 shrink-0 items-center justify-center rounded-2xl bg-brand text-white hover:bg-brand-dark disabled:opacity-50">
               <ArrowRight size={22} aria-hidden="true" />
             </button>
           </form>

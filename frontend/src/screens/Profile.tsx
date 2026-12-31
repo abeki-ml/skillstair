@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { BookCheck, Camera, Flame, Moon, Pencil, Smartphone, Sun, Zap } from 'lucide-react'
 import { hot, removePhoto, savePhoto, saveProfile, setTheme, useGet, useTheme, useToast, whoAmI, xpOf, type Row } from '../api'
 import { GoalChoices, HoursChoices, Toast } from './ChooseTrack'
-import { Avatar } from './Welcome'
+import { Avatar, LoadError } from './Welcome'
 
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024
@@ -56,7 +56,7 @@ function LookPreview({ value }: { value: 'system' | 'light' | 'dark' }) {
 
 export default function Profile() {
   const { theme: look } = useTheme()
-  const { data: me, error } = useGet('/api/me')
+  const { data: me, error, reload } = useGet('/api/me')
   const { data: tracks } = useGet('/api/tracks')
   const { data: learn } = useGet('/api/learn')
   const [email, setEmail] = useState('')
@@ -82,7 +82,7 @@ export default function Profile() {
     }
   }, [preview])
 
-  if (error) return <p role="alert" className="card text-danger-text">{error}</p>
+  if (error) return <LoadError text={error} retry={reload} />
   if (!me || !tracks) return <div className="flex flex-col gap-3" role="status" aria-label="Getting things ready..."><div className="h-40 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
   const name: string = me.full_name || ''
   const track = tracks.find((t: Row) => t.id === me.track_id)
@@ -113,7 +113,7 @@ export default function Profile() {
     try {
       await savePhoto(preview.blob, photoUrl)
       setPreview(null)
-      show({ ok: true, text: 'Saved ✓' })
+      show({ ok: true, text: 'Saved' })
     } catch (err) {
       setPhotoProblem((err as Error).message)
     }
@@ -126,7 +126,7 @@ export default function Profile() {
     setPhotoProblem('')
     try {
       await removePhoto(photoUrl)
-      show({ ok: true, text: 'Saved ✓' })
+      show({ ok: true, text: 'Saved' })
     } catch (err) {
       setPhotoProblem((err as Error).message)
     }
@@ -143,18 +143,18 @@ export default function Profile() {
     try {
       await saveProfile({ full_name: clean })
       setEditing(false)
-      show({ ok: true, text: 'Saved ✓' })
+      show({ ok: true, text: 'Saved' })
     } catch (err) {
       setNameProblem((err as Error).message)
     }
     setNameBusy(false)
   }
 
-  // Saves a goal or study hours at once, with the "Saved ✓" message
+  // Saves a goal or study hours at once, with the "Saved" message
   async function saveChoice(change: Row) {
     try {
       await saveProfile(change)
-      show({ ok: true, text: 'Saved ✓' })
+      show({ ok: true, text: 'Saved' })
     } catch {
       show({ ok: false, text: "We couldn't save that. Try again?" })
     }
@@ -165,8 +165,7 @@ export default function Profile() {
       <h1 className="h1">Your profile</h1>
 
       <section className="card rise flex flex-col gap-5" aria-label="Profile details">
-        <div aria-hidden="true" className="fluid fluid-card -mx-4 -mt-4 h-24 rounded-t-3xl lg:-mx-6 lg:-mt-6 lg:h-28" />
-        <div className="-mt-16 flex flex-col items-center gap-4 text-center sm:flex-row sm:items-start sm:text-left lg:-mt-20">
+        <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-start sm:text-left">
           <div className="flex flex-col items-center gap-2 rounded-full">
             {preview ? (
               <img src={preview.url} width="112" height="112" alt={`New profile photo of ${name || 'you'}, not saved yet`} className="size-28 rounded-full object-cover ring-4 ring-brand" />
@@ -179,7 +178,7 @@ export default function Profile() {
             <input ref={fileInput} id="photo-file" type="file" accept="image/jpeg,image/png,image/webp" onChange={pickPhoto} className="sr-only" tabIndex={-1} aria-label="Choose a profile photo (JPG, PNG or WebP, up to 5 MB)" />
           </div>
 
-          <div className="flex min-w-0 flex-1 flex-col gap-2 sm:mt-16 lg:mt-20">
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
             {editing ? (
               <form onSubmit={saveName} onKeyDown={(e) => e.key === 'Escape' && setEditing(false)} className="flex flex-col gap-2">
                 <label htmlFor="full-name" className="text-sm font-semibold">Full name</label>

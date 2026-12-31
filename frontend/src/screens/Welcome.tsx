@@ -15,6 +15,16 @@ const faqs = [
   { q: 'Do I get a certificate?', a: 'Yes, when you finish the track.' },
 ]
 
+// A screen that could not load: the reason in plain words and a button that asks again
+export function LoadError({ text, retry }: { text: string; retry: () => void }) {
+  return (
+    <div role="alert" className="card flex flex-col items-start gap-3">
+      <p className="text-danger-text">{text}</p>
+      <button type="button" onClick={retry} className="btn-outline w-auto px-5">Try again</button>
+    </div>
+  )
+}
+
 // The little Steppy who stands on a step of a staircase (every staircase uses it: Home, Learn, the level-up screen and the first page)
 export function StairMascot({ className = 'h-10 lg:h-14' }: { className?: string }) {
   return <Steppy mood="wave" className={className} decorative />
@@ -678,7 +688,7 @@ function QuizDemo({ facts }: { facts: Facts }) {
               ))}
               <div className="flex flex-col gap-2">
                 <p className="small text-center text-muted">{ready ? 3 : 2} of {questions.length} answered</p>
-                <button type="button" data-spot="check" tabIndex={-1} disabled={!ready} className={`btn-main h-14 text-lg ${hoverButton || pressedButton ? 'bg-brand-dark' : ''} ${pressedButton ? 'border-b-2' : ''}`}>Check my answers</button>
+                <button type="button" data-spot="check" tabIndex={-1} disabled={!ready} className={`btn-main h-14 text-lg ${hoverButton || pressedButton ? 'bg-brand-dark' : ''}`}>Check my answers</button>
               </div>
             </section>
             <Pointer t={t} spots={spots} stops={[{ t: 0.6, at: 'answer', dx: 150, dy: 110 }, { t: 1.9, at: 'answer', dx: 30, dy: 4 }, { t: 3.2, at: 'check', dx: 60, dy: -90 }, { t: 4.4, at: 'check', dx: 20, dy: 4 }]} clicks={[2.5, 5.0]} />
@@ -938,7 +948,7 @@ function AskDemo({ facts }: { facts: Facts }) {
                   {typing ? <span className="line-clamp-2">{typing}</span> : <span className="truncate text-muted">Ask about a lesson, your code, or opportunities...</span>}
                   {!sent && typed > 0 && <span className="ml-0.5 inline-block h-5 w-0.5 shrink-0 bg-ink" style={{ opacity: Math.floor(t * 2.4) % 2 === 0 ? 1 : 0 }} />}
                 </div>
-                <span data-spot="send" className={`flex size-13 shrink-0 items-center justify-center rounded-2xl border-b-4 border-black/20 text-white shadow-(--glow-brand) ${hoverSend || pressSend ? 'bg-brand-dark' : 'bg-brand'} ${pressSend ? 'translate-y-0.5' : ''} ${typed > 0 && !sent ? '' : 'opacity-50'}`}><Send size={22} aria-hidden="true" /></span>
+                <span data-spot="send" className={`flex size-13 shrink-0 items-center justify-center rounded-2xl text-white ${hoverSend || pressSend ? 'bg-brand-dark' : 'bg-brand'} ${pressSend ? 'translate-y-0.5' : ''} ${typed > 0 && !sent ? '' : 'opacity-50'}`}><Send size={22} aria-hidden="true" /></span>
               </div>
             </div>
             <Pointer t={t} spots={spots} stops={[{ t: sentAt - 1.9, at: 'send', dx: -150, dy: -90 }, { t: sentAt - 0.45, at: 'send', dx: 4, dy: 4 }]} clicks={[sentAt]} />

@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowRight, Flame, Layers, Megaphone, Play, X, Zap } from 'lucide-react'
 import { glue, hot, playChime, saveProfile, send, signOut, soundIsOn, useToast, useGet, warmUp, xpOf, type Row } from '../api'
 import { CountUp, ModuleStairs } from './Learn'
-import { LessonThumb } from './Welcome'
+import { LessonThumb, LoadError } from './Welcome'
 import { GoalChoices, HoursChoices, Toast } from './ChooseTrack'
 import { Steppy, SteppySays } from '../components/Steppy'
 
@@ -46,7 +46,7 @@ function Settings({ me }: { me: Row }) {
     if ('data_saver' in change) localStorage.setItem('dataSaver', change.data_saver ? '1' : '0')
     try {
       await saveProfile(change)
-      show({ ok: true, text: 'Saved ✓' })
+      show({ ok: true, text: 'Saved' })
     } catch {
       if ('data_saver' in change) localStorage.setItem('dataSaver', dataSaverBefore ? '1' : '0')
       show({ ok: false, text: "We couldn't save that. Try again?" })
@@ -131,7 +131,7 @@ export default function Home() {
   useEffect(() => {
     warmUp()
   }, [])
-  const { data: learn, error } = useGet('/api/learn')
+  const { data: learn, error, reload } = useGet('/api/learn')
   const { data: me } = useGet('/api/me')
   const { data: projects } = useGet('/api/projects')
   const { data: matched } = useGet('/api/opportunities?limit=3')
@@ -146,7 +146,7 @@ export default function Home() {
     navigate('/home', { replace: true, state: null })
   }, [welcomeBack, me, name, navigate, showWelcome])
 
-  if (error) return <p role="alert" className="card text-danger-text">{error}</p>
+  if (error) return <LoadError text={error} retry={reload} />
   if (!learn || !me || !projects || !matched) return <div className="flex flex-col gap-6" role="status" aria-label="Getting things ready..."><div className="h-10 w-2/3 rounded-xl skeleton" /><div className="h-64 rounded-3xl skeleton" /><div className="h-48 rounded-3xl skeleton" /></div>
   if (!learn.track) return <Navigate to="/track" replace />
   const stairs: Row[] = learn.steps.filter((step: Row) => step.kind === 'module')
@@ -172,12 +172,12 @@ export default function Home() {
       <Announcements />
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="h1">{greeting()}, {firstName} <span aria-hidden="true">👋</span></h1>
+          <h1 className="h1">{greeting()}, {firstName}</h1>
           <p className="mt-1 text-base text-muted">{learn.next ? glue(learn.done === 0 ? `Ready for Lesson ${learn.next.position}? Let's start.` : `Ready for Lesson ${learn.next.position}?`) : 'You finished every lesson. Well done!'}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="chip bg-accent-tint text-accent-text shadow-card">
-            <Flame size={18} aria-hidden="true" className="flicker" />
+            <Flame size={18} aria-hidden="true" />
             <span><Tally value={learn.streak} name={`streak:${me.id}`} />-day streak</span>
           </div>
           <div className="chip bg-accent-tint text-accent-text shadow-card">

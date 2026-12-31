@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { send, useGet, type Row } from '../api'
 import { Steppy } from '../components/Steppy'
-import { Avatar } from './Welcome'
+import { Avatar, LoadError } from './Welcome'
 
 // Portfolio + CV. /portfolio is mine (with the public switch). /portfolio/ID is the public page.
 export default function Portfolio() {
@@ -10,7 +10,7 @@ export default function Portfolio() {
   const { data: page, error, reload } = useGet(id ? `/api/portfolio/${id}` : '/api/portfolio')
   const [problem, setProblem] = useState('')
 
-  if (error) return <p role="alert" className="m-5 rounded-xl bg-danger-tint p-4 text-danger-text">{error}</p>
+  if (error) return <div className="page-narrow p-5"><LoadError text={error} retry={reload} /><Link to="/" className="link">Go to Skillstair</Link></div>
   if (!page) return <div className="flex flex-col gap-3 m-5" role="status" aria-label="Getting things ready..."><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-40 rounded-3xl skeleton" /><div className="h-24 rounded-2xl skeleton" /></div>
   const link = `${window.location.origin}/portfolio/${page.id}`
 
@@ -28,10 +28,8 @@ export default function Portfolio() {
   return (
     <div className={`mx-auto grid w-full max-w-270 gap-4 lg:grid-cols-[340px_1fr] lg:items-start lg:gap-6 ${id ? 'p-5 lg:py-12' : ''}`}>
       <div className="flex flex-col gap-4 lg:sticky lg:top-10 lg:gap-6">
-        <section className="card flex flex-col items-start gap-3 overflow-hidden">
-          {/* The navy gradient cover (kept when printed) with the photo overlapping it */}
-          <div aria-hidden="true" className="fluid fluid-card -mx-4 -mt-4 h-20 w-[calc(100%+2rem)] [print-color-adjust:exact] lg:-mx-6 lg:-mt-6 lg:w-[calc(100%+3rem)]" />
-          <Avatar name={page.name} url={page.avatar_url} size={80} className="relative -mt-14 ring-4 ring-card" />
+        <section className="card flex flex-col items-start gap-3">
+          <Avatar name={page.name} url={page.avatar_url} size={80} />
           <div>
             <h1 className="h1">{page.name}</h1>
             <p className="mt-1 text-lg text-muted">{page.track} learner</p>
