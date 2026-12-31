@@ -137,7 +137,7 @@ function Sheet({ onClose, children }: { onClose: () => void; children: React.Rea
   useEffect(() => { box.current?.querySelector('button')?.focus() }, [])
   return (
     <div className="fixed inset-0 z-50 flex items-end bg-night/60" onClick={onClose} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
-      <div ref={box} role="dialog" aria-modal="true" aria-label="All admin pages" onClick={(e) => e.stopPropagation()} className="rise max-h-[85%] w-full overflow-y-auto rounded-t-3xl bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-lift">
+      <div ref={box} role="dialog" aria-modal="true" aria-label="All admin pages" onClick={(e) => e.stopPropagation()} className="rise max-h-[85%] w-full overflow-y-auto rounded-t-3xl bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-pop">
         <div className="mb-2 flex items-center justify-between px-1">
           <p className="font-heading text-lg font-semibold">All pages</p>
           <button type="button" onClick={onClose} aria-label="Close the menu" className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-pale"><X size={22} aria-hidden="true" /></button>
@@ -166,7 +166,7 @@ function Confirm({ title, text, yes, busy, onYes, onNo }: { title: string; text:
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-night/60 p-4 sm:items-center" onKeyDown={keys}>
-      <div ref={box} role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text" className="rise w-full max-w-md rounded-3xl bg-card p-6 shadow-lift">
+      <div ref={box} role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text" className="rise w-full max-w-md rounded-3xl bg-card p-6 shadow-pop">
         <h2 id="confirm-title" className="h2">{title}</h2>
         <p id="confirm-text" className="mt-2 text-base text-muted">{text}</p>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
@@ -333,12 +333,14 @@ function Opportunities() {
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const status = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') ?? 'draft'
+    if (busy) return
     setProblem('')
     const file = fileRef.current?.files?.[0]
     if (file && file.size > MAX_FLYER_MB * 1024 * 1024) {
       setProblem(`That picture is too big. Please use one under ${MAX_FLYER_MB} MB.`)
       return
     }
+    setBusy(true)
     try {
       const body = { ...form, deadline: form?.deadline || null, event_date: form?.type === 'Event' ? form?.event_date || null : null, event_time: form?.type === 'Event' ? form?.event_time ?? '' : '', track_id: form?.track_id || null, status }
       const saved = await send(form?.id ? 'PUT' : 'POST', form?.id ? `/api/admin/opportunities/${form.id}` : '/api/admin/opportunities', body)
@@ -349,17 +351,21 @@ function Opportunities() {
     } catch (err) {
       setProblem((err as Error).message)
     }
+    setBusy(false)
   }
 
   // Publishes or unpublishes a listing
   async function flip(o: Row) {
+    if (busy) return
     setProblem('')
+    setBusy(true)
     try {
       await send('PUT', `/api/admin/opportunities/${o.id}`, { ...o, tags: o.tags_text, status: o.status === 'published' ? 'draft' : 'published' })
-      reload()
+      await reload()
     } catch (err) {
       setProblem((err as Error).message)
     }
+    setBusy(false)
   }
 
   // Deletes the listing the admin confirmed
@@ -456,8 +462,8 @@ function Opportunities() {
             </div>
             <div className="sm:col-span-2"><Problem text={problem} /></div>
             <div className="flex flex-wrap items-center justify-end gap-3 sm:col-span-2">
-              <button type="submit" value="draft" className="btn-outline w-auto px-6">Save draft</button>
-              <button type="submit" value="published" className="btn-main w-auto px-8">Publish</button>
+              <button type="submit" value="draft" disabled={busy} className="btn-outline w-auto px-6 disabled:opacity-60">Save draft</button>
+              <button type="submit" value="published" disabled={busy} className="btn-main w-auto px-8">{busy ? 'Saving...' : 'Publish'}</button>
             </div>
           </form>
 
@@ -531,7 +537,7 @@ function Opportunities() {
               </div>
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => { setMessage(''); setProblem(''); setForm({ ...o, deadline: o.deadline ?? '', event_date: o.event_date ?? '', event_time: o.event_time ?? '', track_id: o.track_id ?? '', tags: o.tags_text }) }} className="btn-outline w-auto min-h-11 px-4">Edit</button>
-                <button type="button" onClick={() => flip(o)} className="btn-outline w-auto min-h-11 px-4">{o.status === 'published' ? 'Unpublish' : 'Publish'}</button>
+                <button type="button" onClick={() => flip(o)} disabled={busy} className="btn-outline w-auto min-h-11 px-4 disabled:opacity-60">{o.status === 'published' ? 'Unpublish' : 'Publish'}</button>
                 <button type="button" onClick={() => setDoomed(o)} aria-label={`Delete ${o.title}`} className="btn-outline w-auto min-h-11 px-4 text-danger-text"><Trash2 size={18} aria-hidden="true" />Delete</button>
               </div>
             </li>
@@ -790,7 +796,9 @@ function Announcements() {
   // Saves the announcement (new or edited)
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    if (busy) return
     setProblem('')
+    setBusy(true)
     try {
       const body = { text: form?.text, link: form?.link ?? '', starts_on: form?.starts_on, ends_on: form?.ends_on || null }
       await send(form?.id ? 'PUT' : 'POST', form?.id ? `/api/admin/announcements/${form.id}` : '/api/admin/announcements', body)
@@ -800,6 +808,7 @@ function Announcements() {
     } catch (err) {
       setProblem((err as Error).message)
     }
+    setBusy(false)
   }
 
   // Deletes the announcement the admin confirmed
@@ -847,7 +856,7 @@ function Announcements() {
           <div className="sm:col-span-2"><Problem text={problem} /></div>
           <div className="flex justify-end gap-3 sm:col-span-2">
             <button type="button" onClick={() => setForm(null)} className="btn-outline w-auto px-6">Cancel</button>
-            <button type="submit" className="btn-main w-auto px-8">Save</button>
+            <button type="submit" disabled={busy} className="btn-main w-auto px-8">{busy ? 'Saving...' : 'Save'}</button>
           </div>
         </form>
       </>
@@ -1006,17 +1015,25 @@ function Activity() {
 function Reviews() {
   const { data: reviews, error, reload } = useGet('/api/admin/reviews')
   const [problem, setProblem] = useState('')
+  const [savingId, setSavingId] = useState<number | null>(null)
+  const [savedId, setSavedId] = useState<number | null>(null)
 
   // Saves the score for one submitted project
   async function score(e: React.FormEvent<HTMLFormElement>, id: number) {
     e.preventDefault()
+    if (savingId !== null) return
+    const value = Number(new FormData(e.currentTarget).get('score'))
     setProblem('')
+    setSavedId(null)
+    setSavingId(id)
     try {
-      await send('PUT', `/api/admin/reviews/${id}`, { score: Number(new FormData(e.currentTarget).get('score')) })
-      reload()
+      await send('PUT', `/api/admin/reviews/${id}`, { score: value })
+      setSavedId(id)
+      await reload()
     } catch (err) {
       setProblem((err as Error).message)
     }
+    setSavingId(null)
   }
 
   return (
@@ -1043,7 +1060,8 @@ function Reviews() {
                 <label htmlFor={`score-${r.id}`} className="text-sm font-semibold">Score (0 to 100)</label>
                 <input id={`score-${r.id}`} name="score" type="number" inputMode="numeric" min={0} max={100} defaultValue={r.score ?? ''} required className="input w-32" />
               </div>
-              <button type="submit" className="btn-main w-auto px-6">Save score</button>
+              <button type="submit" disabled={savingId !== null} className="btn-main w-auto px-6">{savingId === r.id ? 'Saving...' : 'Save score'}</button>
+              <span role="status" className="self-center text-sm font-semibold text-accent-text">{savedId === r.id ? 'Saved' : ''}</span>
             </form>
           </li>
         ))}

@@ -1399,3 +1399,6 @@ Lesson unlocking: the server enforces the order correctly.
 ## Redesign, step 10: profile and downloads (31 Dec 2026)
 - Profile: three cards (you, account, settings) instead of seven; progress is one line.
 - Downloads: storage is one short line. Lint and build pass.
+
+## Redesign, step 11: admin (31 Dec 2026)
+- Publish, save draft, announcement save and project score now show "Saving..." and cannot be sent twice; a saved score says "Saved". Lint and build pass.
