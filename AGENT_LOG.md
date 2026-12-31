@@ -1379,3 +1379,8 @@ Lesson unlocking: the server enforces the order correctly.
 - Lesson: smaller row of video tools, removed the "How this lesson works" block, one plain line under the title, outline shows progress once, flat level-up screen.
 - Learn: progress shown once (no ring), the path is one list instead of many cards, the final quiz scrolls to your score.
 - Lint and build pass.
+
+## Redesign, step 6: build and project (31 Dec 2026)
+- Build: one main button (the project you are on); the two cards that opened the same page are now one "Portfolio and CV" link.
+- Project: one main button, "Saving..." state (no double taps), the coach chat scrolls to the newest reply.
+- Lint and build pass.

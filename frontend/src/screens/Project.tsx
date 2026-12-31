@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowRight, Check, ChevronLeft, MessageCircle } from 'lucide-react'
+import { ArrowRight, Check, ChevronLeft } from 'lucide-react'
 import { send, useGet, type Row } from '../api'
 import { Steppy } from '../components/Steppy'
 import { LoadError } from './Welcome'
@@ -14,6 +14,13 @@ export default function Project() {
   const [work, setWork] = useState('')
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
+  const [saving, setSaving] = useState(false)
+  // The coach's chat box scrolls to the newest message (only the box moves, not the page)
+  const box = useRef<HTMLDivElement>(null)
+  const count = (project?.messages.length ?? 0) + chat.length
+  useEffect(() => {
+    if (box.current) box.current.scrollTop = box.current.scrollHeight
+  }, [count, busy])
 
   if (error) return <div className="page-narrow"><LoadError text={error} retry={reload} /><Link to="/build" className="link">Back to Build</Link></div>
   if (!project) return <div className="flex flex-col gap-3" role="status" aria-label="Getting things ready..."><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
@@ -24,14 +31,17 @@ export default function Project() {
   // Saves the work for the current milestone
   async function saveWork(e: React.FormEvent) {
     e.preventDefault()
+    if (saving) return
     setProblem('')
+    setSaving(true)
     try {
       await send('PUT', `/api/projects/${id}/milestones/${project?.current}`, { submission: work })
       setWork('')
-      reload()
+      await reload()
     } catch (err) {
       setProblem((err as Error).message)
     }
+    setSaving(false)
   }
 
   // Sends a message to the coach and shows its answer
@@ -58,7 +68,7 @@ export default function Project() {
         <Link to="/build" aria-label="Back" className="-ml-2.5 flex size-11 items-center justify-center">
           <ChevronLeft size={22} aria-hidden="true" />
         </Link>
-        <span className="text-[15px] font-semibold text-muted">Project {project.position} of 3{project.marking && ' · Capstone'}</span>
+        <span className="text-[15px] font-semibold text-muted">Project {project.position}{project.marking && ' · Capstone'}</span>
       </div>
 
       <div className="max-w-3xl">
@@ -92,7 +102,7 @@ export default function Project() {
               <form onSubmit={saveWork} className="mt-4 flex flex-col gap-2 border-t border-line pt-4">
                 <label htmlFor="work" className="text-sm font-semibold">Your work for: {project.milestones[project.current].title}</label>
                 <textarea id="work" rows={3} value={work} onChange={(e) => setWork(e.target.value)} placeholder="Write a short note or paste a link" required className="input h-auto py-3" />
-                <button type="submit" className="btn-main">{project.current === project.steps_total - 1 ? 'Submit for review' : 'Save milestone'}</button>
+                <button type="submit" disabled={saving} className="btn-main">{saving ? 'Saving...' : project.current === project.steps_total - 1 ? 'Submit for review' : 'Save milestone'}</button>
               </form>
             )}
             {project.status === 'submitted' && <p role="status" className="mt-4 rounded-xl bg-sky p-3 text-sm font-semibold text-accent-text">Sent! We'll look at it soon.</p>}
@@ -111,23 +121,18 @@ export default function Project() {
         </div>
 
         <section className="card flex flex-col gap-3 lg:sticky lg:top-10">
-          <div className="flex items-center gap-2.5">
-            <span className="flex size-10 items-center justify-center rounded-full bg-sky text-accent-text" aria-hidden="true">
-              <MessageCircle size={20} aria-hidden="true" />
-            </span>
-            <div>
-              <h2 className="h3">Project Coach</h2>
-              <p className="text-sm text-muted">Hints and questions, never the full answer</p>
-            </div>
+          <div>
+            <h2 className="h3">Project Coach</h2>
+            <p className="text-sm text-muted">Hints and questions, never the full answer</p>
           </div>
           {messages.length === 0 && (
-            <div className="flex flex-col items-center gap-2 rounded-xl bg-pale p-4 text-center">
-              <Steppy mood="think" size={130} />
+            <div className="flex flex-col items-center gap-2 py-2 text-center">
+              <Steppy mood="think" size={104} />
               <p className="text-[15px] text-muted">Nothing to review yet. Ask the coach for a hint, or paste your work and we'll look at it together.</p>
-              <button type="button" onClick={() => { setText('Can I have a hint for my current milestone?'); document.getElementById('coach')?.focus() }} className="btn-main w-auto px-6">Ask for a hint</button>
+              <button type="button" onClick={() => { setText('Can I have a hint for my current milestone?'); document.getElementById('coach')?.focus() }} className="btn-outline w-auto px-6">Ask for a hint</button>
             </div>
           )}
-          <div className="flex max-h-96 flex-col gap-3 overflow-y-auto" aria-live="polite">
+          <div ref={box} className="flex max-h-96 flex-col gap-3 overflow-y-auto" aria-live="polite">
             {messages.map((m: Row, i: number) => (
               <p key={i} className={`max-w-[88%] rounded-3xl px-4 py-3 text-base leading-snug whitespace-pre-wrap ${m.role === 'user' ? 'self-end bg-brand text-white' : 'bg-pale'}`}>{m.content}</p>
             ))}

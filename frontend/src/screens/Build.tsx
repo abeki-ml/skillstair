@@ -1,56 +1,45 @@
 import { Link } from 'react-router-dom'
-import { Check, FileText, Globe, Lock } from 'lucide-react'
+import { LoadError } from './Welcome'
+import { Check, ChevronRight, Lock } from 'lucide-react'
 import { hot, useGet, type Row } from '../api'
 
 // Build: the 3 portfolio projects, CV and public portfolio
 export default function Build() {
-  const { data: projects, error } = useGet('/api/projects')
+  const { data: projects, error, reload } = useGet('/api/projects')
   const { data: me } = useGet('/api/me')
 
-  if (error) return <p role="alert" className="card text-danger-text">{error}</p>
+  if (error) return <LoadError text={error} retry={reload} />
   if (!projects || !me) return <div className="flex flex-col gap-6" role="status" aria-label="Getting things ready..."><div className="h-10 w-1/3 rounded-xl skeleton" /><div className="h-28 rounded-3xl skeleton" /><div className="grid gap-4 lg:grid-cols-3"><div className="h-48 rounded-3xl skeleton" /><div className="h-48 rounded-3xl skeleton" /><div className="h-48 rounded-3xl skeleton" /></div></div>
   const ready = projects.filter((p: Row) => p.status === 'reviewed').length
+  // Only one project gets the main button: the first open one that is not finished
+  const focus = projects.find((p: Row) => p.unlocked && p.status !== 'reviewed')?.id
 
   return (
-    <div className="mx-auto flex w-full max-w-270 flex-col gap-4 lg:gap-6">
+    <div className="page">
       <div>
-        <p className="eyebrow">Your portfolio</p>
         <h1 className="h1">Build</h1>
+        <p className="mt-1 text-muted">{ready} of {projects.length} projects finished. They make up your portfolio.</p>
       </div>
 
-      <section className="hero p-5 lg:p-6">
-        <div className="relative flex items-baseline justify-between">
-          <span className="text-base font-semibold text-onnavy">Portfolio ready</span>
-          <span className="font-heading text-[26px] font-semibold">{ready} <span className="text-lg text-onnavy">of {projects.length}</span></span>
-        </div>
-        <div className="relative mt-4 grid grid-cols-3 gap-2">
-          {projects.map((p: Row) => <div key={p.id} className={`fill h-2 rounded-full ${p.status === 'reviewed' ? 'bg-white' : 'bg-white/25'}`} />)}
-        </div>
-      </section>
-
       <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
-      {projects.map((p: Row, n: number) => (
-        <section key={p.id} style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }} className={`rise flex flex-col rounded-3xl p-5 lg:p-6 ${p.unlocked && p.status !== 'reviewed' ? 'lift-card border border-brand bg-card shadow-card ring-1 ring-brand' : p.status === 'locked' ? 'border border-dashed border-line-dark bg-pale' : 'border border-line bg-card shadow-card'}`}>
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold tracking-widest text-muted uppercase">Project {p.position}{p.capstone && ' · Capstone'}</p>
-            {p.status === 'reviewed' && <span className="inline-flex items-center gap-1 rounded-full bg-sky px-3 py-1 text-sm font-semibold text-accent-text"><Check size={16} aria-hidden="true" />Done</span>}
-            {p.status === 'submitted' && <span className="rounded-full bg-sky px-3 py-1 text-sm font-semibold text-accent-text">Waiting for review</span>}
-            {(p.status === 'progress' || p.status === 'open') && <span className="rounded-full bg-sky px-3 py-1 text-sm font-semibold text-accent-text">{p.status === 'open' ? 'Ready to start' : 'In progress'}</span>}
-            {p.status === 'locked' && <span className="inline-flex items-center gap-1 text-sm font-semibold text-muted"><Lock size={16} aria-hidden="true" />Locked</span>}
-          </div>
-          <h2 className="h2 mt-2">{p.title}</h2>
-          <p className="mt-1 text-base text-muted">
-            {p.status === 'locked' ? p.unlock_text : p.status === 'reviewed' ? `Reviewed${p.score !== null ? ` · Score ${p.score}%` : ''}` : `Milestone ${p.steps_done} of ${p.steps_total} done`}
+      {projects.map((p: Row) => (
+        <section key={p.id} className={`flex flex-col rounded-3xl border p-5 lg:p-6 ${p.id === focus ? 'border-brand bg-card' : p.status === 'locked' ? 'border-dashed border-line-dark' : 'border-line bg-card'}`}>
+          <p className="eyebrow">Project {p.position}{p.capstone && ' · Capstone'}</p>
+          <h2 className="h3 mt-1">{p.title}</h2>
+          <p className="mt-2 flex items-start gap-1.5 text-muted">
+            {p.status === 'locked' && <Lock size={16} aria-hidden="true" className="mt-1 shrink-0" />}
+            {p.status === 'reviewed' && <Check size={16} aria-hidden="true" className="mt-1 shrink-0" />}
+            {p.status === 'locked' ? p.unlock_text : p.status === 'reviewed' ? `Reviewed${p.score !== null ? ` · Score ${p.score}%` : ''}` : p.status === 'submitted' ? 'Waiting for review' : `${p.steps_done} of ${p.steps_total} milestones done`}
           </p>
           {p.unlocked && (
-            <div className="mt-auto flex flex-col gap-3.5 pt-3.5">
+            <div className="mt-auto flex flex-col gap-4 pt-4">
               {p.status !== 'reviewed' && (
-                <div className="h-1.5 overflow-hidden rounded-full bg-soft">
+                <div className="h-1.5 overflow-hidden rounded-full bg-soft" aria-hidden="true">
                   <div className="fill h-full rounded-full bg-accent" style={{ width: `${(p.steps_done / p.steps_total) * 100}%` }} />
                 </div>
               )}
-              <Link to={`/project/${p.id}`} {...hot(`/project/${p.id}`)} className={`${p.status === 'reviewed' ? 'btn-outline' : 'btn-main'} min-h-11 text-center`}>
-                {p.status === 'reviewed' ? 'Open project' : p.status === 'open' ? 'Start with Project Coach' : 'Continue with Project Coach'}
+              <Link to={`/project/${p.id}`} {...hot(`/project/${p.id}`)} className={p.id === focus ? 'btn-main' : 'btn-outline'}>
+                {p.status === 'open' ? 'Start project' : p.status === 'progress' ? 'Continue project' : 'Open project'}
               </Link>
             </div>
           )}
@@ -58,22 +47,13 @@ export default function Build() {
       ))}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:gap-6">
-        <Link to="/portfolio" className="card lift-card flex flex-col gap-2">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-sky text-accent-text" aria-hidden="true">
-            <FileText size={18} aria-hidden="true" />
-          </span>
-          <span className="h3">Your CV</span>
-          <span className="text-[15px] text-muted">Built from your work</span>
-        </Link>
-        <Link to="/portfolio" className="card lift-card flex flex-col gap-2">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-sky text-accent-text" aria-hidden="true">
-            <Globe size={18} aria-hidden="true" />
-          </span>
-          <span className="h3">Public portfolio</span>
-          <span className="text-[15px] text-muted">{me.portfolio_public ? 'Public' : 'Private · Turn on'}</span>
-        </Link>
-      </div>
+      <Link to="/portfolio" {...hot('/portfolio')} className="card lift-card flex items-center justify-between gap-4">
+        <span>
+          <span className="h3 block">Portfolio and CV</span>
+          <span className="text-muted">{me.portfolio_public ? 'Your public link is on' : 'Private. Turn on your public link when you are ready.'}</span>
+        </span>
+        <ChevronRight size={20} aria-hidden="true" className="shrink-0 text-muted" />
+      </Link>
     </div>
   )
 }
