@@ -1426,3 +1426,7 @@ Lesson unlocking: the server enforces the order correctly.
 ## Project unlocks, checked (31 Dec 2026, asked for by Faridat)
 - Asked: Project 1 after ml-m3-l6, Project 2 after ml-m4-l7, capstone after ml-m6-l6, "Start your project" after that quiz. Already built in commit 8e4ba94, so no code changed.
 - 130 tests pass, lint and build pass. Not tried in a browser.
+
+## Approval flow, checked again (31 Dec 2026, asked for by Faridat)
+- Asked: Pending and continue, approve or reject with a reason, capstone 3 tries, only approved projects on CV and portfolio, certificate needs all 3 (capstone 70%+). Already built in commit 8e4ba94, so no code or database change.
+- 130 tests pass, lint and build pass (build warns that the main file is over 500 kB). Not tried in a browser.
