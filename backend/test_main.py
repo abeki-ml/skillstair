@@ -2400,3 +2400,38 @@ def test_admin_test_mode():
         for table in (ChapterProgress, ProjectProgress, QuizAttempt, main.Certificate):
             assert db.query(table).filter_by(user_id="tess").count() == 0
     logout()
+
+
+# A failed capstone can be sent again, the final quiz keeps its answers to itself, and a certificate name cannot change
+def test_capstone_retry_final_quiz_lock_and_certificate_name():
+    ids = add_final_quiz()
+    rita = login_as("rita")
+    rita.put("/api/me/track", json={"track_id": "machine-learning"})
+    assert rita.get("/api/final-quiz").json()["questions"] == []
+    assert rita.post("/api/final-quiz", json={"answers": {i: 0 for i in ids}}).status_code == 403
+
+    with SessionLocal() as db:
+        for chapter in db.query(Chapter).filter_by(track_id="machine-learning"):
+            db.add(ChapterProgress(user_id="rita", chapter_id=chapter.id))
+        capstone = db.query(Project).filter(Project.track_id == "machine-learning", Project.marking.is_not(None)).one()
+        capstone_id, last = capstone.id, len(capstone.milestones) - 1
+        for number in range(last + 1):
+            db.add(ProjectProgress(user_id="rita", project_id=capstone_id, milestone=number, status="reviewed" if number == last else "done", submission="x", score=40 if number == last else None))
+        db.commit()
+
+    questions = rita.get("/api/final-quiz").json()["questions"]
+    assert rita.post("/api/final-quiz", json={"answers": {}}).status_code == 400
+    wrong = rita.post("/api/final-quiz", json={"answers": {q["id"]: 1 for q in questions}}).json()
+    assert wrong["score"] < 60 and wrong["review"] == []
+
+    url = f"/api/projects/{capstone_id}/milestones/{last}"
+    assert rita.get(f"/api/projects/{capstone_id}").json()["failed"]
+    again = rita.put(url, json={"submission": "better"}).json()
+    assert again["status"] == "submitted" and again["score"] is None and not again["failed"]
+
+    with SessionLocal() as db:
+        db.add(main.Certificate(id="SKL-TEST-RITA", user_id="rita", track_id="machine-learning"))
+        db.commit()
+    assert rita.put("/api/me", json={"full_name": "Somebody Else"}).status_code == 400
+    assert rita.put("/api/me", json={"full_name": "Test rita"}).status_code == 200
+    logout()

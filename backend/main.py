@@ -249,6 +249,9 @@ def update_me(body: ProfileIn, user: Profile = Depends(current_user), db: Sessio
         name = " ".join(body.full_name.split())
         if not 2 <= len(name) <= 60:
             raise HTTPException(400, "Your name needs 2 to 60 characters.")
+        # The certificate and its public check page print this name, so it stays as it was when the certificate was issued
+        if name != user.full_name and db.query(Certificate).filter_by(user_id=user.id).first():
+            raise HTTPException(400, "Your name is printed on your certificate, so it can't be changed here. Contact Skillstair if it is wrong.")
         user.full_name = name
     if body.portfolio_public is not None:
         user.portfolio_public = body.portfolio_public
@@ -617,10 +620,12 @@ def project_summary(db: Session, user: Profile, project: Project, chapters: list
     last = rows.get(len(project.milestones) - 1)
     unlock = next((c for c in chapters if c.code == project.unlock_after), None)
     unlocked = is_admin_now(user) or (unlock is not None and unlock.id in done)
+    # A capstone that was reviewed below its pass mark may be improved and sent again
+    failed = bool(last and last.status == "reviewed" and project.pass_percent and (last.score or 0) < project.pass_percent)
     status = last.status if last and last.status in ("submitted", "reviewed") else "progress" if rows else "open" if unlocked else "locked"
     return {"id": project.id, "position": project.position, "title": project.title, "status": status, "steps_done": len(rows),
             "steps_total": len(project.milestones), "score": last.score if last else None, "pass_percent": project.pass_percent,
-            "capstone": project.marking is not None, "unlocked": unlocked, "unlock_text": f"Finish Lesson\u00a0{unlock.position} first, then this opens." if unlock else ""}
+            "capstone": project.marking is not None, "failed": failed, "unlocked": unlocked, "unlock_text": f"Finish Lesson\u00a0{unlock.position} first, then this opens." if unlock else ""}
 
 
 # Finds a project of the learner's track
@@ -658,7 +663,7 @@ def get_project(project_id: int, user: Profile = Depends(current_user), db: Sess
 @app.put("/api/projects/{project_id}/milestones/{number}")
 def save_milestone(project_id: int, number: int, body: SubmissionIn, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     project = find_project(db, user, project_id)
-    get_project(project_id, user, db)
+    failed = get_project(project_id, user, db)["failed"]
     if test_mode_of(user):
         raise HTTPException(400, "Test mode doesn't save project work. Turn Test mode off to submit.")
     text = body.submission.strip()
@@ -670,12 +675,13 @@ def save_milestone(project_id: int, number: int, body: SubmissionIn, user: Profi
     if not text or len(text) > 5000:
         raise HTTPException(400, "Write a short note or paste a link (up to 5000 characters).")
     row = rows.get(number)
-    if row and row.status == "reviewed":
+    if row and row.status == "reviewed" and not failed:
         raise HTTPException(400, "This milestone has been reviewed already, so it can't be changed.")
     if not row:
         row = ProjectProgress(user_id=user.id, project_id=project.id, milestone=number)
         db.add(row)
     row.submission = text
+    row.score = None  # a new version has no score until it is reviewed
     row.status = "submitted" if number == len(project.milestones) - 1 else "done"
     db.commit()
     db.info.pop(("project-rows", user.id), None)
@@ -1143,28 +1149,45 @@ def best_quiz_score(db: Session, user: Profile):
     return max(scores) if scores else None
 
 
+# How many more lessons this learner must finish before the final quiz opens (the same share the certificate needs). Admins are never locked out.
+def final_quiz_lessons_left(db: Session, user: Profile, track: Track):
+    if is_admin_now(user):
+        return 0
+    chapters, done, _ = chapter_state(db, user)
+    need = ceil(len(chapters) * track.rules.get("chapters_done_percent", 80) / 100)
+    return max(0, need - len(done & {c.id for c in chapters}))
+
+
 # The final quiz (without the answers) and the learner's best score
 @app.get("/api/final-quiz")
 def get_final_quiz(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     track = db.get(Track, user.track_id) if user.track_id else None
     if not track:
         raise HTTPException(400, "Pick a track first, then we can go on.")
-    questions = [{"id": q.id, "question": q.question, "options": q.options} for q in final_questions(db, track.id)]
-    return {"questions": questions, "pass_percent": track.rules.get("final_quiz_pass_percent", 60), "best": best_quiz_score(db, user)}
+    left = final_quiz_lessons_left(db, user, track)
+    questions = [] if left else [{"id": q.id, "question": q.question, "options": q.options} for q in final_questions(db, track.id)]
+    return {"lessons_left": left, "questions": questions, "pass_percent": track.rules.get("final_quiz_pass_percent", 60), "best": best_quiz_score(db, user)}
 
 
-# Marks the final quiz, saves the try, and shows the right answers. Retakes are allowed; the best score counts.
+# Marks the final quiz and saves the try. The right answers are shown only for a passing try. Retakes are allowed; the best score counts.
 @app.post("/api/final-quiz")
 def submit_final_quiz(body: QuizIn, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     questions = final_questions(db, user.track_id)
     if not questions:
         raise HTTPException(400, "The final quiz is coming soon.")
+    track = db.get(Track, user.track_id)
+    if final_quiz_lessons_left(db, user, track):
+        raise HTTPException(403, "Finish more lessons first. Then the final quiz opens.")
+    if any(q.id not in body.answers for q in questions):
+        raise HTTPException(400, "Answer every question first, then check.")
     review = [{"id": q.id, "chosen": body.answers.get(q.id), "correct_index": q.correct, "explanation": q.explanation, "correct": body.answers.get(q.id) == q.correct} for q in questions]
     score = round(sum(r["correct"] for r in review) / len(questions) * 100)
     best = best_quiz_score(db, user)
     if not test_mode_of(user):
         db.add(QuizAttempt(user_id=user.id, track_id=user.track_id, answers={str(k): v for k, v in body.answers.items()}, score=score))
         db.commit()
+    if score < track.rules.get("final_quiz_pass_percent", 60):
+        review = []  # a failed try only learns its score: no answers to copy, and no right/wrong to work them out from
     return {"score": score, "best": score if best is None else max(best, score), "review": review}
 
 

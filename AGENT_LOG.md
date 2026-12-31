@@ -1342,3 +1342,10 @@ Lesson unlocking: the server enforces the order correctly.
 - No database changes. Steppy and Project Coach chats are still saved as normal.
 - Per DEPLOY.md the local app uses the same Supabase project as the live site (.env not read).
 - Checks: new test passes (115 pass; the same 8 older tests still fail), oxlint and build pass (existing warning: one chunk just over 500 kB). Not tried in a browser.
+
+## Three fixes from the journey review (31 Dec 2026)
+- A capstone reviewed below its pass mark can be improved and sent again (score cleared, back to "Waiting for review").
+- Final quiz: opens only after the share of lessons the certificate needs (80%; admins never locked); every question must be answered; a failed try shows only the score, no answers.
+- Full name cannot be changed once a certificate is issued (no database change). A wrong name must be fixed by hand in Supabase.
+- Checks: new test passes (116 pass; the same 8 older tests still fail: they expect the old empty ML track), oxlint and build pass.
+- Pushed `dev` at Faridat's request. Nothing merged or deployed by me.

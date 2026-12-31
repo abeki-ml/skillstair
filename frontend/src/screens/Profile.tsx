@@ -144,8 +144,8 @@ export default function Profile() {
       await saveProfile({ full_name: clean })
       setEditing(false)
       show({ ok: true, text: 'Saved ✓' })
-    } catch {
-      setNameProblem("We couldn't save that. Try again?")
+    } catch (err) {
+      setNameProblem((err as Error).message)
     }
     setNameBusy(false)
   }

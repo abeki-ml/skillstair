@@ -262,7 +262,9 @@ function FinalQuiz() {
         <p className="eyebrow">Learn</p>
         <h1 className="h1">Final quiz</h1>
       </div>
-      {quiz.questions.length === 0 ? (
+      {quiz.lessons_left > 0 ? (
+        <p className="card text-muted">Finish {quiz.lessons_left} more {quiz.lessons_left === 1 ? 'lesson' : 'lessons'} and the final quiz opens.</p>
+      ) : quiz.questions.length === 0 ? (
         <p className="card text-muted">The final quiz is coming soon.</p>
       ) : (
         <>
@@ -272,7 +274,7 @@ function FinalQuiz() {
             <Steppy mood={!result ? 'think' : result.score >= quiz.pass_percent ? 'celebrate' : 'encourage'} size={88} decorative />
             <p>
               {!result && 'Take your time and think about each answer. You can try again, so no stress.'}
-              {result && `You scored ${result.score}%. ${result.score >= quiz.pass_percent ? 'You passed!' : `You need ${quiz.pass_percent}% to pass. So close! Have another go. You've got this.`}`}
+              {result && `You scored ${result.score}%. ${result.score >= quiz.pass_percent ? 'You passed!' : `You need ${quiz.pass_percent}% to pass. Go back over your lessons, then have another go. You've got this.`}`}
             </p>
           </div>
           <form onSubmit={submit} className="flex flex-col gap-4">

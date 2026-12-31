@@ -17,7 +17,8 @@ export default function Project() {
   if (error) return <div className="page-narrow"><p role="alert" className="card text-danger-text">{error}</p><Link to="/build" className="link">Back to Build</Link></div>
   if (!project) return <div className="flex flex-col gap-3" role="status" aria-label="Getting things ready..."><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
   const messages = [...project.messages, ...chat]
-  const reviewed = project.status === 'reviewed'
+  // A failed capstone counts as not finished: the form comes back so it can be improved
+  const reviewed = project.status === 'reviewed' && !project.failed
 
   // Saves the work for the current milestone
   async function saveWork(e: React.FormEvent) {
@@ -85,6 +86,7 @@ export default function Project() {
                 </li>
               ))}
             </ol>
+            {project.failed && <p role="status" className="mt-4 rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">You scored {project.score}% and need {project.pass_percent}% to pass. Improve your work and send it again.</p>}
             {!reviewed && project.status !== 'submitted' && (
               <form onSubmit={saveWork} className="mt-4 flex flex-col gap-2 border-t border-line pt-4">
                 <label htmlFor="work" className="text-sm font-semibold">Your work for: {project.milestones[project.current].title}</label>
