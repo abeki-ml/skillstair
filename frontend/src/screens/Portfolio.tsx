@@ -20,7 +20,7 @@ function Loading() {
 }
 
 // The grey shape of somebody's website while it loads: the name bar, the headline and two project rows
-function SiteLoading() {
+export function SiteLoading() {
   return (
     <div className="site" role="status" aria-label="Loading">
       <div className="border-b border-line"><div className="site-wrap flex h-18 items-center"><div className="h-5 w-40 skeleton" /></div></div>
@@ -267,12 +267,20 @@ export function Site({ page, link, preview }: { page: Row; link?: string; previe
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
   const [broken, setBroken] = useState('') // a photo address that failed to load
+  const root = useRef<HTMLDivElement>(null)
   const main = useRef<HTMLElement>(null)
   const moved = useRef('')
   const arrival = useNavigationType()
 
   const base = slug ? `/p/${slug}` : `/portfolio/${id}`
-  const go: Go = { base, preview: preview ? (to) => { setPreviewAt(to); setOpen(false) } : undefined }
+  // In the builder's preview the address stays the same, so a click changes the page here and starts it at the top, like the real website
+  function showInPreview(to: string) {
+    setPreviewAt(to)
+    setOpen(false)
+    root.current?.scrollIntoView({ behavior: 'instant', block: 'start' })
+    main.current?.focus({ preventScroll: true })
+  }
+  const go: Go = { base, preview: preview ? showInPreview : undefined }
   const at = (preview ? previewAt : rest).replace(/\/+$/, '')
   const [section, key = ''] = at.split('/')
 
@@ -350,8 +358,8 @@ export function Site({ page, link, preview }: { page: Row; link?: string; previe
   const photo = page.avatar_url && broken !== page.avatar_url ? page.avatar_url : ''
 
   return (
-    <div className={`site flex flex-col [overflow-wrap:anywhere] ${preview ? '' : 'min-h-dvh'}`}>
-      <header className={`border-b border-line bg-page ${preview ? 'rounded-t-3xl' : 'sticky top-0 z-10 pt-[env(safe-area-inset-top)]'}`}>
+    <div ref={root} className={`site flex flex-col [overflow-wrap:anywhere] ${preview ? '' : 'min-h-dvh'}`}>
+      <header className={`border-b border-line bg-page sticky z-10 ${preview ? '-top-6 rounded-t-3xl lg:-top-10' : 'top-0 pt-[env(safe-area-inset-top)]'}`}>
         <div className="site-wrap flex min-h-18 items-center justify-between gap-4">
           <To to="" go={go} className="flex min-h-11 min-w-0 cursor-pointer items-center text-left text-lg font-bold tracking-tight hover:text-link">{page.name}</To>
           {menu.length > 1 && (

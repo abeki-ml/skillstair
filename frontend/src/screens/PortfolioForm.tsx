@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ImagePlus, Plus, Trash2 } from 'lucide-react'
 import { get, keepDraft, readDraft, savePortfolioDraft, saveProfile, send, uploadPortfolioPicture, userNow, type Row } from '../api'
-import { Site } from './Portfolio'
+import { Site, SiteLoading } from './Portfolio'
 import { Avatar, LoadError } from './Welcome'
 
 // The portfolio builder (/portfolio/edit), one step at a time. Private: the learner types a draft here. Nothing new is public until they press Publish.
@@ -354,6 +354,12 @@ function Form({ user, info, start, unsaved, offline }: { user: string; info: Row
   }, [last, flush, attempt])
 
   const auto = meta.auto
+  // What a visitor would miss, for the reminder above the Publish button (it never stops publishing)
+  const typedProject = (draft.projects as Entry[]).some((entry) => Object.entries(entry).some(([name, value]) => name !== 'id' && value.trim()))
+  const missing = [
+    { what: 'no projects', add: 'Add a project', step: 2, show: auto.projects.length === 0 && !typedProject },
+    { what: 'no short story', add: 'Write your story', step: 1, show: !draft.story.trim() },
+  ].filter((item) => item.show)
   const boxes = (fields: Field[]) => fields.map((field) => <Box key={field.name} field={field} id={`pf-${field.name}`} value={draft[field.name]} onChange={(value) => set(field.name, value)} />)
   const list = (section: Section, picture?: (entry: Entry) => React.ReactNode) => <EntryList section={section} entries={draft[section.key]} onChange={(entries) => set(section.key, entries)} picture={picture} />
   const address = `${window.location.origin}/p/${meta.slug}`
@@ -523,6 +529,14 @@ function Form({ user, info, start, unsaved, offline }: { user: string; info: Row
             <p className="text-sm text-muted [overflow-wrap:anywhere]">{window.location.host}/p/{slug}</p>
             {problem && <p role="alert" className="text-sm font-semibold text-danger-text [overflow-wrap:anywhere]">{problem}</p>}
             <p role="status" className="text-sm font-semibold">{note}</p>
+            {(!live || meta.changed) && missing.length > 0 && (
+              <div className="rounded-xl bg-soft p-4 text-sm">
+                <p>Your portfolio has {missing.map((item) => item.what).join(' and ')} yet. You can still publish and add more later.</p>
+                <p className="flex flex-wrap gap-x-5">
+                  {missing.map((item) => <button key={item.step} type="button" onClick={() => go(item.step)} className="link min-h-11 cursor-pointer font-semibold">{item.add}</button>)}
+                </p>
+              </div>
+            )}
             <div className="flex flex-col gap-3 sm:flex-row">
               {(!live || meta.changed) && <button type="button" onClick={publish} disabled={busy || meta.taken_down} className="btn-main sm:w-auto sm:px-10">{busy ? 'Working...' : live ? 'Publish changes' : 'Publish'}</button>}
               <button type="button" onClick={() => go(1)} className="btn-outline sm:w-auto sm:px-6">Edit</button>
@@ -539,7 +553,7 @@ function Form({ user, info, start, unsaved, offline }: { user: string; info: Row
             ) : preview ? (
               <div className="rounded-3xl border border-line-dark bg-page"><Site page={preview} link={address} preview /></div>
             ) : (
-              <div role="status" aria-label="Making your preview" className="h-96 rounded-3xl skeleton" />
+              <div className="overflow-hidden rounded-3xl border border-line-dark bg-page"><SiteLoading /></div>
             )}
           </section>
         </>

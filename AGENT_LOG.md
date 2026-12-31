@@ -1553,3 +1553,9 @@ Lesson unlocking: the server enforces the order correctly.
 - "Page not found" for a wrong page or a private or unknown portfolio (before: silent redirect, or an error box). New loading shape, hover and keyboard focus on rows and links.
 - Portfolio.tsx, index.css, CODE_GUIDE.md. No backend, database or library change. /portfolio (the learner's own app page) and the builder steps are unchanged.
 - 153 tests pass, lint and build pass (same 500 kB warning). Headless Chrome with fake TEST data (360, 375, 1280px): no page errors or sideways scroll, menu and Tab work. No screenshots (as asked); not looked at by eye, not tried on a real phone.
+
+## Portfolio builder preview and publish reminder (31 Dec 2026, asked for by Faridat)
+- Step 7 preview already used the website's `Site`. Now, like the real site: the header stays in view, a new page starts at the top, and the loading shape is the website's.
+- Above Publish: a short reminder when there are no projects or no story, with a button to that step. Publishing is still allowed.
+- Portfolio.tsx, PortfolioForm.tsx, CODE_GUIDE.md. No backend, database or library change.
+- 153 tests pass, lint and build pass (same 500 kB warning). Headless Chrome with a temporary database (375 and 1280px): menu and project rows work, reminder shows, publish works, no page errors or sideways scroll. No screenshots (as asked).
