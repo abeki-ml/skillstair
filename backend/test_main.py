@@ -1905,23 +1905,16 @@ def test_prepare_video_upload_plan(tmp_path):
     assert [name for name, *_ in pv.RENDITIONS] == ["720p", "360p"]
 
 
-# The blue "liquid light" pictures (wide, tall, card): small (under 80 KB each, in both formats), and the first page asks for the AVIF early
-def test_fluid_gradient_pictures_are_small():
-    folder = Path(__file__).resolve().parent.parent / "frontend" / "public" / "illustrations"
-    for mode in ("wide", "tall", "card"):
-        for kind in ("avif", "webp"):
-            picture = folder / f"fluid-{mode}.{kind}"
-            assert picture.exists(), picture.name
-            assert picture.stat().st_size < 80 * 1024, f"{picture.name} is {picture.stat().st_size // 1024} KB"
-    html = (Path(__file__).resolve().parent.parent / "frontend" / "index.html").read_text(encoding="utf-8")
-    assert "fluid-wide.avif" in html and "preload" in html
-    css = (Path(__file__).resolve().parent.parent / "frontend" / "src" / "index.css").read_text(encoding="utf-8")
-    assert all(f"fluid-{m}.avif" in css for m in ("wide", "tall", "card")) and "fluid-drift" in css
-    # the drift and the demos animate only transform and opacity
+# The old gradient pictures are no longer used (design rules: no gradients or glow), and every animation moves only transform and opacity
+def test_no_gradient_pictures_and_cheap_animations():
+    frontend = Path(__file__).resolve().parent.parent / "frontend"
+    html = (frontend / "index.html").read_text(encoding="utf-8")
+    css = (frontend / "src" / "index.css").read_text(encoding="utf-8")
+    assert "fluid-" not in html and "fluid-" not in css
     import re
-    frames = re.findall(r"@keyframes (?:fluid-drift|float-y|dm-[a-z0-9-]+) \{(.*?)\n?\}\n", css, flags=re.S)
+    frames = re.findall(r"@keyframes [a-z0-9-]+ \{(.*?\})\s*\}", css, flags=re.S)
     assert frames
-    properties = set(re.findall(r"([a-z-]+)\s*:", " ".join(re.sub(r"\{[^{}]*\}", lambda m: m.group(0), f) for f in frames)))
+    properties = set(re.findall(r"([a-z-]+)\s*:", " ".join(frames)))
     assert properties <= {"transform", "opacity"}, properties
 
 

@@ -33,7 +33,7 @@ function CodeBlock({ code }: { code: string }) {
   return (
     <div className="my-2 overflow-hidden rounded-2xl bg-night text-white">
       <div className="flex items-center justify-between gap-2 border-b border-white/15 pl-4">
-        <span className="text-xs font-semibold tracking-widest uppercase">{named ? first.trim() : 'Code'}</span>
+        <span className="text-xs font-semibold">{named ? first.trim() : 'Code'}</span>
         <button type="button" onClick={copy} className="min-h-11 px-4 text-sm font-semibold hover:bg-white/10">
           {copied ? 'Copied!' : 'Copy'}
         </button>
@@ -75,7 +75,7 @@ function MessageText({ text, onJump }: { text: string; onJump?: (seconds: number
 function OpportunityCard({ o }: { o: Row }) {
   return (
     <div className="mt-3 rounded-2xl border border-line bg-page p-3.5">
-      <p className="text-xs font-semibold tracking-widest text-link uppercase">{o.type}{o.location && ` · ${o.location}`}</p>
+      <p className="text-xs font-semibold text-link">{o.type}{o.location && ` · ${o.location}`}</p>
       <p className="mt-1 text-lg leading-snug font-semibold">{o.title}</p>
       <p className="text-sm text-muted">{o.organisation}{o.event_text ? ` · ${o.event_text}` : o.deadline_text ? ` · Closes ${o.deadline_text}` : ''}</p>
       <Link to={`/opportunities/${o.id}`} {...hot(`/opportunities/${o.id}`)} className="link mt-1 inline-flex">See details</Link>

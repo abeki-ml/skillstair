@@ -141,7 +141,7 @@ function Celebration({ kind, module, level, onClose, onPath }: { kind: 'module' 
               <Badge size={84} />
             </div>
             <p className="rounded-2xl bg-card px-4 py-2 font-semibold text-ink shadow-sm shadow-night/20">Module done! You climbed a step.</p>
-            <p className="text-xs font-semibold tracking-widest text-onnavy uppercase">Level up</p>
+            <p className="text-xs font-semibold text-onnavy">Level up</p>
             <h2 id="celebration-title" className="font-heading text-4xl leading-tight font-semibold">You climbed to Step {level.step}!</h2>
             <p className="text-lg text-onnavy">You finished “{module}”.</p>
             <div className="mt-1 w-full max-w-xs"><ModuleStairs modules={level.modules} height={150} from={level.from} /></div>
@@ -167,7 +167,7 @@ function Celebration({ kind, module, level, onClose, onPath }: { kind: 'module' 
           <m.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.1 }}><Steppy mood="climb" className="h-40 lg:h-52" label="Steppy climbing to the top of the stairs" /></m.div>
           <div className="w-full max-w-xs"><Staircase done={top ? 12 : 0} total={12} height={84} /></div>
           <h2 id="celebration-title" className="font-heading text-2xl leading-tight font-semibold">You reached the top!</h2>
-          <p className="text-base text-muted">{`You climbed every step of ${module}. Your hard work shows. Now go and build.`}</p>
+          <p className="text-base text-muted">{`You climbed every step of ${module}. Next, finish your projects.`}</p>
           <div className="mt-2 flex w-full flex-col gap-2 sm:flex-row-reverse">
             <button ref={close} type="button" onClick={onPath} className="btn-main">See my path</button>
             <button type="button" onClick={onClose} className="btn-outline">Stay here</button>
@@ -256,7 +256,7 @@ function Outline({ outline, course, currentId, freshId, justDoneId, onPick }: { 
       {outline.modules.map((module: Row) => (
         <section key={module.title} aria-label={module.title} className="flex flex-col gap-1">
           <div className="flex items-center gap-2 px-1">
-            <h3 className="flex-1 text-xs font-bold tracking-widest text-muted uppercase">{module.title}</h3>
+            <h3 className="flex-1 text-xs font-bold text-muted">{module.title}</h3>
             {module.complete ? (
               <span className="flex items-center gap-1 rounded-full bg-accent-tint px-2 py-0.5 text-xs font-bold text-accent-text"><span className="inline-block size-2.5 rounded-sm bg-accent" aria-hidden="true" />Badge earned</span>
             ) : (

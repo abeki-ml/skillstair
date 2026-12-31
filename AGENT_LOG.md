@@ -1402,3 +1402,8 @@ Lesson unlocking: the server enforces the order correctly.
 
 ## Redesign, step 11: admin (31 Dec 2026)
 - Publish, save draft, announcement save and project score now show "Saving..." and cannot be sent twice; a saved score says "Saved". Lint and build pass.
+
+## Redesign, final polish and checks (31 Dec 2026)
+- Sentence-case small labels (menu, admin previews, Guide, level-up) and a clearer line on the level-up screen.
+- Changed one test: the gradient picture test now checks the gradients are gone and that all animations move only transform and opacity.
+- Lint and build pass. Tests: 116 pass, 8 older ones fail (they expect the old empty ML track). Pushing dev once, with permission.

@@ -468,11 +468,11 @@ function Opportunities() {
           </form>
 
           <aside className="flex flex-col gap-4">
-            <p className="text-xs font-semibold tracking-widest text-muted uppercase">Preview: what learners see</p>
+            <p className="text-xs font-semibold text-muted">Preview: what learners see</p>
             <div className="flex gap-3.5 rounded-2xl border border-line bg-card p-3.5">
               <div className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-pale text-[11px] text-link">Flyer</div>
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold tracking-widest text-link uppercase">{preview.type} · {preview.location || 'Location'}</p>
+                <p className="text-[11px] font-semibold text-link">{preview.type} · {preview.location || 'Location'}</p>
                 <p className="text-[15px] font-semibold">{preview.title || 'Title'}</p>
                 <p className="text-[13px] text-muted">{preview.organisation || 'Organisation'}</p>
                 <p className="text-[13px] font-semibold text-link">{preview.deadline ? `Closes ${dayText(preview.deadline)}` : 'No deadline'}</p>
@@ -850,7 +850,7 @@ function Announcements() {
             <input id="ann-end" type="date" min={form.starts_on} value={form.ends_on} onChange={(e) => setForm({ ...form, ends_on: e.target.value })} className="input" />
           </div>
           <div className="sm:col-span-2">
-            <p className="mb-2 text-xs font-semibold tracking-widest text-muted uppercase">Preview: what learners see</p>
+            <p className="mb-2 text-xs font-semibold text-muted">Preview: what learners see</p>
             <div className="flex items-start gap-3 rounded-2xl bg-sky p-4 text-accent-text"><Megaphone size={20} aria-hidden="true" className="mt-0.5 shrink-0" /><p className="text-[15px] font-semibold">{form.text || 'Your message'}{form.link && <span className="underline"> Learn more</span>}</p></div>
           </div>
           <div className="sm:col-span-2"><Problem text={problem} /></div>

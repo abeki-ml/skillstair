@@ -190,7 +190,7 @@ function ProfileMenu({ name, photo, onLeave, placement, adminAccount }: { name: 
             </button>
           )}
           <div className="my-1.5 h-px bg-line" role="separator" />
-          <p className="px-3 pt-1 pb-1 text-xs font-semibold tracking-widest text-muted uppercase">Appearance</p>
+          <p className="px-3 pt-1 pb-1 text-xs font-semibold text-muted">Appearance</p>
           {looks.map(({ value, name: label, icon: Glyph }) => (
             <button key={value} type="button" role="menuitemradio" aria-checked={theme === value} onClick={() => { setTheme(value); setOpen(false) }} className={row}>
               <Glyph size={18} aria-hidden="true" />
