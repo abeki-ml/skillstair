@@ -188,7 +188,7 @@ class Project(Base):
     marking: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
 
 
-# status: done, submitted (waiting for review) or reviewed (score set)
+# status: done, submitted (waiting for review), reviewed (approved) or rejected (sent back with a reason)
 class ProjectProgress(Base):
     __tablename__ = "project_progress"
     __table_args__ = (UniqueConstraint("user_id", "project_id", "milestone"),)
@@ -199,6 +199,8 @@ class ProjectProgress(Base):
     status: Mapped[str] = mapped_column(default="done")
     submission: Mapped[str] = mapped_column(default="")
     score: Mapped[int | None]
+    attempts: Mapped[int] = mapped_column(default=0)  # how many times this was sent for review (only on the last milestone; the capstone allows 3)
+    feedback: Mapped[str] = mapped_column(default="")  # why an admin rejected it (the learner reads this)
 
 
 # One chat message. kind is "coach" (with project_id) or "guide".
@@ -299,6 +301,7 @@ NEW_COLUMNS = {
     "profiles": {"data_saver": "BOOLEAN NOT NULL DEFAULT FALSE", "goal": "TEXT NOT NULL DEFAULT ''", "hours_per_week": "INTEGER",
                  "avatar_url": "TEXT NOT NULL DEFAULT ''", "created_at": "TIMESTAMP", "disabled": "BOOLEAN NOT NULL DEFAULT FALSE"},
     "opportunities": {"event_date": "DATE", "event_time": "TEXT NOT NULL DEFAULT ''", "tags": "TEXT NOT NULL DEFAULT ''"},
+    "project_progress": {"attempts": "INTEGER NOT NULL DEFAULT 0", "feedback": "TEXT NOT NULL DEFAULT ''"},
 }
 
 

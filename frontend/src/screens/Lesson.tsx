@@ -414,12 +414,12 @@ function OutlineSkeleton() {
 }
 
 // The outline after a lesson is finished: that lesson is done, the next one opens, and the counts are updated (the same sums as the server)
-function finishLesson(outline: Row, lessonId: number): Row {
+function finishLesson(outline: Row, lessonId: number, openNext: boolean): Row {
   const all: Row[] = outline.modules.flatMap((module: Row) => module.lessons)
   const at = all.findIndex((l) => l.id === lessonId)
   const nextId = at >= 0 ? all[at + 1]?.id : undefined
   const modules = outline.modules.map((module: Row) => {
-    const lessons = module.lessons.map((l: Row) => (l.id === lessonId ? { ...l, state: 'done' } : l.id === nextId && l.state === 'locked' ? { ...l, state: 'open' } : l))
+    const lessons = module.lessons.map((l: Row) => (l.id === lessonId ? { ...l, state: 'done' } : openNext && l.id === nextId && l.state === 'locked' ? { ...l, state: 'open' } : l))
     const done = lessons.filter((l: Row) => l.state === 'done').length
     return { ...module, lessons, done, complete: done === lessons.length }
   })
@@ -429,7 +429,7 @@ function finishLesson(outline: Row, lessonId: number): Row {
 
 // Shows a finished lesson at once in every remembered lesson (its tick, the open next lesson and the progress), before the server answers
 function showFinished(lessonId: number) {
-  changeAll('/api/chapters/', (c) => ({ ...c, done: c.done || c.id === lessonId, outline: finishLesson(c.outline, lessonId) }))
+  changeAll('/api/chapters/', (c) => ({ ...c, done: c.done || c.id === lessonId, outline: finishLesson(c.outline, lessonId, !(c.id === lessonId && c.project?.needed)) }))
 }
 
 // The state of one lesson in the outline (done, open or locked)
@@ -870,7 +870,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
       setRetry(false)
       setChecked(true)
       if (result.first_pass) {
-        onTick(result.next_id)
+        onTick(lesson.project?.needed ? null : result.next_id)
         onCelebrate(result)
       }
       if (!result.passed) setMisses(misses + 1)
@@ -1018,7 +1018,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
               <div className="flex flex-col gap-1 text-lg font-semibold">
                 <span className="flex items-center gap-2">
                   {passed && <Padlock size={28} />}
-                  <span>You got {right} of {total}. {passed ? 'You passed! The next lesson is open.' : `Not yet. You need ${need} right to pass. Read the answers, then have another go.`}</span>
+                  <span>You got {right} of {total}. {passed ? (lesson.project?.needed ? 'You passed! Now build your project. Send it to open the next lesson.' : 'You passed! The next lesson is open.') : `Not yet. You need ${need} right to pass. Read the answers, then have another go.`}</span>
                 </span>
                 {!passed && <span className="h2">So close! Have another go. You've got this.</span>}
               </div>
@@ -1106,6 +1106,9 @@ function LessonPage({ id }: { id: number }) {
   const ready = data !== null && data.id === id
   const nextId: number | null = ready ? data.next_id : null
   const previousId: number | null = ready ? data.previous_id : null
+  // After a project lesson is passed, the main button starts the project (until it has been sent).
+  // When the project does not hold the next lesson back (the capstone), "Continue" takes the place of "Previous".
+  const lead: Row | null = ready && (data.done || data.test_mode) && data.project && !data.project.sent ? data.project : null
   const nextState = stateOf(outline, nextId)
   const previousState = stateOf(outline, previousId)
 
@@ -1199,7 +1202,13 @@ function LessonPage({ id }: { id: number }) {
           {error ? (
             <div className="flex flex-col gap-4">
               {/* the backend refuses a locked lesson with a message about the quick check: show it as a friendly "locked" page */}
-              {error.includes('quick check') ? (
+              {error.includes('Send your project') ? (
+                <div role="alert" className="card flex flex-col items-center gap-3 py-8 text-center">
+                  <span className="flex size-16 items-center justify-center rounded-full bg-sky text-accent-text"><Lock size={28} aria-hidden="true" /></span>
+                  <h1 className="font-heading text-2xl font-semibold">Send your project first</h1>
+                  <p className="max-w-md text-base text-muted">{error}</p>
+                </div>
+              ) : error.includes('quick check') ? (
                 <div role="alert" className="card flex flex-col items-center gap-3 py-8 text-center">
                   <span className="flex size-16 items-center justify-center rounded-full bg-sky text-accent-text"><Lock size={28} aria-hidden="true" /></span>
                   <h1 className="font-heading text-2xl font-semibold">Finish the lesson before this one first</h1>
@@ -1226,12 +1235,18 @@ function LessonPage({ id }: { id: number }) {
           <div className="mx-auto max-w-4xl lg:px-4">
             {ready && !data.done && !data.test_mode && <p className="land-hide mb-2 text-center text-sm text-muted">{blockedHint}</p>}
             <div className="flex gap-3">
-              {previousId ? (
+              {lead && !lead.needed && nextId ? (
+                <button type="button" onClick={goOn} className="btn-outline h-13 w-2/5 sm:w-48">Continue</button>
+              ) : previousId ? (
                 <Link to={`/lesson/${previousId}`} {...hot(`/lesson/${previousId}`)} className="btn-outline h-13 w-2/5 sm:w-48">Previous</Link>
               ) : (
                 <button type="button" disabled className="btn-outline h-13 w-2/5 opacity-50 sm:w-48">Previous</button>
               )}
-              <button type="button" disabled={!ready || !(data.done || data.test_mode)} onClick={goOn} className="btn-main h-13 flex-1">{ready && !nextId ? 'Finish course' : 'Continue'}</button>
+              {lead ? (
+                <Link to={`/project/${lead.id}`} {...hot(`/project/${lead.id}`)} className="btn-main h-13 flex-1">Start your project</Link>
+              ) : (
+                <button type="button" disabled={!ready || !(data.done || data.test_mode)} onClick={goOn} className="btn-main h-13 flex-1">{ready && !nextId ? 'Finish course' : 'Continue'}</button>
+              )}
             </div>
           </div>
         </div>

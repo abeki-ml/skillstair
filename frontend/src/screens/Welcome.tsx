@@ -978,7 +978,7 @@ const how: { title: React.ReactNode; text: string; Mock: (props: { facts: Facts 
   { title: <>Pass the quick check</>, text: 'Answer three questions. Get 2 right and the next lesson opens, your staircase climbs one step and Steppy cheers. Not yet? Try again as often as you like.', Mock: QuizDemo },
   { title: <>Practise what you learned</>, text: 'Each lesson has a short practice task with a checklist. Tick off the steps as you go.', Mock: PracticeDemo },
   { title: <>Build your portfolio and CV</>, text: 'Build three real projects with the AI coach and share your portfolio with a link, or save it as a CV.', Mock: BuildDemo },
-  { title: <ScrollWords text="Earn your certificate" />, text: "Finish the lessons, pass the final quiz and the capstone project. Your certificate has its own ID and a QR code, so anyone can check it's real. Try the design below with your own name.", Mock: CertificatePreview },
+  { title: <ScrollWords text="Earn your certificate" />, text: "Finish the lessons, pass the final quiz and get all 3 projects approved. Your certificate has its own ID and a QR code, so anyone can check it's real. Try the design below with your own name.", Mock: CertificatePreview },
 ]
 
 // A grey box the size of a demo, shown while the lesson facts load (so the page does not jump)

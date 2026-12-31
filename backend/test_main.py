@@ -617,6 +617,13 @@ def finish_up_to(user_id, code):
         db.commit()
 
 
+# Marks one more chapter as finished
+def finish_up_to_more(user_id, code):
+    with SessionLocal() as db:
+        db.add(ChapterProgress(user_id=user_id, chapter_id=db.query(Chapter).filter_by(code=code).one().id))
+        db.commit()
+
+
 # A project is locked until its chapter is done, and locked projects cannot be opened
 def test_project_unlock():
     seed()
@@ -626,6 +633,8 @@ def test_project_unlock():
     assert [p["status"] for p in projects] == ["locked"] * 3
     assert frank.get(f"/api/projects/{projects[0]['id']}").status_code == 403
     finish_up_to("grace", "ml-m3-l5")
+    assert login_as("grace").get("/api/projects").json()[0]["status"] == "locked"
+    finish_up_to_more("grace", "ml-m3-l6")
     grace = login_as("grace")
     assert grace.get("/api/projects").json()[0]["status"] == "open"
     logout()
@@ -633,7 +642,7 @@ def test_project_unlock():
 
 # Milestones go in order, work is saved per user, and the last one goes for review
 def test_milestones():
-    finish_up_to("heidi", "ml-m3-l5")
+    finish_up_to("heidi", "ml-m3-l6")
     heidi = login_as("heidi")
     pid = heidi.get("/api/projects").json()[0]["id"]
     assert heidi.put(f"/api/projects/{pid}/milestones/1", json={"submission": "x"}).status_code == 400
@@ -643,7 +652,7 @@ def test_milestones():
     for n in range(1, 6):
         detail = heidi.put(f"/api/projects/{pid}/milestones/{n}", json={"submission": "done"}).json()
     assert detail["status"] == "submitted"
-    finish_up_to("ivan", "ml-m3-l5")
+    finish_up_to("ivan", "ml-m3-l6")
     ivan = login_as("ivan")
     assert ivan.get(f"/api/projects/{pid}").json()["milestones"][0]["status"] == "todo"
     logout()
@@ -653,7 +662,7 @@ def test_milestones():
 def test_coach(monkeypatch):
     import ai
     monkeypatch.setattr(ai, "ask_groq", lambda messages, tools=None: {"content": "Which column would you check first?"})
-    finish_up_to("judy", "ml-m3-l5")
+    finish_up_to("judy", "ml-m3-l6")
     judy = login_as("judy")
     pid = judy.get("/api/projects").json()[0]["id"]
     assert judy.post(f"/api/projects/{pid}/coach", json={"message": "Help me start"}).json()["reply"].startswith("Which column")
@@ -668,7 +677,7 @@ def test_coach_when_ai_is_down(monkeypatch):
     import ai, httpx
     monkeypatch.setattr(ai.settings, "groq_api_key", "x")
     monkeypatch.setattr(ai.groq_client, "post", lambda *a, **k: (_ for _ in ()).throw(httpx.ConnectError("down")))
-    finish_up_to("karl", "ml-m3-l5")
+    finish_up_to("karl", "ml-m3-l6")
     karl = login_as("karl")
     pid = karl.get("/api/projects").json()[0]["id"]
     response = karl.post(f"/api/projects/{pid}/coach", json={"message": "hi"})
@@ -1028,14 +1037,21 @@ def add_final_quiz():
         return [q.id for q in db.query(QuizQuestion).filter_by(chapter_id=None).order_by(QuizQuestion.position)]
 
 
-# Gives a learner every chapter and a reviewed capstone, so only the quiz is missing
+# The right answer to every final quiz question
+def right_answers(ids):
+    with SessionLocal() as db:
+        return {i: db.get(QuizQuestion, i).correct for i in ids}
+
+
+# Gives a learner every chapter, both small projects approved and a reviewed capstone, so only the quiz is missing
 def finish_everything(user_id, capstone=80):
     with SessionLocal() as db:
         last = db.query(Chapter).filter_by(track_id="machine-learning").order_by(Chapter.position.desc()).first().code
     finish_up_to(user_id, last)
     with SessionLocal() as db:
-        project = db.query(Project).filter(Project.marking.is_not(None)).one()
-        db.add(ProjectProgress(user_id=user_id, project_id=project.id, milestone=len(project.milestones) - 1, status="reviewed", submission="my repo link", score=capstone))
+        for project in db.query(Project).filter_by(track_id="machine-learning"):
+            db.add(ProjectProgress(user_id=user_id, project_id=project.id, milestone=len(project.milestones) - 1, status="reviewed", submission="my repo link",
+                                   score=capstone if project.marking else None))
         db.commit()
 
 
@@ -1044,12 +1060,17 @@ def test_final_quiz():
     ids = add_final_quiz()
     wendy = login_as("wendy")
     wendy.put("/api/me/track", json={"track_id": "machine-learning"})
+    with SessionLocal() as db:
+        last = db.query(Chapter).filter_by(track_id="machine-learning").order_by(Chapter.position.desc()).first().code
+    finish_up_to("wendy", last)
     quiz = wendy.get("/api/final-quiz").json()
-    assert len(quiz["questions"]) == 4 and "correct" not in quiz["questions"][0] and quiz["best"] is None
-    assert wendy.post("/api/final-quiz", json={"answers": {ids[0]: 0, ids[1]: 1}}).json()["score"] == 25
-    result = wendy.post("/api/final-quiz", json={"answers": {i: 0 for i in ids}}).json()
+    assert len(quiz["questions"]) == len(ids) and "correct" not in quiz["questions"][0] and quiz["best"] is None
+    right = right_answers(ids)
+    wrong = {i: (right[i] + 1) % 2 for i in ids}
+    assert wendy.post("/api/final-quiz", json={"answers": wrong}).json()["score"] == 0
+    result = wendy.post("/api/final-quiz", json={"answers": right}).json()
     assert result["score"] == 100 and result["best"] == 100
-    assert wendy.post("/api/final-quiz", json={"answers": {ids[0]: 1}}).json()["best"] == 100
+    assert wendy.post("/api/final-quiz", json={"answers": wrong}).json()["best"] == 100
     logout()
 
 
@@ -1058,7 +1079,7 @@ def test_certificate_rules_and_verify():
     ids = add_final_quiz()
     finish_everything("xena", capstone=60)
     xena = login_as("xena")
-    xena.post("/api/final-quiz", json={"answers": {i: 0 for i in ids}})
+    xena.post("/api/final-quiz", json={"answers": right_answers(ids)})
     assert xena.post("/api/certificate").status_code == 400
     with SessionLocal() as db:
         db.query(ProjectProgress).filter_by(user_id="xena").update({"score": 80})
@@ -1082,7 +1103,7 @@ def test_verify_page_data_and_no_leak():
         db.query(Profile).filter_by(id="vera").update({"full_name": "Vera Okoro", "goal": "Secret goal", "hours_per_week": 9})
         db.commit()
     vera = login_as("vera")
-    vera.post("/api/final-quiz", json={"answers": {i: 0 for i in ids}})
+    vera.post("/api/final-quiz", json={"answers": right_answers(ids)})
     code = vera.post("/api/certificate").json()["certificate"]["id"]
     logout()
     client = TestClient(app)
@@ -1106,7 +1127,7 @@ def test_certificate_needs_a_name_and_ids_are_random():
         db.query(Profile).filter_by(id="nameless").update({"full_name": "  "})
         db.commit()
     nameless = login_as("nameless")
-    nameless.post("/api/final-quiz", json={"answers": {i: 0 for i in ids}})
+    nameless.post("/api/final-quiz", json={"answers": right_answers(ids)})
     refused = nameless.post("/api/certificate")
     assert refused.status_code == 400 and "full name" in refused.json()["detail"]
     logout()
@@ -1120,7 +1141,7 @@ def test_certificate_needs_a_name_and_ids_are_random():
 def test_portfolio_privacy():
     finish_everything("yara")
     yara = login_as("yara")
-    assert yara.get("/api/portfolio").json()["projects"][0]["title"] == "Credit risk prediction (capstone)"
+    assert [p["title"] for p in yara.get("/api/portfolio").json()["projects"]][-1] == "Credit risk prediction (capstone)"
     logout()
     anyone = TestClient(app)
     assert anyone.get("/api/portfolio/yara").status_code == 404
@@ -1135,14 +1156,14 @@ def test_portfolio_privacy():
 def test_project_reviews():
     finish_everything("zed", capstone=0)
     with SessionLocal() as db:
-        db.query(ProjectProgress).filter_by(user_id="zed").update({"status": "submitted", "score": None})
+        db.query(ProjectProgress).filter_by(user_id="zed", score=0).update({"status": "submitted", "score": None})
         db.commit()
     assert login_as("plain").get("/api/admin/reviews").status_code == 403
     admin = login_as("boss6", admin=True)
     mine = [r for r in admin.get("/api/admin/reviews").json() if r["learner"] == "zed"]
     assert mine[0]["status"] == "submitted" and mine[0]["marking"]
-    assert admin.put(f"/api/admin/reviews/{mine[0]['id']}", json={"score": 101}).status_code == 400
-    assert admin.put(f"/api/admin/reviews/{mine[0]['id']}", json={"score": 75}).json()["status"] == "reviewed"
+    assert admin.put(f"/api/admin/reviews/{mine[0]['id']}", json={"decision": "approve", "score": 101}).status_code == 400
+    assert admin.put(f"/api/admin/reviews/{mine[0]['id']}", json={"decision": "approve", "score": 75}).json()["status"] == "reviewed"
     logout()
 
 
@@ -2407,7 +2428,7 @@ def test_capstone_retry_final_quiz_lock_and_certificate_name():
     rita = login_as("rita")
     rita.put("/api/me/track", json={"track_id": "machine-learning"})
     assert rita.get("/api/final-quiz").json()["questions"] == []
-    assert rita.post("/api/final-quiz", json={"answers": {i: 0 for i in ids}}).status_code == 403
+    assert rita.post("/api/final-quiz", json={"answers": right_answers(ids)}).status_code == 403  # locked, whatever the answers
 
     with SessionLocal() as db:
         for chapter in db.query(Chapter).filter_by(track_id="machine-learning"):
@@ -2424,13 +2445,136 @@ def test_capstone_retry_final_quiz_lock_and_certificate_name():
     assert wrong["score"] < 60 and wrong["review"] == []
 
     url = f"/api/projects/{capstone_id}/milestones/{last}"
-    assert rita.get(f"/api/projects/{capstone_id}").json()["failed"]
+    assert rita.get(f"/api/projects/{capstone_id}").json()["status"] == "rejected"  # reviewed below the pass mark before
     again = rita.put(url, json={"submission": "better"}).json()
-    assert again["status"] == "submitted" and again["score"] is None and not again["failed"]
+    assert again["status"] == "submitted" and again["score"] is None and again["tries_left"] == 1
 
     with SessionLocal() as db:
         db.add(main.Certificate(id="SKL-TEST-RITA", user_id="rita", track_id="machine-learning"))
         db.commit()
     assert rita.put("/api/me", json={"full_name": "Somebody Else"}).status_code == 400
     assert rita.put("/api/me", json={"full_name": "Test rita"}).status_code == 200
+    logout()
+
+
+# ---------- The projects flow: submit, pending, approve or reject ----------
+
+
+# The ids of the lesson of a project and of the lesson after it
+def project_lesson_ids(code):
+    with SessionLocal() as db:
+        lesson = db.query(Chapter).filter_by(code=code).one()
+        after = db.query(Chapter).filter_by(track_id=lesson.track_id, position=lesson.position + 1).one()
+        return lesson.id, after.id
+
+
+# Sends every milestone of a project
+def send_project(client, project_id, words="my link"):
+    detail = client.get(f"/api/projects/{project_id}").json()
+    for n in range(detail["current"], detail["steps_total"]):
+        reply = client.put(f"/api/projects/{project_id}/milestones/{n}", json={"submission": words})
+        assert reply.status_code == 200, reply.text
+    return reply.json()
+
+
+# An admin decides on a learner's waiting project
+def decide(learner, **body):
+    admin = login_as("flowboss", admin=True)
+    row = next(r for r in admin.get("/api/admin/reviews").json() if r["learner"] == learner and r["status"] == "submitted")
+    return admin.put(f"/api/admin/reviews/{row['id']}", json=body)
+
+
+def test_projects_unlock_after_their_lessons():
+    seed()
+    with SessionLocal() as db:
+        unlocks = [p.unlock_after for p in db.query(Project).filter_by(track_id="machine-learning").order_by(Project.position)]
+    assert unlocks == ["ml-m3-l6", "ml-m4-l7", "ml-m6-l6"]
+
+
+# The next lesson waits until the project is SENT (approval is not needed), and finished lessons never lock again
+def test_submission_opens_the_next_lesson():
+    finish_up_to("flo", "ml-m3-l6")
+    lesson, after = project_lesson_ids("ml-m3-l6")
+    flo = login_as("flo")
+    page = flo.get(f"/api/chapters/{lesson}").json()
+    assert page["project"]["needed"] and not page["project"]["sent"]
+    refused = flo.get(f"/api/chapters/{after}")
+    assert refused.status_code == 403 and "Send your project" in refused.json()["detail"]
+    assert flo.get("/api/learn").json()["next"]["project"]["id"] == page["project"]["id"]
+    assert flo.get("/api/bootstrap").status_code == 200
+    detail = send_project(flo, page["project"]["id"])
+    assert detail["status"] == "submitted" and detail["next_lesson_id"] == after
+    assert flo.get(f"/api/chapters/{after}").status_code == 200
+    assert flo.put(f"/api/projects/{page['project']['id']}/milestones/5", json={"submission": "again"}).status_code == 400
+    # an old learner who finished later lessons without sending keeps them
+    finish_up_to("gus", "ml-m4-l2")
+    assert login_as("gus").get(f"/api/chapters/{after}").status_code == 200
+    logout()
+
+
+# Approved: Completed and on the portfolio. Rejected: the reason shows, it can be sent again, and it is not on the portfolio.
+def test_reject_then_approve():
+    finish_up_to("hal", "ml-m3-l6")
+    hal = login_as("hal")
+    pid = hal.get("/api/projects").json()[0]["id"]
+    send_project(hal, pid)
+    assert hal.get("/api/portfolio").json()["projects"] == []
+    assert decide("hal", decision="reject", reason="  ").status_code == 400
+    assert decide("hal", decision="reject", reason="Add a README").status_code == 200
+    hal = login_as("hal")
+    detail = hal.get(f"/api/projects/{pid}").json()
+    assert detail["status"] == "rejected" and detail["reason"] == "Add a README" and detail["can_submit"]
+    assert hal.get("/api/portfolio").json()["projects"] == []
+    assert hal.get(f"/api/chapters/{project_lesson_ids('ml-m3-l6')[1]}").status_code == 200  # still not locked out
+    assert send_project(hal, pid, "better link")["status"] == "submitted"
+    assert decide("hal", decision="approve").status_code == 200
+    hal = login_as("hal")
+    assert hal.get(f"/api/projects/{pid}").json()["status"] == "reviewed"
+    assert [p["submission"] for p in hal.get("/api/portfolio").json()["projects"]] == ["better link"]
+    logout()
+
+
+# The capstone can be sent 3 times, and needs its pass mark to be approved
+def test_capstone_has_three_tries():
+    finish_up_to("ida", "ml-m6-l6")
+    ida = login_as("ida")
+    pid = ida.get("/api/projects").json()[2]["id"]
+    for left in (2, 1, 0):
+        assert send_project(login_as("ida"), pid)["tries_left"] == left
+        assert decide("ida", decision="approve", score=69).status_code == 400
+        assert decide("ida", decision="reject", score=50, reason="Check fairness").status_code == 200
+    ida = login_as("ida")
+    detail = ida.get(f"/api/projects/{pid}").json()
+    assert detail["status"] == "rejected" and not detail["can_submit"]
+    assert ida.put(f"/api/projects/{pid}/milestones/5", json={"submission": "4th"}).status_code == 400
+    logout()
+
+
+# The certificate needs all 3 projects approved, not only the capstone
+def test_certificate_needs_all_three_projects():
+    ids = add_final_quiz()
+    finish_everything("jo")
+    with SessionLocal() as db:
+        first = db.query(Project).filter_by(track_id="machine-learning", position=1).one()
+        db.query(ProjectProgress).filter_by(user_id="jo", project_id=first.id).update({"status": "submitted"})
+        db.commit()
+    jo = login_as("jo")
+    jo.post("/api/final-quiz", json={"answers": right_answers(ids)})
+    assert jo.post("/api/certificate").status_code == 400
+    assert jo.get("/api/certificate").json()["checks"][0]["value"] == 2
+    assert decide("jo", decision="approve").status_code == 200
+    assert login_as("jo").post("/api/certificate").json()["certificate"]["id"]
+    logout()
+
+
+# The capstone does not hold lessons back: module 7 opens without sending it, but the certificate still needs it
+def test_capstone_does_not_block_lessons():
+    finish_up_to("kay", "ml-m6-l6")
+    lesson, after = project_lesson_ids("ml-m6-l6")
+    kay = login_as("kay")
+    page = kay.get(f"/api/chapters/{lesson}").json()
+    assert page["project"]["needed"] is False and page["project"]["sent"] is False
+    assert kay.get(f"/api/chapters/{after}").status_code == 200
+    assert kay.get("/api/learn").json()["next"]["project"] is None
+    assert kay.get("/api/certificate").json()["earned"] is False
     logout()

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowRight, Check, ChevronLeft } from 'lucide-react'
-import { send, useGet, type Row } from '../api'
+import { hot, send, useGet, type Row } from '../api'
 import { Steppy } from '../components/Steppy'
 import { LoadError } from './Welcome'
 
@@ -25,8 +25,10 @@ export default function Project() {
   if (error) return <div className="page-narrow"><LoadError text={error} retry={reload} /><Link to="/build" className="link">Back to Build</Link></div>
   if (!project) return <div className="flex flex-col gap-3" role="status" aria-label="Getting things ready..."><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
   const messages = [...project.messages, ...chat]
-  // A failed capstone counts as not finished: the form comes back so it can be improved
-  const reviewed = project.status === 'reviewed' && !project.failed
+  const approved = project.status === 'reviewed'
+  const rejected = project.status === 'rejected'
+  const sent = approved || rejected || project.status === 'submitted'
+  const lessonsTo = project.next_lesson_id ? `/lesson/${project.next_lesson_id}` : '/learn'
 
   // Saves the work for the current milestone
   async function saveWork(e: React.FormEvent) {
@@ -91,22 +93,30 @@ export default function Project() {
                     {m.status !== 'todo' && <Check size={16} aria-hidden="true" />}
                   </span>
                   <span>
-                    <span className={i === project.current && !reviewed ? 'font-semibold' : 'text-muted'}>{m.title}</span>
+                    <span className={i === project.current && !approved ? 'font-semibold' : 'text-muted'}>{m.title}</span>
                     {m.submission && <span className="mt-0.5 block text-sm break-words text-muted">Your work: {m.submission}</span>}
                   </span>
                 </li>
               ))}
             </ol>
-            {project.failed && <p role="status" className="mt-4 rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">You scored {project.score}% and need {project.pass_percent}% to pass. Improve your work and send it again.</p>}
-            {!reviewed && project.status !== 'submitted' && (
+            {project.status === 'submitted' && <p role="status" className="mt-4 rounded-xl bg-sky p-3 text-sm font-semibold text-accent-text">Pending. We're reviewing your project. You can carry on with your lessons.</p>}
+            {approved && <p role="status" className="mt-4 rounded-xl bg-sky p-3 text-sm font-semibold text-accent-text">Completed{project.score !== null ? `. Score: ${project.score}%` : ''}. It's on your CV and portfolio now.</p>}
+            {rejected && (
+              <div role="status" className="mt-4 rounded-xl bg-danger-tint p-3 text-sm text-danger-text">
+                <p className="font-semibold">Changes needed{project.score !== null ? `. Score: ${project.score}%` : ''}</p>
+                <p className="mt-1 break-words whitespace-pre-wrap">{project.reason || `You need ${project.pass_percent}% to pass. Improve your work and send it again.`}</p>
+                {project.tries_left === 0 && <p className="mt-1 font-semibold">You've used all 3 tries for the capstone.</p>}
+              </div>
+            )}
+            {project.capstone && project.can_submit && <p className="mt-4 text-sm text-muted">You can send the capstone 3 times. Tries left: {project.tries_left}.</p>}
+            {project.can_submit && (
               <form onSubmit={saveWork} className="mt-4 flex flex-col gap-2 border-t border-line pt-4">
                 <label htmlFor="work" className="text-sm font-semibold">Your work for: {project.milestones[project.current].title}</label>
                 <textarea id="work" rows={3} value={work} onChange={(e) => setWork(e.target.value)} placeholder="Write a short note or paste a link" required className="input h-auto py-3" />
-                <button type="submit" disabled={saving} className="btn-main">{saving ? 'Saving...' : project.current === project.steps_total - 1 ? 'Submit for review' : 'Save milestone'}</button>
+                <button type="submit" disabled={saving} className="btn-main">{saving ? 'Saving...' : rejected ? 'Send again' : project.current === project.steps_total - 1 ? 'Submit for review' : 'Save milestone'}</button>
               </form>
             )}
-            {project.status === 'submitted' && <p role="status" className="mt-4 rounded-xl bg-sky p-3 text-sm font-semibold text-accent-text">Sent! We'll look at it soon.</p>}
-            {reviewed && <p role="status" className="mt-4 rounded-xl bg-sky p-3 text-sm font-semibold text-accent-text">Reviewed{project.score !== null ? `: ${project.score}%` : ''}.</p>}
+            {(sent || (project.capstone && project.unlocked)) && <Link to={lessonsTo} {...hot(lessonsTo)} className={`mt-3 ${project.can_submit ? 'btn-outline' : 'btn-main'}`}>Continue lessons</Link>}
           </section>
 
           {project.marking && (

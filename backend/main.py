@@ -5,6 +5,7 @@ import secrets
 import time
 from datetime import date, datetime, timedelta
 from math import ceil
+from typing import Literal
 
 import ai
 import httpx
@@ -392,12 +393,51 @@ def my_project_rows(db: Session, user: Profile):
 def chapter_state(db: Session, user: Profile):
     chapters = track_chapters(db, user.track_id)
     done = {row.chapter_id for row in my_progress(db, user)}
-    return chapters, done, open_ids_of(user, chapters, done)
+    return chapters, done, open_ids_of(db, user, chapters, done)
 
 
-# Learners go in order: a chapter opens when the one before it is done. Admins may open every chapter (unless they chose "View as learner").
-def open_ids_of(user: Profile, chapters: list, done: set):
-    return {c.id for i, c in enumerate(chapters) if is_admin_now(user) or i == 0 or chapters[i - 1].id in done}
+# Learners go in order: a chapter opens when the one before it is done, and after a project lesson the project must be sent too (approval is not needed).
+# A finished chapter always stays open. Admins may open every chapter (unless they chose "View as learner").
+def open_ids_of(db: Session, user: Profile, chapters: list, done: set):
+    if is_admin_now(user):
+        return {c.id for c in chapters}
+    waiting = waiting_on_project(db, user, chapters, done)
+    return {c.id for i, c in enumerate(chapters) if c.id in done or i == 0 or (chapters[i - 1].id in done and c.id not in waiting)}
+
+
+# The lessons that wait for a project to be sent: {chapter id: the project}. It is the lesson right after the project's lesson.
+# The capstone never holds lessons back (it is only needed for the certificate).
+def waiting_on_project(db: Session, user: Profile, chapters: list, done: set):
+    waiting: dict = {}
+    if is_admin_now(user):
+        return waiting
+    for project in track_projects(db, user.track_id):
+        if project.marking is not None or was_sent(final_row(db, user, project)):
+            continue
+        at = next((i for i, c in enumerate(chapters) if c.code == project.unlock_after), None)
+        if at is not None and at + 1 < len(chapters) and chapters[at + 1].id not in done:
+            waiting[chapters[at + 1].id] = project
+    return waiting
+
+
+# The learner's row for the LAST milestone of a project (the one that is sent for review), or None
+def final_row(db: Session, user: Profile, project: Project):
+    return my_project_rows(db, user).get(project.id, {}).get(len(project.milestones) - 1)
+
+
+# True when the project has been sent for review at least once
+def was_sent(row: ProjectProgress | None):
+    return bool(row) and row.status in ("submitted", "reviewed", "rejected")
+
+
+# True when an admin approved it (the capstone also needs its pass mark)
+def is_approved(row: ProjectProgress | None, project: Project):
+    return bool(row) and row.status == "reviewed" and (not project.pass_percent or (row.score or 0) >= project.pass_percent)
+
+
+# How many times the project has been sent (rows saved before attempts were counted were sent once)
+def tries_used(row: ProjectProgress | None):
+    return max(row.attempts or 0, 1) if was_sent(row) else 0
 
 
 # Progress in whole percent: done / total x 100, with .5 rounded up (the same as JavaScript Math.round)
@@ -418,7 +458,7 @@ def numbers_of(chapters: list):
 
 
 # The course outline for the lesson page: progress, and the lessons grouped by module with their state (done, open or locked)
-def outline_of(db: Session, chapters: list, done: set, open_ids: set):
+def outline_of(db: Session, chapters: list, done: set, open_ids: set, waiting: dict):
     with_quiz = quiz_chapter_ids(db)
     mine = done & {c.id for c in chapters}
     numbers = numbers_of(chapters)
@@ -427,7 +467,7 @@ def outline_of(db: Session, chapters: list, done: set, open_ids: set):
         if not modules or modules[-1]["title"] != c.module:
             modules.append({"title": c.module, "number": numbers[c.id][0], "lessons": []})
         state = "done" if c.id in done else "open" if c.id in open_ids else "locked"
-        modules[-1]["lessons"].append({"id": c.id, "title": c.title, "position": c.position, "minutes": c.duration_min, "has_quiz": c.id in with_quiz, "state": state,
+        modules[-1]["lessons"].append({"id": c.id, "title": c.title, "position": c.position, "minutes": c.duration_min, "has_quiz": c.id in with_quiz, "state": state, "project_first": waiting[c.id].title if c.id in waiting else "",
                                        "module_number": numbers[c.id][0], "lesson_number": numbers[c.id][1]})
     for module in modules:
         module["done"] = sum(lesson["state"] == "done" for lesson in module["lessons"])
@@ -466,6 +506,8 @@ def learn(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     days = study_days(db, user)
     monday = date.today() - timedelta(days=date.today().weekday())
     nxt = next((c for c in chapters if c.id not in done), None)
+    waiting = waiting_on_project(db, user, chapters, done)
+    blocker = waiting.get(nxt.id) if nxt else None
 
     numbers = numbers_of(chapters)
     steps = []
@@ -474,7 +516,7 @@ def learn(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
             steps.append({"kind": "module", "title": c.module, "chapters": []})
         steps[-1]["chapters"].append(
             {"id": c.id, "title": c.title, "position": c.position, "done": c.id in done, "open": c.id in open_ids, "duration_min": c.duration_min,
-             "module_number": numbers[c.id][0], "lesson_number": numbers[c.id][1]})
+             "module_number": numbers[c.id][0], "lesson_number": numbers[c.id][1], "project_first": waiting[c.id].title if c.id in waiting else ""})
     # Each project sits after the module that holds its unlock chapter
     for project in track_projects(db, user.track_id):
         code_module = next((c.module for c in chapters if c.code == project.unlock_after), None)
@@ -494,7 +536,8 @@ def learn(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
         "studied_today": date.today() in days,
         "week": [monday + timedelta(days=i) in days for i in range(5)],
         "next": {"id": nxt.id, "title": nxt.title, "module": nxt.module, "position": nxt.position, "duration_min": nxt.duration_min,
-                 "module_number": numbers[nxt.id][0], "lesson_number": numbers[nxt.id][1]} if nxt else None,
+                 "module_number": numbers[nxt.id][0], "lesson_number": numbers[nxt.id][1],
+                 "project": {"id": blocker.id, "title": blocker.title} if blocker else None} if nxt else None,
         "steps": steps,
     }
 
@@ -506,6 +549,9 @@ def open_chapter(db: Session, user: Profile, chapter_id: int):
     if not chapter:
         raise HTTPException(404, "Hmm, we can't find that lesson.")
     if chapter.id not in open_ids:
+        project = waiting_on_project(db, user, chapters, done).get(chapter.id)
+        if project and chapters[chapters.index(chapter) - 1].id in done:
+            raise HTTPException(403, f"Send your project \"{project.title}\" first. Then this lesson opens.")
         raise HTTPException(403, "Pass the quick check on the lesson before this one first. Then this one opens.")
     return chapter, chapters, done
 
@@ -537,11 +583,16 @@ def get_chapter(chapter_id: int, user: Profile = Depends(current_user), db: Sess
     questions, quiz = quiz_for(db, user, chapter)
     after = [c for c in chapters if c.position == chapter.position + 1]
     before = [c for c in chapters if c.position == chapter.position - 1]
+    # The project this lesson leads to (if any), so the page can offer "Start your project"
+    project = next((p for p in track_projects(db, chapter.track_id) if p.unlock_after == chapter.code), None)
+    row = project and final_row(db, user, project)
+    lead = {"id": project.id, "title": project.title, "sent": was_sent(row), "needed": project.marking is None and not is_admin_now(user) and not was_sent(row)} if project else None
     return {"id": chapter.id, "code": chapter.code, "title": chapter.title, "course": get_track(db, chapter.track_id).title, "module": chapter.module, "position": chapter.position, "total": len(chapters),
             "module_number": numbers_of(chapters)[chapter.id][0], "lesson_number": numbers_of(chapters)[chapter.id][1],
             "video_url": chapter.video_url, "video_url_low": chapter.video_url_low, "captions_url": chapter.captions_url, "hls_url": chapter.hls_url, "chapters": chapter.video_chapters or [], "duration_min": chapter.duration_min, "practice_task": chapter.practice_task,
             "done": chapter.id in done, "test_mode": bool(test_mode_of(user)), "questions": questions, "quiz": quiz, "next_id": after[0].id if after else None,
-            "previous_id": before[0].id if before else None, "outline": outline_of(db, chapters, done, open_ids_of(user, chapters, done))}
+            "previous_id": before[0].id if before else None, "project": lead,
+            "outline": outline_of(db, chapters, done, open_ids_of(db, user, chapters, done), waiting_on_project(db, user, chapters, done))}
 
 
 # Everything the main screens need in ONE answer (so the website makes one request instead of five).
@@ -551,7 +602,7 @@ def bootstrap(user: Profile = Depends(current_user), db: Session = Depends(get_d
     path = learn(user, db)
     answers = {"/api/me": profile_json(user), "/api/learn": path, "/api/projects": list_projects(user, db),
                "/api/opportunities?limit=3": list_opportunities(limit=3, user=user, db=db)}
-    if path.get("next"):
+    if path.get("next") and not path["next"]["project"]:
         answers[f"/api/chapters/{path['next']['id']}"] = get_chapter(path["next"]["id"], user, db)
     return answers
 
@@ -614,18 +665,28 @@ class MessageIn(BaseModel):
     message: str
 
 
-# Short facts about one project for this learner: status, steps done, score, unlock note
+CAPSTONE_TRIES = 3  # how many times the capstone may be sent for review
+
+
+# Short facts about one project for this learner: status, steps done, score, the reason it was sent back, and whether it can be sent (again)
 def project_summary(db: Session, user: Profile, project: Project, chapters: list, done: set):
     rows = my_project_rows(db, user).get(project.id, {})
-    last = rows.get(len(project.milestones) - 1)
+    last = final_row(db, user, project)
     unlock = next((c for c in chapters if c.code == project.unlock_after), None)
-    unlocked = is_admin_now(user) or (unlock is not None and unlock.id in done)
-    # A capstone that was reviewed below its pass mark may be improved and sent again
-    failed = bool(last and last.status == "reviewed" and project.pass_percent and (last.score or 0) < project.pass_percent)
-    status = last.status if last and last.status in ("submitted", "reviewed") else "progress" if rows else "open" if unlocked else "locked"
+    unlocked = is_admin_now(user) or bool(rows) or (unlock is not None and unlock.id in done)
+    if not was_sent(last):
+        status = "progress" if rows else "open" if unlocked else "locked"
+    elif last.status == "submitted":
+        status = "submitted"  # shown as "Pending"
+    else:
+        status = "reviewed" if is_approved(last, project) else "rejected"  # shown as "Completed" or "Changes needed"
+    capstone = project.marking is not None
+    left = max(0, CAPSTONE_TRIES - tries_used(last)) if capstone else None
     return {"id": project.id, "position": project.position, "title": project.title, "status": status, "steps_done": len(rows),
             "steps_total": len(project.milestones), "score": last.score if last else None, "pass_percent": project.pass_percent,
-            "capstone": project.marking is not None, "failed": failed, "unlocked": unlocked, "unlock_text": f"Finish Lesson\u00a0{unlock.position} first, then this opens." if unlock else ""}
+            "capstone": capstone, "unlocked": unlocked, "tries_left": left, "reason": last.feedback if status == "rejected" else "",
+            "can_submit": status not in ("submitted", "reviewed") and left != 0,
+            "unlock_text": f"Finish Lesson\u00a0{unlock.position} first, then this opens." if unlock else ""}
 
 
 # Finds a project of the learner's track
@@ -654,7 +715,9 @@ def get_project(project_id: int, user: Profile = Depends(current_user), db: Sess
     rows = my_project_rows(db, user).get(project.id, {})
     milestones = [{"title": m, "status": rows[i].status if i in rows else "todo", "submission": rows[i].submission if i in rows else ""} for i, m in enumerate(project.milestones)]
     messages = db.query(ChatMessage).filter_by(user_id=user.id, kind="coach", project_id=project.id).order_by(ChatMessage.id).all()
-    return {**summary, "brief": project.brief, "suggested_data": project.suggested_data, "marking": project.marking, "milestones": milestones,
+    # "Continue lessons": the first lesson not finished yet (None when all are done)
+    next_lesson = next((c.id for c in chapters if c.id not in done), None)
+    return {**summary, "next_lesson_id": next_lesson, "brief": project.brief, "suggested_data": project.suggested_data, "marking": project.marking, "milestones": milestones,
             "current": next((i for i, m in enumerate(milestones) if m["status"] == "todo"), len(milestones) - 1),
             "messages": [{"role": m.role, "content": m.content} for m in messages]}
 
@@ -663,7 +726,7 @@ def get_project(project_id: int, user: Profile = Depends(current_user), db: Sess
 @app.put("/api/projects/{project_id}/milestones/{number}")
 def save_milestone(project_id: int, number: int, body: SubmissionIn, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     project = find_project(db, user, project_id)
-    failed = get_project(project_id, user, db)["failed"]
+    detail = get_project(project_id, user, db)  # refuses a locked project
     if test_mode_of(user):
         raise HTTPException(400, "Test mode doesn't save project work. Turn Test mode off to submit.")
     text = body.submission.strip()
@@ -674,15 +737,23 @@ def save_milestone(project_id: int, number: int, body: SubmissionIn, user: Profi
         raise HTTPException(400, "Finish the earlier milestone first, then this one opens.")
     if not text or len(text) > 5000:
         raise HTTPException(400, "Write a short note or paste a link (up to 5000 characters).")
+    if detail["status"] == "reviewed":
+        raise HTTPException(400, "This project is approved already, so it can't be changed.")
+    if detail["status"] == "submitted":
+        raise HTTPException(400, "Your project is waiting for review, so it can't be changed yet.")
+    if not detail["can_submit"]:
+        raise HTTPException(400, f"You've used all {CAPSTONE_TRIES} tries for the capstone.")
     row = rows.get(number)
-    if row and row.status == "reviewed" and not failed:
-        raise HTTPException(400, "This milestone has been reviewed already, so it can't be changed.")
+    final = number == len(project.milestones) - 1
+    used = tries_used(row) if final else 0
     if not row:
         row = ProjectProgress(user_id=user.id, project_id=project.id, milestone=number)
         db.add(row)
     row.submission = text
     row.score = None  # a new version has no score until it is reviewed
-    row.status = "submitted" if number == len(project.milestones) - 1 else "done"
+    row.status = "submitted" if final else "done"
+    if final:
+        row.attempts, row.feedback = used + 1, ""
     db.commit()
     db.info.pop(("project-rows", user.id), None)
     return get_project(project_id, user, db)
@@ -1132,8 +1203,10 @@ class QuizIn(BaseModel):
     answers: dict[int, int]
 
 
-class ScoreIn(BaseModel):
-    score: int
+class ReviewIn(BaseModel):
+    decision: Literal["approve", "reject"]
+    score: int | None = None  # needed to approve the capstone
+    reason: str = Field(default="", max_length=1000)  # needed to reject
 
 
 # The final quiz questions of a track
@@ -1209,7 +1282,10 @@ def certificate_status(db: Session, user: Profile):
     chapters, done, _ = chapter_state(db, user)
     percent = round(len(done) / len(chapters) * 100) if chapters else 0
     quiz, capstone = best_quiz_score(db, user), capstone_score(db, user)
+    projects = track_projects(db, user.track_id)
+    approved = sum(is_approved(final_row(db, user, p), p) for p in projects)
     checks = [
+        {"label": "Projects approved", "value": approved, "need": len(projects), "count": True},
         {"label": "Chapters finished", "value": percent, "need": rules.get("chapters_done_percent", 80)},
         {"label": "Final quiz passed", "value": quiz, "need": rules.get("final_quiz_pass_percent", 60)},
         {"label": "Capstone project", "value": capstone, "need": rules.get("capstone_pass_percent", 70)},
@@ -1316,7 +1392,7 @@ def portfolio_of(db: Session, user: Profile):
     projects = []
     for p in db.query(Project).filter_by(track_id=user.track_id).order_by(Project.position):
         last = my_project_rows(db, user).get(p.id, {}).get(len(p.milestones) - 1)
-        if last and last.status == "reviewed":
+        if is_approved(last, p):
             projects.append({"title": p.title, "brief": p.brief, "submission": last.submission, "capstone": p.marking is not None, "score": last.score})
     track = db.get(Track, user.track_id) if user.track_id else None
     # In "complete" Test mode there is no certificate code to link to (the certificate is only a sample)
@@ -1343,29 +1419,38 @@ def public_portfolio(user_id: str, db: Session = Depends(get_db)):
 # ---------- Admin: project reviews ----------
 
 
-# Submitted and reviewed projects, with the learner's work
+# Projects that are waiting, approved or rejected, with the learner's work
 @app.get("/api/admin/reviews")
 def admin_reviews(admin: Profile = Depends(admin_user), db: Session = Depends(get_db)):
     result = []
     for p in db.query(Project).order_by(Project.id):
         last = len(p.milestones) - 1
-        for row in db.query(ProjectProgress).filter(ProjectProgress.project_id == p.id, ProjectProgress.milestone == last, ProjectProgress.status.in_(["submitted", "reviewed"])):
+        for row in db.query(ProjectProgress).filter(ProjectProgress.project_id == p.id, ProjectProgress.milestone == last, ProjectProgress.status.in_(["submitted", "reviewed", "rejected"])):
             work = db.query(ProjectProgress).filter_by(user_id=row.user_id, project_id=p.id).order_by(ProjectProgress.milestone).all()
             result.append({"id": row.id, "learner": db.get(Profile, row.user_id).full_name, "project": p.title, "marking": p.marking, "pass_percent": p.pass_percent,
-                           "status": row.status, "score": row.score, "work": [{"milestone": p.milestones[w.milestone], "submission": w.submission} for w in work]})
-    return result
+                           "status": row.status, "score": row.score, "reason": row.feedback, "tries": tries_used(row) if p.marking is not None else None,
+                           "work": [{"milestone": p.milestones[w.milestone], "submission": w.submission} for w in work]})
+    return sorted(result, key=lambda item: item["status"] != "submitted")  # waiting ones first
 
 
-# Gives a submitted project its score (0 to 100)
+# Approves or rejects a sent project. Approving the capstone needs a score at or above its pass mark; rejecting needs a reason.
 @app.put("/api/admin/reviews/{row_id}")
-def admin_review(row_id: int, body: ScoreIn, admin: Profile = Depends(admin_user), db: Session = Depends(get_db)):
+def admin_review(row_id: int, body: ReviewIn, admin: Profile = Depends(admin_user), db: Session = Depends(get_db)):
     row = db.get(ProjectProgress, row_id)
-    if not row or row.status not in ("submitted", "reviewed"):
+    if not row or row.status not in ("submitted", "reviewed", "rejected"):
         raise HTTPException(404, "Hmm, we can't find that project.")
-    if not 0 <= body.score <= 100:
+    project = db.get(Project, row.project_id)
+    if body.score is not None and not 0 <= body.score <= 100:
         raise HTTPException(400, "The score must be between 0 and 100.")
-    row.score, row.status = body.score, "reviewed"
-    log_admin(db, admin, "Scored a project", f"{db.get(Project, row.project_id).title} ({body.score}%)")
+    reason = body.reason.strip()
+    if body.decision == "reject" and not reason:
+        raise HTTPException(400, "Write why you're rejecting it, so the learner knows what to fix.")
+    if body.decision == "approve" and project.pass_percent and (body.score is None or body.score < project.pass_percent):
+        raise HTTPException(400, f"To approve the capstone, give a score of at least {project.pass_percent}. Below that, reject it with a reason.")
+    row.attempts = tries_used(row)
+    row.score = body.score
+    row.status, row.feedback = ("reviewed", "") if body.decision == "approve" else ("rejected", reason)
+    log_admin(db, admin, "Approved a project" if body.decision == "approve" else "Rejected a project", project.title)
     db.commit()
     return {"id": row.id, "status": row.status, "score": row.score}
 

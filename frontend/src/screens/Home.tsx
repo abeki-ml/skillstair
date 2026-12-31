@@ -88,7 +88,8 @@ export default function Home() {
   const nextProject = projects.find((p: Row) => p.status !== 'reviewed')
   const chapters: Row[] = stairs.flatMap((mod: Row) => mod.chapters)
   const nextMinutes: number | null = learn.next ? chapters.find((c) => c.id === learn.next.id)?.duration_min ?? null : null
-  const nextTo = learn.next ? `/lesson/${learn.next.id}` : '/certificate'
+  const blocker: Row | null = learn.next?.project ?? null // the next lesson waits for this project to be sent
+  const nextTo = blocker ? `/project/${blocker.id}` : learn.next ? `/lesson/${learn.next.id}` : '/certificate'
   const minutesLeft: number = chapters.filter((c) => !c.done).reduce((sum, c) => sum + (c.duration_min ?? 0), 0)
   const days_done = learn.week.filter(Boolean).length
   const row = 'flex min-h-16 items-center justify-between gap-4 px-4 py-3 hover:bg-pale lg:px-6'
@@ -115,6 +116,7 @@ export default function Home() {
           <div>
             <p className="eyebrow">{learn.next ? `${learn.track.title} · ${learn.next.module}` : learn.track.title}</p>
             <h2 className="h2 mt-1">{learn.next ? learn.next.title : 'You finished every lesson'}</h2>
+            {blocker && <p className="mt-1 text-muted">Send your project "{blocker.title}" to open this lesson.</p>}
           </div>
           <div>
             <div className="h-2 overflow-hidden rounded-full bg-soft">
@@ -123,7 +125,7 @@ export default function Home() {
             <p className="mt-2 text-sm text-muted">{glue(`${learn.done} of ${learn.total} lessons`)}{learn.next && minutesLeft > 0 && ` · ${videoTime(minutesLeft)} of video left`}</p>
           </div>
           <Link to={nextTo} {...hot(nextTo)} className="btn-main h-13 lg:w-auto lg:self-start lg:px-10">
-            {learn.next ? (learn.done === 0 ? 'Start lesson 1' : 'Continue') : 'See your certificate'}
+            {blocker ? 'Start your project' : learn.next ? (learn.done === 0 ? 'Start lesson 1' : 'Continue') : 'See your certificate'}
           </Link>
         </div>
       </section>
@@ -149,6 +151,7 @@ export default function Home() {
               <span className="eyebrow block">Next project · {projects.filter((p: Row) => p.status === 'reviewed').length} of {projects.length} done</span>
               <span className="block font-semibold">{nextProject ? nextProject.title : 'All projects done'}</span>
               {nextProject?.status === 'locked' && <span className="block text-sm text-muted">{nextProject.unlock_text}</span>}
+              {(nextProject?.status === 'submitted' || nextProject?.status === 'rejected') && <span className="block text-sm text-muted">{nextProject.status === 'submitted' ? 'Pending' : 'Changes needed'}</span>}
             </span>
             <ChevronRight size={20} aria-hidden="true" className="shrink-0 text-muted" />
           </Link>

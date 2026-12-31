@@ -104,9 +104,9 @@ function LockedChapter({ chapter, previousTitle }: { chapter: Row; previousTitle
     <>
       <button type="button" onClick={() => setWhy(!why)} aria-expanded={why} className="flex min-h-11 w-full items-center gap-2 text-left text-[15px] text-muted hover:text-ink">
         <span className="w-5"><Lock size={16} aria-hidden="true" /></span>
-        <span className="min-w-0 flex-1">{chapter.position}. {chapter.title}<span className="block text-xs">Finish the lesson above first</span></span>
+        <span className="min-w-0 flex-1">{chapter.position}. {chapter.title}<span className="block text-xs">{chapter.project_first ? 'Send your project first' : 'Finish the lesson above first'}</span></span>
       </button>
-      {why && <p role="status" className="mb-2 rounded-xl bg-sky p-3 text-sm text-accent-text">Finish <strong>{previousTitle}</strong> first: pass its quick check (2 of 3 right), then this one opens.</p>}
+      {why && <p role="status" className="mb-2 rounded-xl bg-sky p-3 text-sm text-accent-text">{chapter.project_first ? <>Send your project <strong>{chapter.project_first}</strong> first, then this one opens.</> : <>Finish <strong>{previousTitle}</strong> first: pass its quick check (2 of 3 right), then this one opens.</>}</p>}
     </>
   )
 }
@@ -145,7 +145,8 @@ function Path() {
           <p className="mt-2 font-semibold">{glue(`${data.done} of ${data.total} lessons`)}</p>
           <p className="text-sm text-muted">{data.needed} lessons needed for your certificate</p>
         </div>
-        {data.next && <Link to={`/lesson/${data.next.id}`} {...hot(`/lesson/${data.next.id}`)} className="btn-main">Continue with Lesson {data.next.position}</Link>}
+        {data.next && !data.next.project && <Link to={`/lesson/${data.next.id}`} {...hot(`/lesson/${data.next.id}`)} className="btn-main">Continue with Lesson {data.next.position}</Link>}
+        {data.next?.project && <Link to={`/project/${data.next.project.id}`} {...hot(`/project/${data.next.project.id}`)} className="btn-main">Start your project</Link>}
         <Link to="/track" {...hot('/track')} className="link justify-center text-sm">Change track</Link>
       </section>
 
@@ -156,7 +157,7 @@ function Path() {
             <div>
               <p className="eyebrow">Project {step.position}</p>
               <h2 className="h3">{step.title}</h2>
-              <p className="text-[15px] text-muted">{step.unlocked ? (step.status === 'reviewed' ? 'Done' : 'Ready to build') : step.unlock_text}</p>
+              <p className="text-[15px] text-muted">{step.unlocked ? (step.status === 'reviewed' ? 'Completed' : step.status === 'submitted' ? 'Pending' : step.status === 'rejected' ? 'Changes needed' : 'Ready to build') : step.unlock_text}</p>
               {step.unlocked && <Link to={`/project/${step.id}`} {...hot(`/project/${step.id}`)} className="link text-sm">Open project</Link>}
             </div>
           </li>
@@ -199,7 +200,7 @@ function Path() {
           <Dot icon={look.certificate.icon} circle={look.certificate.circle} />
           <div>
             <h2 className="h3">Certificate</h2>
-            <p className="text-[15px] text-muted">Your lessons, the final quiz and your capstone project</p>
+            <p className="text-[15px] text-muted">Your lessons, the final quiz and all 3 projects</p>
             <Link to="/certificate" className="link text-sm">See your progress</Link>
           </div>
         </li>

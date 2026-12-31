@@ -12,7 +12,7 @@ export default function Build() {
   if (!projects || !me) return <div className="flex flex-col gap-6" role="status" aria-label="Getting things ready..."><div className="h-10 w-1/3 rounded-xl skeleton" /><div className="h-28 rounded-3xl skeleton" /><div className="grid gap-4 lg:grid-cols-3"><div className="h-48 rounded-3xl skeleton" /><div className="h-48 rounded-3xl skeleton" /><div className="h-48 rounded-3xl skeleton" /></div></div>
   const ready = projects.filter((p: Row) => p.status === 'reviewed').length
   // Only one project gets the main button: the first open one that is not finished
-  const focus = projects.find((p: Row) => p.unlocked && p.status !== 'reviewed')?.id
+  const focus = projects.find((p: Row) => p.unlocked && p.status !== 'reviewed' && p.status !== 'submitted')?.id
 
   return (
     <div className="page">
@@ -29,7 +29,7 @@ export default function Build() {
           <p className="mt-2 flex items-start gap-1.5 text-muted">
             {p.status === 'locked' && <Lock size={16} aria-hidden="true" className="mt-1 shrink-0" />}
             {p.status === 'reviewed' && <Check size={16} aria-hidden="true" className="mt-1 shrink-0" />}
-            {p.status === 'locked' ? p.unlock_text : p.status === 'reviewed' ? `Reviewed${p.score !== null ? ` · Score ${p.score}%` : ''}` : p.status === 'submitted' ? 'Waiting for review' : `${p.steps_done} of ${p.steps_total} milestones done`}
+            {p.status === 'locked' ? p.unlock_text : p.status === 'reviewed' ? `Completed${p.score !== null ? ` · Score ${p.score}%` : ''}` : p.status === 'submitted' ? 'Pending' : p.status === 'rejected' ? 'Changes needed' : `${p.steps_done} of ${p.steps_total} milestones done`}
           </p>
           {p.unlocked && (
             <div className="mt-auto flex flex-col gap-4 pt-4">
@@ -39,7 +39,7 @@ export default function Build() {
                 </div>
               )}
               <Link to={`/project/${p.id}`} {...hot(`/project/${p.id}`)} className={p.id === focus ? 'btn-main' : 'btn-outline'}>
-                {p.status === 'open' ? 'Start project' : p.status === 'progress' ? 'Continue project' : 'Open project'}
+                {p.status === 'open' ? 'Start project' : p.status === 'progress' ? 'Continue project' : p.status === 'rejected' ? 'See what to fix' : 'Open project'}
               </Link>
             </div>
           )}

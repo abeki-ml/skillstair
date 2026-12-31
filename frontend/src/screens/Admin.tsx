@@ -1018,16 +1018,18 @@ function Reviews() {
   const [savingId, setSavingId] = useState<number | null>(null)
   const [savedId, setSavedId] = useState<number | null>(null)
 
-  // Saves the score for one submitted project
-  async function score(e: React.FormEvent<HTMLFormElement>, id: number) {
+  // Approves or rejects one project (the button that was pressed says which)
+  async function decide(e: React.FormEvent<HTMLFormElement>, id: number) {
     e.preventDefault()
     if (savingId !== null) return
-    const value = Number(new FormData(e.currentTarget).get('score'))
+    const decision = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') ?? 'approve'
+    const form = new FormData(e.currentTarget)
+    const value = form.get('score') ? Number(form.get('score')) : null
     setProblem('')
     setSavedId(null)
     setSavingId(id)
     try {
-      await send('PUT', `/api/admin/reviews/${id}`, { score: value })
+      await send('PUT', `/api/admin/reviews/${id}`, { decision, score: value, reason: String(form.get('reason') ?? '') })
       setSavedId(id)
       await reload()
     } catch (err) {
@@ -1037,7 +1039,7 @@ function Reviews() {
   }
 
   return (
-    <Page title="Project reviews" intro="Read the work, then give a score from 0 to 100. The capstone needs its pass mark for the certificate.">
+    <Page title="Project reviews" intro="Read the work, then approve it or reject it with a reason. Approving the capstone needs a score at or above its pass mark.">
       <Problem text={error} retry={reload} />
       <Problem text={problem} />
       {!reviews && !error && <Loading />}
@@ -1047,7 +1049,7 @@ function Reviews() {
           <li key={r.id} className="card flex flex-col gap-3 p-5">
             <div>
               <p className="text-lg font-semibold">{r.project}</p>
-              <p className="text-sm text-muted">{r.learner} · <b>{r.status === 'reviewed' ? `Reviewed: ${r.score}%` : 'Waiting for review'}</b></p>
+              <p className="text-sm text-muted">{r.learner} · <b>{r.status === 'submitted' ? 'Pending' : r.status === 'reviewed' ? 'Approved' : 'Rejected'}{r.score !== null && ` · ${r.score}%`}</b>{r.tries !== null && ` · Try ${r.tries} of 3`}</p>
             </div>
             <ol className="flex flex-col gap-1.5 text-[15px]">
               {r.work.map((w: Row) => <li key={w.milestone}><b>{w.milestone}:</b> <span className="break-words">{w.submission}</span></li>)}
@@ -1055,13 +1057,20 @@ function Reviews() {
             {r.marking && (
               <p className="text-sm text-muted">Marking: {Object.entries(r.marking).map(([part, points]) => `${part} (${points})`).join(', ')}. Pass mark {r.pass_percent}%.</p>
             )}
-            <form onSubmit={(e) => score(e, r.id)} className="flex items-end gap-3">
+            <form key={r.status} onSubmit={(e) => decide(e, r.id)} className="flex flex-col gap-3">
               <div className="flex flex-col gap-1.5">
-                <label htmlFor={`score-${r.id}`} className="text-sm font-semibold">Score (0 to 100)</label>
-                <input id={`score-${r.id}`} name="score" type="number" inputMode="numeric" min={0} max={100} defaultValue={r.score ?? ''} required className="input w-32" />
+                <label htmlFor={`score-${r.id}`} className="text-sm font-semibold">Score (0 to 100{r.pass_percent ? '' : ', optional'})</label>
+                <input id={`score-${r.id}`} name="score" type="number" inputMode="numeric" min={0} max={100} defaultValue={r.score ?? ''} className="input w-32" />
               </div>
-              <button type="submit" disabled={savingId !== null} className="btn-main w-auto px-6">{savingId === r.id ? 'Saving...' : 'Save score'}</button>
-              <span role="status" className="self-center text-sm font-semibold text-accent-text">{savedId === r.id ? 'Saved' : ''}</span>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor={`reason-${r.id}`} className="text-sm font-semibold">Reason (needed to reject; the learner reads it)</label>
+                <textarea id={`reason-${r.id}`} name="reason" rows={2} maxLength={1000} defaultValue={r.reason} className="input h-auto py-3" />
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <button type="submit" value="approve" disabled={savingId !== null} className="btn-main w-auto px-6">{savingId === r.id ? 'Saving...' : 'Approve'}</button>
+                <button type="submit" value="reject" disabled={savingId !== null} className="btn-outline w-auto px-6">Reject</button>
+                <span role="status" className="text-sm font-semibold text-accent-text">{savedId === r.id ? 'Saved' : ''}</span>
+              </div>
             </form>
           </li>
         ))}

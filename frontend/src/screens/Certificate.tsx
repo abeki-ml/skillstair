@@ -502,7 +502,7 @@ export default function Certificate() {
     )
   }
 
-  // The three rules and how far the learner is with each
+  // The rules and how far the learner is with each
   const rules = (
     <section className="card print:hidden">
       <h2 className="mb-3 h3">How you earn it</h2>
@@ -513,7 +513,7 @@ export default function Certificate() {
             <li key={c.label} className="flex items-center gap-3 py-3">
               <span className={`flex size-7 shrink-0 items-center justify-center rounded-full ${met ? 'bg-brand text-white' : 'border border-line-dark'}`} aria-hidden="true">{met && <Check size={16} />}</span>
               <span className="flex-1">{c.label}<span className="sr-only">{met ? ', done' : ', not done yet'}</span></span>
-              <span className="text-right text-sm text-muted">{c.value === null ? 'Not yet' : `${c.value}%`} · {c.need}% needed</span>
+              <span className="text-right text-sm text-muted">{c.count ? `${c.value} of ${c.need}` : `${c.value === null ? 'Not yet' : `${c.value}%`} · ${c.need}% needed`}</span>
             </li>
           )
         })}
@@ -525,7 +525,7 @@ export default function Certificate() {
     <div className="page-narrow lg:max-w-4xl">
       <div className="print:hidden">
         <h1 className="h1">Your certificate</h1>
-        {!cert && <p className="mt-1 text-muted">{data.earned ? 'You met all three rules. Get your certificate now.' : 'Meet all three rules and your certificate shows up here.'}</p>}
+        {!cert && <p className="mt-1 text-muted">{data.earned ? 'You met all the rules. Get your certificate now.' : 'Meet all the rules and your certificate shows up here.'}</p>}
       </div>
 
       {cert && (

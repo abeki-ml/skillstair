@@ -1413,3 +1413,12 @@ Lesson unlocking: the server enforces the order correctly.
 - Smaller headings and text, laptop previews at 75% on wide screens, "Example" labels on demo previews, CV no longer "coming soon".
 - AGENTS.md: noted the exception. Updated the gradient picture test.
 - Lint, build and tests run; not tried in a browser (no screenshots).
+
+## Projects flow (31 Dec 2026, asked for by Faridat)
+- A project lesson (ml-m3-l6, ml-m4-l7, ml-m6-l6) now leads to "Start your project". For Projects 1 and 2 the next lesson opens when the project is sent; approval is not needed. The capstone never holds lessons back. Finished lessons never lock again.
+- Statuses: Pending, Completed (approved), Changes needed (rejected, with a reason, can be sent again). The capstone can be sent 3 times (this limit did not exist before).
+- Only approved projects show on the portfolio and CV. The certificate needs all 3 approved (capstone 70% or more).
+- Admin Project reviews: Approve or Reject instead of only a score.
+- Database: project_progress gets two columns, attempts and feedback (added by create_tables when the backend starts; nothing is deleted).
+- Brought the older project, coach, final quiz and certificate tests up to date and added tests for the new flow.
+- 130 tests pass, lint and build pass. Not tried in a browser (no screenshots).
