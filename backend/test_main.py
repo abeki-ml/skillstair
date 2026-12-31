@@ -1091,7 +1091,8 @@ def test_certificate_rules_and_verify():
     assert xena.post("/api/certificate").json()["certificate"]["id"] == code
     logout()
     public = TestClient(app).get(f"/api/verify/{code.lower()}").json()
-    assert public["valid"] and public["track"] == "Machine Learning" and set(public) == {"valid", "name", "track", "date"}
+    assert public["valid"] and public["track"] == "Machine Learning" and set(public) == {"valid", "name", "track", "date", "skills", "projects"}
+    assert public["skills"] and len(public["projects"]) == 3
     assert TestClient(app).get("/api/verify/SKL-NOPE").status_code == 404
 
 
@@ -1108,7 +1109,9 @@ def test_verify_page_data_and_no_leak():
     logout()
     client = TestClient(app)
     reply = client.get(f"/api/verify/ {code.lower()} ")
-    assert reply.status_code == 200 and reply.json() == {"valid": True, "name": "Vera Okoro", "track": "Machine Learning", "date": reply.json()["date"]}
+    shown = reply.json()
+    assert reply.status_code == 200 and shown == {"valid": True, "name": "Vera Okoro", "track": "Machine Learning", "date": shown["date"], "skills": shown["skills"], "projects": shown["projects"]}
+    assert len(shown["projects"]) == 3
     assert "private" not in reply.headers["cache-control"] or "public" in reply.headers["cache-control"]
     for secret in ("vera", "Secret goal", "user_id", "email", "score", "hours"):
         assert secret.lower() not in reply.text.lower().replace("vera okoro", ""), secret

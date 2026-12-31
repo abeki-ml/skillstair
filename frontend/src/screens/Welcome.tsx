@@ -852,7 +852,7 @@ function CertificatePreview({ facts }: { facts: Facts }) {
         <div className="overflow-hidden rounded-md shadow-lift ring-1 ring-night/30">
           {wasNear ? (
             <Suspense fallback={<div className="aspect-[297/210] bg-[#FBF7EC]" />}>
-              <CertificateSheet name={name} track={facts.track || 'Your track'} date={today} id="SAMPLE" sample />
+              <CertificateSheet name={name} track={facts.track || 'Your track'} date={today} id="SAMPLE" sample skills={[...new Set<string>(facts.lessons.map((l) => l.module))]} projects={facts.projects.map((p) => p.title)} />
             </Suspense>
           ) : <div className="aspect-[297/210] bg-[#FBF7EC]" />}
         </div>

@@ -1430,3 +1430,9 @@ Lesson unlocking: the server enforces the order correctly.
 ## Approval flow, checked again (31 Dec 2026, asked for by Faridat)
 - Asked: Pending and continue, approve or reject with a reason, capstone 3 tries, only approved projects on CV and portfolio, certificate needs all 3 (capstone 70%+). Already built in commit 8e4ba94, so no code or database change.
 - 130 tests pass, lint and build pass (build warns that the main file is over 500 kB). Not tried in a browser.
+
+## Certificate redesign (31 Dec 2026, asked for by Faridat)
+- New certificate: navy side panel with logo and QR code, faint repeating "skillstair" on the page, bold name, skills (finished modules), approved project titles, signature, date and check address. Seal, ornate border and script name removed.
+- The certificate and public verify answers now include skills and project titles (not the learner's work or scores).
+- Verify link, QR code and PDF download work as before. No database change.
+- 130 tests pass, lint and build pass. Drawing checked with a headless Chrome screenshot (sample name); the print window and a phone were not tried.

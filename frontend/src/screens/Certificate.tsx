@@ -6,21 +6,22 @@ import { LoadError } from './Welcome'
 
 /* ------------------------------------------------------------------------------------------------
    THE CERTIFICATE DRAWING
-   Everything is drawn by code (SVG), in A4 landscape proportions (1123 x 794 units). The text is real SVG text,
-   so it stays sharp at every size and when it is printed to PDF (the PDF is vector, exactly like the screen).
-   The paper stays cream in dark mode on purpose: it is a "paper" object, like a real certificate.
+   Everything is drawn by code (SVG), in A4 landscape proportions (1123 x 794 units): a navy side panel with the logo and
+   the QR code, and a cream page with a faint repeating "skillstair" behind the words. The text is real SVG text, so it stays
+   sharp at every size and when it is printed to PDF (the PDF is vector, exactly like the screen).
+   The page stays cream in dark mode on purpose: it is a "paper" object, like a real certificate.
    ------------------------------------------------------------------------------------------------ */
 
 const W = 1123
 const H = 794
+const PANEL = 300 // width of the navy side panel
+const LEFT = 356 // where the words start
 const NAVY = '#0B1533'
-const NAVY_LINE = '#1B2B5C' // Midnight Blue: the border, watermark and logo (the old name stayed)
-const GOLD = '#A9822F'
-const SERIF = "'Cormorant Garamond', Georgia, 'Times New Roman', serif"
-const SCRIPT = "'Pinyon Script', 'Cormorant Garamond', Georgia, serif"
+const SLATE = '#475467'
+const BURNT = '#C2410C'
 const SANS = "Inter, Arial, sans-serif"
-const SIGNATURE = "'Herr Von Muellerhoff', 'Pinyon Script', cursive"
-const INK = '#1B2B5C' // dark navy pen ink for the signature
+const HEADING = "'Plus Jakarta Sans', Inter, Arial, sans-serif"
+const SIGNATURE = "'Herr Von Muellerhoff', cursive"
 
 /* ---------- A small QR code maker (byte mode, error correction M, versions 1 to 6: up to 106 characters) ---------- */
 
@@ -166,75 +167,6 @@ function penalty(grid: boolean[][]) {
   return score + Math.floor(Math.abs(dark * 20 - size * size * 10) / (size * size)) * 10
 }
 
-/* ---------- The patterns (made by code, always the same) ---------- */
-
-// Turns a list of points into the text of an SVG path
-const line = (points: number[][]) => 'M' + points.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')
-
-// A cheap random number maker with a fixed start, so the paper texture never changes between visits
-function seeded(start: number) {
-  let seed = start
-  return () => {
-    seed = (seed + 0x6d2b79f5) | 0
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
-
-// All the fixed drawings of the certificate: the guilloche border, the corner rosettes, the watermark rosette, the paper fibres
-let patterns: { border: string[]; rosettes: string; watermark: string[]; fibres: string; corners: string } | null = null
-function makePatterns() {
-  if (patterns) return patterns
-  // The border: 5 interlocking waves on each side (each shifted by a fifth of a turn), in a band 36 wide
-  const border: string[] = []
-  const band = (length: number, across: (t: number, wave: number) => number[]) => {
-    const waves = Math.round(length / 46)
-    for (let wave = 0; wave < 5; wave++) {
-      const points: number[][] = []
-      for (let t = 0; t <= length; t += 3) points.push(across(t, (wave * 2 * Math.PI) / 5 + (t / length) * waves * 2 * Math.PI))
-      border.push(line(points))
-    }
-  }
-  band(W - 116, (t, angle) => [58 + t, 40 + 13 * Math.sin(angle)])
-  band(W - 116, (t, angle) => [58 + t, H - 40 - 13 * Math.sin(angle)])
-  band(H - 116, (t, angle) => [40 + 13 * Math.sin(angle), 58 + t])
-  band(H - 116, (t, angle) => [W - 40 - 13 * Math.sin(angle), 58 + t])
-  // A rose with 8 petals in each corner square
-  const rose = (cx: number, cy: number, radius: number) => {
-    const points: number[][] = []
-    for (let a = 0; a <= Math.PI * 2 + 0.05; a += 0.04) points.push([cx + radius * Math.cos(4 * a) * Math.cos(a), cy + radius * Math.cos(4 * a) * Math.sin(a)])
-    return line(points)
-  }
-  const rosettes = [[40, 40], [W - 40, 40], [40, H - 40], [W - 40, H - 40]].map(([x, y]) => rose(x, y, 15)).join('')
-  // The big faint rosette in the middle of the paper: two spirograph curves and some circles
-  const spiro = (outer: number, inner: number, pen: number, turns: number) => {
-    const points: number[][] = []
-    for (let t = 0; t <= Math.PI * 2 * turns; t += 0.03) points.push([W / 2 + (outer - inner) * Math.cos(t) + pen * Math.cos(((outer - inner) / inner) * t), H / 2 + (outer - inner) * Math.sin(t) - pen * Math.sin(((outer - inner) / inner) * t)])
-    return line(points)
-  }
-  const watermark = [spiro(250, 70, 95, 7), spiro(200, 56, 70, 14), spiro(140, 40, 50, 7)]
-  // The paper: short thin fibres, here and there
-  const random = seeded(2026)
-  let fibres = ''
-  for (let i = 0; i < 260; i++) {
-    const x = random() * W
-    const y = random() * H
-    const angle = random() * Math.PI * 2
-    const length = 4 + random() * 14
-    fibres += `M${x.toFixed(0)} ${y.toFixed(0)}l${(Math.cos(angle) * length).toFixed(1)} ${(Math.sin(angle) * length).toFixed(1)}`
-  }
-  // The gold fan ornament, drawn once for the top-left corner (the other corners are mirrored copies)
-  let corners = ''
-  for (const radius of [14, 22, 30, 38]) {
-    const points: number[][] = []
-    for (let a = 0; a <= Math.PI / 2 + 0.01; a += 0.05) points.push([82 + radius * Math.cos(a), 82 + radius * Math.sin(a)])
-    corners += line(points)
-  }
-  patterns = { border, rosettes, watermark, fibres, corners }
-  return patterns
-}
-
 // "2026-12-28" -> "28 December 2026"
 function longDate(iso: string) {
   const day = new Date(iso + 'T12:00:00Z')
@@ -253,101 +185,98 @@ function useFit(text: string, maxWidth: number, ref: React.RefObject<SVGTextElem
       setScale(width > maxWidth ? maxWidth / width : 1)
     }
     measure()
-    document.fonts?.load("82px 'Pinyon Script'", text).then(measure, measure)
+    document.fonts?.load("800 60px 'Plus Jakarta Sans'", text).then(measure, measure)
     return () => { stopped = true }
   }, [text, maxWidth, ref])
   return scale
 }
 
+// The Skillstair building blocks in a 100 x 100 box, with the orange top step
+function Blocks({ fill }: { fill: string }) {
+  return (
+    <g fill={fill}>
+      {[[16, 64], [40, 64], [64, 64], [40, 40], [64, 40]].map(([x, y]) => <rect key={`${x}-${y}`} x={x} y={y} width="20" height="20" rx="5" />)}
+      <rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" />
+    </g>
+  )
+}
+
+// A small heading and the list under it. A very long line is squeezed to fit its column instead of running over the next one.
+function SheetList({ title, items, x, width, columns = 1 }: { title: string; items: string[]; x: number; width: number; columns?: number }) {
+  if (!items.length) return null
+  const rows = Math.ceil(items.length / columns)
+  return (
+    <g>
+      <text x={x} y="376" fontFamily={SANS} fontWeight="700" fontSize="12" letterSpacing="2" fill={BURNT}>{title}</text>
+      {items.map((item, i) => {
+        const itemX = x + Math.floor(i / rows) * (width / columns)
+        const itemY = 406 + (i % rows) * 28
+        const room = width / columns - 26
+        return (
+          <g key={item}>
+            <rect x={itemX} y={itemY - 9} width="7" height="7" rx="1.5" fill="#F97316" />
+            <text x={itemX + 16} y={itemY} fontFamily={SANS} fontWeight="500" fontSize="14" fill={NAVY} textLength={item.length * 7.4 > room ? room : undefined} lengthAdjust="spacingAndGlyphs">{item}</text>
+          </g>
+        )
+      })}
+    </g>
+  )
+}
+
 // The certificate itself. "sample" is the landing page preview: it carries a SAMPLE mark and the ID "SAMPLE".
-export function CertificateSheet({ name, track, date, id, sample, className = '' }: { name: string; track: string; date: string; id: string; sample?: boolean; className?: string }) {
+export function CertificateSheet({ name, track, date, id, skills = [], projects = [], sample, className = '' }: { name: string; track: string; date: string; id: string; skills: string[]; projects: string[]; sample?: boolean; className?: string }) {
   const uid = useId().replace(/:/g, '')
-  const art = makePatterns()
   const nameRef = useRef<SVGTextElement>(null)
-  const nameScale = useFit(name, 720, nameRef)
+  const nameScale = useFit(name, W - LEFT - 56, nameRef)
   const verifyAddress = sample ? 'skillstair.app' : `${window.location.host}/verify/${id}`
   const qr = useMemo(() => qrSquares(sample ? 'https://skillstair.app' : `${window.location.origin}/verify/${id}`), [sample, id])
-  const qrSize = 92
+  const qrSize = 144
   const cell = qrSize / (qr?.length || 1)
-  // The microtext on the border: the certificate's own ID, repeated (too small to read without zooming, like on a printed diploma)
-  const micro = useMemo(() => (`SKILLSTAIR · ${sample ? 'SAMPLE' : id} · VERIFIED · `).repeat(Math.ceil(3400 / 30)), [id, sample])
-  const sentence = `Certificate of Completion. This certifies that ${name} has successfully completed the ${track} track at Skillstair. Issued on ${longDate(date)}. Certificate ID ${id}.`
-  const rect = `M70 66H${W - 70}V${H - 66}H70Z`
-  // The seal: a gold scalloped edge
-  const scallop: number[][] = []
-  for (let a = 0; a <= Math.PI * 2 + 0.02; a += 0.03) scallop.push([Math.cos(a) * (60 + 3 * Math.cos(a * 30)), Math.sin(a) * (60 + 3 * Math.cos(a * 30))])
+  const sentence = `Certificate of Completion. This certifies that ${name} has successfully completed the ${track} track at Skillstair. `
+    + `${skills.length ? `Skills: ${skills.join(', ')}. ` : ''}${projects.length ? `Approved projects: ${projects.join(', ')}. ` : ''}Issued on ${longDate(date)}. Certificate ID ${id}.`
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={sentence} className={`block h-auto w-full select-text ${className}`} style={{ touchAction: 'pan-x pan-y pinch-zoom' }} xmlns="http://www.w3.org/2000/svg">
       <defs>
-        <radialGradient id={`${uid}paper`} cx="50%" cy="45%" r="75%"><stop offset="0" stopColor="#FDFBF6" /><stop offset=".55" stopColor="#FBF8F1" /><stop offset="1" stopColor="#F5EFE0" /></radialGradient>
-        <linearGradient id={`${uid}gold`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#DDB769" /><stop offset=".45" stopColor="#C9973C" /><stop offset="1" stopColor="#A47B2A" /></linearGradient>
-        <linearGradient id={`${uid}navy`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1B2B5C" /><stop offset="1" stopColor="#0B1533" /></linearGradient>
-        <path id={`${uid}ring`} d="M-41 0a41 41 0 1 1 82 0a41 41 0 1 1 -82 0" />
-        <path id={`${uid}micro`} d={rect} />
+        {/* The faint repeating word behind the page */}
+        <pattern id={`${uid}word`} width="150" height="64" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)">
+          <text x="0" y="22" fontFamily={HEADING} fontWeight="700" fontSize="19" fill={NAVY} fillOpacity=".045">skillstair</text>
+          <text x="75" y="54" fontFamily={HEADING} fontWeight="700" fontSize="19" fill={NAVY} fillOpacity=".045">skillstair</text>
+        </pattern>
       </defs>
-      {/* The paper and its fibres */}
-      <rect width={W} height={H} fill={`url(#${uid}paper)`} />
-      <path d={art.fibres} stroke="#8A6B2F" strokeOpacity=".16" strokeWidth=".5" fill="none" />
-      {/* The faint rosette watermark */}
-      <g fill="none" stroke={NAVY_LINE} strokeOpacity=".085" strokeWidth=".6">{art.watermark.map((d, i) => <path key={i} d={d} />)}<circle cx={W / 2} cy={H / 2} r="270" /><circle cx={W / 2} cy={H / 2} r="150" /></g>
-      {/* The guilloche border */}
-      <rect x="22" y="22" width={W - 44} height={H - 44} fill="none" stroke={NAVY} strokeWidth="2" />
-      <rect x="58" y="58" width={W - 116} height={H - 116} fill="none" stroke={NAVY} strokeWidth="1.2" />
-      <g fill="none" stroke={NAVY_LINE} strokeOpacity=".8" strokeWidth=".75">{art.border.map((d, i) => <path key={i} d={d} />)}<path d={art.rosettes} strokeWidth=".7" /></g>
-      <rect x="66" y="66" width={W - 132} height={H - 132} fill="none" stroke={`url(#${uid}gold)`} strokeWidth="1.4" />
-      <text fontFamily={SANS} fontSize="4.2" fontWeight="600" fill={NAVY_LINE} fillOpacity=".75" letterSpacing=".6" aria-hidden="true"><textPath href={`#${uid}micro`}>{micro}</textPath></text>
-      {/* The four gold corner ornaments */}
-      {[[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([sx, sy]) => (
-        <g key={`${sx}${sy}`} transform={`translate(${sx < 0 ? W : 0} ${sy < 0 ? H : 0}) scale(${sx} ${sy})`} fill="none" stroke={`url(#${uid}gold)`} strokeWidth="1.3">
-          <path d={art.corners} />
-          <path d="M82 126l5 5l-5 5l-5 -5zM126 82l5 5l-5 5l-5 -5z" fill={GOLD} stroke="none" />
-          <circle cx="82" cy="82" r="3" fill={GOLD} stroke="none" />
-        </g>
-      ))}
-      {/* The header: logo, title, a small gold divider */}
-      <g transform="translate(494 76)" aria-hidden="true">
-        <g transform="scale(.34)" fill={NAVY_LINE}><rect x="16" y="64" width="20" height="20" rx="5" /><rect x="40" y="64" width="20" height="20" rx="5" /><rect x="64" y="64" width="20" height="20" rx="5" /><rect x="40" y="40" width="20" height="20" rx="5" /><rect x="64" y="40" width="20" height="20" rx="5" /><rect x="64" y="16" width="20" height="20" rx="5" fill={GOLD} /></g>
-        <text x="40" y="27" fontFamily="'Plus Jakarta Sans', Arial, sans-serif" fontWeight="700" fontSize="30" letterSpacing="-1" fill={NAVY}>skillstair</text>
+      <rect width={W} height={H} fill="#FAFAF8" />
+      <rect x={PANEL} width={W - PANEL} height={H} fill={`url(#${uid}word)`} aria-hidden="true" />
+      {/* The navy side panel: logo at the top, QR code and ID at the bottom */}
+      <rect width={PANEL} height={H} fill={NAVY} />
+      <g transform="translate(46 56)" aria-hidden="true">
+        <g transform="scale(.46)"><Blocks fill="#FFFFFF" /></g>
+        <text x="50" y="35" fontFamily={HEADING} fontWeight="700" fontSize="34" letterSpacing="-1.2" fill="#FFFFFF">skillstair</text>
       </g>
-      <text x={W / 2} y="190" textAnchor="middle" fontFamily={SERIF} fontWeight="600" fontSize="60" letterSpacing="3" fill={NAVY}>Certificate of Completion</text>
-      <g stroke={`url(#${uid}gold)`} strokeWidth="1.4"><path d="M400 218H538M585 218H723" /><path d="M561.5 210l8 8l-8 8l-8 -8z" fill={GOLD} stroke="none" /></g>
-      {/* The words */}
-      <text x={W / 2} y="266" textAnchor="middle" fontFamily={SERIF} fontStyle="italic" fontWeight="500" fontSize="27" fill="#3B4660">This certifies that</text>
-      <text ref={nameRef} transform={`translate(${W / 2} 352) scale(${nameScale})`} textAnchor="middle" fontFamily={SCRIPT} fontSize="82" fill={NAVY}>{name}</text>
-      <path d="M300 374H823" stroke={`url(#${uid}gold)`} strokeWidth="1.2" />
-      <text x={W / 2} y="420" textAnchor="middle" fontFamily={SERIF} fontStyle="italic" fontWeight="500" fontSize="27" fill="#3B4660">has successfully completed the</text>
-      <text x={W / 2} y="474" textAnchor="middle" fontFamily={SERIF} fontWeight="600" fontSize="46" fill="#C2410C">{track}</text>
-      <text x={W / 2} y="510" textAnchor="middle" fontFamily={SERIF} fontStyle="italic" fontWeight="500" fontSize="27" fill="#3B4660">track at Skillstair</text>
-      <text x={W / 2} y="546" textAnchor="middle" fontFamily={SANS} fontWeight="600" fontSize="12.5" letterSpacing="2.4" fill="#475467">ISSUED ON {longDate(date).toUpperCase()}</text>
-      {/* Bottom left: the QR code and the ID */}
       {qr && (
-        <g transform={`translate(${222 - qrSize / 2} 580)`}>
-          <rect x={-cell * 2} y={-cell * 2} width={qrSize + cell * 4} height={qrSize + cell * 4} fill="#FFFFFF" stroke="#D9CFB4" strokeWidth=".8" />
+        <g transform={`translate(${PANEL / 2 - qrSize / 2} 530)`}>
+          <rect x="-14" y="-14" width={qrSize + 28} height={qrSize + 28} rx="10" fill="#FFFFFF" />
           <path fill={NAVY} d={qr.map((row, y) => { let out = ''; let x = 0; while (x < row.length) { if (!row[x]) { x++; continue } let end = x; while (end < row.length && row[end]) end++; out += `M${(x * cell).toFixed(2)} ${(y * cell).toFixed(2)}h${((end - x) * cell).toFixed(2)}v${cell}h-${((end - x) * cell).toFixed(2)}z`; x = end } return out }).join('')} />
         </g>
       )}
-      <text x="222" y={580 + qrSize + 24} textAnchor="middle" fontFamily={SANS} fontWeight="700" fontSize="9.5" letterSpacing="1.8" fill={NAVY_LINE}>SCAN TO VERIFY</text>
-      <text x="222" y={580 + qrSize + 39} textAnchor="middle" fontFamily={SANS} fontWeight="600" fontSize="11.5" letterSpacing=".6" fill={NAVY}>{sample ? 'SAMPLE' : id}</text>
-      {/* Bottom middle: the seal */}
-      <g transform={`translate(${W / 2} 630)`}>
-        <path d="M-24 34l-20 42l20 -8l9 12l12 -46z" fill={`url(#${uid}navy)`} stroke={GOLD} strokeWidth="1" />
-        <path d="M24 34l20 42l-20 -8l-9 12l-12 -46z" fill={`url(#${uid}navy)`} stroke={GOLD} strokeWidth="1" />
-        <path d={line(scallop) + 'Z'} fill={`url(#${uid}gold)`} stroke="#8B6A22" strokeWidth=".8" />
-        <circle r="53" fill="none" stroke="#8B6A22" strokeWidth=".8" strokeOpacity=".6" />
-        <circle r="49" fill={`url(#${uid}navy)`} />
-        <circle r="46" fill="none" stroke={`url(#${uid}gold)`} strokeWidth="1" />
-        <circle r="27" fill="none" stroke={`url(#${uid}gold)`} strokeWidth=".8" />
-        <text fontFamily={SANS} fontSize="6.4" fontWeight="700" fill="#E9D9A6"><textPath href={`#${uid}ring`} startOffset="0" textLength="250" lengthAdjust="spacing">SKILLSTAIR · VERIFIED · SKILLSTAIR · VERIFIED · </textPath></text>
-        <g transform="translate(-21 -21) scale(.42)" fill="#FFFFFF"><rect x="16" y="64" width="20" height="20" rx="5" /><rect x="40" y="64" width="20" height="20" rx="5" /><rect x="64" y="64" width="20" height="20" rx="5" /><rect x="40" y="40" width="20" height="20" rx="5" /><rect x="64" y="40" width="20" height="20" rx="5" /><rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" /></g>
-      </g>
-      {/* Bottom right: the signature */}
-      <text transform="rotate(-4 920 630)" x="920" y="631" textAnchor="middle" fontFamily={SIGNATURE} fontSize="48" fill={INK}>Faridat Akindele</text>
-      <path d="M810 634H1030" stroke={NAVY} strokeWidth="1" />
-      <text x="920" y="654" textAnchor="middle" fontFamily={SANS} fontWeight="700" fontSize="11.5" letterSpacing="2" fill={NAVY}>FARIDAT AKINDELE</text>
-      <text x="920" y="674" textAnchor="middle" fontFamily={SERIF} fontStyle="italic" fontWeight="500" fontSize="19" fill="#3B4660">Founder, Skillstair</text>
-      {/* The address to check it */}
-      <text x={W / 2} y="720" textAnchor="middle" fontFamily={SANS} fontWeight="500" fontSize="10.5" letterSpacing=".4" fill="#475467">Check this certificate at {verifyAddress}</text>
-      {sample && <text transform={`rotate(-18 ${W / 2} ${H / 2})`} x={W / 2} y={H / 2 + 52} textAnchor="middle" fontFamily={SANS} fontWeight="800" fontSize="190" letterSpacing="14" fill={NAVY_LINE} fillOpacity=".08" aria-hidden="true">SAMPLE</text>}
+      <text x={PANEL / 2} y="718" textAnchor="middle" fontFamily={SANS} fontWeight="700" fontSize="11" letterSpacing="2.2" fill="#FB923C">SCAN TO VERIFY</text>
+      <text x={PANEL / 2} y="740" textAnchor="middle" fontFamily={SANS} fontWeight="600" fontSize="12.5" letterSpacing=".6" fill="#FFFFFF">{sample ? 'SAMPLE' : id}</text>
+      {/* The words */}
+      <text x={LEFT} y="90" fontFamily={HEADING} fontWeight="700" fontSize="17" letterSpacing="4" fill={NAVY}>CERTIFICATE OF COMPLETION</text>
+      <rect x={LEFT} y="108" width="56" height="5" fill="#F97316" />
+      <text x={LEFT} y="174" fontFamily={SANS} fontSize="17" fill={SLATE}>This certifies that</text>
+      <text ref={nameRef} transform={`translate(${LEFT} 244) scale(${nameScale})`} fontFamily={HEADING} fontWeight="800" fontSize="60" letterSpacing="-1.5" fill={NAVY}>{name}</text>
+      <text x={LEFT} y="290" fontFamily={SANS} fontSize="17" fill={SLATE}>has successfully completed the <tspan fontWeight="700" fill={BURNT}>{track}</tspan> track at Skillstair.</text>
+      <path d={`M${LEFT} 340H${W - 56}`} stroke="#CBD2E0" />
+      <SheetList title="SKILLS" items={skills} x={LEFT} width={400} />
+      <SheetList title="APPROVED PROJECTS" items={projects} x={LEFT + 420} width={291} />
+      {/* The signature, the date and the address to check it */}
+      <text x={LEFT} y="662" fontFamily={SIGNATURE} fontSize="50" fill="#1B2B5C">Faridat Akindele</text>
+      <path d={`M${LEFT} 674H${LEFT + 240}`} stroke={NAVY} />
+      <text x={LEFT} y="696" fontFamily={SANS} fontWeight="700" fontSize="13" fill={NAVY}>Faridat Akindele</text>
+      <text x={LEFT} y="714" fontFamily={SANS} fontSize="12.5" fill={SLATE}>Founder, Skillstair</text>
+      <text x={LEFT + 420} y="696" fontFamily={SANS} fontWeight="700" fontSize="13" fill={NAVY}>{longDate(date)}</text>
+      <text x={LEFT + 420} y="714" fontFamily={SANS} fontSize="12.5" fill={SLATE}>Date issued</text>
+      <text x={LEFT} y="756" fontFamily={SANS} fontSize="11.5" fill={SLATE}>Check this certificate at {verifyAddress}</text>
+      {sample && <text transform={`rotate(-18 ${(W + PANEL) / 2} ${H / 2})`} x={(W + PANEL) / 2} y={H / 2 + 52} textAnchor="middle" fontFamily={SANS} fontWeight="800" fontSize="150" letterSpacing="12" fill={NAVY} fillOpacity=".08" aria-hidden="true">SAMPLE</text>}
     </svg>
   )
 }
@@ -490,10 +419,10 @@ export default function Certificate() {
             <div><dt className="eyebrow">Issued on</dt><dd className="text-lg">{longDate(data.date)}</dd></div>
             <div><dt className="eyebrow">Certificate ID</dt><dd className="text-lg break-all">{cert.id}</dd></div>
           </dl>
-          <p className="text-sm leading-normal text-muted">Skillstair checked this ID against its own records. This page only shows the name, the track and the date.</p>
+          <p className="text-sm leading-normal text-muted">Skillstair checked this ID against its own records. This page only shows what is printed on the certificate.</p>
         </section>
         <div className="certificate-print overflow-hidden rounded-md ring-1 ring-night/20">
-          <CertificateSheet name={data.name} track={data.track} date={data.date} id={cert.id} />
+          <CertificateSheet name={data.name} track={data.track} date={data.date} id={cert.id} skills={data.skills} projects={data.projects} />
         </div>
         <p className="-mt-2 text-center text-sm text-muted sm:hidden print:hidden">Pinch the certificate to zoom in, or turn your phone sideways.</p>
         <button type="button" onClick={() => printCertificate(data.name, cert.id)} className="btn-outline print:hidden sm:self-start"><Download size={20} aria-hidden="true" />Save as PDF</button>
@@ -531,7 +460,7 @@ export default function Certificate() {
       {cert && (
         <>
           <div className="certificate-print overflow-hidden rounded-md ring-1 ring-night/20">
-            <CertificateSheet name={data.name} track={data.track} date={cert.date} id={cert.id} />
+            <CertificateSheet name={data.name} track={data.track} date={cert.date} id={cert.id} skills={data.skills} projects={data.projects} />
           </div>
           <p className="-mt-2 text-center text-sm text-muted sm:hidden print:hidden">Pinch the certificate to zoom in, or turn your phone sideways.</p>
         </>

@@ -1273,6 +1273,16 @@ def capstone_score(db: Session, user: Profile):
         return last.score if last else None
 
 
+# What is printed on the certificate of a track: the skills (finished modules) and the titles of the approved projects. Never the learner's own work or scores.
+def certificate_work(db: Session, user: Profile, track_id: str):
+    done = {row.chapter_id for row in my_progress(db, user)}
+    modules = {}
+    for c in track_chapters(db, track_id):
+        modules.setdefault(c.module, []).append(c.id in done)
+    return {"skills": [m for m, flags in modules.items() if all(flags)],
+            "projects": [p.title for p in track_projects(db, track_id) if is_approved(final_row(db, user, p), p)]}
+
+
 # The certificate rules, the learner's progress against them, and the certificate if earned
 def certificate_status(db: Session, user: Profile):
     track = db.get(Track, user.track_id) if user.track_id else None
@@ -1296,7 +1306,8 @@ def certificate_status(db: Session, user: Profile):
     if test_mode_of(user) == "complete":
         # A preview of the real design: no row in the database, so the check page cannot confirm it
         shown = {"id": "PREVIEW", "date": date.today().isoformat(), "preview": True}
-    return {"checks": checks, "earned": earned, "track": track.title, "name": user.full_name, "certificate": shown}
+    return {"checks": checks, "earned": earned, "track": track.title, "name": user.full_name, "certificate": shown,
+            **certificate_work(db, user, track.id)}
 
 
 # My certificate and how close I am
@@ -1337,14 +1348,16 @@ def issue_certificate(user: Profile = Depends(current_user), db: Session = Depen
     return certificate_status(db, user)
 
 
-# Anyone can check a certificate: name, track and date only. Never an email, a user id, scores or anything else about the person.
+# Anyone can check a certificate: only what is printed on it (name, track, date, skills, approved project titles). Never an email, a user id, scores or their work.
 @app.get("/api/verify/{certificate_id}")
 def verify_certificate(certificate_id: str, db: Session = Depends(get_db)):
     code = certificate_id.strip().upper()
     cert = db.get(Certificate, code) if len(code) <= 40 else None
     if not cert:
         raise HTTPException(404, "We couldn't find this certificate. Check the ID and try again.")
-    return {"valid": True, "name": db.get(Profile, cert.user_id).full_name, "track": db.get(Track, cert.track_id).title, "date": cert.issued_at.date().isoformat()}
+    owner = db.get(Profile, cert.user_id)
+    return {"valid": True, "name": owner.full_name, "track": db.get(Track, cert.track_id).title, "date": cert.issued_at.date().isoformat(),
+            **certificate_work(db, owner, cert.track_id)}
 
 
 # ---------- Public (no login): used by the first page ----------
