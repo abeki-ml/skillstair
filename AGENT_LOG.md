@@ -1422,3 +1422,7 @@ Lesson unlocking: the server enforces the order correctly.
 - Database: project_progress gets two columns, attempts and feedback (added by create_tables when the backend starts; nothing is deleted).
 - Brought the older project, coach, final quiz and certificate tests up to date and added tests for the new flow.
 - 130 tests pass, lint and build pass. Not tried in a browser (no screenshots).
+
+## Project unlocks, checked (31 Dec 2026, asked for by Faridat)
+- Asked: Project 1 after ml-m3-l6, Project 2 after ml-m4-l7, capstone after ml-m6-l6, "Start your project" after that quiz. Already built in commit 8e4ba94, so no code changed.
+- 130 tests pass, lint and build pass. Not tried in a browser.
