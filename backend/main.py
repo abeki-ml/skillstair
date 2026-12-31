@@ -1218,8 +1218,8 @@ def certificate_status(db: Session, user: Profile):
     cert = db.query(Certificate).filter_by(user_id=user.id).first()
     shown = {"id": cert.id, "date": cert.issued_at.date().isoformat()} if cert else None
     if test_mode_of(user) == "complete":
-        # A sample: no row in the database and no code, so there is nothing anyone could verify
-        shown = {"id": "SAMPLE", "date": date.today().isoformat(), "sample": True}
+        # A preview of the real design: no row in the database, so the check page cannot confirm it
+        shown = {"id": "PREVIEW", "date": date.today().isoformat(), "preview": True}
     return {"checks": checks, "earned": earned, "track": track.title, "name": user.full_name, "certificate": shown}
 
 

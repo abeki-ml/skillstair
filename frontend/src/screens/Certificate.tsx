@@ -511,14 +511,14 @@ export default function Certificate() {
       {cert && (
         <>
           <div className="certificate-print rise overflow-hidden rounded-md shadow-pop ring-1 ring-night/20">
-            <CertificateSheet name={data.name} track={data.track} date={cert.date} id={cert.id} sample={cert.sample} />
+            <CertificateSheet name={data.name} track={data.track} date={cert.date} id={cert.id} />
           </div>
           <p className="-mt-2 text-center text-sm text-muted sm:hidden print:hidden">Pinch the certificate to zoom in, or turn your phone sideways.</p>
         </>
       )}
-      {cert?.sample && <p className="text-base text-muted print:hidden">This is a Test mode sample. It has no verification code, so nobody can verify it.</p>}
-      {cert?.sample && <button type="button" onClick={() => printCertificate(data.name, cert.id)} className="btn-outline print:hidden sm:self-start"><Download size={20} aria-hidden="true" />Download sample PDF</button>}
-      {cert && !cert.sample && <CertificateActions name={data.name} track={data.track} date={cert.date} id={cert.id} />}
+      {cert?.preview && <p className="text-base text-muted print:hidden">Test mode preview. It is not saved, so the check page cannot confirm it.</p>}
+      {cert?.preview && <button type="button" onClick={() => printCertificate(data.name, cert.id)} className="btn-outline print:hidden sm:self-start"><Download size={20} aria-hidden="true" />Download PDF</button>}
+      {cert && !cert.preview && <CertificateActions name={data.name} track={data.track} date={cert.date} id={cert.id} />}
 
       <section className="card print:hidden">
         <h2 className="mb-3 h3">How you earn it</h2>

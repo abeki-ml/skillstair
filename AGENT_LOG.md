@@ -1349,3 +1349,11 @@ Lesson unlocking: the server enforces the order correctly.
 - Full name cannot be changed once a certificate is issued (no database change). A wrong name must be fixed by hand in Supabase.
 - Checks: new test passes (116 pass; the same 8 older tests still fail: they expect the old empty ML track), oxlint and build pass.
 - Pushed `dev` at Faridat's request. Nothing merged or deployed by me.
+
+## Test mode certificate without the SAMPLE stamp (31 Dec 2026, asked for by Faridat)
+- The admin "Complete everything" certificate now looks exactly like a learner's, with no SAMPLE stamp. Its ID reads PREVIEW. Still nothing is saved, so the check page does not confirm it. The landing page demo keeps its SAMPLE mark.
+
+## Design rules added and design review of every page (31 Dec 2026, asked for by Faridat)
+- AGENTS.md: added the design rules (they win over older design lines).
+- Read the code of every screen against them. No screenshots, no screen changed. Suggested order: shared styles, landing, sign up, choose track, home, lesson, learn, build + project, opportunities, guide, portfolio + certificate, profile + downloads, admin.
+- No code changed, so tests were not run. Not committed.

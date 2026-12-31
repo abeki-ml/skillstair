@@ -2383,8 +2383,8 @@ def test_admin_test_mode():
     assert tess.get("/api/learn", headers=complete).json()["percent"] == 100
     assert all(p["status"] == "reviewed" for p in tess.get("/api/projects", headers=complete).json())
     status = tess.get("/api/certificate", headers=complete).json()
-    assert status["earned"] and status["certificate"]["sample"] and status["certificate"]["id"] == "SAMPLE"
-    assert tess.post("/api/certificate", headers=complete).json()["certificate"]["sample"]
+    assert status["earned"] and status["certificate"]["preview"] and status["certificate"]["id"] == "PREVIEW"
+    assert tess.post("/api/certificate", headers=complete).json()["certificate"]["preview"]
     assert tess.get("/api/verify/SAMPLE").status_code == 404
     assert tess.get("/api/portfolio", headers=complete).json()["certificate_id"] is None
 

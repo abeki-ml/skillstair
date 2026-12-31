@@ -82,6 +82,14 @@ Name: Skillstair. Logo: the building blocks in design/.
 Mobile-first (375px) and must also look good on a laptop (1280px).
 Motion: animate only transform and opacity, keep most animations under 0.6 seconds, never block reading or clicking, no video backgrounds or big animation files, and show everything with no movement when the device has "reduce motion" on.
 Names, numbers and [placeholders] in the design are examples only.
+Design rules (added 31 Dec 2026; follow them in every later task)
+"Design the UI like a senior product designer at a top company would. It must look modern, clean and professional, and never AI-generated or like a template.
+Use one accent color with neutral tones, one good font, consistent spacing, and perfect alignment. Keep every screen simple, with one clear main action.
+Do not use purple or blue gradients, glowing effects, emojis as icons, too many rounded cards, or generic marketing text.
+Use realistic content, make it work well on mobile and desktop, and include hover, loading, empty and error states.
+Before showing me, review your design critically and fix anything that looks generic, unbalanced or unfinished."
+Our identity stays: orange is the accent, navy and cream are the neutrals. Keep the logo and Steppy. Never invent learners, reviews or numbers.
+Where these rules and older lines above disagree (for example the navy gradient pictures, the button glow or matching design/), these rules win.
 Version 1 scope
 
 IN: welcome, sign up/in, choose one track, learning path, lessons (the video must be watched to the end before "Mark chapter done"), 3 projects with an AI Project Coach, opportunities (added by admin only, with a required "How you checked it" note), AI Guide that answers ONLY from our database, certificate, public portfolio + CV.
