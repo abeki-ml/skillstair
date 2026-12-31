@@ -1524,3 +1524,9 @@ Lesson unlocking: the server enforces the order correctly.
 
 ## AGENTS.md scope: Talk to a mentor (31 Dec 2026, asked for by Faridat)
 - The WhatsApp button is now in scope; other WhatsApp features stay out. Words only, so tests, lint and build were not rerun.
+
+## AI limits and doubled Coach messages (31 Dec 2026, review findings)
+- A question is now counted when it starts (the learner's message is saved first; a lock stops simultaneous requests). Steppy, Coach, voice and CV review. If our AI fails before replying, it is not counted. An abandoned or half-answered question stays counted and shows in the chat without an answer.
+- Project.tsx no longer shows Coach messages twice; Guide.tsx guards the same case.
+- ai.py, main.py, Project.tsx, Guide.tsx, test_main.py. No library or database change.
+- 152 tests pass, lint and build pass (same 500 kB warning). Not tried in a browser or with real Groq.

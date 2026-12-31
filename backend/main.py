@@ -798,9 +798,9 @@ def ask_coach(project_id: int, body: MessageIn, user: Profile = Depends(current_
 @app.post("/api/projects/{project_id}/coach/stream")
 def ask_coach_stream(project_id: int, body: MessageIn, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     project, track_title, step, text = check_coach_message(project_id, body, db, user)
-    ai.check_limit(db, user)
     messages = ai.coach_messages(db, user, project, track_title, step, text)
-    return StreamingResponse(ai.coach_stream(user.id, project.id, text, messages, SessionLocal), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+    question_id = ai.reserve_question(db, user, "coach", text, project.id)  # counted now, before the answer starts
+    return StreamingResponse(ai.coach_stream(user.id, project.id, question_id, messages, SessionLocal), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
 # ---------- Opportunities ----------
@@ -1225,8 +1225,13 @@ async def read_voice(request: Request, user: Profile = Depends(current_user)):
 @app.post("/api/guide/transcribe")
 def transcribe_voice(voice: tuple = Depends(read_voice), user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     ai.check_limit(db, user)  # no point listening if the learner cannot ask more questions this hour
-    ai.check_voice_limit(user.id)
-    return {"text": ai.transcribe(*voice)}
+    taken = ai.check_voice_limit(user.id)  # counted before the AI listens
+    try:
+        return {"text": ai.transcribe(*voice)}
+    except HTTPException as error:
+        if error.status_code != 422:  # 422 = it listened and heard no words. Anything else is our failure.
+            ai.return_place(ai.voice_times, user.id, taken)
+        raise
 
 
 # The saved Guide chat. Each answer comes with the cards of the opportunities it names (only ones still open).
@@ -1249,7 +1254,8 @@ def ask_guide(body: GuideIn, user: Profile = Depends(current_user), db: Session 
 def ask_guide_stream(body: GuideIn, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     text = check_guide_question(body, db, user)
     prep = guide_prepare(db, user, text, body.lesson_id, body.video_time)
-    return StreamingResponse(ai.guide_stream(user.id, text, prep, SessionLocal), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+    question_id = ai.reserve_question(db, user, "guide", text)  # counted now, before the answer starts
+    return StreamingResponse(ai.guide_stream(user.id, question_id, text, prep, SessionLocal), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
 # ---------- Final quiz, certificate, portfolio ----------

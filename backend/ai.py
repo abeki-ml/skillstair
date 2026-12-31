@@ -1,6 +1,7 @@
 import json
 import logging
 import re
+import threading
 from datetime import timedelta
 
 import httpx
@@ -67,6 +68,54 @@ def check_limit(db: Session, user: Profile):
         raise HTTPException(429, "You've asked lots of questions this hour. Take a short break and come back later.")
 
 
+# Only one request at a time may check a limit and take a place in it, so questions sent at the same moment cannot all slip in.
+# This works because the backend runs as ONE process (see render.yaml).
+limit_lock = threading.Lock()
+
+
+# Counts a question the moment it starts: the learner's message is saved before the AI is asked. Gives back its id.
+def reserve_question(db: Session, user: Profile, kind: str, text: str, project_id: int | None = None):
+    db.commit()  # gives the database connection back while we wait for our turn
+    with limit_lock:
+        check_limit(db, user)
+        question = ChatMessage(user_id=user.id, kind=kind, project_id=project_id, role="user", content=text)
+        db.add(question)
+        db.commit()
+    return question.id
+
+
+# Our AI failed before replying: take the question away again, so the learner is not charged for it
+def refund_question(db: Session, question_id: int):
+    db.rollback()
+    db.query(ChatMessage).filter_by(id=question_id).delete()
+    db.commit()
+
+
+# Saves the AI's answer in the learner's chat (the question is already there)
+def save_answer(db: Session, user_id: str, kind: str, reply: str, project_id: int | None = None):
+    db.add(ChatMessage(user_id=user_id, kind=kind, project_id=project_id, role="assistant", content=reply))
+    db.commit()
+
+
+# Takes one place in an hourly limit that is kept in memory. Gives back the time, so the place can be returned.
+def take_place(times: dict, user_id: str, limit: int, message: str):
+    with limit_lock:
+        since = now() - timedelta(hours=1)
+        recent = [t for t in times.get(user_id, []) if t > since]
+        if len(recent) >= limit:
+            raise HTTPException(429, message)
+        taken = now()
+        times[user_id] = recent + [taken]
+    return taken
+
+
+# Gives a place back (our AI failed before replying)
+def return_place(times: dict, user_id: str, taken):
+    with limit_lock:
+        if taken in times.get(user_id, []):
+            times[user_id].remove(taken)
+
+
 # ONE connection pool for every Groq call (it is made once and reused, so each question skips the new-connection and handshake time)
 groq_client = httpx.Client(timeout=httpx.Timeout(30, connect=5), limits=httpx.Limits(max_keepalive_connections=5, keepalive_expiry=60))
 
@@ -112,11 +161,7 @@ def looks_like_audio(audio: bytes, kind: str):
 
 # Stops a learner from sending too many recordings in one hour
 def check_voice_limit(user_id: str):
-    since = now() - timedelta(hours=1)
-    recent = [t for t in voice_times.get(user_id, []) if t > since]
-    if len(recent) >= settings.voice_limit_per_hour:
-        raise HTTPException(429, "You've sent lots of voice notes this hour. You can still type your question.")
-    voice_times[user_id] = recent + [now()]
+    return take_place(voice_times, user_id, settings.voice_limit_per_hour, "You've sent lots of voice notes this hour. You can still type your question.")
 
 
 # Turns a recording into text with Groq's Whisper model. The audio is only passed on: never saved, never written to the log.
@@ -213,11 +258,7 @@ def adds_facts(better: str, original: str, cv_text: str, keywords: list):
 
 # Stops a learner from asking for too many reviews in one hour
 def check_cv_limit(user_id: str):
-    since = now() - timedelta(hours=1)
-    recent = [t for t in cv_review_times.get(user_id, []) if t > since]
-    if len(recent) >= CV_REVIEWS_PER_HOUR:
-        raise HTTPException(429, "You've used all your CV reviews for this hour. Try again later.")
-    cv_review_times[user_id] = recent + [now()]
+    return take_place(cv_review_times, user_id, CV_REVIEWS_PER_HOUR, "You've used all your CV reviews for this hour. Try again later.")
 
 
 # Asks the AI about the wording of a CV (and the advert's keywords). Nothing is saved or logged.
@@ -233,18 +274,22 @@ def review_cv(user_id: str, cv: dict, advert: str):
         raise HTTPException(400, "Write a summary or what you did first, then the AI can review your wording.")
     if not ai_ready():
         raise HTTPException(503, "The AI review isn't available right now.")
-    check_cv_limit(user_id)
+    taken = check_cv_limit(user_id)
 
     question = {"writing": [{"id": n, "text": without_personal(box["text"], name)} for n, box in enumerate(boxes)],
                 "other_cv_facts": [without_personal(fact, name) for fact in facts],
                 "job_advert": without_personal(advert, name)}
-    content = ask_groq([{"role": "system", "content": CV_RULES}, {"role": "user", "content": json.dumps(question, ensure_ascii=False)}])["content"] or ""
     try:
-        answer = json.loads(content[content.index("{"):content.rindex("}") + 1])
-        found, asked = list(answer.get("suggestions") or []), list(answer.get("keywords") or [])
-    except (ValueError, TypeError, AttributeError):
-        log.warning("The CV review answer was not the JSON we asked for")  # the answer itself is never logged
-        raise HTTPException(503, CV_AI_FAILED)
+        content = ask_groq([{"role": "system", "content": CV_RULES}, {"role": "user", "content": json.dumps(question, ensure_ascii=False)}])["content"] or ""
+        try:
+            answer = json.loads(content[content.index("{"):content.rindex("}") + 1])
+            found, asked = list(answer.get("suggestions") or []), list(answer.get("keywords") or [])
+        except (ValueError, TypeError, AttributeError):
+            log.warning("The CV review answer was not the JSON we asked for")  # the answer itself is never logged
+            raise HTTPException(503, CV_AI_FAILED)
+    except Exception:
+        return_place(cv_review_times, user_id, taken)  # the learner got no review, so it is not counted
+        raise
 
     # Everything on the CV except the contact details, to see what the learner already mentions
     cv_text = " \n ".join([box["text"] for box in boxes] + facts + [entry["organisation"] for entry in cv["experience"]] + [cv["nysc"]])
@@ -288,18 +333,18 @@ def coach_messages(db: Session, user: Profile, project: Project, track_title: st
     return messages + [{"role": m.role, "content": m.content} for m in reversed(history)] + [{"role": "user", "content": text}]
 
 
-# Saves the learner's message and the coach's answer in this project's chat
-def save_coach_chat(db: Session, user_id: str, project_id: int, text: str, reply: str):
-    for role, content in (("user", text), ("assistant", reply)):
-        db.add(ChatMessage(user_id=user_id, kind="coach", project_id=project_id, role=role, content=content))
-    db.commit()
-
-
 # Answers one learner message for a project in one piece (no streaming) and saves the chat
 def coach(db: Session, user: Profile, project: Project, track_title: str, step: int, text: str):
-    check_limit(db, user)
-    reply = ask_groq(coach_messages(db, user, project, track_title, step, text))["content"]
-    save_coach_chat(db, user.id, project.id, text, reply)
+    messages = coach_messages(db, user, project, track_title, step, text)
+    question_id = reserve_question(db, user, "coach", text, project.id)
+    try:
+        reply = ask_groq(messages)["content"]
+        if not (reply or "").strip():
+            raise HTTPException(503, CUT_OFF)
+    except Exception:
+        refund_question(db, question_id)
+        raise
+    save_answer(db, user.id, "coach", reply, project.id)
     return reply
 
 
@@ -390,20 +435,22 @@ def cards_for(reply: str, opportunities: list):
     return [o for o in opportunities if o["title"].lower() in lowered]
 
 
-# Saves the question and the answer in the learner's Guide chat
-def save_guide_chat(db: Session, user_id: str, text: str, reply: str):
-    for role, content in (("user", text), ("assistant", reply)):
-        db.add(ChatMessage(user_id=user_id, kind="guide", role=role, content=content))
-    db.commit()
-
-
 FAILED_REPLY = "Sorry, I could not find an answer. Please try asking in a different way."
 
 
 # Answers one learner message in one piece (no streaming). "prep" comes from guide_prepare in main.py.
 def guide(db: Session, user: Profile, text: str, prep: dict):
-    reply = clean_reply(ask_groq(guide_messages(prep["context"], prep["history"], text))["content"] or "").strip() or FAILED_REPLY
-    save_guide_chat(db, user.id, text, reply)
+    question_id = reserve_question(db, user, "guide", text)
+    try:
+        reply = clean_reply(ask_groq(guide_messages(prep["context"], prep["history"], text))["content"] or "").strip()
+    except Exception:
+        refund_question(db, question_id)
+        raise
+    if reply:
+        save_answer(db, user.id, "guide", reply)
+    else:  # an empty answer is our failure: nothing is kept or counted
+        refund_question(db, question_id)
+        reply = FAILED_REPLY
     return {"reply": reply, "cards": cards_for(reply, prep["opportunities"])}
 
 
@@ -457,31 +504,41 @@ def sse(event: dict):
 
 
 # Streams the Project Coach's answer as events: {"t": text} pieces, then {"done": true} (or {"error": "..."}).
-# The chat is saved only when the whole answer arrived. It opens its own database session, like the Guide.
-def coach_stream(user_id: str, project_id: int, text: str, messages: list, open_session):
+# The answer is saved only when it arrived whole. The question was counted already; it is given back only when nothing arrived.
+# It opens its own database session, like the Guide.
+def coach_stream(user_id: str, project_id: int, question_id: int, messages: list, open_session):
     reply = ""
     try:
         for piece in stream_groq(messages, whole_only=True):
             reply += piece
             yield sse({"t": piece})
-    except HTTPException as error:
+    except Exception as error:  # a learner who leaves is not an Exception here, so they are still counted
+        if not reply:
+            with open_session() as db:
+                refund_question(db, question_id)
+        if not isinstance(error, HTTPException):
+            raise
         yield sse({"error": error.detail})
         return
     if not reply.strip():
+        with open_session() as db:
+            refund_question(db, question_id)
         yield sse({"error": CUT_OFF})
         return
     with open_session() as db:
-        save_coach_chat(db, user_id, project_id, text, reply)
+        save_answer(db, user_id, "coach", reply, project_id)
     yield sse({"done": True})
 
 
 # Streams the Guide's answer as events: {"t": text} pieces, then {"done": true, "cards": [...]} (or {"error": "..."}).
 # It opens its own database session at the end, because the request's session may be closed by then.
-def guide_stream(user_id: str, text: str, prep: dict, open_session):
+def guide_stream(user_id: str, question_id: int, text: str, prep: dict, open_session):
     cleaner = LinkFilter()
     reply = ""
+    arrived = False  # has the AI sent anything yet?
     try:
         for piece in stream_groq(guide_messages(prep["context"], prep["history"], text)):
+            arrived = True
             ready = cleaner.feed(piece)
             if ready:
                 reply += ready
@@ -490,12 +547,20 @@ def guide_stream(user_id: str, text: str, prep: dict, open_session):
         if ready:
             reply += ready
             yield sse({"t": ready})
-    except HTTPException as error:
+    except Exception as error:  # a learner who leaves is not an Exception here, so they are still counted
+        if not arrived:
+            with open_session() as db:
+                refund_question(db, question_id)
+        if not isinstance(error, HTTPException):
+            raise
         yield sse({"error": error.detail})
         return
+    with open_session() as db:
+        if reply.strip():
+            save_answer(db, user_id, "guide", reply.strip())
+        else:  # an empty answer is our failure: nothing is kept or counted
+            refund_question(db, question_id)
     if not reply.strip():
         reply = FAILED_REPLY
         yield sse({"t": reply})
-    with open_session() as db:
-        save_guide_chat(db, user_id, text, reply.strip())
     yield sse({"done": True, "cards": cards_for(reply, prep["opportunities"])})

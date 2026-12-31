@@ -279,9 +279,12 @@ function GuideChat({ variant, lessonId, prefill, onJump }: { variant: 'page' | '
     setPending({ id, question: clean, text: '', note })
     try {
       const result = await askGuide(clean, lessonId, (piece) => setPending((p) => (p ? { ...p, text: p.text + piece } : p)), lessonId ? momentOf(clean) : null)
-      changeAll('/api/guide', (list) => {
-        if (note) voiceNotes.set(`${note.owner}:${(list as Row[]).length}`, note)
-        return [...(list as Row[]), { role: 'user', content: clean, mine: id }, { role: 'assistant', content: result.reply, cards: result.cards, mine: id }]
+      changeAll('/api/guide', (saved) => {
+        // The server saves a question as soon as it starts, so a fresh list may hold it already: don't show it twice
+        const last = (saved as Row[]).at(-1)
+        const list = last?.role === 'user' && last.content === clean ? (saved as Row[]).slice(0, -1) : (saved as Row[])
+        if (note) voiceNotes.set(`${note.owner}:${list.length}`, note)
+        return [...list, { role: 'user', content: clean, mine: id }, { role: 'assistant', content: result.reply, cards: result.cards, mine: id }]
       })
       if (note && unsent === note) unsent = null
     } catch (err) {

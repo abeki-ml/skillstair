@@ -1,4 +1,5 @@
 import io
+import json
 import os
 import tempfile
 from pathlib import Path
@@ -18,7 +19,7 @@ from PIL import Image  # noqa: E402
 from sqlalchemy import inspect, text  # noqa: E402
 
 from database import Chapter, ChapterProgress, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, SessionLocal, Track, TrackInterest, clear_static, create_tables, engine, get_db, tables_to_make  # noqa: E402
-from fastapi import Depends  # noqa: E402
+from fastapi import Depends, HTTPException  # noqa: E402
 from main import app, current_user  # noqa: E402
 import main  # noqa: E402
 from seed import save_quiz, seed as seed_content, upsert  # noqa: E402
@@ -728,12 +729,13 @@ def test_coach_stream(monkeypatch):
         assert ask("Help me") == [{"t": "Which column "}, {"error": ai.CUT_OFF}]
     fake_groq(["data: [DONE]"])
     assert ask("Help me") == [{"error": ai.CUT_OFF}]
-    assert lola.get(f"/api/projects/{pid}").json()["messages"] == []
+    # The two answers that had started are counted (question kept, half answer not); the empty one is not
+    assert [m["role"] for m in lola.get(f"/api/projects/{pid}").json()["messages"]] == ["user", "user"]
 
     fake_groq([half, 'data: {"choices": [{"delta": {"content": "first?"}}]}', "data: [DONE]"])
     assert ask("Help me") == [{"t": "Which column "}, {"t": "first?"}, {"done": True}]
     saved = lola.get(f"/api/projects/{pid}").json()["messages"]
-    assert [(m["role"], m["content"]) for m in saved] == [("user", "Help me"), ("assistant", "Which column first?")]
+    assert [(m["role"], m["content"]) for m in saved[2:]] == [("user", "Help me"), ("assistant", "Which column first?")]
 
     assert lola.post(path, json={"message": " "}).status_code == 400
     monkeypatch.setattr(ai.settings, "ai_limit_per_hour", 1)
@@ -2860,8 +2862,10 @@ def test_cv_review_limit_and_ai_problems(monkeypatch):
     client = login_as("cv-review-limit")
     first = client.post("/api/cv/review", json=review_body()).json()
     assert first["ai_problem"] == ai.CV_AI_FAILED and first["checks"]
+    fake_review(monkeypatch, '{"suggestions": [], "keywords": []}')  # the failed one was not counted
+    assert client.post("/api/cv/review", json=review_body()).json()["ai_problem"] == ""
     second = client.post("/api/cv/review", json=review_body()).json()
-    assert "for this hour" in second["ai_problem"] and second["checks"] and len(sent) == 1
+    assert "for this hour" in second["ai_problem"] and second["checks"] and len(sent) == 1  # "sent" is the first, failed one
     monkeypatch.setattr(ai.settings, "groq_api_key", "")
     assert client.post("/api/cv/review", json=review_body()).json()["ai_problem"] == "The AI review isn't available right now."
     logout()
@@ -3063,3 +3067,107 @@ def test_mentor_link(monkeypatch):
     monkeypatch.setattr(main.settings, "mentor_whatsapp_number", "")
     assert mina.get("/api/mentor").json() == {}
     logout()
+
+
+# ---------- AI limits: a question counts when it starts ----------
+
+
+# How many questions this learner has been charged for
+def charged(user_id):
+    from database import ChatMessage
+    with SessionLocal() as db:
+        return db.query(ChatMessage).filter_by(user_id=user_id, role="user").count()
+
+
+# A question whose answer the learner never waited for still counts (Steppy and the Coach)
+def test_abandoned_questions_count(monkeypatch):
+    import ai
+    monkeypatch.setattr(ai, "stream_groq", lambda messages, whole_only=False: iter(["Hello ", "there "]))
+    monkeypatch.setattr(ai.settings, "ai_limit_per_hour", 2)
+    finish_up_to("leaver", "ml-m3-l6")
+    with SessionLocal() as db:
+        user = db.get(Profile, "leaver")
+        project = db.query(Project).filter_by(track_id="machine-learning").first()
+        first = ai.reserve_question(db, user, "guide", "one")
+        stream = ai.guide_stream("leaver", first, "one", {"context": "", "history": [], "opportunities": []}, SessionLocal)
+        next(stream)
+        stream.close()  # left in the middle of the answer
+        second = ai.reserve_question(db, user, "coach", "two", project.id)
+        ai.coach_stream("leaver", project.id, second, [], SessionLocal).close()  # left before it began
+        with pytest.raises(Exception) as caught:
+            ai.reserve_question(db, user, "guide", "three")
+        assert caught.value.status_code == 429
+    assert charged("leaver") == 2
+
+
+# Questions sent at the same moment cannot all get past the limit
+def test_simultaneous_requests_respect_the_limits(monkeypatch):
+    import ai
+    from concurrent.futures import ThreadPoolExecutor
+    monkeypatch.setattr(ai.settings, "ai_limit_per_hour", 2)
+    with SessionLocal() as db:
+        db.add(Profile(id="burst", full_name="Burst"))
+        db.commit()
+
+    # One request, with its own database session like a real one: 1 = it got a place, 0 = it was refused
+    def one_request(number):
+        with SessionLocal() as db:
+            try:
+                ai.reserve_question(db, db.get(Profile, "burst"), "guide", str(number))
+                ai.take_place(ai.voice_times, "burst", 2, "no")
+                return 1
+            except HTTPException:
+                return 0
+
+    ai.voice_times.pop("burst", None)
+    with ThreadPoolExecutor(8) as pool:
+        assert sum(pool.map(one_request, range(8))) == 2
+    assert charged("burst") == 2 and len(ai.voice_times["burst"]) == 2
+
+
+# If our AI fails before replying, nothing is charged: Steppy, the Coach and voice notes, streamed or not
+def test_ai_failures_are_not_charged(monkeypatch):
+    import ai, httpx
+    monkeypatch.setattr(ai.settings, "groq_api_key", "x")
+    monkeypatch.setattr(ai.settings, "groq_model", "m")
+    monkeypatch.setattr(ai.settings, "groq_whisper_model", "w")
+    down = lambda *a, **k: (_ for _ in ()).throw(httpx.ConnectError("down"))
+    monkeypatch.setattr(ai.groq_client, "post", down)
+    monkeypatch.setattr(ai.groq_client, "stream", down)
+    finish_up_to("unlucky", "ml-m3-l6")
+    learner = login_as("unlucky")
+    pid = learner.get("/api/projects").json()[0]["id"]
+    for path in ("/api/guide", "/api/guide/stream", f"/api/projects/{pid}/coach", f"/api/projects/{pid}/coach/stream"):
+        response = learner.post(path, json={"message": "hi"})
+        assert "could not reach" in response.text
+        assert charged("unlucky") == 0
+    ai.voice_times.clear()
+    learner.post("/api/guide/transcribe", content=b"\x1aE\xdf\xa3sound", headers={"Content-Type": "audio/webm"})
+    assert ai.voice_times["unlucky"] == []
+    logout()
+
+
+# The coach chat on the project page never shows a message twice, before or after the server's list catches up
+def test_coach_chat_shows_each_message_once(tmp_path):
+    import shutil, subprocess
+    if not shutil.which("node") or not (Path(__file__).parent.parent / "frontend" / "node_modules").exists():
+        pytest.skip("needs node and the frontend's packages")
+    source = (Path(__file__).parent.parent / "frontend" / "src" / "screens" / "Project.tsx").read_text(encoding="utf-8")
+    start = source.index("function chatToShow(")
+    function = source[start:source.index("\n}\n", start) + 3]
+    script = tmp_path / "chat.ts"
+    script.write_text(function + """
+const q = { role: 'user', content: 'q' }, a = { role: 'assistant', content: 'a' }
+console.log(JSON.stringify([
+  chatToShow([], [q, a], null),          // answered, the server's list is still old
+  chatToShow([q, a], [q, a], null),      // a milestone was saved and the list came back with the chat in it
+  chatToShow([q], [], { before: [], question: 'q', reply: 'a' }), // refreshed while the answer was arriving
+  chatToShow([q], [q, a], null),         // a list fetched in the middle of the answer
+].map((list) => list.map((m) => m.content).join())))
+""", encoding="utf-8")
+    # Vite (already in the frontend) turns the TypeScript into JavaScript, then node runs it
+    convert = "import{readFileSync}from'fs';import{transformWithOxc}from'vite';console.log((await transformWithOxc(readFileSync(process.argv[1],'utf8'),'chat.ts')).code)"
+    frontend = Path(__file__).parent.parent / "frontend"
+    code = subprocess.run(["node", "--input-type=module", "-e", convert, str(script)], cwd=frontend, capture_output=True, text=True, check=True).stdout
+    result = subprocess.run(["node", "--input-type=module", "-e", code], capture_output=True, text=True, check=True)
+    assert json.loads(result.stdout) == ["q,a"] * 4

@@ -5,28 +5,33 @@ import { askCoach, hot, send, useGet, type Row } from '../api'
 import { Steppy } from '../components/Steppy'
 import { LoadError } from './Welcome'
 
+// Which coach messages to show. The server's list and our own copy of it are never added together, so nothing shows twice.
+function chatToShow(saved: Row[], answered: Row[], pending: { before: Row[]; question: string; reply: string } | null): Row[] {
+  if (pending) return [...pending.before, { role: 'user', content: pending.question }, ...(pending.reply ? [{ role: 'assistant', content: pending.reply }] : [])]
+  return saved.length >= answered.length ? saved : answered
+}
+
 // Project: brief, milestones (with your work) and the AI Project Coach
 export default function Project() {
   const { id } = useParams()
   const { data: project, error, reload } = useGet(`/api/projects/${id}`)
-  const [chat, setChat] = useState<Row[]>([])
+  const [chat, setChat] = useState<Row[]>([]) // the whole chat as it was after the last answer
   const [text, setText] = useState('')
   const [work, setWork] = useState('')
   const [problem, setProblem] = useState('')
-  const [pending, setPending] = useState<{ question: string; reply: string } | null>(null) // the message being answered now
+  const [pending, setPending] = useState<{ before: Row[]; question: string; reply: string } | null>(null) // the message being answered now
   const busy = pending !== null
   const [saving, setSaving] = useState(false)
   // The coach's chat box scrolls to the newest message (only the box moves, not the page)
   const box = useRef<HTMLDivElement>(null)
-  const count = (project?.messages.length ?? 0) + chat.length
+  const messages = chatToShow(project?.messages ?? [], chat, pending)
+  const count = messages.length
   useEffect(() => {
     if (box.current) box.current.scrollTop = box.current.scrollHeight
   }, [count, pending])
 
   if (error) return <div className="page-narrow"><LoadError text={error} retry={reload} /><Link to="/build" className="link">Back to Build</Link></div>
   if (!project) return <div className="flex flex-col gap-3" role="status" aria-label="Getting things ready..."><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
-  // The saved chat, plus the message being answered now and the words that have arrived so far
-  const messages = [...project.messages, ...chat, ...(pending ? [{ role: 'user', content: pending.question }] : []), ...(pending?.reply ? [{ role: 'assistant', content: pending.reply }] : [])]
   const approved = project.status === 'reviewed'
   const rejected = project.status === 'rejected'
   const sent = approved || rejected || project.status === 'submitted'
@@ -54,11 +59,12 @@ export default function Project() {
     if (!text.trim() || busy) return
     const question = text
     setProblem('')
-    setPending({ question, reply: '' })
+    const before = messages
+    setPending({ before, question, reply: '' })
     setText('')
     try {
       const reply = await askCoach(id!, question, (piece) => setPending((p) => (p ? { ...p, reply: p.reply + piece } : p)))
-      setChat([...chat, { role: 'user', content: question }, { role: 'assistant', content: reply }])
+      setChat([...before, { role: 'user', content: question }, { role: 'assistant', content: reply }])
     } catch (err) {
       setProblem((err as Error).message)
       setText(question)
