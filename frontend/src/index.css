@@ -439,15 +439,70 @@ body {
 
 /* ===== Somebody's public portfolio website (Portfolio.tsx) =====
    ONE typeface (Inter) in FOUR sizes: .site-hero (the name on the home page), .site-title (page titles and main sections), .site-sub (headings inside a page), and 16px for everything else.
+   Small labels (.site-label: tools, dates, kickers) are 13px capitals, and project numbers are 13px monospace.
    SPACE: only 8, 16, 24, 40, 64 and 96px (Tailwind 2, 4, 6, 10, 16, 24). Pictures have square corners. The one accent is Burnt Orange: links, the main button, the line under the open page.
+   COLOUR: the bands of a page take turns, white then warm off-white, and every page ends in deep navy.
    The layout follows the width of the website itself (@2xl = 672px, @4xl = 896px), not of the window, so the preview in the builder is laid out like the real thing. */
 @layer components {
   .site {
+    --site-white: #ffffff;
+    --site-warm: #faf9f7;
+    background-color: var(--site-white);
     container-type: inline-size;
     width: 100%;
     font-size: 1rem;
     line-height: 1.6;
     overflow-wrap: break-word;
+  }
+  :root.dark .site {
+    --site-white: var(--color-page);
+    --site-warm: #111a30;
+  }
+  .site-top,
+  .site-band {
+    background-color: var(--site-white);
+  }
+  .site-band:nth-child(even) {
+    background-color: var(--site-warm);
+  }
+  .site-band + .site-band {
+    border-top: 1px solid var(--color-line);
+  }
+  /* On a short page the last band fills the space above the navy */
+  .site main > .site-band:last-of-type {
+    flex-grow: 1;
+  }
+  /* The navy end of every page. It only changes the colour names, so links, labels and buttons inside turn light by themselves. */
+  .site-navy {
+    --color-ink: #ffffff;
+    --color-muted: #cbd2e0;
+    --color-link: #ffffff;
+    --color-link-dark: #cbd2e0;
+    --color-line: #2b3658;
+    --color-line-dark: #7c88a8;
+    --color-card: transparent;
+    --color-pale: #1a2547;
+    --color-soft: #26314f;
+    --color-danger-text: #fda29b;
+    background-color: var(--color-night);
+    color: var(--color-ink);
+    border-top: 1px solid var(--color-line);
+  }
+  /* A small label: tools, dates, the line above a heading */
+  .site-label {
+    @apply text-[13px] leading-[1.6] font-semibold tracking-[0.08em] text-muted uppercase;
+  }
+  .site-number {
+    @apply shrink-0 font-mono text-[13px] text-muted;
+  }
+  /* The short accent line under a heading */
+  .site-rule::after {
+    content: '';
+    display: block;
+    width: 40px;
+    height: 2px;
+    margin-top: 16px;
+    background-color: var(--color-brand);
   }
   .site-wrap {
     @apply mx-auto w-full max-w-6xl px-6 @4xl:px-10;

@@ -1568,3 +1568,11 @@ Lesson unlocking: the server enforces the order correctly.
 - Portfolio.tsx, index.css, CODE_GUIDE.md. No backend, database or library change.
 - 153 tests pass, lint and build pass (same 500 kB warning). Headless Chrome with fake TEST data (360, 390, 768, 1440px): no page errors, nothing overflowing, at most 70 letters on a line. No screenshots (as asked); not looked at by eye, not tried on a real phone.
 - Seen once with three test browsers at the same time: the temporary test database ran out of connections. No route keeps a connection when called alone. Cause not found.
+
+## Public portfolio: more visual character (31 Dec 2026, asked for by Faridat)
+- Bands take turns white and #FAF9F7 on every page (pure white was asked for here, unlike the rest of the app). Contact band and footer are deep navy. Dark mode has its own two shades.
+- Project numbers 01, 02, 03 in monospace, small capital labels (tools, dates, counts, "Based in"), a short accent line under headings.
+- Project pages: picture above the title, full column width, 16:10, cut at the bottom if taller; a click opens the whole picture.
+- Contact band shows email and phone (mailto:, tel:), LinkedIn, GitHub and Download CV. WhatsApp and other links stay on the Contact page. The city moved from its own row to the label above "About me".
+- Portfolio.tsx, PortfolioForm.tsx (rounded preview corners), index.css, CODE_GUIDE.md. No backend, database or library change.
+- 153 tests pass, lint and build pass (same 500 kB warning). Headless Chrome with fake TEST data (390 and 1440px light, 768px dark), website and step 7 preview: no page errors, nothing overflowing, all text at least 4.5:1. No screenshots (as asked); not looked at by eye, not tried on a real phone.

@@ -551,7 +551,7 @@ function Form({ user, info, start, unsaved, offline }: { user: string; info: Row
                 <button type="button" onClick={() => setAttempt(attempt + 1)} className="btn-outline w-auto px-5">Try again</button>
               </div>
             ) : preview ? (
-              <div className="rounded-3xl border border-line-dark bg-page"><Site page={preview} link={address} preview /></div>
+              <div className="overflow-clip rounded-3xl border border-line-dark"><Site page={preview} link={address} preview /></div>
             ) : (
               <div className="overflow-hidden rounded-3xl border border-line-dark bg-page"><SiteLoading /></div>
             )}
