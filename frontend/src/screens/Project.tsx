@@ -147,7 +147,7 @@ export default function Project() {
             <div className="flex flex-col items-center gap-2 py-2 text-center">
               <Steppy mood="think" size={104} />
               <p className="text-base text-muted">Nothing to review yet. Ask the coach for a hint, or paste your work and we'll look at it together.</p>
-              <button type="button" onClick={() => { setText('Can I have a hint for my current milestone?'); document.getElementById('coach')?.focus() }} className="btn-outline w-auto px-6">Ask for a hint</button>
+              <button type="button" onClick={() => { setText('Can I have a hint for my current milestone?'); document.getElementById('coach')?.focus() }} className="btn-outline mt-2 w-auto px-6">Ask for a hint</button>
             </div>
           )}
           <div ref={box} className="flex max-h-96 flex-col gap-3 overflow-y-auto" aria-live="polite" aria-busy={busy}>
@@ -159,7 +159,7 @@ export default function Project() {
           {problem && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{problem}</p>}
           <form onSubmit={ask} className="flex gap-3">
             <label htmlFor="coach" className="sr-only">Message the Project Coach</label>
-            <input id="coach" value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask the coach or paste your work" className="input flex-1 rounded-2xl" />
+            <input id="coach" value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask or paste your work" className="input flex-1 rounded-2xl" />
             <button type="submit" disabled={busy} aria-label="Send" className="flex size-13 shrink-0 items-center justify-center rounded-2xl bg-brand text-white hover:bg-brand-dark disabled:opacity-50">
               <ArrowRight size={22} aria-hidden="true" />
             </button>

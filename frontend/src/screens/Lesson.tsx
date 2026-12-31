@@ -459,8 +459,8 @@ function splitSteps(text: string): { intro: string; steps: string[]; after: stri
 
 // Shows one line of practice text: web links become real links (new tab) and code-like words get a code look.
 function PracticeLine({ text }: { text: string }) {
-  // links first, then `backticks`, file names, calls like sum(prices) or np.array([1, 2]), and words like np.array
-  const pattern = /(https?:\/\/[^\s]+|`[^`]+`|[\w-]+\.(?:ipynb|csv|py)\b|[A-Za-z_][\w.]*\(.*?\)(?=[\s,.;:]|$)|[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+)/g
+  // links first, then `backticks`, file names, table columns like df["price"].sum(), calls like sum(prices) or np.array([1, 2]), and words like np.array
+  const pattern = /(https?:\/\/[^\s]+|`[^`]+`|[\w-]+\.(?:ipynb|csv|py)\b|[A-Za-z_]\w*\[+"[^\]]+\]+(?:\.\w+(?:\([^)]*\))?)*|[A-Za-z_][\w.]*\(.*?\)(?=[\s,.;:]|$)|[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+)/g
   const parts = text.split(pattern)
   return (
     <>
@@ -471,7 +471,7 @@ function PracticeLine({ text }: { text: string }) {
           const link = part.replace(/[.,;:!?)]+$/, '')
           return (
             <span key={i}>
-              <a href={link} target="_blank" rel="noopener noreferrer" className="break-all font-semibold text-link underline">{link}</a>
+              <a href={link} target="_blank" rel="noopener noreferrer" className="[overflow-wrap:anywhere] font-semibold text-link underline">{link}</a>
               {part.slice(link.length)}
             </span>
           )
@@ -1023,7 +1023,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
 
       {hasQuiz && !unlocked && <p className="rounded-2xl bg-pale p-4 text-base text-muted">The quick check opens here when the video ends.</p>}
 
-      {hasQuiz && passed && checked && !calm && <Confetti key={misses} count={36} />}
+      {hasQuiz && passed && right >= need && checked && !calm && <Confetti key={misses} count={36} />}
       {hasQuiz && unlocked && (
         <section className="card flex flex-col gap-6" aria-label="Quick check">
           <div className="flex items-center gap-3">
@@ -1035,11 +1035,11 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
           </div>
           {reviewing && (
             <div ref={banner} key={passed ? 'passed' : misses} role="status" className={`flex items-center gap-3 rounded-xl p-4 ${passed ? 'bg-sky text-accent-text' : `${checked ? 'shake ' : ''}bg-danger-tint text-danger-text`}`}>
-              <Steppy mood={passed ? 'celebrate' : 'encourage'} size={88} decorative />
+              <Steppy mood={passed && right >= need ? 'celebrate' : 'encourage'} size={88} decorative />
               <div className="flex flex-col gap-1 text-base font-semibold">
                 <span className="flex items-center gap-2">
                   {passed && <Padlock size={28} />}
-                  <span>You got {right} of {total}. {passed ? (lesson.project?.needed ? 'You passed! Now build your project. Send it to open the next lesson.' : 'You passed! The next lesson is open.') : `Not yet. You need ${need} right to pass. Read the answers, then have another go.`}</span>
+                  <span>You got {right} of {total}. {passed && right < need ? 'You passed this quick check before, so it still counts.' : passed ? (lesson.project?.needed ? 'You passed! Now build your project. Send it to open the next lesson.' : 'You passed! The next lesson is open.') : `Not yet. You need ${need} right to pass. Read the answers, then have another go.`}</span>
                 </span>
                 {!passed && <span className="h2">So close! Have another go. You've got this.</span>}
               </div>
@@ -1047,7 +1047,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
           )}
           {questions.map((q, n) => (
             <fieldset key={q.id} className="flex flex-col gap-2.5">
-              <legend className="mb-1 font-heading text-base leading-snug font-semibold"><span className="mr-2 text-link">{n + 1}.</span>{q.question}</legend>
+              <legend className="mb-2.5 font-heading text-base leading-snug font-semibold"><span className="mr-2 text-link">{n + 1}.</span>{q.question}</legend>
               {q.options.map((option: string, i: number) => {
                 const picked = reviewing ? q.chosen === i : answers[q.id] === i
                 const base = 'flex min-h-12 items-center gap-3 rounded-2xl border-2 px-4 py-2 text-base'

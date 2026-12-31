@@ -369,7 +369,7 @@ function GuideChat({ variant, lessonId, prefill, onJump }: { variant: 'page' | '
 
       <div className={`group/ask ${variant === 'panel' ? 'border-t border-line bg-card p-3' : 'sticky -bottom-21 z-10 flex flex-col gap-3 rounded-3xl border border-line bg-card p-3 lg:-bottom-16'}`}>
         {problem && <p role="alert" className="mb-2 rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{problem}</p>}
-        <div className="mb-2.5 flex gap-2 overflow-x-auto pb-1 max-sm:group-focus-within/ask:hidden sm:flex-wrap" role="group" aria-label="Starter questions">
+        <div className="mb-2.5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] max-sm:group-focus-within/ask:hidden sm:flex-wrap" role="group" aria-label="Starter questions">
           {chips.map((c) => (
             <button key={c.text} type="button" onClick={() => pick(c)} disabled={busy} className="min-h-11 shrink-0 rounded-full border border-line-dark bg-card px-4 text-sm font-semibold hover:bg-pale disabled:opacity-50">{c.text}</button>
           ))}
@@ -393,7 +393,7 @@ function GuideChat({ variant, lessonId, prefill, onJump }: { variant: 'page' | '
             <label htmlFor={`ask-${variant}`} className="sr-only">Ask Steppy</label>
             <textarea ref={box} id={`ask-${variant}`} value={text} rows={text.includes('\n') ? 4 : 1} maxLength={6000} onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(text) } }}
-              placeholder="Ask about a lesson, your code, or opportunities..." className="input max-h-48 min-h-13 flex-1 resize-none rounded-2xl" />
+              placeholder="Type your question" className="input max-h-48 min-h-13 flex-1 resize-none py-3 rounded-2xl" />
             <button ref={mic} type="button" onClick={recorder.start} disabled={busy || recorder.state === 'asking'} aria-label="Record a voice note" aria-describedby={`voice-note-${variant}`}
               className="flex size-13 shrink-0 items-center justify-center rounded-2xl border border-line-dark bg-card hover:bg-pale disabled:opacity-50">
               <Mic size={22} aria-hidden="true" />

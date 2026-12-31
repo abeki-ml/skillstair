@@ -401,7 +401,7 @@ function CertificateActions({ name, track, date, id }: { name: string; track: st
         <a href={linkedinAddress(track, date, id, verifyUrl)} target="_blank" rel="noopener noreferrer" className="btn-outline"><ExternalLink size={20} aria-hidden="true" />Add to LinkedIn</a>
       </div>
       <p role="status" className="min-h-6 text-sm text-muted">{note || 'In the window that opens, choose "Save as PDF". The file is sharp at any size.'}</p>
-      <p className="text-base leading-normal text-muted">Anyone can check this certificate is real: <a href={verifyUrl} className="link break-all">{verifyUrl}</a></p>
+      <p className="text-base leading-normal text-muted">Anyone can check this certificate is real: <a href={verifyUrl} className="link [overflow-wrap:anywhere]">{verifyUrl}</a></p>
     </div>
   )
 }
@@ -423,7 +423,7 @@ export default function Certificate() {
         <section role="alert" className="card flex flex-col items-start gap-3">
           <span className="flex size-12 items-center justify-center rounded-full bg-danger-tint text-danger-text"><ShieldAlert size={24} aria-hidden="true" /></span>
           <h1 className="h2">We couldn't find this certificate</h1>
-          <p className="text-base leading-normal text-muted">There is no Skillstair certificate with the ID <b className="break-all text-ink">{id.toUpperCase().slice(0, 40)}</b>. Check the ID, or scan the QR code on the certificate again. A real ID looks like SKL-7K3M-9QXD-4T2P.</p>
+          <p className="text-base leading-normal text-muted">There is no Skillstair certificate with the ID <b className="[overflow-wrap:anywhere] text-ink">{id.toUpperCase().slice(0, 40)}</b>. Check the ID, or scan the QR code on the certificate again. A real ID looks like SKL-7K3M-9QXD-4T2P.</p>
           <Link to="/" className="btn-outline">Go to Skillstair</Link>
         </section>
       </div>
@@ -463,7 +463,7 @@ export default function Certificate() {
             <div><dt className="eyebrow">Awarded to</dt><dd className="font-heading text-section font-semibold">{data.name}</dd></div>
             <div><dt className="eyebrow">Track</dt><dd className="font-heading text-section font-semibold">{data.track}</dd></div>
             <div><dt className="eyebrow">Issued on</dt><dd className="text-base">{longDate(data.date)}</dd></div>
-            <div><dt className="eyebrow">Certificate ID</dt><dd className="text-base break-all">{cert.id}</dd></div>
+            <div><dt className="eyebrow">Certificate ID</dt><dd className="text-base [overflow-wrap:anywhere]">{cert.id}</dd></div>
           </dl>
           <p className="text-sm leading-normal text-muted">Skillstair checked this ID against its own records. This page only shows what is printed on the certificate.</p>
         </section>

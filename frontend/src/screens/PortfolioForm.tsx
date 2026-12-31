@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ImagePlus, Plus, Trash2 } from 'lucide-react'
+import { ChevronLeft, ImagePlus, Plus, Trash2 } from 'lucide-react'
 import { get, keepDraft, readDraft, savePortfolioDraft, saveProfile, send, uploadPortfolioPicture, userNow, type Row } from '../api'
 import { Site, SiteLoading } from './Portfolio'
 import { Avatar, LoadError } from './Welcome'
@@ -181,16 +181,16 @@ function EntryList({ section, entries, onChange, picture }: { section: Section; 
       {entries.length === 0 && <p className="text-muted">Nothing here yet.</p>}
       <ol className="flex flex-col divide-y divide-line">
         {entries.map((entry, at) => (
-          <li key={entry.id} className="flex flex-col gap-3 py-4 first:pt-0">
-            <div className={`grid gap-3 ${section.fields.length > 1 ? 'sm:grid-cols-2' : ''}`}>
+          <li key={entry.id} className={`flex gap-3 py-4 first:pt-0 last:pb-0 ${section.fields.length > 1 ? 'flex-col' : 'items-end'}`}>
+            <div className={`grid min-w-0 gap-3 ${section.fields.length > 1 ? 'sm:grid-cols-2' : 'flex-1'}`}>
               {section.fields.map((field, n) => (
                 <Box key={field.name} field={field} id={`${entry.id}-${field.name}`} value={entry[field.name]} focus={n === 0 && entry.id === added}
                   onChange={(value) => onChange(entries.map((other) => (other.id === entry.id ? { ...other, [field.name]: value } : other)))} />
               ))}
               {picture?.(entry)}
             </div>
-            <button type="button" onClick={() => remove(entry)} aria-label={`Remove ${section.one} ${at + 1}`} className="flex min-h-11 w-fit items-center gap-2 self-end rounded-xl px-3 text-sm font-semibold text-danger-text hover:bg-danger-tint">
-              <Trash2 size={18} aria-hidden="true" />Remove
+            <button type="button" onClick={() => remove(entry)} aria-label={`Remove ${section.one} ${at + 1}`} className="flex min-h-13 w-fit items-center gap-2 self-end rounded-xl px-3 text-sm font-semibold text-danger-text hover:bg-danger-tint">
+              <Trash2 size={18} aria-hidden="true" /><span className={section.fields.length > 1 ? '' : 'max-sm:hidden'}>Remove</span>
             </button>
           </li>
         ))}
@@ -384,7 +384,7 @@ function Form({ user, info, start, unsaved, offline }: { user: string; info: Row
   return (
     <div className={last ? 'page' : 'page-narrow'}>
       <header className="flex flex-col gap-2">
-        <Link to="/portfolio" className="link w-fit">Back to my portfolio</Link>
+        <Link to="/portfolio" className="link w-fit"><ChevronLeft size={18} aria-hidden="true" />Back to my portfolio</Link>
         <nav aria-label="Steps">
           <ol className="flex gap-1">
             {STEPS.map((name, at) => (

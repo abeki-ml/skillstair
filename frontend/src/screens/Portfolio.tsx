@@ -291,9 +291,9 @@ function Entries({ items }: { items: { title: string; meta: string; dates: strin
 // A list of ways to get in touch
 function Contacts({ items }: { items: { label: string; value: string; href: string }[] }) {
   return (
-    <ul className="flex flex-col gap-4">
+    <ul className="flex flex-col gap-2 @2xl:gap-3">
       {items.map((c, at) => (
-        <li key={at} className="flex flex-col @2xl:flex-row @2xl:items-center @2xl:gap-6">
+        <li key={at} className="flex flex-col items-start @2xl:flex-row @2xl:items-center @2xl:gap-6">
           <span className="site-label w-28 shrink-0">{c.label}</span>
           <a href={c.href} target={isWeb(c.href) ? '_blank' : undefined} rel="noreferrer nofollow" className="site-link min-w-0">{c.value}</a>
         </li>
@@ -689,11 +689,11 @@ function Mine() {
             <p className="text-muted [overflow-wrap:anywhere]">{page.public ? `Anyone with this link can see it: ${link}` : 'Only you can see it. Turn on the public link to share it with employers.'}</p>
           </div>
           {problem && <p role="alert" className="text-sm font-semibold text-danger-text [overflow-wrap:anywhere]">{problem}</p>}
-          <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="grid grid-cols-2 gap-3 sm:flex">
             {page.public && <button type="button" onClick={copy} className="btn-outline sm:w-auto sm:px-6"><span role="status">{copied ? 'Link copied' : 'Copy link'}</span></button>}
             {page.public && <button type="button" onClick={share} className="btn-outline sm:w-auto sm:px-6">Share</button>}
             {page.public && !page.taken_down && <Link to={link.slice(window.location.origin.length)} className="btn-outline sm:w-auto sm:px-6">View</Link>}
-            <button type="button" onClick={toggle} className="btn-outline sm:w-auto sm:px-6">{page.public ? 'Make it private' : 'Turn on public link'}</button>
+            <button type="button" onClick={toggle} className={`btn-outline ${page.public && !page.taken_down ? '' : 'col-span-2'} sm:w-auto sm:px-6`}>{page.public ? 'Make it private' : 'Turn on public link'}</button>
           </div>
       </section>
     </div>

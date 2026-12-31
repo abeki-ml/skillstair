@@ -218,6 +218,15 @@ h4,
 .h3 {
   text-wrap: balance;
 }
+/* Plus Jakarta Sans has a very narrow space: a little more keeps the words of a heading apart */
+.font-heading,
+.display,
+.heading,
+.h1,
+.h2,
+.h3 {
+  word-spacing: 0.08em;
+}
 p,
 li,
 summary {
@@ -344,6 +353,11 @@ body {
   }
   .link {
     @apply inline-flex min-h-11 items-center font-semibold text-link hover:text-link-dark;
+  }
+  /* A link inside a sentence sits on the line like the other words (the padding keeps it easy to tap without moving the lines) */
+  p > .link {
+    display: inline;
+    padding-block: 0.625rem;
   }
 
   /* Hover and press: colour changes only. A card that is a link gets a darker edge. */
@@ -553,7 +567,7 @@ body {
     max-width: 31rem;
   }
   .site-link {
-    @apply inline-flex min-h-11 max-w-full min-w-11 items-center font-semibold text-link underline decoration-1 underline-offset-4 hover:text-link-dark hover:decoration-2;
+    @apply inline-flex min-h-11 max-w-full min-w-11 items-center py-2 @2xl:py-0 font-semibold text-link underline decoration-1 underline-offset-4 hover:text-link-dark hover:decoration-2;
     overflow-wrap: anywhere; /* a very long email address wraps on a phone */
   }
   .site :is(.btn-main, .btn-outline) {

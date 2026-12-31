@@ -153,7 +153,7 @@ export default function Downloads() {
           <Steppy mood="sleepy" size={128} />
           <h2 className="h3 flex items-center gap-2"><DownloadIcon size={20} aria-hidden="true" />Nothing saved yet</h2>
           <p className="max-w-sm text-base text-muted">Download a lesson to watch it offline. Open a lesson and tap <b>Download for offline</b>. Then you can watch it with no internet.</p>
-          <Link to="/learn" className="btn-main w-auto px-6">Go to my lessons</Link>
+          <Link to="/learn" className="btn-main mt-2 w-auto px-6">Go to my lessons</Link>
         </div>
       ) : (
         <ul className="flex flex-col gap-3" aria-label="Downloaded lessons">

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronLeft, Plus, Trash2 } from 'lucide-react'
 import regularFont from '@expo-google-fonts/noto-sans/400Regular/NotoSans_400Regular.ttf?url'
 import boldFont from '@expo-google-fonts/noto-sans/700Bold/NotoSans_700Bold.ttf?url'
 import { get, reviewCv, send, useGet, type Row } from '../api'
@@ -264,7 +264,7 @@ function Paper({ cv, template }: { cv: Cv; template: TemplateName }) {
     <div className="@container">
       <article className="flex aspect-[210/297] flex-col border border-line bg-white [overflow-wrap:anywhere] print:aspect-auto print:border-0" style={{ padding: `calc(${t.margin} * 100cqw / 595)`, gap: pt(t.gap), color: INK, fontSize: pt(t.text), lineHeight: 1.4 }}>
         <header className={align}>
-          {name && <h2 className="font-bold" style={{ fontSize: pt(t.name), lineHeight: 1.2 }}>{name}</h2>}
+          {name && <h2 className="font-bold" style={{ fontSize: pt(t.name), lineHeight: 1.4 }}>{name}</h2>}
           {contact.map((line) => (
             <p key={line.text} style={{ color: GREY }}>
               {words(line)}
@@ -636,7 +636,7 @@ export default function CV() {
     <div className="page-narrow xl:max-w-6xl">
       <div className="flex flex-col gap-3 print:hidden">
         <div>
-          <Link to="/portfolio" className="link text-sm">Back to portfolio</Link>
+          <Link to="/portfolio" className="link"><ChevronLeft size={18} aria-hidden="true" />Back to my portfolio</Link>
           <h1 className="h1">Your CV</h1>
           <p className="mt-1 text-muted">Only you can see this. It is not part of your public portfolio.</p>
         </div>

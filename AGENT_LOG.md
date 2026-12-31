@@ -1597,3 +1597,12 @@ Lesson unlocking: the server enforces the order correctly.
 - 17 frontend files and CODE_GUIDE.md. No backend, database, library, wording or colour change.
 - Measured in headless Chrome with fake TEST data, long names and the real course: every page, all 7 portfolio steps, 10 admin pages and the menus, at 360, 390, 768, 1280 and 1440px. Nothing cut or overflowing. Still scroll sideways on purpose: code blocks, and the example questions in Ask Steppy on phones. Not measured: pop-ups such as level-up, and quiz results. No screenshots.
 - Lint and build pass (same 500 kB warning). 153 tests pass on UTC time. Between midnight and 1 am in Nigeria 3 tests fail, because they compare the Nigerian date with the UTC date (not caused by this job, not changed).
+
+## Every screen reviewed by eye (1 Jan 2027, asked for by Faridat)
+- Looked at 49 pages at 390 and 1280px (light), 10 of them in dark mode, and the quick check and final quiz results, using temporary pictures of a test copy with fake TEST data. The pictures were not kept in the project.
+- Text: more room between the words of headings; links inside a sentence no longer push the lines apart; web addresses break at sensible places; code like df["size_sqm"].std() is styled as one piece; the CV preview's name has the same space under it as the PDF.
+- Wording: a retry with a low score on a passed quick check said "You got 1 of 3. You passed!" (with confetti), now "You passed this quick check before, so it still counts."; an announcement said "to until deleted"; shorter hints in the Ask Steppy and Project Coach boxes (they were cut on phones); no "Step 1 of 1" when picking a track.
+- Layout: Google button has the same corners as the others (Google's colours kept); less empty space above the stairs and in the landing lesson preview on phones; even gaps in the portfolio website's contact list; Remove sits beside a skill; Copy link, Share, View and Make it private are two by two on phones; quiz questions have more room, and a final quiz question sits inside its card; back links have an arrow.
+- Admin: buttons of an opportunity stay on one line on a laptop, filters side by side and labels beside their values on phones, "Not added" stays on one line.
+- 14 screens and index.css, CODE_GUIDE.md. No backend, database, library or colour change.
+- 153 tests pass (UTC time), lint and build pass (same 500 kB warning). Measured again at 360, 390, 768, 1280 and 1440px: nothing visible is cut or overflowing. Not looked at: the level-up pop-up. Not tried on a real phone.

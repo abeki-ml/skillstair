@@ -584,7 +584,7 @@ function WatchDemo({ facts }: { facts: Facts }) {
   // The same thumbnail as the real lesson page. It is drawn once, not on every tick of the demo's clock.
   const thumb = useMemo(() => <LessonThumb title={lesson.title} moduleNumber={1} lessonNumber={1} minutes={lesson.duration_min} />, [lesson])
   return (
-    <Demo label="Demo: the Skillstair lesson page. A pointer presses play, the video starts and its progress bar moves." title={`Lesson ${lesson.position}`} app={lessonApp(facts, lesson)} length={9} rest={6.5} screen="h-136 sm:h-140 lg:h-132">
+    <Demo label="Demo: the Skillstair lesson page. A pointer presses play, the video starts and its progress bar moves." title={`Lesson ${lesson.position}`} app={lessonApp(facts, lesson)} length={9} rest={6.5} screen="h-136 min-[380px]:h-120 sm:h-140 lg:h-132">
       {(t, spots) => {
         const started = ramp(t, 3.05, 3.4)
         return (
@@ -705,7 +705,7 @@ function QuizDemo({ facts, sample }: { facts: Facts; sample: Row }) {
               </div>
               {questions.map((q, n) => (
                 <fieldset key={q.id} className="flex flex-col gap-2.5">
-                  <legend className="mb-1 font-heading text-base leading-snug font-semibold"><span className="mr-2 text-link">{n + 1}.</span>{q.question}</legend>
+                  <legend className="mb-2.5 font-heading text-base leading-snug font-semibold"><span className="mr-2 text-link">{n + 1}.</span>{q.question}</legend>
                   {q.options.map((option: string, i: number) => {
                     const on = n === 0 ? picked && i === right : i === picks[n]
                     const lift = n === 0 && i === right && hover

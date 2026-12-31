@@ -28,7 +28,7 @@ const tabs = [
 
 // The look of the data tables: a real table on a laptop, one card per row on a phone (each cell shows its own label)
 const th = 'px-2 py-2.5 lg:px-3 text-xs font-semibold tracking-wider text-muted uppercase'
-const td = 'block px-3 py-1 before:block before:text-xs before:font-semibold before:text-muted before:content-[attr(data-label)] md:table-cell md:px-2 md:py-3 md:before:hidden lg:px-3'
+const td = 'flex gap-3 px-3 py-1 before:w-24 before:shrink-0 before:pt-0.5 before:text-xs before:font-semibold before:text-muted before:content-[attr(data-label)] not-[[data-label]]:before:hidden md:table-cell md:px-2 md:py-3 md:before:hidden lg:px-3'
 const tr = 'block rounded-2xl border border-line bg-card p-2 md:table-row md:rounded-none md:border-0 md:border-b md:bg-transparent md:p-0'
 const fieldLabel = 'text-base font-semibold'
 
@@ -224,10 +224,10 @@ function Badge({ tone, children }: { tone?: 'ok' | 'warn'; children: React.React
 // A yes / missing mark for the content table (optional things say "Not added" in grey, not "Missing" in red)
 function Mark({ yes, optional }: { yes: boolean; optional?: boolean }) {
   return yes
-    ? <span className="inline-flex items-center gap-1 text-base md:text-base font-semibold text-link"><Check size={16} aria-hidden="true" />Yes</span>
+    ? <span className="inline-flex items-center gap-1 text-base whitespace-nowrap md:whitespace-normal lg:whitespace-nowrap font-semibold text-link"><Check size={16} aria-hidden="true" />Yes</span>
     : optional
-      ? <span className="inline-flex items-center gap-1 text-base md:text-base text-muted"><Minus size={16} aria-hidden="true" />Not added</span>
-      : <span className="inline-flex items-center gap-1 text-base md:text-base font-semibold text-danger-text"><Minus size={16} aria-hidden="true" />Missing</span>
+      ? <span className="inline-flex items-center gap-1 text-base whitespace-nowrap md:whitespace-normal lg:whitespace-nowrap text-muted"><Minus size={16} aria-hidden="true" />Not added</span>
+      : <span className="inline-flex items-center gap-1 text-base whitespace-nowrap md:whitespace-normal lg:whitespace-nowrap font-semibold text-danger-text"><Minus size={16} aria-hidden="true" />Missing</span>
 }
 
 // A number card
@@ -503,8 +503,8 @@ function Opportunities() {
       {error && <Problem text={error} retry={reload} />}
       {message && <p role="status" className="mb-3 rounded-xl bg-sky p-3 text-sm font-semibold text-accent-text">{message}</p>}
       <div className="mb-3"><Problem text={problem} /></div>
-      <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_auto_auto]">
-        <div className="relative">
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-[1fr_auto_auto]">
+        <div className="relative col-span-2 sm:col-span-1">
           <label htmlFor="opp-search" className="sr-only">Search opportunities</label>
           <Search size={18} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" />
           <input id="opp-search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search title, organisation or tag" className="input pl-10" />
@@ -535,7 +535,7 @@ function Opportunities() {
                   {o.tags.map((t: string) => <Badge key={t}>{t}</Badge>)}
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex shrink-0 flex-wrap gap-2 lg:flex-nowrap">
                 <button type="button" onClick={() => { setMessage(''); setProblem(''); setForm({ ...o, deadline: o.deadline ?? '', event_date: o.event_date ?? '', event_time: o.event_time ?? '', track_id: o.track_id ?? '', tags: o.tags_text }) }} className="btn-outline w-auto min-h-11 px-4">Edit</button>
                 <button type="button" onClick={() => flip(o)} disabled={busy} className="btn-outline w-auto min-h-11 px-4 disabled:opacity-60">{o.status === 'published' ? 'Unpublish' : 'Publish'}</button>
                 <button type="button" onClick={() => setDoomed(o)} aria-label={`Delete ${o.title}`} className="btn-outline w-auto min-h-11 px-4 text-danger-text"><Trash2 size={18} aria-hidden="true" />Delete</button>
@@ -585,7 +585,7 @@ function Learners({ myId }: { myId: string }) {
                 {data.learners.map((l: Row) => (
                   <tr key={l.id} className={tr}>
                     <td data-label="Learner" className={td}>
-                      <span className="flex items-center gap-3"><Avatar name={l.name} url={l.avatar_url} size={36} decorative /><span className="min-w-0"><span className="block font-semibold">{l.name}</span><span className="block text-sm break-all text-muted">{l.email ?? ''}</span></span></span>
+                      <span className="flex items-center gap-3"><Avatar name={l.name} url={l.avatar_url} size={36} decorative /><span className="min-w-0"><span className="block font-semibold">{l.name}</span><span className="block text-sm [overflow-wrap:anywhere] text-muted">{l.email ?? ''}</span></span></span>
                     </td>
                     <td data-label="Track" className={`${td} text-base md:text-base`}>{l.track || <span className="text-muted">Not chosen</span>}</td>
                     <td data-label="Progress" className={`${td} text-base md:text-base`}>{l.lessons_total ? `${l.lessons_done} of ${l.lessons_total} lessons (${l.percent}%)` : '-'}</td>
@@ -671,7 +671,7 @@ function LearnerDetail({ id, myId, onBack }: { id: string; myId: string; onBack:
             <Avatar name={l.name} url={l.avatar_url} size={64} decorative />
             <div className="min-w-0">
               <h1 className="h1 break-words">{l.name}</h1>
-              <p className="text-base break-all text-muted">{l.email ?? 'Email not available'}</p>
+              <p className="text-base [overflow-wrap:anywhere] text-muted">{l.email ?? 'Email not available'}</p>
               <p className="mt-1 flex flex-wrap gap-1.5">{l.disabled ? <Badge tone="warn">Paused</Badge> : <Badge tone="ok">Active</Badge>}{l.is_admin && <Badge>Admin</Badge>}</p>
             </div>
           </div>
@@ -753,7 +753,7 @@ function ContentStatus() {
                       <tbody className="flex flex-col gap-3 md:table-row-group">
                         {lessons.map((x) => (
                           <tr key={x.id} className={tr}>
-                            <td data-label="Lesson" className={td}><span className="block font-semibold">{x.module_number}.{x.lesson_number} {x.title}</span><span className="block text-sm text-muted">{x.minutes ? `${x.minutes} min` : 'length not set'}</span></td>
+                            <td data-label="Lesson" className={td}><span className="min-w-0"><span className="block font-semibold">{x.module_number}.{x.lesson_number} {x.title}</span><span className="block text-sm text-muted">{x.minutes ? `${x.minutes} min` : 'length not set'}</span></span></td>
                             <td data-label="Status" className={td}>{x.ready ? <Badge tone="ok">Ready</Badge> : <Badge>Coming soon</Badge>}</td>
                             <td data-label="Video" className={td}><Mark yes={x.video} /></td>
                             <td data-label="Captions" className={td}><Mark yes={x.captions} optional /></td>
@@ -803,7 +803,7 @@ function Interest() {
                     {!people && !peopleError && <div className="h-16 rounded-2xl skeleton" role="status" aria-label="Getting things ready..." />}
                     {people && (
                       <ul className="divide-y divide-line rounded-2xl border border-line">
-                        {people.map((p: Row) => <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-x-4 px-4 py-2.5 text-base"><span className="font-semibold">{p.name}</span><span className="break-all text-muted">{p.email ?? ''}</span><span className="text-sm text-muted">asked {dayText(p.asked_on)}</span></li>)}
+                        {people.map((p: Row) => <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-x-4 px-4 py-2.5 text-base"><span className="font-semibold">{p.name}</span><span className="[overflow-wrap:anywhere] text-muted">{p.email ?? ''}</span><span className="text-sm text-muted">asked {dayText(p.asked_on)}</span></li>)}
                       </ul>
                     )}
                   </div>
@@ -909,7 +909,7 @@ function Announcements() {
           <li key={a.id} className="card flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0">
               <p className="text-base font-semibold break-words">{a.text}</p>
-              <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">{stateBadge(a.state)} <span>{dayText(a.starts_on)} to {a.ends_on ? dayText(a.ends_on) : 'until deleted'}</span>{a.link && <span className="break-all">· {a.link}</span>}</p>
+              <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">{stateBadge(a.state)} <span>{a.ends_on ? `${dayText(a.starts_on)} to ${dayText(a.ends_on)}` : `From ${dayText(a.starts_on)} until deleted`}</span>{a.link && <span className="min-w-0 [overflow-wrap:anywhere]">{a.link}</span>}</p>
             </div>
             <div className="flex gap-2">
               <button type="button" onClick={() => { setMessage(''); setProblem(''); setForm({ ...a, ends_on: a.ends_on ?? '' }) }} className="btn-outline w-auto min-h-11 px-4">Edit</button>
@@ -961,7 +961,7 @@ function Certificates() {
             <p className="mt-1 text-base"><b>Name:</b> {result.name || '(no name)'}</p>
             <p className="text-base"><b>Track:</b> {result.track}</p>
             <p className="text-base"><b>Issued:</b> {dayText(result.issued_on)}</p>
-            {result.email && <p className="text-base break-all"><b>Email:</b> {result.email}</p>}
+            {result.email && <p className="text-base [overflow-wrap:anywhere]"><b>Email:</b> {result.email}</p>}
             <p className="text-base"><b>ID:</b> {result.id}</p>
             <Link to={`/verify/${result.id}`} className="link mt-2 text-base">Open the public page</Link>
           </div>

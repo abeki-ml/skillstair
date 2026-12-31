@@ -260,19 +260,19 @@ export default function Profile() {
       </section>
 
       <section className="card flex flex-col divide-y divide-line py-0 lg:py-0" aria-label="Account">
-        <div className="flex flex-wrap items-center justify-between gap-3 py-4">
-          <div>
+        <div className="flex items-center justify-between gap-3 py-4">
+          <div className="min-w-0">
             <p className="font-semibold">Learning track</p>
             <p className="text-muted">{track ? track.title : "You haven't picked a track yet"}</p>
           </div>
-          <Link to="/track" {...hot('/track')} className="btn-outline w-auto px-5">{track ? 'Change track' : 'Choose a track'}</Link>
+          <Link to="/track" {...hot('/track')} className="btn-outline w-auto shrink-0 px-5">{track ? 'Change track' : 'Choose a track'}</Link>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-3 py-4">
-          <div>
+        <div className="flex items-center justify-between gap-3 py-4">
+          <div className="min-w-0">
             <p className="font-semibold">Downloads</p>
             <p className="text-muted">Lessons saved on this device</p>
           </div>
-          <Link to="/downloads" {...hot('/downloads')} className="btn-outline w-auto px-5">Open</Link>
+          <Link to="/downloads" {...hot('/downloads')} className="btn-outline w-auto shrink-0 px-5">Open</Link>
         </div>
       </section>
 

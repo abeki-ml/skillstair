@@ -56,8 +56,10 @@ export function ModuleStairs({ modules, height = 120, from, remember }: { module
   const stepHeight = (i: number) => Math.round((height - head) * (0.35 + (0.65 * i) / Math.max(count - 1, 1)))
   const move = calm ? 'none' : 'transform 0.55s cubic-bezier(0.3, 1.4, 0.5, 1)'
   const done = modules.filter((mod) => mod.status === 'done').length
+  // Only as tall as it needs to be: the top step, or Steppy's head when he stands high
+  const tall = Math.max(stepHeight(count - 1) + 4, stepHeight(Math.max(standing, Math.min(start, count - 1))) + head)
   return (
-    <div className="relative" style={{ height }} role="img" aria-label={`${done} of ${count} steps climbed`}>
+    <div className="relative" style={{ height: tall }} role="img" aria-label={`${done} of ${count} steps climbed`}>
       <div className="absolute inset-x-0 bottom-0 flex items-end gap-1" style={{ height: height - head + 4 }}>
         {modules.map((mod, i) => (
           <div key={i} className={`relative flex flex-1 items-start justify-center rounded-t-lg pt-1.5 font-heading text-sm font-semibold ${mod.status === 'done' ? 'bg-brand text-white' : mod.status === 'current' || i === standing ? 'bg-pale text-link ring-2 ring-brand' : 'bg-soft text-muted'}`} style={{ height: stepHeight(i) }}>
@@ -269,7 +271,7 @@ function FinalQuiz() {
               const review = result?.review.find((r: Row) => r.id === q.id)
               return (
                 <fieldset key={q.id} className="card flex flex-col gap-2.5 p-5">
-                  <legend className="text-base leading-snug font-semibold">{n + 1}. {q.question}</legend>
+                  <legend className="float-left text-base leading-snug font-semibold">{n + 1}. {q.question}</legend>
                   {q.options.map((option: string, i: number) => (
                     <label key={option} className={`option ${review && i === review.correct_index ? 'border-brand bg-pale' : ''}`}>
                       <input type="radio" name={`q${q.id}`} checked={answers[q.id] === i} disabled={Boolean(result)} onChange={() => setAnswers({ ...answers, [q.id]: i })} className="radio" />

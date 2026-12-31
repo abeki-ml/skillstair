@@ -284,7 +284,7 @@ export default function ChooseTrack() {
       </div>
 
       <div>
-        <p className="eyebrow">Step {number} of {total}</p>
+        {total > 1 && <p className="eyebrow">Step {number} of {total}</p>}
         {step === 'track' && <><h1 className="h1">What do you want to learn first?</h1><p className="mt-1.5 max-w-xl text-base leading-normal text-muted">Pick one track to start with. You learn one at a time, and you can change it later.</p></>}
         {step === 'goal' && <><h1 className="h1">What do you want to reach?</h1><p className="mt-1.5 text-base leading-normal text-muted">Steppy uses this to give you better advice. Tap one, or skip for now.</p></>}
         {step === 'hours' && <><h1 className="h1">How many hours a week can you study?</h1><p className="mt-1.5 text-base leading-normal text-muted">Steppy uses this to give you better advice. Tap one, or skip for now.</p></>}
