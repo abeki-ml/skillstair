@@ -1316,3 +1316,29 @@ Nothing is below 8 after round 2. Honest limits: no real phone was used (Chromiu
 - Player: captions are one short line (make_captions.py now writes 1 row of at most 36 characters), white on a dark see-through box, at the bottom and centred; the browser itself lifts the line above the control bar (also full screen and phone). The CC button sits at the TOP of the video, so nothing overlaps. index.css: phone font 16px, full screen 30px. CC on/off was already remembered in localStorage ("captions"); unchanged.
 - ml-m1-l1: made hls-output/ml-m1-l1/ml-m1-l1.vtt with `prepare_video.py --captions-only --no-upload` (new option; CAPTIONS_MODEL=base.en used because the "small" model file was only half downloaded). Not uploaded; content.json NOT changed yet (needs upload first). Fixed on the way: the tool's download got 403 (Cloudflare blocks Python's default user agent) and faster-whisper broke with PyAV 19, so make_captions.py now reads the sound with ffmpeg.
 - CORS on videos.skillstair.app checked with curl: allows skillstair.app, www and localhost:5173 (not other sites), GET/HEAD; the bucket policy covers captions/ too. Tests (122), tsc, oxlint, build pass.
+
+## Review: learner journey, sign-up to certificate (31 Dec 2026, no code changed)
+Read the code and ran the backend tests (114 pass, 8 fail). Not run in a browser; real sign-up emails not tested.
+Most important first:
+1. A capstone scored under 70 cannot be resubmitted (main.py save_milestone): no certificate ever, unless an admin re-scores the same work.
+2. Final quiz has no lock, and submitting it (even empty) returns every right answer; unlimited retakes, so it can be passed by copying.
+3. Certificate and verify page show the CURRENT profile name, so a learner can rename it after issue.
+4. Marking is one number: no per-part scores, no feedback, no notice to the learner.
+5. Projects 1 and 2 are not needed for the certificate.
+6. Submitted work and earlier milestones cannot be edited on the Project screen.
+7. A reviewed capstone with a failing score still shows in the public portfolio.
+8. 8 tests fail (projects, coach, final quiz, certificate), apparently written for the old empty ML track.
+9. "Watch to the end" is checked only in the browser, and skipping to the end counts.
+10. "Watched" is forgotten on reload before the quick check is passed.
+11. When a second track opens: progress is counted across tracks and an old certificate takes the new track's name.
+Lesson unlocking: the server enforces the order correctly.
+
+## Admin "Test mode" (31 Dec 2026)
+- Committed the redrawn lesson posters on dev first.
+- Profile menu (admins only) > Test mode. A banner offers "Complete everything", "Reset my test progress" and "Turn off".
+- The website sends `X-Test-Mode: on|complete`; the server listens only when the signed-in profile has is_admin (never in "View as learner").
+- Writes NOTHING about progress: quizzes, lessons and the final quiz are marked but not saved, project submissions are refused, no certificate row is ever made. "Complete" only shows rows built in memory, so Reset leaves real progress untouched. Kept per browser.
+- The sample certificate uses the landing page's SAMPLE drawing (ID "SAMPLE", QR to skillstair.app); no verification code exists.
+- No database changes. Steppy and Project Coach chats are still saved as normal.
+- Per DEPLOY.md the local app uses the same Supabase project as the live site (.env not read).
+- Checks: new test passes (115 pass; the same 8 older tests still fail), oxlint and build pass (existing warning: one chunk just over 500 kB). Not tried in a browser.

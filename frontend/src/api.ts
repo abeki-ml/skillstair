@@ -431,7 +431,21 @@ export const isNetworkProblem = (error: unknown) => error instanceof Error && [N
 // "View as learner" (for admins): the profile menu switch keeps the choice on this device. While it is on, every request carries the header
 // X-View-As, and the backend treats the admin like a normal learner (the lesson locks apply). It can only take power away, never add any.
 export const viewingAsLearner = () => localStorage.getItem('viewAsLearner') === '1'
-const viewHeaders = (): Record<string, string> => (viewingAsLearner() ? { 'X-View-As': 'learner' } : {})
+// "Test mode" (for admins): kept on this device and sent as the header X-Test-Mode. The backend only listens to it for an admin,
+// and saves no progress while it is on. '' = off, 'on' = lessons open without watching, 'complete' = everything SHOWS as finished.
+export type TestMode = '' | 'on' | 'complete'
+export const testMode = () => (localStorage.getItem('testMode') ?? '') as TestMode
+const viewHeaders = (): Record<string, string> => ({
+  ...(viewingAsLearner() ? { 'X-View-As': 'learner' } : {}),
+  ...(testMode() ? { 'X-Test-Mode': testMode() } : {}),
+})
+
+// Changes Test mode. The page reloads so every screen starts fresh.
+export function setTestMode(mode: TestMode) {
+  if (mode) localStorage.setItem('testMode', mode)
+  else localStorage.removeItem('testMode')
+  window.location.reload()
+}
 
 // Turns "View as learner" on or off. The page reloads so every screen starts fresh with the new view.
 export function setViewAsLearner(on: boolean) {

@@ -810,7 +810,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
   const { need, right, total } = lesson.quiz
   const attempted = right !== null
   const reviewing = attempted && !retry
-  const unlocked = !hasVideo || ended || lesson.done || attempted
+  const unlocked = !hasVideo || ended || lesson.done || attempted || lesson.test_mode // test_mode: an admin in Test mode
   const passed = hasQuiz && lesson.done
 
   // Jumps the video forward or back by some seconds
@@ -1103,7 +1103,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
           ) : (
             <>
               <p className="text-base text-muted">{hasVideo ? 'Watch the video to the end, then mark this lesson as done.' : 'You can mark this lesson as done as soon as its video is ready.'}</p>
-              <button type="button" disabled={!(hasVideo && ended) || busy === 'saving' || Boolean(lesson.pending)} onClick={markDone} className="btn-main h-13">{busy === 'saving' ? 'Saving...' : 'Mark as done'}</button>
+              <button type="button" disabled={!(hasVideo && (ended || lesson.test_mode)) || busy === 'saving' || Boolean(lesson.pending)} onClick={markDone} className="btn-main h-13">{busy === 'saving' ? 'Saving...' : 'Mark as done'}</button>
             </>
           )}
         </section>
@@ -1259,14 +1259,14 @@ function LessonPage({ id }: { id: number }) {
 
         <div className="shrink-0 border-t border-line bg-card px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <div className="mx-auto max-w-4xl lg:px-4">
-            {ready && !data.done && <p className="land-hide mb-2 text-center text-sm text-muted">{blockedHint}</p>}
+            {ready && !data.done && !data.test_mode && <p className="land-hide mb-2 text-center text-sm text-muted">{blockedHint}</p>}
             <div className="flex gap-3">
               {previousId ? (
                 <Link to={`/lesson/${previousId}`} {...hot(`/lesson/${previousId}`)} className="btn-outline h-13 w-2/5 sm:w-48">Previous</Link>
               ) : (
                 <button type="button" disabled className="btn-outline h-13 w-2/5 opacity-50 sm:w-48">Previous</button>
               )}
-              <button type="button" disabled={!ready || !data.done} onClick={goOn} className="btn-main h-13 flex-1">{ready && !nextId ? 'Finish course' : 'Continue'}</button>
+              <button type="button" disabled={!ready || !(data.done || data.test_mode)} onClick={goOn} className="btn-main h-13 flex-1">{ready && !nextId ? 'Finish course' : 'Continue'}</button>
             </div>
           </div>
         </div>

@@ -1,7 +1,7 @@
 import { Suspense, use, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react'
-import { BookOpen, Briefcase, Check, ChevronUp, Download, Eye, House, Layers, LogOut, MessageCircle, Moon, Smartphone, Sun, WifiOff, type LucideIcon } from 'lucide-react'
+import { BookOpen, Briefcase, Check, ChevronUp, Download, Eye, FlaskConical, House, Layers, LogOut, MessageCircle, Moon, Smartphone, Sun, WifiOff, type LucideIcon } from 'lucide-react'
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
-import { applyUpdate, deleteAllDownloads, hot, screenChanged, onAskMoment, setScreenLoader, setTheme, setViewAsLearner, signOut, useDownloads, viewingAsLearner, useGet, useLoggedIn, useOnline, useTheme, useUpdateAvailable, type Theme } from './api'
+import { applyUpdate, deleteAllDownloads, hot, screenChanged, onAskMoment, setScreenLoader, setTheme, setViewAsLearner, setTestMode, signOut, testMode, useDownloads, viewingAsLearner, useGet, useLoggedIn, useOnline, useTheme, useUpdateAvailable, type Theme } from './api'
 import Welcome, { Avatar, PosterPage } from './screens/Welcome'
 import { Steppy } from './components/Steppy'
 
@@ -174,6 +174,13 @@ function ProfileMenu({ name, photo, onLeave, placement, adminAccount }: { name: 
               <Eye size={18} aria-hidden="true" />
               <span className="flex min-w-0 flex-1 flex-col leading-tight"><span>View as learner</span><span className="text-xs font-normal text-muted">{viewingAsLearner() ? 'On: lessons open in order, like for a learner' : 'See the app like a learner does'}</span></span>
               <span aria-hidden="true" className={`flex h-6 w-10 shrink-0 items-center rounded-full p-0.5 ${viewingAsLearner() ? 'bg-brand' : 'bg-line-dark'}`}><span className={`size-5 rounded-full bg-white shadow transition-transform ${viewingAsLearner() ? 'translate-x-4' : ''}`} /></span>
+            </button>
+          )}
+          {adminAccount && !viewingAsLearner() && (
+            <button type="button" role="menuitemcheckbox" aria-checked={testMode() !== ''} onClick={() => setTestMode(testMode() ? '' : 'on')} className={row}>
+              <FlaskConical size={18} aria-hidden="true" />
+              <span className="flex min-w-0 flex-1 flex-col leading-tight"><span>Test mode</span><span className="text-xs font-normal text-muted">{testMode() ? 'On: no progress is saved' : 'Open quizzes without watching'}</span></span>
+              <span aria-hidden="true" className={`flex h-6 w-10 shrink-0 items-center rounded-full p-0.5 ${testMode() ? 'bg-brand' : 'bg-line-dark'}`}><span className={`size-5 rounded-full bg-white shadow transition-transform ${testMode() ? 'translate-x-4' : ''}`} /></span>
             </button>
           )}
           <div className="my-1.5 h-px bg-line" role="separator" />
@@ -361,6 +368,8 @@ export default function App() {
   const newRelease = useUpdateAvailable()
   useKeepScroll(pathname)
   useEffect(() => screenChanged(pathname), [pathname])
+  // The server says whether Test mode really is on (it is only ever on for an admin)
+  const { data: profile } = useGet(loggedIn ? '/api/me' : null)
 
   // When the page is quiet, fetch the code of every screen, so no click waits for it
   useEffect(() => {
@@ -420,6 +429,14 @@ export default function App() {
         <div role="status" className="flex shrink-0 flex-wrap items-center justify-center gap-x-3 bg-brand px-4 py-1 text-sm font-semibold text-white print:hidden">
           <span className="flex items-center gap-2"><Eye size={16} aria-hidden="true" />You're viewing Skillstair as a learner. Lessons open in order and admin tools are hidden.</span>
           <button type="button" onClick={() => setViewAsLearner(false)} className="flex min-h-11 items-center underline">Back to admin view</button>
+        </div>
+      )}
+      {loggedIn && profile?.test_mode && (
+        <div role="status" className="flex shrink-0 flex-wrap items-center justify-center gap-x-4 bg-brand px-4 py-1 text-sm font-semibold text-white print:hidden">
+          <span className="flex items-center gap-2"><FlaskConical size={16} aria-hidden="true" />{profile.test_mode === 'complete' ? 'Test mode: showing everything as finished.' : 'Test mode: no progress is saved.'}</span>
+          <button type="button" onClick={() => setTestMode('complete')} disabled={profile.test_mode === 'complete'} className="flex min-h-11 items-center underline disabled:no-underline disabled:opacity-70">Complete everything</button>
+          <button type="button" onClick={() => setTestMode('on')} className="flex min-h-11 items-center underline">Reset my test progress</button>
+          <button type="button" onClick={() => setTestMode('')} className="flex min-h-11 items-center underline">Turn off</button>
         </div>
       )}
       {loggedIn && !hideAsk.some((p) => pathname === p || pathname.startsWith(p + '/')) && <AskSteppy pathname={pathname} />}

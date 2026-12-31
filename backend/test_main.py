@@ -2361,3 +2361,42 @@ def test_admin_sees_who_wants_to_be_notified():
     people = boss.get(f"/api/admin/interest/{track_id}").json()
     assert [p["name"] for p in people] == ["Wale Waiter"]
     logout()
+
+
+# Admin "Test mode": learners are not affected, nothing is saved, and the sample certificate cannot be verified
+def test_admin_test_mode():
+    ids = add_final_quiz()
+    # Only the token check is faked, so the REAL current_user runs (that is where Test mode is decided)
+    app.dependency_overrides[main.read_token] = lambda: {"sub": "tess", "user_metadata": {"full_name": "Test tess"}}
+    tess = TestClient(app)
+    tess.put("/api/me/track", json={"track_id": "sample-course"})
+    complete = {"X-Test-Mode": "complete"}
+
+    # A learner who sends the header gets exactly what they got before
+    assert tess.get("/api/me", headers=complete).json()["test_mode"] == ""
+    assert tess.get("/api/learn", headers=complete).json()["done"] == 0
+    assert tess.get("/api/certificate", headers=complete).json()["certificate"] is None
+
+    with SessionLocal() as db:
+        db.get(Profile, "tess").is_admin = True
+        db.commit()
+    assert tess.get("/api/learn", headers=complete).json()["percent"] == 100
+    assert all(p["status"] == "reviewed" for p in tess.get("/api/projects", headers=complete).json())
+    status = tess.get("/api/certificate", headers=complete).json()
+    assert status["earned"] and status["certificate"]["sample"] and status["certificate"]["id"] == "SAMPLE"
+    assert tess.post("/api/certificate", headers=complete).json()["certificate"]["sample"]
+    assert tess.get("/api/verify/SAMPLE").status_code == 404
+    assert tess.get("/api/portfolio", headers=complete).json()["certificate_id"] is None
+
+    # Quizzes are marked but nothing is written, and "View as learner" switches Test mode off
+    on = {"X-Test-Mode": "on"}
+    first = tess.get("/api/learn").json()["next"]["id"]
+    lesson = tess.get(f"/api/chapters/{first}", headers=on).json()
+    assert lesson["test_mode"]
+    assert tess.post(f"/api/chapters/{first}/quiz", json={"answers": {q["id"]: 0 for q in lesson["questions"]}}, headers=on).status_code == 200
+    tess.post("/api/final-quiz", json={"answers": {i: 0 for i in ids}}, headers=on)
+    assert tess.get("/api/me", headers={**on, "X-View-As": "learner"}).json()["test_mode"] == ""
+    with SessionLocal() as db:
+        for table in (ChapterProgress, ProjectProgress, QuizAttempt, main.Certificate):
+            assert db.query(table).filter_by(user_id="tess").count() == 0
+    logout()

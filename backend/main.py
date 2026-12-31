@@ -54,9 +54,16 @@ app.add_middleware(GZipMiddleware, minimum_size=500)
 viewing_as_learner: ContextVar[bool] = ContextVar("viewing_as_learner", default=False)
 
 
+# "Test mode" (for admins). The website sends the header "X-Test-Mode: on" or "complete". current_user only listens to it for an admin.
+# In Test mode NOTHING about progress is written to the database: quizzes and lessons are marked but not saved, and "complete" only SHOWS
+# everything as finished. So turning it off (or "Reset my test progress") leaves the admin's real progress exactly as it was.
+test_header: ContextVar[str] = ContextVar("test_header", default="")
+
+
 @app.middleware("http")
 async def read_view_as(request: Request, call_next):
     viewing_as_learner.set(request.headers.get("X-View-As", "").lower() == "learner")
+    test_header.set(request.headers.get("X-Test-Mode", "").lower())
     return await call_next(request)
 
 
@@ -104,6 +111,11 @@ jwks = jwt.PyJWKClient(f"{settings.supabase_url}/auth/v1/.well-known/jwks.json")
 
 
 # ---------- Login ----------
+
+
+# This request's Test mode for this person: "" (off, always for learners), "on" or "complete" (set by current_user)
+def test_mode_of(user: Profile):
+    return getattr(user, "test_mode", "")
 
 
 # Checks the login token sent by the website and returns what it says about the user
@@ -154,6 +166,7 @@ def current_user(claims: dict = Depends(read_token), db: Session = Depends(get_d
         profile.full_name = profile.full_name or name
         profile.avatar_url = profile.avatar_url or (photo if just_signed_in_with_google(claims) else "")
         db.commit()
+    profile.test_mode = test_header.get() if is_admin_now(profile) and test_header.get() in ("on", "complete") else ""
     return profile
 
 
@@ -220,7 +233,7 @@ class TrackIn(BaseModel):
 def profile_json(user: Profile):
     return {"id": user.id, "full_name": user.full_name, "track_id": user.track_id, "is_admin": is_admin_now(user), "admin_account": bool(user.is_admin), "portfolio_public": user.portfolio_public,
             "data_saver": user.data_saver, "goal": user.goal, "hours_per_week": user.hours_per_week, "avatar_url": user.avatar_url,
-            "created_at": user.created_at.isoformat() if user.created_at else None}
+            "created_at": user.created_at.isoformat() if user.created_at else None, "test_mode": test_mode_of(user)}
 
 
 # Who am I?
@@ -349,6 +362,9 @@ def quiz_chapter_ids(db: Session):
 # The learner's finished-chapter rows. Read once per request and then reused (db.info lives as long as the request).
 def my_progress(db: Session, user: Profile):
     key = ("progress", user.id)
+    if test_mode_of(user) == "complete":
+        # Pretend rows for every lesson. They are never added to the database.
+        return [ChapterProgress(user_id=user.id, chapter_id=c.id, completed_at=now()) for c in track_chapters(db, user.track_id)]
     if key not in db.info:
         db.info[key] = db.query(ChapterProgress).filter_by(user_id=user.id).all()
     return db.info[key]
@@ -357,6 +373,10 @@ def my_progress(db: Session, user: Profile):
 # The learner's project work as {project id: {milestone: row}}. Read once per request and then reused.
 def my_project_rows(db: Session, user: Profile):
     key = ("project-rows", user.id)
+    if test_mode_of(user) == "complete":
+        # Pretend every milestone is done and reviewed with full marks. They are never added to the database.
+        return {p.id: {i: ProjectProgress(user_id=user.id, project_id=p.id, milestone=i, status="reviewed" if i == len(p.milestones) - 1 else "done",
+                                          submission="Test mode example", score=100) for i in range(len(p.milestones))} for p in track_projects(db, user.track_id)}
     if key not in db.info:
         rows: dict = {}
         for r in db.query(ProjectProgress).filter_by(user_id=user.id):
@@ -517,7 +537,7 @@ def get_chapter(chapter_id: int, user: Profile = Depends(current_user), db: Sess
     return {"id": chapter.id, "code": chapter.code, "title": chapter.title, "course": get_track(db, chapter.track_id).title, "module": chapter.module, "position": chapter.position, "total": len(chapters),
             "module_number": numbers_of(chapters)[chapter.id][0], "lesson_number": numbers_of(chapters)[chapter.id][1],
             "video_url": chapter.video_url, "video_url_low": chapter.video_url_low, "captions_url": chapter.captions_url, "hls_url": chapter.hls_url, "chapters": chapter.video_chapters or [], "duration_min": chapter.duration_min, "practice_task": chapter.practice_task,
-            "done": chapter.id in done, "questions": questions, "quiz": quiz, "next_id": after[0].id if after else None,
+            "done": chapter.id in done, "test_mode": bool(test_mode_of(user)), "questions": questions, "quiz": quiz, "next_id": after[0].id if after else None,
             "previous_id": before[0].id if before else None, "outline": outline_of(db, chapters, done, open_ids_of(user, chapters, done))}
 
 
@@ -544,16 +564,18 @@ def submit_quiz(chapter_id: int, body: QuizIn, user: Profile = Depends(current_u
         raise HTTPException(400, "Answer every question first, then check.")
     right = sum(q.correct == body.answers[q.id] for q in questions)
     attempt = db.query(QuizAttempt).filter_by(user_id=user.id, chapter_id=chapter.id).first()
-    if not attempt:
+    if not attempt or test_mode_of(user):
         attempt = QuizAttempt(user_id=user.id, track_id=chapter.track_id, chapter_id=chapter.id, answers={})
-        db.add(attempt)
+        if not test_mode_of(user):
+            db.add(attempt)
     attempt.answers = {str(qid): chosen for qid, chosen in body.answers.items()}
     attempt.score = round(right / len(questions) * 100)
     passed = right >= pass_mark(len(questions))
     first_pass = passed and chapter.id not in done
-    if first_pass:
-        db.add(ChapterProgress(user_id=user.id, chapter_id=chapter.id))
-    db.commit()
+    if not test_mode_of(user):
+        if first_pass:
+            db.add(ChapterProgress(user_id=user.id, chapter_id=chapter.id))
+        db.commit()
     review, quiz = review_of(questions, attempt.answers)
     after = [c for c in chapters if c.position == chapter.position + 1]
     flags = finished_flags(chapters, chapter, done | {chapter.id}) if first_pass else {"module_done": False, "course_done": False}
@@ -570,8 +592,9 @@ def mark_done(chapter_id: int, user: Profile = Depends(current_user), db: Sessio
             raise HTTPException(400, "Pass the quick check first. Then you can finish this lesson.")
         if not chapter.video_url:
             raise HTTPException(400, "The video for this lesson is coming soon.")
-        db.add(ChapterProgress(user_id=user.id, chapter_id=chapter.id))
-        db.commit()
+        if not test_mode_of(user):
+            db.add(ChapterProgress(user_id=user.id, chapter_id=chapter.id))
+            db.commit()
     after = [c for c in chapters if c.position == chapter.position + 1]
     flags = finished_flags(chapters, chapter, done | {chapter.id}) if first_time else {"module_done": False, "course_done": False}
     return {"done": True, "first_pass": first_time, "next_id": after[0].id if after else None, **flags}
@@ -636,6 +659,8 @@ def get_project(project_id: int, user: Profile = Depends(current_user), db: Sess
 def save_milestone(project_id: int, number: int, body: SubmissionIn, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     project = find_project(db, user, project_id)
     get_project(project_id, user, db)
+    if test_mode_of(user):
+        raise HTTPException(400, "Test mode doesn't save project work. Turn Test mode off to submit.")
     text = body.submission.strip()
     rows = {r.milestone: r for r in db.query(ProjectProgress).filter_by(user_id=user.id, project_id=project.id)}
     if not 0 <= number < len(project.milestones):
@@ -1112,6 +1137,8 @@ def final_questions(db: Session, track_id: str):
 
 # The best final quiz score of a learner (None if they never tried)
 def best_quiz_score(db: Session, user: Profile):
+    if test_mode_of(user) == "complete":
+        return 100
     scores = [a.score for a in db.query(QuizAttempt).filter_by(user_id=user.id, track_id=user.track_id, chapter_id=None)]
     return max(scores) if scores else None
 
@@ -1134,13 +1161,17 @@ def submit_final_quiz(body: QuizIn, user: Profile = Depends(current_user), db: S
         raise HTTPException(400, "The final quiz is coming soon.")
     review = [{"id": q.id, "chosen": body.answers.get(q.id), "correct_index": q.correct, "explanation": q.explanation, "correct": body.answers.get(q.id) == q.correct} for q in questions]
     score = round(sum(r["correct"] for r in review) / len(questions) * 100)
-    db.add(QuizAttempt(user_id=user.id, track_id=user.track_id, answers={str(k): v for k, v in body.answers.items()}, score=score))
-    db.commit()
-    return {"score": score, "best": best_quiz_score(db, user), "review": review}
+    best = best_quiz_score(db, user)
+    if not test_mode_of(user):
+        db.add(QuizAttempt(user_id=user.id, track_id=user.track_id, answers={str(k): v for k, v in body.answers.items()}, score=score))
+        db.commit()
+    return {"score": score, "best": score if best is None else max(best, score), "review": review}
 
 
 # The capstone score from the admin's review (None until it is reviewed)
 def capstone_score(db: Session, user: Profile):
+    if test_mode_of(user) == "complete":
+        return 100
     for project in db.query(Project).filter(Project.track_id == user.track_id, Project.marking.is_not(None)):
         last = db.query(ProjectProgress).filter_by(user_id=user.id, project_id=project.id, milestone=len(project.milestones) - 1, status="reviewed").first()
         return last.score if last else None
@@ -1162,8 +1193,11 @@ def certificate_status(db: Session, user: Profile):
     ]
     earned = all(c["value"] is not None and c["value"] >= c["need"] for c in checks)
     cert = db.query(Certificate).filter_by(user_id=user.id).first()
-    return {"checks": checks, "earned": earned, "track": track.title, "name": user.full_name,
-            "certificate": {"id": cert.id, "date": cert.issued_at.date().isoformat()} if cert else None}
+    shown = {"id": cert.id, "date": cert.issued_at.date().isoformat()} if cert else None
+    if test_mode_of(user) == "complete":
+        # A sample: no row in the database and no code, so there is nothing anyone could verify
+        shown = {"id": "SAMPLE", "date": date.today().isoformat(), "sample": True}
+    return {"checks": checks, "earned": earned, "track": track.title, "name": user.full_name, "certificate": shown}
 
 
 # My certificate and how close I am
@@ -1190,6 +1224,10 @@ def new_certificate_id(db: Session):
 @app.post("/api/certificate")
 def issue_certificate(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     status = certificate_status(db, user)
+    if test_mode_of(user) and not status["certificate"]:
+        raise HTTPException(400, "Test mode never creates a real certificate. Turn it off first.")
+    if test_mode_of(user):
+        return status
     if not status["earned"]:
         raise HTTPException(400, "You're not quite there yet. Finish all the certificate steps first.")
     if not status["certificate"]:
@@ -1254,11 +1292,12 @@ def portfolio_of(db: Session, user: Profile):
         modules.setdefault(c.module, []).append(c.id in done)
     projects = []
     for p in db.query(Project).filter_by(track_id=user.track_id).order_by(Project.position):
-        last = db.query(ProjectProgress).filter_by(user_id=user.id, project_id=p.id, milestone=len(p.milestones) - 1, status="reviewed").first()
-        if last:
+        last = my_project_rows(db, user).get(p.id, {}).get(len(p.milestones) - 1)
+        if last and last.status == "reviewed":
             projects.append({"title": p.title, "brief": p.brief, "submission": last.submission, "capstone": p.marking is not None, "score": last.score})
     track = db.get(Track, user.track_id) if user.track_id else None
-    cert = db.query(Certificate).filter_by(user_id=user.id).first()
+    # In "complete" Test mode there is no certificate code to link to (the certificate is only a sample)
+    cert = None if test_mode_of(user) == "complete" else db.query(Certificate).filter_by(user_id=user.id).first()
     return {"id": user.id, "name": user.full_name, "avatar_url": user.avatar_url, "track": track.title if track else "", "public": user.portfolio_public,
             "skills": [m for m, flags in modules.items() if all(flags)], "projects": projects, "certificate_id": cert.id if cert else None}
 
