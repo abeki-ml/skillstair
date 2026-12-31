@@ -2,7 +2,7 @@ import { Suspense, use, useEffect, useLayoutEffect, useRef, useState, type Compo
 import { BookOpen, Briefcase, Check, ChevronUp, Download, Eye, FlaskConical, House, Layers, LogOut, MessageCircle, Moon, Shield, Smartphone, Sun, WifiOff, type LucideIcon } from 'lucide-react'
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { applyUpdate, deleteAllDownloads, hot, screenChanged, onAskMoment, setScreenLoader, setTheme, setViewAsLearner, setTestMode, signOut, testMode, useDownloads, viewingAsLearner, useGet, useLoggedIn, useOnline, useTheme, useUpdateAvailable, type Theme } from './api'
-import Welcome, { Avatar, PosterPage } from './screens/Welcome'
+import Welcome, { Avatar, LegalPage, PosterPage } from './screens/Welcome'
 import { Steppy } from './components/Steppy'
 
 // Every other screen is loaded in its own piece, only when it is needed.
@@ -76,20 +76,20 @@ const tabs = [
 ]
 
 // Screens that have no sidebar and no tab bar
-const bareScreens = ['/', '/signup', '/track', '/admin']
+const bareScreens = ['/', '/terms', '/privacy', '/signup', '/track', '/admin']
 
 // A portfolio somebody else can open: /p/their-name, or the older /portfolio/ID. (/portfolio/edit is the learner's own private form.)
 const isSharedPortfolio = (path: string) => path.startsWith('/p/') || (path.startsWith('/portfolio/') && path !== '/portfolio/edit')
 
 // Screens that scroll as a whole page (no sidebar or bars to keep still). Every other screen is a fixed frame
 // (sidebar, top bar, tab bar) with one scrolling area marked data-scroll in the middle.
-const pageScroll = (path: string) => ['/', '/signup', '/track'].includes(path) || isSharedPortfolio(path) || path.startsWith('/verify/')
+const pageScroll = (path: string) => ['/', '/terms', '/privacy', '/signup', '/track'].includes(path) || isSharedPortfolio(path) || path.startsWith('/verify/')
 
 // Screens where the Ask Steppy button is not shown (the Guide screen is the same helper already)
-const hideAsk = ['/', '/signup', '/track', '/admin', '/guide', '/portfolio', '/cv', '/verify', '/downloads']
+const hideAsk = ['/', '/terms', '/privacy', '/signup', '/track', '/admin', '/guide', '/portfolio', '/cv', '/verify', '/downloads']
 
 // Screens anyone can open without logging in
-const isPublic = (path: string) => ['/', '/signup'].includes(path) || isSharedPortfolio(path) || path.startsWith('/verify/')
+const isPublic = (path: string) => ['/', '/terms', '/privacy', '/signup'].includes(path) || isSharedPortfolio(path) || path.startsWith('/verify/')
 
 // The Skillstair logo: six blocks and the word
 function Logo() {
@@ -391,6 +391,8 @@ export default function App() {
     <Routes>
       <Route path="/" element={<Welcome />} />
       <Route path="/signup" element={<SignUp />} />
+      <Route path="/terms" element={<LegalPage kind="terms" />} />
+      <Route path="/privacy" element={<LegalPage kind="privacy" />} />
       <Route path="/track" element={<ChooseTrack />} />
       <Route path="/home" element={<Home />} />
       <Route path="/learn" element={<Learn />} />

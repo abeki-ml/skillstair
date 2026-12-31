@@ -512,7 +512,8 @@ export default function SignUp() {
         </button>
       </form>
 
-      {mode === 'up' && LEGAL_LINKS.terms && LEGAL_LINKS.privacy && <p className="text-center text-[13px] leading-normal text-muted">By signing up, you agree to our <Link to={LEGAL_LINKS.terms} className="link">Terms</Link> and <Link to={LEGAL_LINKS.privacy} className="link">Privacy Policy</Link>.</p>}
+      {/* Shown on both tabs, because "Continue with Google" also makes a new account from "Sign in" */}
+      {(mode === 'up' || mode === 'in') && <p className="text-center text-[13px] leading-normal text-muted">You must be 13 or older (under 18, ask a parent or guardian first). By creating an account, you agree to our <Link to={LEGAL_LINKS.terms} className="link">Terms</Link> and <Link to={LEGAL_LINKS.privacy} className="link">Privacy Policy</Link>.</p>}
       {mode === 'reset' && <p className="text-center text-sm"><button type="button" onClick={() => pick('in')} className="min-h-11 font-semibold text-link">Back to sign in</button></p>}
         </>
       )}

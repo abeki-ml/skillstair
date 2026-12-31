@@ -224,9 +224,8 @@ export const MAX_CODES = 5
 // The passwords are at least this long (Supabase: Authentication > Sign In / Providers > Email > "Minimum password length" is set to the same number)
 export const PASSWORD_MIN = 8
 
-// Where the "Terms" and "Privacy Policy" words on the sign-up screen lead. Skillstair has no such pages yet, so both are empty and the words are not links.
-// When you have the pages, write their addresses here (for example '/terms') and the words become links.
-export const LEGAL_LINKS = { terms: '', privacy: '' }
+// The addresses of the Terms and Privacy pages (the pages themselves are LegalPage in Welcome.tsx)
+export const LEGAL_LINKS = { terms: '/terms', privacy: '/privacy' }
 
 // What went wrong, in words the learner can act on. `kind` tells the screen what to do next.
 export type AuthProblem = Error & { kind: 'wrong' | 'expired' | 'wait' | 'unconfirmed' | 'weak' | 'offline' | 'other'; seconds: number }

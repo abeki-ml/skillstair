@@ -1502,3 +1502,8 @@ Lesson unlocking: the server enforces the order correctly.
 - Real certificates carry no mark. Test mode shows the ID as SKL-XXXX-XXXX-XXXX with its note outside. The landing example is labelled EXAMPLE, and its QR now opens this site.
 - Certificate.tsx, Welcome.tsx, CODE_GUIDE.md. No backend, database or library change; IDs and /verify work as before.
 - 147 tests pass, lint and build pass (same 500 kB warning). Headless Chrome with very long text: nothing off the page, PDF is one A4 landscape page. Not looked at by eye, and not tried on a phone.
+
+## Terms and Privacy pages (31 Dec 2026, asked for by Faridat)
+- New public pages /terms and /privacy (LegalPage in Welcome.tsx, no new file). Linked from the sign-up and sign-in screen and the landing footer. One line about age (13+, under 18 with permission) on that screen.
+- Written from the code. Faridat must confirm the facts listed in the reply, and a lawyer should check the wording.
+- Welcome.tsx, App.tsx, api.ts, SignUp.tsx. No backend, database or library change.

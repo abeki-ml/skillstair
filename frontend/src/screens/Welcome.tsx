@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } f
 import { createPortal } from 'react-dom'
 import { Award, BadgeCheck, Menu, X, ChevronLeft, BookOpen, Briefcase, CalendarDays, Check, ClipboardCheck, Clock, Download, FileText, Flame, Globe, GraduationCap, House, Layers, Lock, LockOpen, Maximize, MessageCircle, MousePointer2, Pause, Play, Plus, RotateCcw, RotateCw, Search, Send, Share2, SquareCheckBig, Volume2, Zap, type LucideIcon } from 'lucide-react'
 import { m, useReducedMotion } from 'motion/react'
-import { glue, useGet, useInView, useLoggedIn, usePublicCourse, type Row } from '../api'
+import { LEGAL_LINKS, glue, useGet, useInView, useLoggedIn, usePublicCourse, type Row } from '../api'
 import { Steppy, SteppySays } from '../components/Steppy'
 
 // Questions people ask before they start. Only true answers.
@@ -1282,6 +1282,117 @@ function PhoneMenu() {
   )
 }
 
+// ---------- Terms and Privacy (/terms and /privacy, open to everyone) ----------
+// Plain words about what the app really does. When the app changes (what it collects, or an outside service), change these words and the date.
+
+const LEGAL_UPDATED = '31 December 2026'
+const CONTACT_EMAIL = 'support@skillstair.app'
+
+// One part of a legal page: a title, then paragraphs (a list inside a list is shown as bullet points)
+type LegalPart = [title: string, ...blocks: (string | string[])[]]
+
+const TERMS: LegalPart[] = [
+  ['Who can use Skillstair',
+    'You must be at least 13 years old. If you are under 18, you need permission from a parent or guardian, and they should read these Terms and the Privacy Policy with you.',
+    'By using Skillstair, you agree to these Terms.'],
+  ['Your account',
+    'Use your real name, because it is printed on your certificate. Keep your password and sign-in codes to yourself. One account is for one person. Tell us if you think someone else is using your account.'],
+  ['Fair use', 'Please do not:', [
+    'break, overload or copy the service, or try to see other people\'s private information',
+    'upload or publish anything illegal, harmful, hateful or sexual, or anything that is not yours to share',
+    'pretend to be another person',
+    'use Steppy or the Project Coach for anything except learning and careers',
+  ], 'There are limits on how often you can use the AI features. We may pause an account that breaks these Terms.'],
+  ['Honest project work',
+    'Projects and quizzes must be your own work. You may ask Steppy or the Coach for help, but do not hand in work that someone else made. Do not invent experience or results on your CV or portfolio. We may reject a project that is not yours.'],
+  ['Certificates',
+    'A certificate shows that you completed the steps of a Skillstair track. It is not a school or government qualification, and it does not promise you a job or an admission.',
+    'Anyone who has your certificate ID or link can check it. They see your name, track, date, skills and the titles of your approved projects. We may remove a certificate that was earned dishonestly.'],
+  ['Portfolios and takedown',
+    'Your portfolio is private until you publish it or turn on its public link. You are responsible for what you put in it. Do not include another person\'s details or pictures without their permission.',
+    `We may take a portfolio down if it breaks these Terms. We will show you the reason on your portfolio form. If you think we were wrong, or you want to report a portfolio, email ${CONTACT_EMAIL}.`],
+  ['AI answers can be wrong',
+    'Steppy, the Project Coach and the CV check use AI. Their answers can be wrong or out of date. Check important things yourself, and read every CV suggestion before you use it.'],
+  ['Opportunities',
+    'We add opportunities by hand and write down how we checked each one. They are run by other organisations, and details can change. Read the official page before you apply. Never pay money to anyone who says they can get you a place through Skillstair.'],
+  ['Changes and problems',
+    'Skillstair is new and free to start. It can have mistakes or be unavailable, and features can change. Keep your own copy of important work.',
+    'If we change these Terms, we change the date at the top. Nigerian law applies to these Terms. Nothing here takes away rights that the law gives you.'],
+]
+
+const PRIVACY: LegalPart[] = [
+  ['What this covers',
+    `This page explains what Skillstair does with your information. Skillstair decides how it is used. For any question or request, email ${CONTACT_EMAIL}.`,
+    'You must be at least 13. If you are under 18, you need permission from a parent or guardian. They can email us about your information too. We do not ask for ID documents.'],
+  ['What we collect', [
+    'Account: your name, email and password. The sign-in service stores the password in scrambled form. If you use Google, we get your name, email and profile photo.',
+    'Your choices: track, goal, study hours, settings and profile photo.',
+    'Learning: finished lessons, quiz answers and scores, project work, certificate, saved opportunities and requests to be told about new tracks.',
+    'Chats: your questions to Steppy and the Project Coach, and their answers.',
+    'What you write and upload: your CV, portfolio details and pictures. This can include your phone, email, WhatsApp, city, education and work. Location data is removed from portfolio pictures.',
+    'Technical: the services that run Skillstair keep ordinary logs, such as your IP address, the time and the page or request. We also record when you reach the AI question limit.',
+  ]],
+  ['Why we use it',
+    'To run your account, save your progress, check projects, make your certificate, CV and portfolio, give AI help that fits you, keep the service safe and fix problems.',
+    'We use it because it is needed to give you the service you asked for, to protect the service, and because you choose to give the optional details. Where a learner is under 18, we rely on the permission of a parent or guardian.',
+    'We do not sell your information. The app has no advertising or tracking tools.'],
+  ['Who receives it', 'Other companies help us run Skillstair:', [
+    'Supabase: database, sign-in and picture storage.',
+    'Render: runs our server. Cloudflare: serves the website and the lesson videos.',
+    'Google: only if you choose to sign in with Google.',
+    'Our email service: sends your sign-in code and password emails.',
+    'Groq: runs the AI, as explained below.',
+  ], 'These companies may process your information outside Nigeria.',
+    'The people who run Skillstair can see learner accounts, progress and project work, and can reach the database to run the service.'],
+  ['AI and voice',
+    'When you ask Steppy, Groq receives your question, recent messages, your first name, goal, study hours, track, progress and quiz results, and lesson information. The Project Coach sends your recent messages about that project.',
+    '"Check my CV" sends your CV writing and the job advert you paste. We try to remove your name, email, phone and links first, but we cannot promise to catch everything.',
+    'A voice note is sent to Groq to be turned into words. Skillstair does not save the recording. The words are saved as part of your chat.',
+    'Do not type passwords or private details into the chat.'],
+  ['What is public', [
+    'Your certificate check page: anyone with the ID or link sees your name, track, date, skills and approved project titles.',
+    'Your portfolio, only when you publish it or turn on its public link: anyone with the link can see your name, photo, skills, approved projects (including the work you handed in) and certificate. Everything you publish from the portfolio form is public, including any phone number, email or WhatsApp you typed.',
+    'Your profile photo: anyone who has the picture\'s web address can open it.',
+  ], 'Your chats and CV are not public. You can make your portfolio private again at any time, but we cannot remove copies other people already saved.'],
+  ['On your device',
+    'The app keeps your sign-in, settings, unsaved portfolio draft and downloaded lessons in your browser. Signing out removes the sign-in and portfolio drafts, and asks about downloads. Other settings stay until you clear your browser data.'],
+  ['How long we keep it',
+    'We keep your account information until you ask us to delete it. There is no automatic deletion date. Some copies may stay for a while in backups and logs kept by the companies above. We may keep a short record of actions our admins took, such as taking down a portfolio.'],
+  ['Your choices and rights',
+    'You can change many details in the app. To get a copy of your information, correct it, delete your account, object to how we use it or withdraw permission, email ' + CONTACT_EMAIL + ' from the email of your account. There is no delete button in the app yet, so we do this by hand. Deleting your account also removes your certificate, so its check page stops working.',
+    'These rights come from the Nigeria Data Protection Act 2023. If you are not happy with our answer, you can complain to the Nigeria Data Protection Commission.'],
+  ['Changes', 'If we change this policy, we change the date at the top.'],
+]
+
+// The Terms page or the Privacy Policy page
+export function LegalPage({ kind }: { kind: 'terms' | 'privacy' }) {
+  const title = kind === 'terms' ? 'Terms of use' : 'Privacy Policy'
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [kind])
+  return (
+    <div className="page-narrow px-5 py-6 lg:py-10">
+      <Link to="/" aria-label="Skillstair home" className="flex min-h-11 w-fit items-center"><Logo /></Link>
+      <main className="flex flex-col gap-6 leading-relaxed [overflow-wrap:anywhere]">
+        <div>
+          <h1 className="h1">{title}</h1>
+          <p className="mt-2 text-sm text-muted">Last updated: {LEGAL_UPDATED}</p>
+        </div>
+        {(kind === 'terms' ? TERMS : PRIVACY).map(([heading, ...blocks]) => (
+          <section key={heading} className="flex flex-col gap-3 border-t border-line pt-5">
+            <h2 className="h3">{heading}</h2>
+            {blocks.map((block, i) => (typeof block === 'string' ? <p key={i}>{block}</p> : <ul key={i} className="flex list-disc flex-col gap-2 pl-5">{block.map((item) => <li key={item}>{item}</li>)}</ul>))}
+          </section>
+        ))}
+      </main>
+      <nav aria-label="Legal" className="flex flex-wrap gap-x-6 border-t border-line pt-3">
+        <Link to={kind === 'terms' ? '/privacy' : '/terms'} className="link">{kind === 'terms' ? 'Privacy Policy' : 'Terms of use'}</Link>
+        <a href={`mailto:${CONTACT_EMAIL}`} className="link">{CONTACT_EMAIL}</a>
+      </nav>
+    </div>
+  )
+}
+
 // The first page: what Skillstair is, how it works, and where to start
 export default function Welcome() {
   // The top bar is a little see-through with a soft blur; after a small scroll it gets slimmer and gains a thin line
@@ -1371,6 +1482,8 @@ export default function Welcome() {
             <a href="#opportunities" className="flex min-h-11 items-center hover:text-white">Opportunities</a>
             <a href="#faq" className="flex min-h-11 items-center hover:text-white">Questions</a>
             <Link to="/signup?mode=in" className="flex min-h-11 items-center hover:text-white">Sign in</Link>
+            <Link to={LEGAL_LINKS.terms} className="flex min-h-11 items-center hover:text-white">Terms</Link>
+            <Link to={LEGAL_LINKS.privacy} className="flex min-h-11 items-center hover:text-white">Privacy</Link>
           </nav>
           <p>© Skillstair</p>
         </div>
