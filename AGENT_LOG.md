@@ -1513,3 +1513,6 @@ Lesson unlocking: the server enforces the order correctly.
 - Smaller headings, text and buttons; narrower previews on laptop. Removed the captions claim (no lesson in course.json has captions yet).
 - Welcome.tsx and index.css only. No new library, database or backend change.
 - Lint and build pass (same 500 kB warning). Headless Chrome with fake public answers (360, 375, 1280px): no page errors or sideways scroll. No screenshots; not looked at by eye or on a real phone.
+
+## AGENTS.md landing rule (31 Dec 2026, asked for by Faridat)
+- Replaced the "labelled Example" rule: landing previews show no "Example" labels and no invented learners, numbers or listings; the certificate keeps its "EXAMPLE" mark. Words only, so tests, lint and build were not rerun.
