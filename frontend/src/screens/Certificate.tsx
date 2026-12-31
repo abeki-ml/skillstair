@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { BadgeCheck, Check, Copy, Download, ExternalLink, ShieldAlert } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { send, useGet, type Row } from '../api'
@@ -15,12 +15,14 @@ import { LoadError } from './Welcome'
 const W = 1123
 const H = 794
 const PANEL = 300 // width of the navy side panel
-const LEFT = 356 // where the words start
+const LEFT = 364 // where the words start
+const ROOM = W - LEFT - 64 // how wide a line of words may be
 const NAVY = '#0B1533'
 const SLATE = '#475467'
 const BURNT = '#C2410C'
 const SANS = "Inter, Arial, sans-serif"
 const HEADING = "'Plus Jakarta Sans', Inter, Arial, sans-serif"
+const FORMAL = "'Cormorant Garamond', Georgia, serif" // the learner's name
 const SIGNATURE = "'Herr Von Muellerhoff', cursive"
 
 /* ---------- A small QR code maker (byte mode, error correction M, versions 1 to 6: up to 106 characters) ---------- */
@@ -173,22 +175,52 @@ function longDate(iso: string) {
   return Number.isNaN(day.getTime()) ? iso : day.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 }
 
-// The name is drawn as large as fits: after the font has loaded, the text is measured and shrunk if it is wider than the free space
-function useFit(text: string, maxWidth: number, ref: React.RefObject<SVGTextElement | null>) {
-  const [scale, setScale] = useState(1)
-  useLayoutEffect(() => {
+// How wide a piece of text is when drawn in this font (a hidden canvas measures it, nothing is shown)
+function textWidth(text: string, font: string) {
+  const pen = document.createElement('canvas').getContext('2d')
+  if (!pen) return text.length * parseFloat(font.split('px')[0].split(' ').pop() || '14') * 0.55
+  pen.font = font
+  return pen.measureText(text).width
+}
+
+// Puts words on as many lines as they need. "joiner" goes between two words on the same line.
+function wrapWords(words: string[], font: string, joiner: string) {
+  const lines: string[] = []
+  for (const word of words) {
+    const longer = lines.length ? lines[lines.length - 1] + joiner + word : word
+    if (lines.length && textWidth(longer, font) <= ROOM) lines[lines.length - 1] = longer
+    else lines.push(word)
+  }
+  return lines
+}
+
+// The biggest size (up to "size") at which every line fits the free space
+function fitSize(lines: string[], size: number, weight: number, family: string) {
+  const widest = Math.max(...lines.map((line) => textWidth(line, `${weight} ${size}px ${family}`)))
+  return widest > ROOM ? (size * ROOM) / widest : size
+}
+
+// The learner's name: large on one line. A very long name goes on two lines instead of becoming tiny.
+function layoutName(name: string) {
+  const oneLine = fitSize([name], 72, 600, FORMAL)
+  if (oneLine >= 50 || !name.includes(' ')) return { lines: [name], size: oneLine }
+  const words = name.split(/\s+/)
+  // The break that makes the two lines most alike in width
+  const widest = (lines: string[]) => Math.max(...lines.map((line) => textWidth(line, `600 50px ${FORMAL}`)))
+  const choices = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')])
+  const lines = choices.reduce((best, next) => (widest(next) < widest(best) ? next : best))
+  return { lines, size: fitSize(lines, 50, 600, FORMAL) }
+}
+
+// Draws the certificate again once its fonts have arrived, so the widths are measured with the right letters
+function useFonts(text: string) {
+  const [, setLoaded] = useState(0)
+  useEffect(() => {
     let stopped = false
-    const measure = () => {
-      const node = ref.current
-      if (!node || stopped) return
-      const width = node.getComputedTextLength()
-      setScale(width > maxWidth ? maxWidth / width : 1)
-    }
-    measure()
-    document.fonts?.load("800 60px 'Plus Jakarta Sans'", text).then(measure, measure)
+    const fonts = [`600 72px ${FORMAL}`, `700 28px ${HEADING}`, `500 14px ${SANS}`, `400 50px ${SIGNATURE}`]
+    Promise.all(fonts.map((font) => document.fonts?.load(font, text))).finally(() => { if (!stopped) setLoaded((n) => n + 1) })
     return () => { stopped = true }
-  }, [text, maxWidth, ref])
-  return scale
+  }, [text])
 }
 
 // The Skillstair building blocks in a 100 x 100 box, with the orange top step
@@ -201,82 +233,94 @@ function Blocks({ fill }: { fill: string }) {
   )
 }
 
-// A small heading and the list under it. A very long line is squeezed to fit its column instead of running over the next one.
-function SheetList({ title, items, x, width, columns = 1 }: { title: string; items: string[]; x: number; width: number; columns?: number }) {
-  if (!items.length) return null
-  const rows = Math.ceil(items.length / columns)
-  return (
-    <g>
-      <text x={x} y="376" fontFamily={SANS} fontWeight="700" fontSize="12" letterSpacing="2" fill={BURNT}>{title}</text>
-      {items.map((item, i) => {
-        const itemX = x + Math.floor(i / rows) * (width / columns)
-        const itemY = 406 + (i % rows) * 28
-        const room = width / columns - 26
-        return (
-          <g key={item}>
-            <rect x={itemX} y={itemY - 9} width="7" height="7" rx="1.5" fill="#F97316" />
-            <text x={itemX + 16} y={itemY} fontFamily={SANS} fontWeight="500" fontSize="14" fill={NAVY} textLength={item.length * 7.4 > room ? room : undefined} lengthAdjust="spacingAndGlyphs">{item}</text>
-          </g>
-        )
-      })}
-    </g>
-  )
+// A small spaced heading above a part of the certificate
+function Label({ y, children }: { y: number; children: string }) {
+  return <text x={LEFT} y={y} fontFamily={SANS} fontWeight="700" fontSize="11.5" letterSpacing="2" fill={BURNT}>{children}</text>
 }
 
-// The certificate itself. "sample" is the landing page preview: it carries a SAMPLE mark and the ID "SAMPLE".
+// The certificate itself. "sample" is the landing page example only: it carries an EXAMPLE mark, because any visitor can type any name on it.
 export function CertificateSheet({ name, track, date, id, skills = [], projects = [], sample, className = '' }: { name: string; track: string; date: string; id: string; skills: string[]; projects: string[]; sample?: boolean; className?: string }) {
   const uid = useId().replace(/:/g, '')
-  const nameRef = useRef<SVGTextElement>(null)
-  const nameScale = useFit(name, W - LEFT - 56, nameRef)
-  const verifyAddress = sample ? 'skillstair.app' : `${window.location.host}/verify/${id}`
-  const qr = useMemo(() => qrSquares(sample ? 'https://skillstair.app' : `${window.location.origin}/verify/${id}`), [sample, id])
+  useFonts([name, track, ...skills, ...projects].join(' '))
+  const holder = name.trim() || 'Skillstair learner'
+  const shownId = sample ? 'EXAMPLE' : id
+  const address = sample ? window.location.origin : `${window.location.origin}/verify/${id}`
+  const qr = useMemo(() => qrSquares(address), [address])
   const qrSize = 144
   const cell = qrSize / (qr?.length || 1)
-  const sentence = `Certificate of Completion. This certifies that ${name} has successfully completed the ${track} track at Skillstair. `
-    + `${skills.length ? `Skills: ${skills.join(', ')}. ` : ''}${projects.length ? `Approved projects: ${projects.join(', ')}. ` : ''}Issued on ${longDate(date)}. Certificate ID ${id}.`
+
+  const named = layoutName(holder)
+  const trackLine = `${track} track`
+  // The skills are one short line that may continue onto a second (or third) line, in smaller letters when there are many
+  let skillSize = 14.5
+  let skillLines = wrapWords(skills, `500 ${skillSize}px ${SANS}`, '  ·  ')
+  while (skillLines.length > 2 && skillSize > 12) {
+    skillSize -= 0.5
+    skillLines = wrapWords(skills, `500 ${skillSize}px ${SANS}`, '  ·  ')
+  }
+  skillLines = skillLines.slice(0, 3)
+  const projectsTop = skills.length ? 446 + skillLines.length * 22 + 28 : 424
+
+  const sentence = `Certificate of Completion. This certifies that ${holder} has successfully completed the ${track} track at Skillstair. `
+    + `${skills.length ? `Skills: ${skills.join(', ')}. ` : ''}${projects.length ? `Approved projects: ${projects.join(', ')}. ` : ''}Completed on ${longDate(date)}. Certificate ID ${shownId}.`
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={sentence} className={`block h-auto w-full select-text ${className}`} style={{ touchAction: 'pan-x pan-y pinch-zoom' }} xmlns="http://www.w3.org/2000/svg">
       <defs>
-        {/* The faint repeating word behind the page */}
+        {/* The very faint repeating word behind the page */}
         <pattern id={`${uid}word`} width="150" height="64" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)">
-          <text x="0" y="22" fontFamily={HEADING} fontWeight="700" fontSize="19" fill={NAVY} fillOpacity=".045">skillstair</text>
-          <text x="75" y="54" fontFamily={HEADING} fontWeight="700" fontSize="19" fill={NAVY} fillOpacity=".045">skillstair</text>
+          <text x="0" y="22" fontFamily={HEADING} fontWeight="700" fontSize="19" fill={NAVY} fillOpacity=".035">skillstair</text>
+          <text x="75" y="54" fontFamily={HEADING} fontWeight="700" fontSize="19" fill={NAVY} fillOpacity=".035">skillstair</text>
         </pattern>
       </defs>
       <rect width={W} height={H} fill="#FAFAF8" />
       <rect x={PANEL} width={W - PANEL} height={H} fill={`url(#${uid}word)`} aria-hidden="true" />
       {/* The navy side panel: logo at the top, QR code and ID at the bottom */}
       <rect width={PANEL} height={H} fill={NAVY} />
-      <g transform="translate(46 56)" aria-hidden="true">
+      <g transform="translate(46 58)" aria-hidden="true">
         <g transform="scale(.46)"><Blocks fill="#FFFFFF" /></g>
         <text x="50" y="35" fontFamily={HEADING} fontWeight="700" fontSize="34" letterSpacing="-1.2" fill="#FFFFFF">skillstair</text>
       </g>
       {qr && (
-        <g transform={`translate(${PANEL / 2 - qrSize / 2} 530)`}>
+        <g transform={`translate(${PANEL / 2 - qrSize / 2} 500)`}>
           <rect x="-14" y="-14" width={qrSize + 28} height={qrSize + 28} rx="10" fill="#FFFFFF" />
           <path fill={NAVY} d={qr.map((row, y) => { let out = ''; let x = 0; while (x < row.length) { if (!row[x]) { x++; continue } let end = x; while (end < row.length && row[end]) end++; out += `M${(x * cell).toFixed(2)} ${(y * cell).toFixed(2)}h${((end - x) * cell).toFixed(2)}v${cell}h-${((end - x) * cell).toFixed(2)}z`; x = end } return out }).join('')} />
         </g>
       )}
-      <text x={PANEL / 2} y="718" textAnchor="middle" fontFamily={SANS} fontWeight="700" fontSize="11" letterSpacing="2.2" fill="#FB923C">SCAN TO VERIFY</text>
-      <text x={PANEL / 2} y="740" textAnchor="middle" fontFamily={SANS} fontWeight="600" fontSize="12.5" letterSpacing=".6" fill="#FFFFFF">{sample ? 'SAMPLE' : id}</text>
-      {/* The words */}
-      <text x={LEFT} y="90" fontFamily={HEADING} fontWeight="700" fontSize="17" letterSpacing="4" fill={NAVY}>CERTIFICATE OF COMPLETION</text>
-      <rect x={LEFT} y="108" width="56" height="5" fill="#F97316" />
-      <text x={LEFT} y="174" fontFamily={SANS} fontSize="17" fill={SLATE}>This certifies that</text>
-      <text ref={nameRef} transform={`translate(${LEFT} 244) scale(${nameScale})`} fontFamily={HEADING} fontWeight="800" fontSize="60" letterSpacing="-1.5" fill={NAVY}>{name}</text>
-      <text x={LEFT} y="290" fontFamily={SANS} fontSize="17" fill={SLATE}>has successfully completed the <tspan fontWeight="700" fill={BURNT}>{track}</tspan> track at Skillstair.</text>
-      <path d={`M${LEFT} 340H${W - 56}`} stroke="#CBD2E0" />
-      <SheetList title="SKILLS" items={skills} x={LEFT} width={400} />
-      <SheetList title="APPROVED PROJECTS" items={projects} x={LEFT + 420} width={291} />
-      {/* The signature, the date and the address to check it */}
-      <text x={LEFT} y="662" fontFamily={SIGNATURE} fontSize="50" fill="#1B2B5C">Faridat Akindele</text>
-      <path d={`M${LEFT} 674H${LEFT + 240}`} stroke={NAVY} />
-      <text x={LEFT} y="696" fontFamily={SANS} fontWeight="700" fontSize="13" fill={NAVY}>Faridat Akindele</text>
-      <text x={LEFT} y="714" fontFamily={SANS} fontSize="12.5" fill={SLATE}>Founder, Skillstair</text>
-      <text x={LEFT + 420} y="696" fontFamily={SANS} fontWeight="700" fontSize="13" fill={NAVY}>{longDate(date)}</text>
-      <text x={LEFT + 420} y="714" fontFamily={SANS} fontSize="12.5" fill={SLATE}>Date issued</text>
-      <text x={LEFT} y="756" fontFamily={SANS} fontSize="11.5" fill={SLATE}>Check this certificate at {verifyAddress}</text>
-      {sample && <text transform={`rotate(-18 ${(W + PANEL) / 2} ${H / 2})`} x={(W + PANEL) / 2} y={H / 2 + 52} textAnchor="middle" fontFamily={SANS} fontWeight="800" fontSize="150" letterSpacing="12" fill={NAVY} fillOpacity=".08" aria-hidden="true">SAMPLE</text>}
+      <text x={PANEL / 2} y="688" textAnchor="middle" fontFamily={SANS} fontSize="12" fill="#A3AEC6">Scan to verify</text>
+      <text x={PANEL / 2} y="737" textAnchor="middle" fontFamily={SANS} fontWeight="700" fontSize="10.5" letterSpacing="2" fill="#FB923C">CERTIFICATE ID</text>
+      <text x={PANEL / 2} y="758" textAnchor="middle" fontFamily={SANS} fontWeight="600" fontSize="13" letterSpacing=".6" fill="#FFFFFF">{shownId}</text>
+      {/* Who and what */}
+      <text x={LEFT} y="92" fontFamily={HEADING} fontWeight="700" fontSize="16" letterSpacing="4.5" fill={NAVY}>CERTIFICATE OF COMPLETION</text>
+      <rect x={LEFT} y="110" width="48" height="4" fill="#F97316" />
+      <text x={LEFT} y="170" fontFamily={SANS} fontSize="16" fill={SLATE}>This certifies that</text>
+      {named.lines.map((line, i) => (
+        <text key={i} x={LEFT} y={named.lines.length === 1 ? 246 : 222 + i * 48} fontFamily={FORMAL} fontWeight="600" fontSize={named.size} fill={NAVY}>{line}</text>
+      ))}
+      <path d={`M${LEFT} 290H${LEFT + ROOM}`} stroke="#CBD2E0" />
+      <text x={LEFT} y="326" fontFamily={SANS} fontSize="16" fill={SLATE}>has successfully completed the Skillstair</text>
+      <text x={LEFT} y="366" fontFamily={HEADING} fontWeight="700" fontSize={fitSize([trackLine], 28, 700, HEADING)} fill={NAVY}>{trackLine}</text>
+      {/* What the track covered. A part with nothing in it is left out. */}
+      {skills.length > 0 && (
+        <g>
+          <Label y={424}>SKILLS COVERED</Label>
+          {skillLines.map((line, i) => <text key={i} x={LEFT} y={450 + i * 22} fontFamily={SANS} fontWeight="500" fontSize={fitSize([line], skillSize, 500, SANS)} fill={NAVY}>{line}</text>)}
+        </g>
+      )}
+      {projects.length > 0 && (
+        <g>
+          <Label y={projectsTop}>APPROVED PROJECTS</Label>
+          {projects.slice(0, 3).map((project, i) => <text key={i} x={LEFT} y={projectsTop + 26 + i * 23} fontFamily={SANS} fontWeight="500" fontSize={fitSize([project], 14.5, 500, SANS)} fill={NAVY}>{project}</text>)}
+        </g>
+      )}
+      {/* The signature, the completion date and the address to check it */}
+      <text x={LEFT} y="664" fontFamily={SIGNATURE} fontSize="50" fill="#1B2B5C">Faridat Akindele</text>
+      <path d={`M${LEFT} 678H${LEFT + 250}M${LEFT + ROOM - 250} 678H${LEFT + ROOM}`} stroke={NAVY} />
+      <text x={LEFT} y="700" fontFamily={SANS} fontWeight="700" fontSize="13" fill={NAVY}>Faridat Akindele</text>
+      <text x={LEFT} y="718" fontFamily={SANS} fontSize="12.5" fill={SLATE}>Founder, Skillstair</text>
+      <text x={LEFT + ROOM - 250} y="664" fontFamily={HEADING} fontWeight="600" fontSize="18" fill={NAVY}>{longDate(date)}</text>
+      <text x={LEFT + ROOM - 250} y="700" fontFamily={SANS} fontSize="12.5" fill={SLATE}>Date of completion</text>
+      <text x={LEFT} y="758" fontFamily={SANS} fontSize="11.5" fill={SLATE}>Verify this certificate at {sample ? window.location.host : `${window.location.host}/verify/${id}`}</text>
+      {sample && <text transform={`rotate(-18 ${(W + PANEL) / 2} ${H / 2})`} x={(W + PANEL) / 2} y={H / 2 + 50} textAnchor="middle" fontFamily={SANS} fontWeight="800" fontSize="132" letterSpacing="10" fill={NAVY} fillOpacity=".07" aria-hidden="true">EXAMPLE</text>}
     </svg>
   )
 }
@@ -388,6 +432,8 @@ export default function Certificate() {
   if (error) return <div className="page-narrow p-5"><LoadError text={error} retry={reload} /><Link to="/" className="link">Go to Skillstair</Link></div>
   if (!data) return <div className="flex flex-col gap-3 p-5" role="status" aria-label="Getting things ready..."><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="aspect-[297/210] rounded-xl skeleton" /><div className="h-24 rounded-2xl skeleton" /></div>
   const cert = id ? { id: id.toUpperCase(), date: data.date } : data.certificate
+  // Test mode has no real ID, so its certificate shows an empty one (the note under it says it is a preview)
+  const printedId = cert?.preview ? 'SKL-XXXX-XXXX-XXXX' : cert?.id
 
   // Gets the certificate once every rule is met
   async function claim() {
@@ -460,13 +506,13 @@ export default function Certificate() {
       {cert && (
         <>
           <div className="certificate-print overflow-hidden rounded-md ring-1 ring-night/20">
-            <CertificateSheet name={data.name} track={data.track} date={cert.date} id={cert.id} skills={data.skills} projects={data.projects} />
+            <CertificateSheet name={data.name} track={data.track} date={cert.date} id={printedId} skills={data.skills} projects={data.projects} />
           </div>
           <p className="-mt-2 text-center text-sm text-muted sm:hidden print:hidden">Pinch the certificate to zoom in, or turn your phone sideways.</p>
         </>
       )}
       {cert?.preview && <p className="text-base text-muted print:hidden">Test mode preview. It is not saved, so the check page cannot confirm it.</p>}
-      {cert?.preview && <button type="button" onClick={() => printCertificate(data.name, cert.id)} className="btn-outline print:hidden sm:self-start sm:px-6"><Download size={20} aria-hidden="true" />Download PDF</button>}
+      {cert?.preview && <button type="button" onClick={() => printCertificate(data.name, printedId)} className="btn-outline print:hidden sm:self-start sm:px-6"><Download size={20} aria-hidden="true" />Download PDF</button>}
       {cert && !cert.preview && <CertificateActions name={data.name} track={data.track} date={cert.date} id={cert.id} />}
 
       {rules}

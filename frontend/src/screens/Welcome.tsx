@@ -825,7 +825,7 @@ function cleanName(typed: string) {
   return typed.replace(/[\p{C}<>]/gu, '').replace(/\s+/g, ' ').slice(0, 40)
 }
 
-// Step 5: the real certificate design with a "Type your name" box. The name appears in the script font as you type. Nothing is saved or sent anywhere.
+// Step 5: the real certificate design with a "Type your name" box. The name appears on it as you type. Nothing is saved or sent anywhere.
 function CertificatePreview({ facts }: { facts: Facts }) {
   const [typed, setTyped] = useState('')
   const [cheerFor, setCheerFor] = useState('')
@@ -848,13 +848,13 @@ function CertificatePreview({ facts }: { facts: Facts }) {
   return (
     <div ref={box} className="mx-auto flex w-full max-w-2xl flex-col gap-3">
       <div className="relative">
-        <span className="chip absolute -top-2 left-3 z-10 min-h-7 bg-card text-xs font-bold tracking-wider text-link uppercase shadow-card">Sample</span>
+        <span className="chip absolute -top-2 left-3 z-10 min-h-7 bg-card text-xs font-bold tracking-wider text-link uppercase shadow-card">Example</span>
         <div className="overflow-hidden rounded-md shadow-lift ring-1 ring-night/30">
           {wasNear ? (
-            <Suspense fallback={<div className="aspect-[297/210] bg-[#FBF7EC]" />}>
+            <Suspense fallback={<div className="aspect-[297/210] bg-[#FAFAF8]" />}>
               <CertificateSheet name={name} track={facts.track || 'Your track'} date={today} id="SAMPLE" sample skills={[...new Set<string>(facts.lessons.map((l) => l.module))]} projects={facts.projects.map((p) => p.title)} />
             </Suspense>
-          ) : <div className="aspect-[297/210] bg-[#FBF7EC]" />}
+          ) : <div className="aspect-[297/210] bg-[#FAFAF8]" />}
         </div>
       </div>
       <div className="flex items-center gap-3 rounded-2xl bg-card p-3 text-ink shadow-card sm:p-4">
@@ -863,7 +863,7 @@ function CertificatePreview({ facts }: { facts: Facts }) {
           <label htmlFor="cert-name" className="text-sm font-semibold">Type your name</label>
           <input id="cert-name" type="text" value={typed} onChange={(event) => setTyped(cleanName(event.target.value))} maxLength={40} autoComplete="off" autoCapitalize="words" spellCheck={false}
             placeholder="Your Name" className="min-h-12 w-full rounded-xl border-2 border-line-dark bg-card px-3 text-base text-ink placeholder:text-hint focus-visible:border-brand" />
-          <p className="text-sm leading-snug text-muted">{cheer ? `Nice, ${cleanName(typed).trim().split(' ')[0]}! Yours comes with a link anyone can check.` : 'Yours comes with a link anyone can check.'} <span className="whitespace-nowrap">A sample: nothing is saved.</span></p>
+          <p className="text-sm leading-snug text-muted">{cheer ? `Nice, ${cleanName(typed).trim().split(' ')[0]}! Yours comes with a link anyone can check.` : 'Yours comes with a link anyone can check.'} <span className="whitespace-nowrap">An example: nothing is saved.</span></p>
         </div>
       </div>
     </div>
