@@ -4,7 +4,7 @@ import { m, useReducedMotion } from 'motion/react'
 import { Mic, Pause, Play, Send, X } from 'lucide-react'
 import { askGuide, changeAll, clockOf, hot, jumpVideoTo, momentOf, transcribeVoice, useGet, useOnline, userNow, type Row } from '../api'
 import { Steppy } from '../components/Steppy'
-import { Avatar, LoadError } from './Welcome'
+import { Avatar, LoadError, MentorLink } from './Welcome'
 
 // The four starter questions. "code" opens the box with a template, because the Guide needs the code to help.
 const chips = [
@@ -431,6 +431,7 @@ export function GuidePanel({ onClose, lessonId, prefill }: { onClose: () => void
             <X size={22} aria-hidden="true" />
           </button>
         </div>
+        <MentorLink lessonId={lessonId} className="border-b border-line px-4 py-1.5" />
         <GuideChat variant="panel" lessonId={lessonId} prefill={prefill} onJump={lessonId ? (seconds) => { jumpVideoTo(seconds); onClose() } : undefined} />
       </m.div>
     </>
@@ -444,6 +445,7 @@ export default function Guide() {
       <div>
         <h1 className="h1">Ask Steppy</h1>
         <p className="mt-1 text-muted">Lessons, code, where to start and real opportunities.</p>
+        <MentorLink lessonId={null} className="mt-2" />
       </div>
       <GuideChat variant="page" lessonId={null} />
     </div>

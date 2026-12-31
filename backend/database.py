@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     ai_limit_per_hour: int = 20
     groq_whisper_model: str = ""  # turns voice notes into text; empty = voice notes are off
     voice_limit_per_hour: int = 20
+    mentor_whatsapp_number: str = ""  # with the country code; empty = "Talk to a mentor" is hidden
+    mentor_hours: str = ""  # when the mentor replies, shown to learners
     allowed_origins: str = "http://localhost:5173"  # website addresses that may call this API, separated by commas
 
 

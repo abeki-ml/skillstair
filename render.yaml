@@ -35,3 +35,7 @@ services:
         sync: false
       - key: GROQ_WHISPER_MODEL
         sync: false
+      - key: MENTOR_WHATSAPP_NUMBER
+        sync: false
+      - key: MENTOR_HOURS
+        sync: false

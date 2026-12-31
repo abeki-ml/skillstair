@@ -2,6 +2,7 @@ import io
 import os
 import tempfile
 from pathlib import Path
+from urllib.parse import unquote
 
 import re
 import time
@@ -3033,3 +3034,32 @@ def test_portfolio_tables_are_made_by_hand_and_locked():
     for table in ("portfolios", "portfolio_slugs"):
         assert f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY;" in sql
     assert "CREATE POLICY" not in sql.upper() and "'portfolio', 'portfolio', false" in sql
+
+
+# "Talk to a mentor": signed-in learners only, hidden with no number, and the message names the lesson and nothing about the learner
+def test_mentor_link(monkeypatch):
+    seed()
+    monkeypatch.setattr(main.settings, "mentor_whatsapp_number", "+000 111-222")  # a made-up number
+    monkeypatch.setattr(main.settings, "mentor_hours", "Weekdays, 4pm to 7pm")
+    logout()
+    signed_out = TestClient(app).get("/api/mentor")
+    assert signed_out.status_code == 401 and "000111222" not in signed_out.text
+
+    mina = login_as("mina")
+    mina.put("/api/me/track", json={"track_id": "sample-course"})
+    lessons = mina.get("/api/learn").json()
+    with SessionLocal() as db:
+        second = db.query(Chapter).filter_by(title="Locks and your progress").one().id
+
+    answer = mina.get(f"/api/mentor?lesson_id={second}")
+    assert answer.headers["cache-control"] == "private, no-store"
+    assert answer.json()["hours"] == "Weekdays, 4pm to 7pm"
+    url = answer.json()["url"]
+    assert url.startswith("https://wa.me/000111222?text=")
+    assert unquote(url.split("text=")[1]) == 'Hello, I\'d like to talk to a mentor about the lesson "Locks and your progress" on Skillstair.'
+    # With no lesson open (the Ask Steppy screen), it names the learner's next lesson
+    assert lessons["next"]["title"] in unquote(mina.get("/api/mentor").json()["url"])
+
+    monkeypatch.setattr(main.settings, "mentor_whatsapp_number", "")
+    assert mina.get("/api/mentor").json() == {}
+    logout()

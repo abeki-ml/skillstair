@@ -59,6 +59,7 @@ Screens (`screens/`):
 | `Project.tsx` | One project: brief, milestones, and the AI Project Coach chat. |
 | `Opportunities.tsx` | The list of checked opportunities, with search and filters. |
 | `OpportunityDetail.tsx` | One opportunity, how we checked it, and save / apply. |
+| (Talk to a mentor) | `MentorLink` in `Welcome.tsx`, used on the lesson page and in Ask Steppy. It asks `GET /api/mentor` (signed-in only), which builds the WhatsApp link from `MENTOR_WHATSAPP_NUMBER` in `main.py`. No number = nothing shows. |
 | `Guide.tsx` | "Ask Steppy": the chat (full screen and the floating panel), starter chips, code blocks with a Copy button, opportunity cards. `App.tsx` shows the orange floating "Ask Steppy" button on the laptop only (on a phone the "Steppy" tab does the same job; the button is hidden on lesson pages, where Ask Steppy is under the video). Steppy's round face is next to his messages and in the header, and he "thinks" while an answer is being written. |
 | `Certificate.tsx` | Your certificate. The same file also shows the public page `/verify/:id`. |
 | `Portfolio.tsx` | Your public portfolio (print to PDF). |

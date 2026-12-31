@@ -54,6 +54,8 @@ Order of the steps: **0** check, **1** Render, **2** connect `api.skillstair.app
    | `GROQ_MODEL` | the main AI model name | https://console.groq.com > Docs > Models (copy the exact name; your `backend/.env` already has the one you use) |
    | `GROQ_FALLBACK_MODEL` | the second model, used if the first fails | same list |
    | `GROQ_WHISPER_MODEL` | turns Ask Steppy voice notes into text, for example `whisper-large-v3-turbo` | same list |
+   | `MENTOR_WHATSAPP_NUMBER` | the mentor's WhatsApp number with country code (empty = "Talk to a mentor" is hidden) | your mentor |
+   | `MENTOR_HOURS` | when the mentor replies, in plain words | your mentor |
 
    Already filled by `render.yaml` (check they are there, no need to type):
 

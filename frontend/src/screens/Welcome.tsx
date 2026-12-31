@@ -15,6 +15,23 @@ const faqs = [
   { q: 'Do I get a certificate?', a: 'Yes, when you finish the track.' },
 ]
 
+// "Talk to a mentor": a quiet link to WhatsApp, with the reply hours. Shows nothing until the backend says a mentor number is set.
+export function MentorLink({ lessonId, className = '' }: { lessonId: number | null; className?: string }) {
+  const { data } = useGet(lessonId ? `/api/mentor?lesson_id=${lessonId}` : '/api/mentor')
+  if (!data?.url) return null
+  return (
+    <div className={className}>
+      <div className="flex flex-wrap items-center gap-x-3">
+        <a href={data.url} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center gap-2">
+          <MessageCircle size={18} aria-hidden="true" />Talk to a mentor<span className="sr-only"> on WhatsApp (opens in a new tab)</span>
+        </a>
+        {data.hours && <span className="text-sm text-muted">Replies: {data.hours}</span>}
+      </div>
+      <p className="text-sm text-muted">Under 18? Ask a parent or guardian to join the chat.</p>
+    </div>
+  )
+}
+
 // A screen that could not load: the reason in plain words and a button that asks again
 export function LoadError({ text, retry }: { text: string; retry: () => void }) {
   return (
@@ -1359,6 +1376,7 @@ const PRIVACY: LegalPart[] = [
     'Google: only if you choose to sign in with Google.',
     'Our email service: sends your sign-in code and password emails.',
     'Groq: runs the AI, as explained below.',
+    'WhatsApp: only if you tap "Talk to a mentor". It opens with a message naming your lesson; the mentor then sees your number, your WhatsApp profile and what you send.',
   ], 'These companies may process your information outside Nigeria.',
     'The people who run Skillstair can see learner accounts, progress and project work, and can reach the database to run the service.'],
   ['AI and voice',

@@ -5,6 +5,7 @@ import re
 import secrets
 import time
 import unicodedata
+from urllib.parse import quote
 from datetime import date, datetime, timedelta, timezone
 from math import ceil
 from typing import Annotated, Literal
@@ -597,6 +598,19 @@ def get_chapter(chapter_id: int, user: Profile = Depends(current_user), db: Sess
             "done": chapter.id in done, "test_mode": bool(test_mode_of(user)), "questions": questions, "quiz": quiz, "next_id": after[0].id if after else None,
             "previous_id": before[0].id if before else None, "project": lead,
             "outline": outline_of(db, chapters, done, open_ids_of(db, user, chapters, done), waiting_on_project(db, user, chapters, done))}
+
+
+# "Talk to a mentor": a WhatsApp link with a ready message that names the lesson (the one open, or else the learner's next one) and nothing else about them.
+# Signed-in learners only, so the number is never in the website's files. With no number set, the answer is empty and the website shows nothing.
+@app.get("/api/mentor")
+def mentor(lesson_id: int | None = None, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    number = re.sub(r"\D", "", settings.mentor_whatsapp_number)
+    if not number:
+        return {}
+    lesson = db.get(Chapter, lesson_id) if lesson_id else learn(user, db).get("next")
+    title = (lesson["title"] if isinstance(lesson, dict) else lesson.title) if lesson else ""
+    message = "Hello, I'd like to talk to a mentor about " + (f'the lesson "{title}" on Skillstair.' if title else "Skillstair.")
+    return {"url": f"https://wa.me/{number}?text={quote(message)}", "hours": settings.mentor_hours.strip()}
 
 
 # Everything the main screens need in ONE answer (so the website makes one request instead of five).

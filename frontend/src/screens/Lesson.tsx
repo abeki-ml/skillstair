@@ -6,7 +6,7 @@ import type Hls from 'hls.js'
 import { XP_PER_LESSON, XP_PER_MODULE, askAboutMoment, cancelDownload, changeAll, clockOf, downloadLesson, hot, markWatched, onJumpVideo, playChime, prefetch, restore, send, sizeInWords, snapshot, useDownloads, useGet, useOnline, wasWatched, type Row } from '../api'
 import { CountUp, ModuleStairs } from './Learn'
 import { Steppy } from '../components/Steppy'
-import { LessonThumb, LoadError } from './Welcome'
+import { LessonThumb, LoadError, MentorLink } from './Welcome'
 
 // Lesson page: the course outline on the left, the lesson on the right.
 // The page frame (outline, bars) stays on screen while you move between lessons. Only the lesson area is swapped.
@@ -1109,6 +1109,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
         </section>
       )}
       {problem && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{problem}</p>}
+      <MentorLink lessonId={lessonId} className="border-t border-line pt-3" />
     </div>
   )
 }

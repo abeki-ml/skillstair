@@ -1516,3 +1516,8 @@ Lesson unlocking: the server enforces the order correctly.
 
 ## AGENTS.md landing rule (31 Dec 2026, asked for by Faridat)
 - Replaced the "labelled Example" rule: landing previews show no "Example" labels and no invented learners, numbers or listings; the certificate keeps its "EXAMPLE" mark. Words only, so tests, lint and build were not rerun.
+
+## Talk to a mentor (31 Dec 2026, asked for by Faridat)
+- A quiet WhatsApp link on the lesson page and in Ask Steppy, with reply hours and the under-18 line. The message names the lesson only (the open one, or the learner's next one).
+- New signed-in route GET /api/mentor; settings MENTOR_WHATSAPP_NUMBER and MENTOR_HOURS. No number = hidden. One line added to the Privacy page.
+- No new library or database change. 148 tests pass, lint and build pass (chunk over 500 kB warning). Not tried in a browser or on a phone.
