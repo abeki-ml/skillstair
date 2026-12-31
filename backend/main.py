@@ -1581,14 +1581,26 @@ def get_cv(user: Profile = Depends(current_user), db: Session = Depends(get_db))
     return CvIn.model_validate(row.content if row else {}).model_dump()
 
 
+# Something that looks like a web address typed without "https://", for example "github.com/amina"
+WEB_ADDRESS = re.compile(r"[^\s/:@?#]+\.[A-Za-z]{2,}(?::\d+)?(?:[/?#]\S*)?")
+
+
+# Puts "https://" in front of a web address that was typed without it. Anything else is given back as it is. (CV.tsx does the same.)
+def with_https(address: str):
+    bare = re.sub(r"^https?://", "", address, flags=re.IGNORECASE)
+    return "https://" + bare if bare != address or WEB_ADDRESS.fullmatch(address) else address
+
+
 # Saves my whole CV (adding, editing, deleting and reordering all end here)
 @app.put("/api/cv")
 def save_cv(body: CvIn, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     # Links are clickable on the CV, so only real https:// addresses are kept (never "javascript:" or the like)
-    links = [item.link for item in [*body.projects, *body.certificates]] + [link.address for link in body.links]
-    for address in links + [body.contact.linkedin, body.contact.github, body.contact.portfolio]:
-        if address and not address.startswith("https://"):
-            raise HTTPException(400, f"Links must start with https:// (check \"{address[:60]}\").")
+    boxes = [(item, "link") for item in [*body.projects, *body.certificates]] + [(link, "address") for link in body.links]
+    for item, field in boxes + [(body.contact, name) for name in ("linkedin", "github", "portfolio")]:
+        address = with_https(getattr(item, field))
+        if address and (not address.startswith("https://") or len(address) > 300):
+            raise HTTPException(400, f"That doesn't look like a web link (check \"{address[:60]}\").")
+        setattr(item, field, address)
     row = cv_row(db, user)
     if not row:
         row = Cv(user_id=user.id)
@@ -1596,6 +1608,63 @@ def save_cv(body: CvIn, user: Profile = Depends(current_user), db: Session = Dep
     row.content, row.updated_at = body.model_dump(), now()
     db.commit()
     return row.content
+
+
+# ---------- "Check my CV" ----------
+
+
+# What the screen sends: the CV as it is now (saved or not) and, if the learner likes, a job advert
+class CvReviewIn(BaseModel):
+    cv: CvIn
+    advert: str = Field("", max_length=4000)
+
+
+# Simple checks done by code, not by AI. Gives back a list of things to look at.
+def cv_checks(cv: dict):
+    contact, found = cv["contact"], []
+    for field, words in (("name", "your full name"), ("email", "an email address"), ("phone", "a phone number"), ("location", "your city")):
+        if not contact[field]:
+            found.append(f"Add {words} under Contact.")
+    if contact["email"] and not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", contact["email"]):
+        found.append("Your email address looks wrong. Check it under Contact.")
+
+    # Is anything written in this list?
+    def written(section: str):
+        return any(value for entry in cv[section] for value in entry.values())
+
+    if not cv["summary"]:
+        found.append("Add a short Summary.")
+    if not written("education"):
+        found.append("Add your Education.")
+    if not written("experience") and not written("projects"):
+        found.append("Add Experience or Projects, so there is work to show.")
+    if not written("skills"):
+        found.append("Add your Skills.")
+
+    words = len(cv["summary"].split()) + sum(len(value.split()) for section in [*ai.CV_WRITING, *ai.CV_FACTS] for entry in cv[section] for value in entry.values())
+    if words < 120:
+        found.append(f"Your CV is short (about {words} words). Say more about what you did.")
+    elif words > 700:
+        found.append(f"Your CV is long (about {words} words). Try to keep it to two pages.")
+    if len(cv["summary"].split()) > 80:
+        found.append("Your Summary is long. A few short lines are enough.")
+    for section, fields in ai.CV_WRITING.items():
+        for number, entry in enumerate(cv[section], 1):
+            if any(len(line.split()) > 30 for field in fields for line in entry[field].splitlines()):
+                found.append(f"{section.title()}, entry {number}: one line is very long. Split it or cut it down.")
+    return found
+
+
+# Checks my CV: the code checks always come back; if the AI cannot help, its reason comes back with them. Nothing is saved.
+@app.post("/api/cv/review")
+def review_my_cv(body: CvReviewIn, user: Profile = Depends(current_user)):
+    cv = body.cv.model_dump()
+    answer = {"checks": cv_checks(cv), "suggestions": [], "keywords": [], "ai_problem": ""}
+    try:
+        answer.update(ai.review_cv(user.id, cv, body.advert.strip()))
+    except HTTPException as error:
+        answer["ai_problem"] = error.detail
+    return answer
 
 
 # ---------- Admin: project reviews ----------

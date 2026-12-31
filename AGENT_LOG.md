@@ -1478,3 +1478,11 @@ Lesson unlocking: the server enforces the order correctly.
 - Name, Skillstair certificate and approved projects are now filled in automatically (replaces the "Add my Skillstair projects" button). The learner still saves.
 - CV.tsx, main.py, tests, docs and a comment in 006_cv.sql. No database change (the CV is one JSON value); no SQL run.
 - 139 tests pass, lint and build pass (same 500 kB warning as before). Not tried in a browser; the preview's line and page breaks can still differ from the PDF.
+
+## CV links and "Check my CV" (31 Dec 2026, asked for by Faridat)
+- A link typed without https:// (or with http://) now gets https:// added, on the screen and in the backend. Other things are still refused.
+- "Check my CV" on /cv: basic checks by code, wording ideas and missing advert keywords by AI, each with Use, Ignore and Undo. The learner still saves.
+- New route POST /api/cv/review (signed in only; AI part 10 an hour, counted in memory). Name, email, phone and links are removed before the AI sees the text. The advert is not saved or logged.
+- AI ideas that add a number, a new name or a missing keyword are dropped. This cannot catch every invented claim, so the screen asks the learner to check each one.
+- No database, library or setting change.
+- 142 tests pass, lint and build pass (same 500 kB warning as before). Not tried with the real Groq or in a browser.

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
 import regularFont from '@expo-google-fonts/noto-sans/400Regular/NotoSans_400Regular.ttf?url'
 import boldFont from '@expo-google-fonts/noto-sans/700Bold/NotoSans_700Bold.ttf?url'
-import { get, send, useGet, type Row } from '../api'
+import { get, reviewCv, send, useGet, type Row } from '../api'
 import { LoadError } from './Welcome'
 
 // CV builder (/cv). Private: only the signed-in learner can load or save it.
@@ -21,9 +21,9 @@ const CONTACT: Field[] = [
   { name: 'email', label: 'Email', max: 120, type: 'email', hint: 'e.g. amina@example.com' },
   { name: 'phone', label: 'Phone', max: 40, type: 'tel', hint: 'e.g. 0800 000 0000' },
   { name: 'location', label: 'City', max: 100, hint: 'e.g. Kano' },
-  { name: 'linkedin', label: 'LinkedIn (https://)', max: 300, type: 'url', hint: 'e.g. https://linkedin.com/in/your-name' },
-  { name: 'github', label: 'GitHub (https://)', max: 300, type: 'url', hint: 'e.g. https://github.com/your-name' },
-  { name: 'portfolio', label: 'Portfolio link (https://)', max: 300, type: 'url', hint: 'e.g. https://your-site.com' },
+  { name: 'linkedin', label: 'LinkedIn', max: 300, type: 'url', hint: 'e.g. linkedin.com/in/your-name' },
+  { name: 'github', label: 'GitHub', max: 300, type: 'url', hint: 'e.g. github.com/your-name' },
+  { name: 'portfolio', label: 'Portfolio link', max: 300, type: 'url', hint: 'e.g. your-site.com' },
 ]
 
 const details = (label: string, hint: string): Field => ({ name: 'details', label, max: 600, type: 'long', hint })
@@ -42,12 +42,12 @@ const SECTIONS: Section[] = [
   { key: 'projects', title: 'Projects', one: 'project', most: 20, empty: 'Work you made and can talk about.',
     fields: [{ name: 'title', label: 'Project title', max: 120, hint: 'e.g. Shop sales tracker' }, { name: 'tools', label: 'Tools', max: 200, hint: 'e.g. Excel, Google Forms' },
       details('What you did', 'e.g. Built a sheet that records daily sales'), { name: 'result', label: 'Result', max: 300, hint: 'e.g. The owner now sees weekly totals' },
-      { name: 'link', label: 'Link (https://)', max: 300, type: 'url', hint: 'e.g. https://your-site.com/project' }] },
+      { name: 'link', label: 'Link', max: 300, type: 'url', hint: 'e.g. your-site.com/project' }] },
   { key: 'skills', title: 'Skills', one: 'skill', most: 40, empty: 'Things you can do, one in each box.',
     fields: [{ name: 'name', label: 'Skill', max: 60, hint: 'e.g. Data cleaning' }] },
   { key: 'certificates', title: 'Certificates', one: 'certificate', most: 20, empty: 'Certificates you have earned.',
     fields: [{ name: 'name', label: 'Certificate', max: 120, hint: 'e.g. First aid certificate' }, { name: 'issuer', label: 'Given by', max: 120, hint: 'e.g. Nigerian Red Cross' },
-      { name: 'year', label: 'Year', max: 30, hint: 'e.g. 2025' }, { name: 'link', label: 'Link (https://)', max: 300, type: 'url', hint: 'e.g. https://example.com/check' }] },
+      { name: 'year', label: 'Year', max: 30, hint: 'e.g. 2025' }, { name: 'link', label: 'Link', max: 300, type: 'url', hint: 'e.g. example.com/check' }] },
   { key: 'awards', title: 'Awards', one: 'award', most: 20, empty: 'Prizes, scholarships and other recognition.',
     fields: [{ name: 'title', label: 'Award', max: 120, hint: 'e.g. Best student in mathematics' }, { name: 'year', label: 'Year', max: 30, hint: 'e.g. 2024' }, details('Details', 'e.g. Chosen from the whole year group')] },
   { key: 'leadership', title: 'Leadership', one: 'leadership role', most: 20, empty: 'Times you led people or a project.',
@@ -55,7 +55,7 @@ const SECTIONS: Section[] = [
   { key: 'languages', title: 'Languages', one: 'language', most: 20, empty: 'Languages you speak or write.',
     fields: [{ name: 'name', label: 'Language', max: 60, hint: 'e.g. Hausa' }, { name: 'level', label: 'How well', max: 40, hint: 'e.g. Fluent' }] },
   { key: 'links', title: 'Links', one: 'link', most: 20, empty: 'Any other pages you want to show.',
-    fields: [{ name: 'label', label: 'Name of the link', max: 60, hint: 'e.g. My writing' }, { name: 'address', label: 'Address (https://)', max: 300, type: 'url', hint: 'e.g. https://example.com/my-page' }] },
+    fields: [{ name: 'label', label: 'Name of the link', max: 60, hint: 'e.g. My writing' }, { name: 'address', label: 'Address', max: 300, type: 'url', hint: 'e.g. example.com/my-page' }] },
 ]
 
 // A name for one entry on this screen only, so React keeps each box with its entry when the order changes (the backend does not keep it)
@@ -99,6 +99,13 @@ function fillIn(cv: Cv, earned: Row): Cv | null {
 // Changes not saved yet are kept while the app is open, so going to another screen does not lose them (only for the same learner)
 let unsaved: { user: string; cv: Cv } | null = null
 
+// Puts "https://" in front of a web address that was typed without it. Anything else stays as it is. (main.py does the same.)
+function withHttps(value: string) {
+  const text = value.trim()
+  const bare = text.replace(/^https?:\/\//i, '')
+  return bare !== text || /^[^\s/:@?#]+\.[a-z]{2,}(:\d+)?([/?#]\S*)?$/i.test(text) ? `https://${bare}` : value
+}
+
 // One labelled box (a bigger one for long text)
 function Box({ field, id, value, onChange, focus }: { field: Field; id: string; value: string; onChange: (value: string) => void; focus?: boolean }) {
   const long = field.type === 'long'
@@ -108,7 +115,8 @@ function Box({ field, id, value, onChange, focus }: { field: Field; id: string; 
       {long ? (
         <textarea id={id} placeholder={field.hint} value={value} maxLength={field.max} rows={3} onChange={(e) => onChange(e.target.value)} className="input h-auto py-3" />
       ) : (
-        <input id={id} type={field.type ?? 'text'} placeholder={field.hint} value={value} maxLength={field.max} autoFocus={focus} onChange={(e) => onChange(e.target.value)} className="input" />
+        <input id={id} type={field.type ?? 'text'} placeholder={field.hint} value={value} maxLength={field.max} autoFocus={focus} onChange={(e) => onChange(e.target.value)} className="input"
+          onBlur={() => field.type === 'url' && withHttps(value) !== value && onChange(withHttps(value))} />
       )}
     </div>
   )
@@ -333,6 +341,150 @@ async function downloadPdf(cv: Cv, template: TemplateName) {
   pdf.save(file ? `${file}-CV.pdf` : 'CV.pdf')
 }
 
+// One thing the reviewer suggests: a better sentence for one box, or a skill the job advert asks for
+type Idea = { key: string; section: string; entry: string; field: string; original: string; better: string; why: string; state: 'new' | 'used' | 'ignored'; added?: string }
+
+// Puts an AI suggestion (or takes it back) into the CV. Gives back null when the box no longer has that text, or the result would not fit.
+function applyIdea(cv: Cv, idea: Idea, undo: boolean): Cv | null {
+  const [from, to] = undo ? [idea.better, idea.original] : [idea.original, idea.better]
+  const max = idea.section === 'summary' ? 1000 : SECTIONS.find((s) => s.key === idea.section)!.fields.find((f) => f.name === idea.field)!.max
+  const swap = (value: string) => (value.includes(from) && value.replace(from, () => to).length <= max ? value.replace(from, () => to) : null)
+  if (idea.section === 'summary') {
+    const summary = swap(cv.summary)
+    return summary === null ? null : { ...cv, summary }
+  }
+  const entries = cv[idea.section] as Entry[]
+  const entry = entries.find((other) => other.id === idea.entry)
+  const value = entry ? swap(entry[idea.field]) : null
+  return value === null ? null : { ...cv, [idea.section]: entries.map((other) => (other === entry ? { ...other, [idea.field]: value } : other)) }
+}
+
+// "Check my CV": code checks and AI wording ideas. Nothing on the CV changes until the learner presses Use, and nothing is saved.
+function Reviewer({ cv, onChange }: { cv: Cv; onChange: (cv: Cv) => void }) {
+  const [advert, setAdvert] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState('')
+  const [result, setResult] = useState<{ checks: string[]; aiProblem: string; advert: boolean } | null>(null)
+  const [ideas, setIdeas] = useState<Idea[]>([])
+  const small = 'min-h-11 rounded-xl px-4 text-sm font-semibold'
+
+  // Sends the CV as it is on the screen now. The entry ids are remembered, so a suggestion still finds its box after reordering.
+  async function check() {
+    setBusy(true)
+    setProblem('')
+    try {
+      const answer = await reviewCv(cv, advert)
+      const words: Idea[] = (answer.suggestions as Row[]).map((s, n) => ({
+        key: `s${n}`, section: s.section, entry: s.section === 'summary' ? '' : ((cv[s.section] as Entry[])[s.index]?.id ?? ''),
+        field: s.field, original: s.original, better: s.better, why: s.why, state: 'new',
+      }))
+      const skills: Idea[] = (answer.keywords as string[]).map((word) => ({ key: `k${word}`, section: 'skills', entry: '', field: 'name', original: '', better: word, why: '', state: 'new' }))
+      setIdeas([...words, ...skills])
+      setResult({ checks: answer.checks, aiProblem: answer.ai_problem, advert: advert.trim() !== '' })
+    } catch (err) {
+      setProblem((err as Error).message)
+    }
+    setBusy(false)
+  }
+
+  // Changes one suggestion on the screen
+  const mark = (idea: Idea, change: Partial<Idea>) => setIdeas(ideas.map((other) => (other.key === idea.key ? { ...other, ...change } : other)))
+
+  // Puts the suggestion into the CV. A missing keyword becomes a new skill.
+  function use(idea: Idea) {
+    if (idea.original) {
+      const next = applyIdea(cv, idea, false)
+      if (!next) return
+      onChange(next)
+      mark(idea, { state: 'used' })
+    } else {
+      const added = newId()
+      onChange({ ...cv, skills: [...(cv.skills as Entry[]), { id: added, name: idea.better }] })
+      mark(idea, { state: 'used', added })
+    }
+  }
+
+  // Takes a used suggestion back out of the CV
+  function undo(idea: Idea) {
+    const next = idea.original ? applyIdea(cv, idea, true) : { ...cv, skills: (cv.skills as Entry[]).filter((skill) => skill.id !== idea.added) }
+    if (next) onChange(next)
+    mark(idea, { state: 'new' })
+  }
+
+  // One suggestion with its buttons
+  function card(idea: Idea) {
+    const fits = idea.original ? applyIdea(cv, idea, false) !== null : (cv.skills as Entry[]).length < 40
+    return (
+      <li key={idea.key} className="flex flex-col gap-2 py-4 [overflow-wrap:anywhere]">
+        {idea.original ? (
+          <>
+            <p className="text-sm text-muted">Now: {idea.original}</p>
+            <p className="font-semibold">Try: {idea.better}</p>
+            {idea.why && <p className="text-sm text-muted">{idea.why}</p>}
+          </>
+        ) : (
+          <p><span className="font-semibold">{idea.better}</span> <span className="text-sm text-muted">(add only if true)</span></p>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {idea.state === 'used' ? (
+            <>
+              <span className="text-sm font-semibold">Used.</span>
+              <button type="button" onClick={() => undo(idea)} className={`${small} link`}>Undo</button>
+            </>
+          ) : (
+            <>
+              <button type="button" onClick={() => use(idea)} disabled={!fits} className={`${small} border border-line-dark hover:bg-pale disabled:border-line disabled:text-muted`}>Use</button>
+              <button type="button" onClick={() => mark(idea, { state: 'ignored' })} className={`${small} text-muted hover:bg-pale`}>Ignore</button>
+              {!fits && <span className="text-sm text-muted">{idea.original ? 'This text has changed or would be too long.' : 'Your skills list is full.'}</span>}
+            </>
+          )}
+        </div>
+      </li>
+    )
+  }
+
+  const open = ideas.filter((idea) => idea.state !== 'ignored')
+  const wording = open.filter((idea) => idea.original)
+  const keywords = open.filter((idea) => !idea.original)
+
+  return (
+    <section className="card flex flex-col gap-3" aria-labelledby="cv-check">
+      <h2 id="cv-check" className="h3">Check my CV</h2>
+      <p className="text-muted">Find gaps and weak sentences. Nothing changes unless you choose it.</p>
+      <label htmlFor="cv-advert" className="text-sm font-semibold">Job advert (optional, not saved)</label>
+      <textarea id="cv-advert" value={advert} maxLength={4000} rows={3} placeholder="Paste the advert here to compare it with your CV" onChange={(e) => setAdvert(e.target.value)} className="input h-auto py-3" />
+      <button type="button" onClick={check} disabled={busy} className="btn-outline sm:w-auto sm:self-start sm:px-5">{busy ? 'Checking...' : result ? 'Check again' : 'Check my CV'}</button>
+      {busy && <p role="status" className="text-sm text-muted">Reading your CV. This can take a few seconds.</p>}
+      {problem && <p role="alert" className="text-sm font-semibold text-danger-text">{problem}</p>}
+      {result && !busy && (
+        <div className="flex flex-col gap-4 border-t border-line pt-4">
+          <div>
+            <h3 className="font-semibold">Basics</h3>
+            {result.checks.length === 0 ? <p className="text-sm text-muted">The basics are all there.</p> : (
+              <ul className="list-disc pl-5 text-sm">{result.checks.map((text) => <li key={text} className="mt-1">{text}</li>)}</ul>
+            )}
+          </div>
+          {result.aiProblem ? <p role="alert" className="text-sm font-semibold text-danger-text">{result.aiProblem}</p> : (
+            <>
+              <div>
+                <h3 className="font-semibold">Wording ideas from AI</h3>
+                <p className="text-sm text-muted">AI can be wrong. Only use a line if every word of it is true.</p>
+                {wording.length === 0 ? <p className="mt-2 text-sm text-muted">No wording ideas to show.</p> : <ul className="divide-y divide-line">{wording.map(card)}</ul>}
+              </div>
+              {result.advert && (
+                <div>
+                  <h3 className="font-semibold">In the advert, not in your CV</h3>
+                  {keywords.length === 0 ? <p className="text-sm text-muted">No missing keywords to show.</p> : <ul className="divide-y divide-line">{keywords.map(card)}</ul>}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </section>
+  )
+}
+
 // The builder page
 export default function CV() {
   const { data: me } = useGet('/api/me')
@@ -461,6 +613,7 @@ export default function CV() {
       {/* On a wide laptop the boxes and the preview sit side by side; on smaller screens the tabs switch between them */}
       <div className="xl:grid xl:grid-cols-2 xl:items-start xl:gap-6 print:block">
         <div className={`flex-col gap-4 lg:gap-6 xl:flex print:hidden ${preview ? 'hidden' : 'flex'}`}>
+          <Reviewer cv={cv} onChange={change} />
           <section className="card flex flex-col gap-4" aria-labelledby="cv-contact">
             <h2 id="cv-contact" className="h3">Contact</h2>
             <div className="grid gap-3 sm:grid-cols-2">

@@ -490,6 +490,9 @@ export async function send(method: string, path: string, body?: unknown) {
   return result
 }
 
+// Checks the CV as it is now (with an optional job advert). It saves nothing, so it does not count as a change.
+export const reviewCv = (cv: Row, advert: string): Promise<Row> => call('POST', '/api/cv/review', { cv, advert })
+
 // Asks the Guide (Ask Steppy) and shows the answer while it is being written: onText gets each new piece.
 // Returns the cards of the opportunities the answer names (they come from our database).
 export async function askGuide(message: string, lessonId: number | null, onText: (piece: string) => void, videoTime: number | null = null): Promise<{ reply: string; cards: Row[] }> {
