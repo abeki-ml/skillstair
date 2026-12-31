@@ -3,7 +3,7 @@ import { LoadError } from './Welcome'
 import { Check, ChevronRight, Lock } from 'lucide-react'
 import { hot, useGet, type Row } from '../api'
 
-// Build: the 3 portfolio projects, CV and public portfolio
+// Build: the 3 portfolio projects, the public portfolio and the CV builder
 export default function Build() {
   const { data: projects, error, reload } = useGet('/api/projects')
   const { data: me } = useGet('/api/me')
@@ -49,8 +49,15 @@ export default function Build() {
 
       <Link to="/portfolio" {...hot('/portfolio')} className="card lift-card flex items-center justify-between gap-4">
         <span>
-          <span className="h3 block">Portfolio and CV</span>
+          <span className="h3 block">Portfolio</span>
           <span className="text-muted">{me.portfolio_public ? 'Your public link is on' : 'Private. Turn on your public link when you are ready.'}</span>
+        </span>
+        <ChevronRight size={20} aria-hidden="true" className="shrink-0 text-muted" />
+      </Link>
+      <Link to="/cv" {...hot('/cv')} className="card lift-card flex items-center justify-between gap-4">
+        <span>
+          <span className="h3 block">CV builder</span>
+          <span className="text-muted">Write your CV and save it as a PDF. Only you can see it.</span>
         </span>
         <ChevronRight size={20} aria-hidden="true" className="shrink-0 text-muted" />
       </Link>

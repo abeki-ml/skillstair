@@ -238,3 +238,7 @@ Deleting users removes only the **login** (Supabase's `auth.users`). Our own tab
 2. **The photos:** Supabase > **Storage** > bucket `avatars` > tick all the folders > **Delete**. (Deleting rows with SQL would leave the picture files behind, so use the dashboard.)
 3. **The logins:** Supabase > **Authentication** > **Users** > tick the box at the top of the list (select all) > **Delete users** > confirm. (Or in the SQL editor: `delete from auth.users;`.)
 4. **Your own admin account:** sign up again with the website, then make yourself admin (README, "Supabase setup", step 5).
+
+## The CV builder: one SQL file to run
+
+Before (or right after) putting the CV builder online: Supabase > **SQL Editor** > New query > paste `backend/migrations/006_cv.sql` > Run. The backend does not make this table by itself. Until you run it, the CV page says it isn't set up yet.

@@ -49,10 +49,11 @@ const Guide = screenOf(() => import('./screens/Guide'))
 const GuidePanel = screenOf<{ onClose: () => void; lessonId: number | null; prefill?: { text: string; n: number } }>(() => import('./screens/Guide').then((module) => ({ default: module.GuidePanel })))
 const Certificate = screenOf(() => import('./screens/Certificate'))
 const Portfolio = screenOf(() => import('./screens/Portfolio'))
+const CV = screenOf(() => import('./screens/CV'))
 const Profile = screenOf(() => import('./screens/Profile'))
 const Downloads = screenOf(() => import('./screens/Downloads'))
 const Admin = screenOf(() => import('./screens/Admin'))
-const pieces = { signup: SignUp, track: ChooseTrack, home: Home, learn: Learn, lesson: Lesson, build: Build, project: Project, opportunities: Opportunities, opportunity: OpportunityDetail, guide: Guide, panel: GuidePanel, certificate: Certificate, portfolio: Portfolio, profile: Profile, downloads: Downloads, admin: Admin }
+const pieces = { signup: SignUp, track: ChooseTrack, home: Home, learn: Learn, lesson: Lesson, build: Build, project: Project, opportunities: Opportunities, opportunity: OpportunityDetail, guide: Guide, panel: GuidePanel, certificate: Certificate, portfolio: Portfolio, cv: CV, profile: Profile, downloads: Downloads, admin: Admin }
 
 // Starts loading the code of the screen at this address
 function loadPiece(to: string) {
@@ -81,7 +82,7 @@ const bareScreens = ['/', '/signup', '/track', '/admin']
 const pageScroll = (path: string) => ['/', '/signup', '/track'].includes(path) || path.startsWith('/portfolio/') || path.startsWith('/verify/')
 
 // Screens where the Ask Steppy button is not shown (the Guide screen is the same helper already)
-const hideAsk = ['/', '/signup', '/track', '/admin', '/guide', '/portfolio', '/verify', '/downloads']
+const hideAsk = ['/', '/signup', '/track', '/admin', '/guide', '/portfolio', '/cv', '/verify', '/downloads']
 
 // Screens anyone can open without logging in
 const isPublic = (path: string) => ['/', '/signup'].includes(path) || path.startsWith('/portfolio/') || path.startsWith('/verify/')
@@ -402,6 +403,7 @@ export default function App() {
       <Route path="/downloads" element={<Downloads />} />
       <Route path="/portfolio" element={<Portfolio />} />
       <Route path="/portfolio/:id" element={<Portfolio />} />
+      <Route path="/cv" element={<CV />} />
       <Route path="/admin" element={<Admin />} />
     </Routes>
     </Suspense>

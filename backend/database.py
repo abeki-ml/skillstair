@@ -294,6 +294,23 @@ class AiLimitHit(Base):
     created_at: Mapped[datetime] = mapped_column(default=now, index=True)
 
 
+# One CV for each learner (the CV builder). content = the whole CV. The table is made by hand (migrations/006_cv.sql), which also locks it with row level security.
+class Cv(Base):
+    __tablename__ = "cvs"
+    user_id: Mapped[str] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), primary_key=True)
+    content: Mapped[dict] = mapped_column(JSON, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(default=now)
+
+
+# Tables the backend must never make itself on the real database: they are made by their SQL file, so they are never there without row level security
+MADE_BY_HAND = {"cvs"}
+
+
+# The tables create_tables may make. The tests use SQLite, which has no row level security, so there every table is made.
+def tables_to_make(database_kind: str):
+    return [table for table in Base.metadata.sorted_tables if database_kind != "postgresql" or table.name not in MADE_BY_HAND]
+
+
 # Columns added after the first version. create_tables adds any that an older database is missing (safe: it only adds, never deletes).
 NEW_COLUMNS = {
     "chapters": {"transcript": "TEXT NOT NULL DEFAULT ''", "video_url_low": "TEXT NOT NULL DEFAULT ''", "captions_url": "TEXT NOT NULL DEFAULT ''",
@@ -308,8 +325,9 @@ NEW_COLUMNS = {
 # Makes every table that does not exist yet, adds the newer columns to older tables,
 # and adds the speed-up indexes to older tables (create_all only makes indexes for new tables)
 def create_tables():
-    Base.metadata.create_all(engine)
-    for table in Base.metadata.tables.values():
+    tables = tables_to_make(engine.dialect.name)
+    Base.metadata.create_all(engine, tables=tables)
+    for table in tables:
         for index in table.indexes:
             index.create(engine, checkfirst=True)
     for table, columns in NEW_COLUMNS.items():

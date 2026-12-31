@@ -14,12 +14,12 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, or_, text
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, ProgrammingError
 from sqlalchemy.orm import Session
 
-from database import ENV_FILE, AdminActivity, AiLimitHit, Announcement, AnnouncementDismissal, Certificate, Chapter, ChapterProgress, ChatMessage, Opportunity, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, SavedOpportunity, SessionLocal, Track, TrackInterest, clear_static, create_tables, get_db, now, settings, static
+from database import ENV_FILE, AdminActivity, AiLimitHit, Announcement, AnnouncementDismissal, Certificate, Chapter, ChapterProgress, ChatMessage, Cv, Opportunity, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, SavedOpportunity, SessionLocal, Track, TrackInterest, clear_static, create_tables, get_db, now, settings, static
 
 
 # Runs once when the server starts: make sure the tables exist, and say in the log whether the settings file and the AI are ready
@@ -1427,6 +1427,105 @@ def public_portfolio(user_id: str, db: Session = Depends(get_db)):
     if not user or not user.portfolio_public:
         raise HTTPException(404, "This portfolio is private, or it isn't here.")
     return portfolio_of(db, user)
+
+
+# ---------- My CV (the builder) ----------
+# Private: there is no user id in the address or the body. Both routes use only the id from the login, so nobody can ask for another person's CV.
+# Nothing is filled in for the learner: a new CV is empty.
+
+CV_NOT_SET_UP = "The CV builder isn't set up yet. Please try again later."
+
+
+# The base of every part of a CV: spaces at the start and end of a text are removed
+class CvPart(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+
+class CvContact(CvPart):
+    name: str = Field("", max_length=80)
+    email: str = Field("", max_length=120)
+    phone: str = Field("", max_length=40)
+    location: str = Field("", max_length=100)
+
+
+class CvEducation(CvPart):
+    school: str = Field("", max_length=120)
+    qualification: str = Field("", max_length=120)
+    start: str = Field("", max_length=30)
+    end: str = Field("", max_length=30)
+    details: str = Field("", max_length=600)
+
+
+class CvExperience(CvPart):
+    role: str = Field("", max_length=120)
+    organisation: str = Field("", max_length=120)
+    start: str = Field("", max_length=30)
+    end: str = Field("", max_length=30)
+    details: str = Field("", max_length=600)
+
+
+class CvProject(CvPart):
+    title: str = Field("", max_length=120)
+    link: str = Field("", max_length=300)
+    details: str = Field("", max_length=600)
+
+
+class CvSkill(CvPart):
+    name: str = Field("", max_length=60)
+
+
+class CvLanguage(CvPart):
+    name: str = Field("", max_length=60)
+    level: str = Field("", max_length=40)
+
+
+class CvLink(CvPart):
+    label: str = Field("", max_length=60)
+    address: str = Field("", max_length=300)
+
+
+# The whole CV. The lists keep the order the learner put them in. At most 20 entries in a list (40 skills).
+class CvIn(CvPart):
+    contact: CvContact = Field(default_factory=CvContact)
+    summary: str = Field("", max_length=1000)
+    education: list[CvEducation] = Field(default_factory=list, max_length=20)
+    experience: list[CvExperience] = Field(default_factory=list, max_length=20)
+    projects: list[CvProject] = Field(default_factory=list, max_length=20)
+    skills: list[CvSkill] = Field(default_factory=list, max_length=40)
+    languages: list[CvLanguage] = Field(default_factory=list, max_length=20)
+    links: list[CvLink] = Field(default_factory=list, max_length=20)
+
+
+# The saved CV row of one learner (or nothing yet). Says so kindly when the table has not been made yet.
+def cv_row(db: Session, user: Profile):
+    try:
+        return db.get(Cv, user.id)
+    except ProgrammingError:
+        db.rollback()
+        raise HTTPException(503, CV_NOT_SET_UP)
+
+
+# My CV. A learner who never saved one gets an empty CV.
+@app.get("/api/cv")
+def get_cv(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    row = cv_row(db, user)
+    return CvIn.model_validate(row.content if row else {}).model_dump()
+
+
+# Saves my whole CV (adding, editing, deleting and reordering all end here)
+@app.put("/api/cv")
+def save_cv(body: CvIn, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    # Links are clickable on the CV, so only real https:// addresses are kept (never "javascript:" or the like)
+    for address in [project.link for project in body.projects] + [link.address for link in body.links]:
+        if address and not address.startswith("https://"):
+            raise HTTPException(400, f"Links must start with https:// (check \"{address[:60]}\").")
+    row = cv_row(db, user)
+    if not row:
+        row = Cv(user_id=user.id)
+        db.add(row)
+    row.content, row.updated_at = body.model_dump(), now()
+    db.commit()
+    return row.content
 
 
 # ---------- Admin: project reviews ----------

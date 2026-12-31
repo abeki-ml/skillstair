@@ -1436,3 +1436,11 @@ Lesson unlocking: the server enforces the order correctly.
 - The certificate and public verify answers now include skills and project titles (not the learner's work or scores).
 - Verify link, QR code and PDF download work as before. No database change.
 - 130 tests pass, lint and build pass. Drawing checked with a headless Chrome screenshot (sample name); the print window and a phone were not tried.
+
+## CV builder (31 Dec 2026, asked for by Faridat)
+- Database plan shown first; Faridat approved the `cvs` table, `006_cv.sql` and `CV.tsx`, with fixed section order.
+- New private CV builder at /cv: contact, summary, education, experience, projects, skills, languages, links. Add, edit, delete, move up and down, preview, save as PDF. Links from Build and Portfolio. The portfolio button is now "Save portfolio as PDF".
+- Backend: GET and PUT /api/cv, own CV only (id from the login), https links only, length limits.
+- Database: new table `cvs`, row level security on, no policy. NOT run on Supabase: Faridat runs `006_cv.sql` by hand; create_tables skips this table on Postgres.
+- Row level security checked on a throwaway Postgres 17 in Docker: the anon and authenticated roles saw 0 rows and could not write.
+- 136 tests pass, lint and build pass (same 500 kB warning as before). Tried in headless Chrome at 375px and 1280px with a throwaway SQLite backend and a fake sign-in. Not tried with a real Supabase login or on a real phone.

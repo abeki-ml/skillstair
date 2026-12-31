@@ -61,7 +61,8 @@ Screens (`screens/`):
 | `OpportunityDetail.tsx` | One opportunity, how we checked it, and save / apply. |
 | `Guide.tsx` | "Ask Steppy": the chat (full screen and the floating panel), starter chips, code blocks with a Copy button, opportunity cards. `App.tsx` shows the orange floating "Ask Steppy" button on the laptop only (on a phone the "Steppy" tab does the same job; the button is hidden on lesson pages, where Ask Steppy is under the video). Steppy's round face is next to his messages and in the header, and he "thinks" while an answer is being written. |
 | `Certificate.tsx` | Your certificate. The same file also shows the public page `/verify/:id`. |
-| `Portfolio.tsx` | Your public portfolio and CV (print to PDF). |
+| `Portfolio.tsx` | Your public portfolio (print to PDF). |
+| `CV.tsx` | The private CV builder (`/cv`): edit, reorder, preview, save as PDF. |
 | `Admin.tsx` | Admin only: add and edit opportunities, upload flyers, score submitted projects. |
 
 ## Backend: `backend/`
@@ -246,3 +247,10 @@ A lesson can have two optional extra fields in `content.json`: `hls_url` (the `m
 - **Chips wrap:** Opportunities filters and Ask Steppy starter questions wrap onto more lines (no sideways swipe rows).
 - **Certificate:** paper is #FBF8F1 (a very light vignette around it); the top step of the logo in the seal is Sunset Orange. The LinkedIn button uses the old `profile/add` link; LinkedIn's own help says prefill may no longer work, so the page also shows the ID and the verify link.
 - **The "no sideways scroll" check** is `overflow_check.mjs` (outside the project, Playwright): 578 page loads, 9 widths x light/dark x every screen, plus phone landscape on the lesson page; it exits with an error if any page is wider than the screen. `SELFTEST=1` proves it can fail.
+
+## The CV builder (branch dev)
+
+- **The screen** (`screens/CV.tsx`): loads with `GET /api/cv`, keeps your changes on the screen, and `PUT /api/cv` saves the whole CV at once. Adding, editing, deleting and reordering are only changes to the lists before you save. The sections are in a fixed order.
+- **Nothing is written for you.** "Add my Skillstair skills / projects" copies what you earned (from `GET /api/portfolio`) only when you press it.
+- **The backend** (`main.py`, "My CV"): there is no user id in the address. It uses the id from your login, so you only ever get your own CV.
+- **The table** `cvs` (`migrations/006_cv.sql`): you run this file by hand. It turns on row level security with no policy, so Supabase's public keys can read nothing. The backend still can, because it connects as the owner of the table. `create_tables` in `database.py` never makes this table on Supabase.

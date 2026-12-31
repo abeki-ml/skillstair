@@ -33,7 +33,7 @@ frontend/src/
   screens/  Welcome.tsx, SignUp.tsx, ChooseTrack.tsx, Home.tsx,
             Learn.tsx, Lesson.tsx, Build.tsx, Project.tsx,
             Opportunities.tsx, OpportunityDetail.tsx, Guide.tsx,
-            Certificate.tsx, Portfolio.tsx, Profile.tsx, Downloads.tsx, Admin.tsx
+            Certificate.tsx, Portfolio.tsx, CV.tsx (the CV builder; added in the CV builder job), Profile.tsx, Downloads.tsx, Admin.tsx
 backend/
   main.py           all API routes
   database.py       database connection + tables
@@ -41,7 +41,7 @@ backend/
   content.json      ALL lesson content: tracks, modules, chapters, video
                     links, practice tasks, quizzes (Faridat updates it)
   seed.py           loads content.json into the database, then writes frontend/public/course.json
-  migrations/       plain SQL files to run in Supabase by hand (001_speed_indexes.sql; added in the speed job; 002_video_streaming.sql; 003_track_interest.sql, the "Notify me" table, added in the track picker job; 004_fresh_start.sql, a one-time cleanup of the learner tables, added in the sign-up job; 005_admin.sql, the admin-area tables, added in the admin job)
+  migrations/       plain SQL files to run in Supabase by hand (001_speed_indexes.sql; added in the speed job; 002_video_streaming.sql; 003_track_interest.sql, the "Notify me" table, added in the track picker job; 004_fresh_start.sql, a one-time cleanup of the learner tables, added in the sign-up job; 005_admin.sql, the admin-area tables, added in the admin job; 006_cv.sql, the private CV table with row level security, which MUST be run by hand, added in the CV builder job)
   test_main.py      tests
   requirements.txt
   .env.example      names of the settings needed (no real values)

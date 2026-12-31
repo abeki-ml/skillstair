@@ -14,7 +14,7 @@ from datetime import date, timedelta  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import inspect, text  # noqa: E402
 
-from database import Chapter, ChapterProgress, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, SessionLocal, Track, TrackInterest, clear_static, create_tables, engine, get_db  # noqa: E402
+from database import Chapter, ChapterProgress, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, SessionLocal, Track, TrackInterest, clear_static, create_tables, engine, get_db, tables_to_make  # noqa: E402
 from fastapi import Depends  # noqa: E402
 from main import app, current_user  # noqa: E402
 import main  # noqa: E402
@@ -2581,3 +2581,80 @@ def test_capstone_does_not_block_lessons():
     assert kay.get("/api/learn").json()["next"]["project"] is None
     assert kay.get("/api/certificate").json()["earned"] is False
     logout()
+
+
+# ---------- CV builder ----------
+
+
+# A CV with one entry in some sections, used by the tests below
+def sample_cv(name):
+    return {"contact": {"name": name, "phone": "0800"}, "summary": "About " + name, "skills": [{"name": "Excel"}, {"name": "SQL"}],
+            "links": [{"label": "Site", "address": "https://example.com"}]}
+
+
+# A new CV is empty (nothing is filled in for the learner), and saving keeps the order the learner chose
+def test_cv_starts_empty_and_keeps_order():
+    client = login_as("cv-new")
+    empty = client.get("/api/cv").json()
+    assert empty["summary"] == "" and empty["contact"] == {"name": "", "email": "", "phone": "", "location": ""}
+    assert all(empty[part] == [] for part in ("education", "experience", "projects", "skills", "languages", "links"))
+    cv = sample_cv("Ada")
+    assert client.put("/api/cv", json=cv).status_code == 200
+    cv["skills"].reverse()
+    client.put("/api/cv", json=cv)
+    assert [skill["name"] for skill in client.get("/api/cv").json()["skills"]] == ["SQL", "Excel"]
+    client.put("/api/cv", json={**cv, "skills": []})
+    assert client.get("/api/cv").json()["skills"] == []
+    logout()
+
+
+# Each learner only ever gets and changes their own CV, even when the request names somebody else
+def test_cv_is_private_to_its_owner():
+    login_as("cv-ada").put("/api/cv", json=sample_cv("Ada"))
+    bola = login_as("cv-bola")
+    assert bola.get("/api/cv?user_id=cv-ada").json()["contact"]["name"] == ""
+    assert bola.get("/api/cv/cv-ada").status_code == 404
+    bola.put("/api/cv?user_id=cv-ada", json={**sample_cv("Bola"), "user_id": "cv-ada"})
+    assert bola.get("/api/cv").json()["contact"]["name"] == "Bola"
+    assert login_as("cv-ada").get("/api/cv").json()["contact"]["name"] == "Ada"
+    logout()
+
+
+# The CV is never part of the public portfolio
+def test_cv_is_not_on_the_public_portfolio():
+    client = login_as("cv-public")
+    client.put("/api/me", json={"portfolio_public": True})
+    client.put("/api/cv", json=sample_cv("Private words"))
+    logout()
+    page = TestClient(app).get("/api/portfolio/cv-public")
+    assert page.status_code == 200 and "Private words" not in page.text and "0800" not in page.text
+
+
+# Signed out: no reading and no saving
+def test_cv_needs_sign_in():
+    logout()
+    assert TestClient(app).get("/api/cv").status_code == 401
+    assert TestClient(app).put("/api/cv", json={}).status_code == 401
+
+
+# Only https:// links are kept, and very long lists are refused
+def test_cv_refuses_bad_links_and_long_lists():
+    client = login_as("cv-bad")
+    assert client.put("/api/cv", json={"links": [{"address": "javascript:alert(1)"}]}).status_code == 400
+    assert client.put("/api/cv", json={"projects": [{"link": "http://example.com"}]}).status_code == 400
+    assert client.put("/api/cv", json={"skills": [{"name": "x"}] * 41}).status_code == 422
+    assert client.get("/api/cv").json()["links"] == []
+    logout()
+
+
+# The SQL file locks the table: row level security ON and no policy, so Supabase's public keys can reach nothing.
+# And the backend never makes the table itself on the real (Postgres) database, where it would be unlocked.
+# (SQLite has no row level security, so the test checks the SQL itself.)
+def test_cv_table_is_locked_with_row_level_security():
+    sql = (Path(__file__).parent / "migrations" / "006_cv.sql").read_text()
+    statements = " ".join(line.split("--")[0] for line in sql.splitlines()).lower()
+    assert "create table if not exists cvs" in statements
+    assert "alter table cvs enable row level security" in statements
+    assert "create policy" not in statements and "disable row level security" not in statements
+    assert "cvs" not in [table.name for table in tables_to_make("postgresql")]
+    assert "cvs" in [table.name for table in tables_to_make("sqlite")]

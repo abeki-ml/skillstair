@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { send, useGet, type Row } from '../api'
+import { hot, send, useGet, type Row } from '../api'
 import { Avatar, LoadError, Logo } from './Welcome'
 
-// Portfolio + CV. /portfolio is mine (with the public switch). /portfolio/ID is the public page.
+// Portfolio. /portfolio is mine (with the public switch). /portfolio/ID is the public page.
 export default function Portfolio() {
   const { id } = useParams()
   const { data: page, error, reload } = useGet(id ? `/api/portfolio/${id}` : '/api/portfolio')
@@ -43,7 +43,7 @@ export default function Portfolio() {
     <div className={`mx-auto flex w-full max-w-3xl flex-col gap-6 print:max-w-none print:gap-4 ${id ? 'p-5 lg:py-10' : ''}`}>
       {id && <Link to="/" aria-label="Skillstair home" className="flex min-h-11 w-fit items-center print:hidden"><Logo /></Link>}
 
-      {/* The CV: this part is also what "Save as PDF" prints */}
+      {/* This part is also what "Save portfolio as PDF" prints. The CV is its own page (CV.tsx). */}
       <article className="card flex flex-col gap-5 lg:p-10 print:border-0 print:p-0">
         <header className="flex items-center gap-4">
           <Avatar name={page.name} url={page.avatar_url} size={72} />
@@ -87,7 +87,8 @@ export default function Portfolio() {
       </article>
 
       <div className="flex flex-col gap-3 sm:flex-row print:hidden">
-        <button type="button" onClick={() => window.print()} className="btn-main sm:w-auto sm:px-8">Save CV as PDF</button>
+        {!id && <Link to="/cv" {...hot('/cv')} className="btn-main sm:w-auto sm:px-8">Build your CV</Link>}
+        <button type="button" onClick={() => window.print()} className={`${id ? 'btn-main' : 'btn-outline'} sm:w-auto sm:px-8`}>Save portfolio as PDF</button>
         {!id && empty && <Link to="/learn" className="btn-outline sm:w-auto sm:px-8">Continue learning</Link>}
       </div>
 

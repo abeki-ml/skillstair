@@ -580,8 +580,11 @@ html {
   }
 }
 
-/* Printing from dark mode (the CV): paper is white, so use the light colours */
+/* Printing the CV or portfolio: paper is white. From dark mode, use the light colours too */
 @media print {
+  body {
+    background: #ffffff;
+  }
   :root.dark {
     color-scheme: light;
     --color-page: #ffffff;
