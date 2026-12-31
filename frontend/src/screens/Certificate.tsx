@@ -476,7 +476,7 @@ export default function Certificate() {
     return (
       <div className="mx-auto flex min-h-dvh w-full max-w-4xl flex-col gap-6 p-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:py-12">
         <Logo />
-        <section className="rise card flex flex-col gap-4 border-2 border-brand/30">
+        <section className="card flex flex-col gap-4">
           <div className="flex items-center gap-3">
             <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand text-white"><BadgeCheck size={28} aria-hidden="true" /></span>
             <div>
@@ -492,7 +492,7 @@ export default function Certificate() {
           </dl>
           <p className="text-sm leading-normal text-muted">Skillstair checked this ID against its own records. This page only shows the name, the track and the date.</p>
         </section>
-        <div className="certificate-print overflow-hidden rounded-md shadow-pop ring-1 ring-night/20">
+        <div className="certificate-print overflow-hidden rounded-md ring-1 ring-night/20">
           <CertificateSheet name={data.name} track={data.track} date={data.date} id={cert.id} />
         </div>
         <p className="-mt-2 text-center text-sm text-muted sm:hidden print:hidden">Pinch the certificate to zoom in, or turn your phone sideways.</p>
@@ -502,42 +502,50 @@ export default function Certificate() {
     )
   }
 
+  // The three rules and how far the learner is with each
+  const rules = (
+    <section className="card print:hidden">
+      <h2 className="mb-3 h3">How you earn it</h2>
+      <ul className="divide-y divide-line">
+        {data.checks.map((c: Row) => {
+          const met = c.value !== null && c.value >= c.need
+          return (
+            <li key={c.label} className="flex items-center gap-3 py-3">
+              <span className={`flex size-7 shrink-0 items-center justify-center rounded-full ${met ? 'bg-brand text-white' : 'border border-line-dark'}`} aria-hidden="true">{met && <Check size={16} />}</span>
+              <span className="flex-1">{c.label}<span className="sr-only">{met ? ', done' : ', not done yet'}</span></span>
+              <span className="text-right text-sm text-muted">{c.value === null ? 'Not yet' : `${c.value}%`} · {c.need}% needed</span>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+
   return (
-    <div className="page-narrow lg:max-w-5xl">
+    <div className="page-narrow lg:max-w-4xl">
       <div className="print:hidden">
-        <p className="eyebrow">Proof of your work</p>
         <h1 className="h1">Your certificate</h1>
+        {!cert && <p className="mt-1 text-muted">{data.earned ? 'You met all three rules. Get your certificate now.' : 'Meet all three rules and your certificate shows up here.'}</p>}
       </div>
 
       {cert && (
         <>
-          <div className="certificate-print rise overflow-hidden rounded-md shadow-pop ring-1 ring-night/20">
+          <div className="certificate-print overflow-hidden rounded-md ring-1 ring-night/20">
             <CertificateSheet name={data.name} track={data.track} date={cert.date} id={cert.id} />
           </div>
           <p className="-mt-2 text-center text-sm text-muted sm:hidden print:hidden">Pinch the certificate to zoom in, or turn your phone sideways.</p>
         </>
       )}
       {cert?.preview && <p className="text-base text-muted print:hidden">Test mode preview. It is not saved, so the check page cannot confirm it.</p>}
-      {cert?.preview && <button type="button" onClick={() => printCertificate(data.name, cert.id)} className="btn-outline print:hidden sm:self-start"><Download size={20} aria-hidden="true" />Download PDF</button>}
+      {cert?.preview && <button type="button" onClick={() => printCertificate(data.name, cert.id)} className="btn-outline print:hidden sm:self-start sm:px-6"><Download size={20} aria-hidden="true" />Download PDF</button>}
       {cert && !cert.preview && <CertificateActions name={data.name} track={data.track} date={cert.date} id={cert.id} />}
 
-      <section className="card print:hidden">
-        <h2 className="mb-3 h3">How you earn it</h2>
-        <ul className="flex flex-col gap-3">
-          {data.checks.map((c: Row) => (
-            <li key={c.label} className="flex items-center gap-3 text-base lg:text-lg">
-              <span className={`flex size-7 shrink-0 items-center justify-center rounded-full text-sm ${c.value !== null && c.value >= c.need ? 'bg-brand text-white' : 'bg-soft text-muted'}`} aria-hidden="true">{c.value !== null && c.value >= c.need ? <Check size={16} /> : null}</span>
-              <span className="flex-1">{c.label}</span>
-              <span className="text-right text-base text-muted">{c.value === null ? 'Not yet' : `${c.value}%`} · {c.need}% needed</span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {rules}
       {problem && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{problem}</p>}
       {!cert && (data.earned
         ? <button type="button" onClick={claim} className="btn-main h-13">Get my certificate</button>
-        : <p className="text-base leading-normal text-muted print:hidden">Keep going! Once you've met all three rules, your certificate shows up here.</p>)}
-      {cert && <Link to="/portfolio" className="btn-outline print:hidden">Add to my portfolio</Link>}
+        : <Link to="/learn" className="btn-main h-13">Continue learning</Link>)}
+      {cert && <Link to="/portfolio" className="link self-start print:hidden">See my portfolio</Link>}
     </div>
   )
 }

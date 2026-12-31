@@ -1391,3 +1391,7 @@ Lesson unlocking: the server enforces the order correctly.
 
 ## Redesign, step 8: Guide (31 Dec 2026)
 - Smaller header, starter questions in one scrolling row on phones, flat chat panel. Lint and build pass.
+
+## Redesign, step 9: portfolio, CV and certificate page (31 Dec 2026)
+- Portfolio is laid out as a one-column CV that also prints cleanly (also from dark mode), with "Copy link", a header on the public page and a link from the certificate ID to its check page.
+- Certificate page: a clear next step before it is earned. The certificate drawing is unchanged. Lint and build pass.

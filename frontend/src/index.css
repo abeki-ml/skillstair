@@ -579,3 +579,17 @@ html {
     animation: sheet-up 0.25s cubic-bezier(0.25, 1, 0.5, 1) backwards;
   }
 }
+
+/* Printing from dark mode (the CV): paper is white, so use the light colours */
+@media print {
+  :root.dark {
+    color-scheme: light;
+    --color-page: #ffffff;
+    --color-card: #ffffff;
+    --color-ink: #0b1533;
+    --color-muted: #475467;
+    --color-hint: #64748b;
+    --color-line: #e2e6ef;
+    --color-link: #c2410c;
+  }
+}
