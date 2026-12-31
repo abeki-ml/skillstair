@@ -1583,3 +1583,9 @@ Lesson unlocking: the server enforces the order correctly.
 - Second buttons have a clear 1px edge, also "Menu" on phones. Download CV has a download arrow. Icons come from lucide-react (already approved).
 - Portfolio.tsx, index.css, CODE_GUIDE.md. No backend, database or library change.
 - 153 tests pass, lint and build pass (same 500 kB warning). Headless Chrome with fake TEST data (390 and 1440px light, 768px dark), all pages and the step 7 preview: every link and button is at least 44x44px and has a focus ring; at least 8px between them, except project rows, which touch at their thin line (their words are 80px apart). No screenshots (as asked); not tried on a real phone.
+
+## CV: links are blue and tappable (31 Dec 2026, asked for by Faridat)
+- Web addresses, email and phone on the CV are links, blue (#1D4ED8) and underlined, in the preview and the PDF, in all three templates and in "Download CV" on the public portfolio. Blue is used on the CV only.
+- A WhatsApp number in the portfolio's CV starts a call, not a WhatsApp chat. Addresses starting with http:// stay plain text, as before.
+- CV.tsx, CODE_GUIDE.md. No backend, database or library change. The words and layout are the same.
+- 153 tests pass, lint and build pass (same 500 kB warning). Headless Chrome with fake TEST data: the links and colours were read from inside four PDFs. Not opened on a real phone. No screenshots.

@@ -192,16 +192,30 @@ type TemplateName = keyof typeof TEMPLATES
 const INK = '#0B1533'
 const GREY = '#475467'
 const RULE = '#CBD2E0'
+const LINK = '#1D4ED8' // links are blue and underlined, the sign everybody knows (6.7:1 on white; asked for by Faridat, only on the CV)
 
 // One paragraph of the CV. An entry (one job, one school) is a few of these.
-type Line = { text: string; bold?: boolean; muted?: boolean; href?: string }
+type Piece = { text: string; href?: string }
+type Line = { text: string; bold?: boolean; muted?: boolean; pieces?: Piece[] } // pieces = the same text cut up, when some of it is a link
 type Part = { title: string; entries: Line[][] }
 
 // Joins the parts that are not empty
 const join = (parts: string[], mark: string) => parts.map((part) => part.trim()).filter(Boolean).join(mark)
 
-// A line with a web address (only https addresses can be clicked)
-const address = (value: string, before = ''): Line => ({ text: before + value.trim(), href: value.trim().startsWith('https://') ? value.trim() : undefined })
+// A value that opens when tapped: a web address (https only), an email (starts a message) or a phone number (starts a call). Anything else stays plain text.
+function linked(value: string): Piece {
+  const text = value.trim()
+  if (/^https:\/\/\S+$/.test(text)) return { text, href: text }
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) return { text, href: `mailto:${text}` }
+  if (/^\+?[\d\s().-]{7,}$/.test(text)) return { text, href: `tel:${text.replace(/[^\d+]/g, '')}` }
+  return { text }
+}
+
+// A line made of pieces, some of them links
+const withLinks = (pieces: Piece[]): Line => ({ text: pieces.map((piece) => piece.text).join(''), pieces })
+
+// A line with an address, and maybe a word in front of it ("GitHub: ")
+const address = (value: string, before = ''): Line => withLinks([{ text: before }, linked(value)])
 
 // Turns the CV into its name, contact lines and sections. Empty boxes and empty sections are left out.
 function content(cv: Cv) {
@@ -226,7 +240,7 @@ function content(cv: Cv) {
   return {
     name: contact.name.trim(),
     contact: lines([
-      { text: join([contact.email, contact.phone, contact.location], ' | ') },
+      withLinks([linked(contact.email), linked(contact.phone), { text: contact.location.trim() }].filter((piece) => piece.text).flatMap((piece, at) => (at > 0 ? [{ text: ' | ' }, piece] : [piece]))),
       ...([['LinkedIn: ', contact.linkedin], ['GitHub: ', contact.github], ['Portfolio: ', contact.portfolio]] as const).map(([before, value]) => (value.trim() ? address(value, before) : { text: '' })),
     ]),
     parts: parts.filter((part) => part.entries.length > 0),
@@ -240,6 +254,10 @@ function Paper({ cv, template }: { cv: Cv; template: TemplateName }) {
   // A PDF point as a share of the sheet's width (A4 is 595 points wide), never smaller than 1px so phones can read it
   const pt = (points: number) => `calc(${points} * max(100cqw / 595, 1px))`
   const align = t.centred ? 'text-center' : ''
+  // The words of a line, with its links in blue and underlined
+  const words = (line: Line) => (line.pieces ?? [line]).map((piece: Piece, at) => (piece.href
+    ? <a key={at} href={piece.href} target={piece.href.startsWith('https://') ? '_blank' : undefined} rel="noreferrer" className="underline" style={{ color: LINK }}>{piece.text}</a>
+    : <span key={at}>{piece.text}</span>))
 
   if (!name && contact.length === 0 && parts.length === 0) return <p className="card text-muted">Your CV is empty. Fill in a few boxes and it appears here.</p>
   return (
@@ -249,7 +267,7 @@ function Paper({ cv, template }: { cv: Cv; template: TemplateName }) {
           {name && <h2 className="font-bold" style={{ fontSize: pt(t.name), lineHeight: 1.2 }}>{name}</h2>}
           {contact.map((line) => (
             <p key={line.text} style={{ color: GREY }}>
-              {line.href ? <a href={line.href} target="_blank" rel="noreferrer" className="underline">{line.text}</a> : line.text}
+              {words(line)}
             </p>
           ))}
         </header>
@@ -260,7 +278,7 @@ function Paper({ cv, template }: { cv: Cv; template: TemplateName }) {
               <div key={at} className="break-inside-avoid">
                 {entry.map((line, n) => (
                   <p key={n} className={`whitespace-pre-line ${line.bold ? 'font-bold' : ''}`} style={line.muted ? { color: GREY } : undefined}>
-                    {line.href ? <a href={line.href} target="_blank" rel="noreferrer" className="underline">{line.text}</a> : line.text}
+                    {words(line)}
                   </p>
                 ))}
               </div>
@@ -308,16 +326,32 @@ export async function downloadPdf(cv: Cv, template: TemplateName) {
     y = t.margin
   }
 
-  // Writes one paragraph, wrapped to the page width
+  // Writes one paragraph, wrapped to the page width. Links are blue, underlined and open when tapped, also when they run over two rows.
   function write(line: Line, size: number, colour: string, centred = false) {
     pdf.setFont('noto', line.bold ? 'bold' : 'normal')
     pdf.setFontSize(size)
-    pdf.setTextColor(colour)
-    for (const row of pdf.splitTextToSize(line.text.normalize('NFC'), width) as string[]) {
+    const text = line.text.normalize('NFC')
+    let from = 0 // where this row starts in the text
+    for (const row of pdf.splitTextToSize(text, width) as string[]) {
       room(size * 1.4)
-      const x = centred ? middle - pdf.getTextWidth(row) / 2 : t.margin
-      pdf.text(row, x, y, { baseline: 'top' })
-      if (line.href) pdf.link(x, y, pdf.getTextWidth(row), size * 1.4, { url: line.href })
+      let x = centred ? middle - pdf.getTextWidth(row) / 2 : t.margin
+      from = Math.max(from, text.indexOf(row, from))
+      let start = 0 // where this piece starts in the text
+      for (const piece of line.pieces ?? [{ text }]) {
+        const whole = piece.text.normalize('NFC')
+        const part = row.slice(Math.max(0, start - from), Math.max(0, start + whole.length - from))
+        start += whole.length
+        if (!part) continue
+        const long = pdf.getTextWidth(part)
+        pdf.setTextColor(piece.href ? LINK : colour)
+        pdf.text(part, x, y, { baseline: 'top' })
+        if (piece.href) {
+          pdf.setDrawColor(LINK).line(x, y + size, x + long, y + size)
+          pdf.link(x, y, long, size * 1.4, { url: piece.href })
+        }
+        x += long
+      }
+      from += row.length
       y += size * 1.4
     }
   }
