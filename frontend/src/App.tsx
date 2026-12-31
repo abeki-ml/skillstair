@@ -86,7 +86,7 @@ const isSharedPortfolio = (path: string) => path.startsWith('/p/') || (path.star
 const pageScroll = (path: string) => ['/', '/terms', '/privacy', '/signup', '/track'].includes(path) || isSharedPortfolio(path) || path.startsWith('/verify/')
 
 // Screens where the Ask Steppy button is not shown (the Guide screen is the same helper already)
-const hideAsk = ['/', '/terms', '/privacy', '/signup', '/track', '/admin', '/guide', '/portfolio', '/cv', '/verify', '/downloads']
+const hideAsk = ['/p', '/', '/terms', '/privacy', '/signup', '/track', '/admin', '/guide', '/portfolio', '/cv', '/verify', '/downloads']
 
 // Screens anyone can open without logging in
 const isPublic = (path: string) => ['/', '/terms', '/privacy', '/signup'].includes(path) || isSharedPortfolio(path) || path.startsWith('/verify/')
@@ -382,7 +382,9 @@ export default function App() {
   const { data: profile } = useGet(loggedIn ? '/api/me' : null)
 
   // When the page is quiet, fetch the code of every screen, so no click waits for it
+  // Not on somebody's public portfolio: a visitor on mobile data should only fetch that page.
   useEffect(() => {
+    if (isSharedPortfolio(window.location.pathname)) return
     const timer = window.setTimeout(() => Object.values(pieces).forEach((piece) => piece.start().catch(() => undefined)), 300)
     return () => window.clearTimeout(timer)
   }, [])

@@ -1534,3 +1534,9 @@ Lesson unlocking: the server enforces the order correctly.
 ## "I merged but don't see changes" check (31 Dec 2026, asked for by Faridat)
 - dev, main and GitHub were all on 76c82cb; nothing uncommitted or stashed (skillstair-brand.zip left out).
 - Website (Cloudflare): built from 76c82cb, up to date. Backend (Render): old, missing the routes added from 31 Dec 15:34 (CV, portfolio form, voice notes, coach streaming, mentor). To check in the Render dashboard. Report only, no code changed.
+
+## Portfolio builder and public website (31 Dec 2026, asked for by Faridat)
+- /portfolio/edit is now a 7-step builder (Back, Next, progress bar, saved draft, preview, Publish, then Copy/Share/View). /p/name is a website with a sticky section menu, project details and Download CV.
+- The backend sends only what the public page shows (no ids or file names). New GET /api/my-portfolio/preview. Removed a second /api/portfolio route that hid the newer one. Pictures are now shrunk to about 300 KB; visitors to a public portfolio no longer preload every screen.
+- No database change, no new library.
+- 153 tests pass, lint and build pass (same 500 kB warning). Headless Chrome with a temporary database (360 and 1280px): no errors, no sideways scroll, CV downloads. No screenshots; not looked at by eye, not tried with real Supabase pictures or on a real phone.

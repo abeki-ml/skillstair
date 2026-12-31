@@ -13,7 +13,7 @@ import { LoadError } from './Welcome'
 type Field = { name: string; label: string; max: number; hint: string; type?: 'email' | 'tel' | 'url' | 'long' } // hint = the example shown in the empty box
 type Section = { key: string; title: string; one: string; most: number; empty: string; fields: Field[] }
 type Entry = Record<string, string>
-type Cv = { contact: Entry; summary: string; nysc: string; filled: string[]; [list: string]: Entry[] | Entry | string | string[] }
+export type Cv = { contact: Entry; summary: string; nysc: string; filled: string[]; [list: string]: Entry[] | Entry | string | string[] }
 
 // The contact boxes
 const CONTACT: Field[] = [
@@ -283,7 +283,9 @@ async function fontData(url: string) {
 }
 
 // Draws the CV as an A4 PDF with real (selectable) text and saves it. The PDF library and fonts only load here.
-async function downloadPdf(cv: Cv, template: TemplateName) {
+// The public portfolio page uses it too, for "Download CV".
+// oxlint-disable-next-line react/only-export-components
+export async function downloadPdf(cv: Cv, template: TemplateName) {
   const t = TEMPLATES[template]
   const { name, contact, parts } = content(cv)
   const [{ jsPDF }, regular, bold] = await Promise.all([import('jspdf'), fontData(regularFont), fontData(boldFont)])

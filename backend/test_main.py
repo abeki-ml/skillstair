@@ -2954,7 +2954,7 @@ def test_portfolio_publish_private_and_takedown():
     assert client.post("/api/my-portfolio/publish").json()["published"] is True
     client.put("/api/my-portfolio", json={"headline": "Secret new words"})
     for link in ("/api/portfolio/pf-pub", "/api/p/adebayo-ola"):
-        assert anyone.get(link).json()["details"]["headline"] == "First words"
+        assert anyone.get(link).json()["headline"] == "First words"
 
     assert client.put("/api/my-portfolio/slug", json={"slug": "Ola Data!"}).status_code == 400
     assert client.put("/api/my-portfolio/slug", json={"slug": "ola-data"}).json()["slug"] == "ola-data"
@@ -2996,6 +2996,43 @@ def test_portfolio_approved_projects():
     shown = TestClient(app).get(f"/api/p/{page['slug']}").json()
     assert [p["title"] for p in shown["projects"]] == [p["title"] for p in page["auto"]["projects"]]
     logout()
+
+
+# The public page sends only what it shows, previews the draft without publishing, and marks only approved projects as reviewed
+def test_portfolio_public_page_and_preview(monkeypatch):
+    fake_storage(monkeypatch)
+    finish_everything("pf-site")
+    client = login_as("pf-site")
+    client.put("/api/me", json={"full_name": "Site Person"})
+    client.put("/api/me/track", json={"track_id": "machine-learning"})
+    mine = client.get("/api/my-portfolio").json()
+    first = mine["auto"]["projects"][0]
+    shot = upload(client).json()["path"]
+    client.put("/api/my-portfolio", json={
+        "headline": "Draft headline", "remote": True, "skills": [{"name": "Excel"}, {"name": "excel"}, {"name": ""}],
+        "languages": [{"name": "", "level": ""}], "projects": [{"title": ""}, {"title": "Own work", "screenshot": shot}],
+        "approved": {first["id"]: {"result": "It worked", "title": "Renamed"}, "999999": {"result": "Never approved"}}})
+
+    preview = client.get("/api/my-portfolio/preview").json()
+    assert preview["headline"] == "Draft headline" and preview["work_types"] == ["Remote"] and preview["languages"] == []
+    assert TestClient(app).get(f"/api/p/{mine['slug']}").status_code == 404  # previewing publishes nothing
+
+    client.post("/api/my-portfolio/publish")
+    answer = TestClient(app).get(f"/api/p/{mine['slug']}")
+    page = answer.json()
+    assert page == preview
+    assert not {"id", "details", "images", "public", "approved", "photo"} & set(page)
+    assert "Never approved" not in answer.text and "pf-site\"" not in answer.text
+    reviewed = [p for p in page["projects"] if p["reviewed"]]
+    assert [p["title"] for p in reviewed] == [p["title"] for p in mine["auto"]["projects"]] and reviewed[0]["result"] == "It worked"
+    own = [p for p in page["projects"] if not p["reviewed"]]
+    assert [p["title"] for p in own] == ["Own work"] and own[0]["screenshot"].startswith("https://")
+    assert [s.lower() for s in page["skills"]].count("excel") == 1
+    # My own page now learns my link name and that I have published
+    private = client.get("/api/portfolio").json()
+    assert private["slug"] == mine["slug"] and private["published"] is True
+    logout()
+    assert TestClient(app).get("/api/my-portfolio/preview").status_code == 401
 
 
 # Pictures: real images only, size checked, location removed, own folder only, and removed or replaced ones are deleted

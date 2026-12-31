@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ImagePlus, Plus, Trash2 } from 'lucide-react'
 import { get, keepDraft, readDraft, savePortfolioDraft, saveProfile, send, uploadPortfolioPicture, userNow, type Row } from '../api'
+import { Site } from './Portfolio'
 import { Avatar, LoadError } from './Welcome'
 
-// Portfolio details (/portfolio/edit). Private: the learner types a draft here. Nothing new is public until they press Publish.
+// The portfolio builder (/portfolio/edit), one step at a time. Private: the learner types a draft here. Nothing new is public until they press Publish.
 // The draft is kept on this device at once and sent to the server after a short pause.
 
 type Field = { name: string; label: string; max: number; hint: string; type?: 'email' | 'tel' | 'url' | 'long' } // hint = the example in the empty box
@@ -49,10 +50,13 @@ const experienceFields = (role: string, place: string, did: string): Field[] => 
   { name: 'role', label: 'Role', max: 120, hint: role }, { name: 'organisation', label: 'Organisation', max: 120, hint: place }, ...dates, long('details', 'What you did', did),
 ]
 
+// The steps of the builder (the step is in the address, ?step=2, so the Back button of the phone works too)
+const STEPS = ['About you', 'Projects', 'Skills', 'Experience and education', 'Certificates, awards and languages', 'Contact and open to work', 'Preview and publish']
+
 // The lists, with the same limits as the backend (main.py)
 const SECTIONS: Section[] = [
   { key: 'links', title: 'Other links', one: 'link', most: 20, fields: [{ name: 'label', label: 'Name of the link', max: 60, hint: 'e.g. My writing' }, web('address', 'Address', 'e.g. example.com/my-page')] },
-  { key: 'projects', title: 'Projects you add', one: 'project', most: 20, fields: PROJECT },
+  { key: 'projects', title: 'Add another project?', one: 'project', most: 20, fields: PROJECT },
   { key: 'skills', title: 'Skills', one: 'skill', most: 40, fields: [{ name: 'name', label: 'Skill', max: 60, hint: 'e.g. Data cleaning' }] },
   { key: 'experience', title: 'Experience', one: 'experience', most: 20, fields: experienceFields('e.g. Sales assistant', 'e.g. Family provisions shop', 'e.g. Kept the daily sales records') },
   { key: 'volunteering', title: 'Volunteering', one: 'volunteer role', most: 20, fields: experienceFields('e.g. Volunteer tutor', 'e.g. Community library', 'e.g. Taught basic computer skills on Saturdays') },
@@ -84,10 +88,10 @@ function withHttps(value: string) {
   return bare !== text || /^[^\s/:@?#]+\.[a-z]{2,}(:\d+)?([/?#]\S*)?$/i.test(text) ? `https://${bare}` : value
 }
 
-// Makes a chosen picture small (at most 1600 wide or tall, JPEG under 2 MB). Drawing it again also leaves out the location.
+// Makes a chosen picture small (at most 1280 wide or tall, about 300 KB, so the public page is quick on mobile data). Drawing it again also leaves out the location.
 async function smallPicture(file: File): Promise<Blob> {
   const bitmap = await createImageBitmap(file)
-  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height))
+  const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height))
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(bitmap.width * scale)
   canvas.height = Math.round(bitmap.height * scale)
@@ -97,9 +101,9 @@ async function smallPicture(file: File): Promise<Blob> {
   context.fillRect(0, 0, canvas.width, canvas.height)
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
   bitmap.close()
-  for (const quality of [0.85, 0.65, 0.45]) {
+  for (const quality of [0.82, 0.65, 0.45]) {
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality))
-    if (blob && blob.size <= 2 * 1024 * 1024) return blob
+    if (blob && (blob.size <= 300 * 1024 || (quality === 0.45 && blob.size <= 2 * 1024 * 1024))) return blob
   }
   throw new Error('too big')
 }
@@ -199,7 +203,7 @@ function EntryList({ section, entries, onChange, picture }: { section: Section; 
 // The form itself, once the details are loaded. "start" = what the server (or this device) had.
 function Form({ user, info, start, unsaved, offline }: { user: string; info: Row; start: Draft; unsaved: boolean; offline: boolean }) {
   const [draft, setDraft] = useState<Draft>(() => withIds(start))
-  const [meta, setMeta] = useState<Row>(info)
+  const [meta, setMeta] = useState<Row>(() => (unsaved && info.published ? { ...info, changed: true } : info))
   const [images, setImages] = useState<Record<string, string>>(info.images)
   const [status, setStatus] = useState(offline ? "You're seeing the copy kept on this device." : '')
   const [problem, setProblem] = useState('')
@@ -241,6 +245,8 @@ function Form({ user, info, start, unsaved, offline }: { user: string; info: Row
     version.current += 1
     setDraft(next)
     setStatus('Saving...')
+    // A published portfolio now has changes that are not public yet, so "Publish changes" shows up
+    setMeta((old) => (old.published ? { ...old, changed: true } : old))
     keepDraft(user, { info: metaRef.current, draft: next, unsaved: true })
   }
   const set = (name: string, value: unknown) => change((old) => ({ ...old, [name]: value }))
@@ -310,128 +316,240 @@ function Form({ user, info, start, unsaved, offline }: { user: string; info: Row
     return 'Link saved. Your old links still work.'
   })
 
+  const [params, setParams] = useSearchParams()
+  const step = Math.min(STEPS.length, Math.max(1, Math.floor(Number(params.get('step'))) || 1))
+  const last = step === STEPS.length
+  const heading = useRef<HTMLHeadingElement>(null)
+  const opened = useRef(step)
+  // A new step starts at the top, with the cursor of a screen reader on its name
+  useEffect(() => {
+    if (opened.current === step) return
+    opened.current = step
+    document.querySelector('[data-scroll]')?.scrollTo(0, 0)
+    heading.current?.focus({ preventScroll: true })
+  }, [step])
+  const go = (to: number) => setParams({ step: String(to) })
+
+  // The preview is what the server would publish, so it is asked for after the draft is saved
+  const [preview, setPreview] = useState<Row | null>(null)
+  const [previewProblem, setPreviewProblem] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    if (!last) return
+    let stopped = false
+    flush()
+      .then((ok) => {
+        if (!ok) throw new Error('Your latest changes are not saved yet. Connect to the internet and try again.')
+        return get('/api/my-portfolio/preview')
+      })
+      .then((page: Row) => {
+        if (stopped) return
+        setPreview(page)
+        setPreviewProblem('')
+      })
+      .catch((err: Error) => !stopped && setPreviewProblem(err.message))
+    return () => {
+      stopped = true
+    }
+  }, [last, flush, attempt])
+
   const auto = meta.auto
-  const filled = (...names: string[]) => names.some((name) => (Array.isArray(draft[name]) ? draft[name].length > 0 : Boolean(draft[name])))
-  const parts = [filled('photo', 'name', 'headline', 'story', 'city'), filled('role_wanted', 'remote', 'onsite', 'internship'), filled('phone', 'email', 'whatsapp', 'linkedin', 'github', 'links'),
-    filled('projects') || auto.projects.length > 0, filled('skills') || auto.skills.length > 0, filled('experience'), filled('volunteering'), filled('education'),
-    filled('certificates') || Boolean(auto.certificate_id), filled('awards'), filled('languages')]
-  const done = parts.filter(Boolean).length
   const boxes = (fields: Field[]) => fields.map((field) => <Box key={field.name} field={field} id={`pf-${field.name}`} value={draft[field.name]} onChange={(value) => set(field.name, value)} />)
   const list = (section: Section, picture?: (entry: Entry) => React.ReactNode) => <EntryList section={section} entries={draft[section.key]} onChange={(entries) => set(section.key, entries)} picture={picture} />
   const address = `${window.location.origin}/p/${meta.slug}`
+  const live = meta.published && meta.public && !meta.taken_down
+
+  // Copies the public link (says so, or says how to copy it by hand)
+  const copy = () => act(async () => {
+    try {
+      await navigator.clipboard.writeText(address)
+    } catch {
+      throw new Error(`We couldn't copy it. Copy this link: ${address}`)
+    }
+    return 'Link copied.'
+  })
+
+  // Opens the phone's share sheet; where there is none, copies the link
+  async function share() {
+    if (!navigator.share) return copy()
+    await navigator.share({ title: draft.name, url: address }).catch(() => undefined)
+  }
 
   return (
-    <div className="page-narrow">
+    <div className={last ? 'page' : 'page-narrow'}>
       <header className="flex flex-col gap-2">
         <Link to="/portfolio" className="link w-fit">Back to my portfolio</Link>
-        <h1 className="h1">Portfolio details</h1>
-        <p className="text-muted">Every box can be left blank. Nothing new is public until you publish.</p>
-        <label htmlFor="pf-progress" className="text-sm font-semibold">{done} of {parts.length} sections started</label>
-        <progress id="pf-progress" value={done} max={parts.length} className="h-2 w-full overflow-hidden rounded-full [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-soft [&::-webkit-progress-value]:bg-accent" />
+        <nav aria-label="Steps">
+          <ol className="flex gap-1">
+            {STEPS.map((name, at) => (
+              <li key={name} className="flex-1">
+                <button type="button" onClick={() => go(at + 1)} aria-label={`Step ${at + 1}: ${name}`} aria-current={step === at + 1 ? 'step' : undefined} className="group flex h-11 w-full items-center">
+                  <span className={`h-2 w-full rounded-full ${at < step ? 'bg-accent' : 'bg-soft group-hover:bg-line-dark'}`} />
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <p className="eyebrow">Step {step} of {STEPS.length}</p>
+        <h1 ref={heading} tabIndex={-1} className="h1">{STEPS[step - 1]}</h1>
+        {!last && <p className="text-muted">Skip anything you like. Nothing new is public until you publish.</p>}
         <p role="status" className="min-h-5 text-sm text-muted">{status}</p>
       </header>
 
       {meta.taken_down && <p role="alert" className="card font-semibold text-danger-text">An admin took your portfolio down, so nobody can see it. Reason: {meta.takedown_reason}</p>}
 
-      <section className="card flex flex-col gap-3" aria-labelledby="pf-about">
-        <h2 id="pf-about" className="h3">About</h2>
-        <div className="flex flex-wrap items-center gap-3">
-          <Avatar name={draft.name || 'Me'} url={draft.photo ? images[draft.photo] : meta.avatar_url} size={72} />
-          <label htmlFor="pf-photo" className="btn-outline w-auto cursor-pointer px-5 focus-within:outline-3">
-            <ImagePlus size={18} aria-hidden="true" />Choose a photo
-            <input id="pf-photo" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only"
-              onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (file) upload(file, (old, path) => ({ ...old, photo: path })) }} />
-          </label>
-          {draft.photo && <button type="button" onClick={() => set('photo', '')} className="btn-outline w-auto px-5">Use my profile photo</button>}
-        </div>
-        {boxes(ABOUT)}
-      </section>
-
-      <section className="card flex flex-col gap-3" aria-labelledby="pf-work">
-        <h2 id="pf-work" className="h3">Open to work</h2>
-        {boxes([ROLE])}
-        <fieldset className="flex flex-wrap gap-x-5">
-          <legend className="sr-only">Kind of work you want</legend>
-          {([['remote', 'Remote'], ['onsite', 'On-site'], ['internship', 'Internship']] as const).map(([name, label]) => (
-            <label key={name} className="flex min-h-11 cursor-pointer items-center gap-2">
-              <input type="checkbox" checked={draft[name]} onChange={(e) => set(name, e.target.checked)} className="check" />{label}
+      {step === 1 && (
+        <section className="card flex flex-col gap-3" aria-label="About you">
+          <div className="flex flex-wrap items-center gap-3">
+            <Avatar name={draft.name || 'Me'} url={draft.photo ? images[draft.photo] : meta.avatar_url} size={72} />
+            <label htmlFor="pf-photo" className="btn-outline w-auto cursor-pointer px-5 focus-within:outline-3">
+              <ImagePlus size={18} aria-hidden="true" />Choose a photo
+              <input id="pf-photo" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only"
+                onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (file) upload(file, (old, path) => ({ ...old, photo: path })) }} />
             </label>
-          ))}
-        </fieldset>
-      </section>
-
-      <section className="card flex flex-col gap-3" aria-labelledby="pf-contact">
-        <h2 id="pf-contact" className="h3">Contact</h2>
-        <p className="text-sm text-muted">Anything you type here becomes public when you publish.</p>
-        {PRIVATE_CONTACT.map((field) => {
-          const fromCv: string = meta.cv_contact[field.name === 'email' ? 'email' : 'phone']
-          return (
-            <div key={field.name} className="flex flex-col gap-1">
-              {boxes([field])}
-              {fromCv && draft[field.name] !== fromCv && (
-                <button type="button" onClick={() => set(field.name, fromCv)} className="link w-fit text-sm">Use my CV {field.name === 'email' ? 'email' : 'phone number'}</button>
-              )}
-            </div>
-          )
-        })}
-        {boxes(PROFILES)}
-      </section>
-      {list(LINKS)}
-
-      {auto.projects.length > 0 && (
-        <section className="card flex flex-col gap-4" aria-labelledby="pf-approved">
-          <h2 id="pf-approved" className="h3">Reviewed by Skillstair</h2>
-          {auto.projects.map((project: Row) => {
-            const extra: Entry = draft.approved[project.id] ?? {}
-            const put = (old: Draft, name: string, value: string) => ({ ...old, approved: { ...old.approved, [project.id]: { ...old.approved[project.id], [name]: value } } })
-            return (
-              <div key={project.id} className="flex flex-col gap-3 border-t border-line pt-4">
-                <h3 className="font-semibold">{project.title}</h3>
-                <p className="text-sm text-muted">{project.brief}</p>
-                <p className="text-sm text-muted">Skillstair reviewed the project you sent. The words you add below are yours.</p>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {PROJECT.slice(1).map((field) => <Box key={field.name} field={field} id={`pf-${project.id}-${field.name}`} value={extra[field.name] ?? ''} onChange={(value) => change((old) => put(old, field.name, value))} />)}
-                  <Picture id={`pf-${project.id}-shot`} has={Boolean(extra.screenshot)} url={images[extra.screenshot]} onRemove={() => change((old) => put(old, 'screenshot', ''))}
-                    onUpload={(file) => upload(file, (old, path) => put(old, 'screenshot', path))} />
-                </div>
-              </div>
-            )
-          })}
+            {draft.photo && <button type="button" onClick={() => set('photo', '')} className="btn-outline w-auto px-5">Use my profile photo</button>}
+          </div>
+          <p className="text-sm text-muted">For example, a clear photo of your face in good light.</p>
+          {boxes(ABOUT)}
         </section>
       )}
-      {list(PROJECTS, (entry) => {
-        const put = (old: Draft, path: string) => ({ ...old, projects: old.projects.map((other: Entry) => (other.id === entry.id ? { ...other, screenshot: path } : other)) })
-        return <Picture id={`${entry.id}-shot`} has={Boolean(entry.screenshot)} url={images[entry.screenshot]} onRemove={() => change((old) => put(old, ''))} onUpload={(file) => upload(file, put)} />
-      })}
 
-      {auto.skills.length > 0 && <p className="text-sm text-muted">Added for you from finished modules: {auto.skills.join(', ')}.</p>}
-      {list(SKILLS)}
-      {list(EXPERIENCE)}
-      {list(VOLUNTEERING)}
-      {list(EDUCATION)}
-      {auto.certificate_id && <p className="text-sm text-muted">Your Skillstair {auto.track} certificate ({auto.certificate_id}) is added for you.</p>}
-      {list(CERTIFICATES)}
-      {list(AWARDS)}
-      {list(LANGUAGES)}
+      {step === 2 && (
+        <>
+          {auto.projects.length > 0 && (
+            <section className="card flex flex-col gap-4" aria-labelledby="pf-approved">
+              <div>
+                <h2 id="pf-approved" className="h3">Reviewed by Skillstair</h2>
+                <p className="text-sm text-muted">Already added. You can tell more about each one, in your own words.</p>
+              </div>
+              {auto.projects.map((project: Row) => {
+                const extra: Entry = draft.approved[project.id] ?? {}
+                const put = (old: Draft, name: string, value: string) => ({ ...old, approved: { ...old.approved, [project.id]: { ...old.approved[project.id], [name]: value } } })
+                return (
+                  <details key={project.id} className="border-t border-line pt-2">
+                    <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-semibold">{project.title}<span className="shrink-0 text-sm text-link">Add details</span></summary>
+                    <div className="grid gap-3 pt-2 sm:grid-cols-2">
+                      <p className="text-sm text-muted sm:col-span-2">{project.brief}</p>
+                      {PROJECT.slice(1).map((field) => <Box key={field.name} field={field} id={`pf-${project.id}-${field.name}`} value={extra[field.name] ?? ''} onChange={(value) => change((old) => put(old, field.name, value))} />)}
+                      <Picture id={`pf-${project.id}-shot`} has={Boolean(extra.screenshot)} url={images[extra.screenshot]} onRemove={() => change((old) => put(old, 'screenshot', ''))}
+                        onUpload={(file) => upload(file, (old, path) => put(old, 'screenshot', path))} />
+                    </div>
+                  </details>
+                )
+              })}
+            </section>
+          )}
+          {list(PROJECTS, (entry) => {
+            const put = (old: Draft, path: string) => ({ ...old, projects: old.projects.map((other: Entry) => (other.id === entry.id ? { ...other, screenshot: path } : other)) })
+            return <Picture id={`${entry.id}-shot`} has={Boolean(entry.screenshot)} url={images[entry.screenshot]} onRemove={() => change((old) => put(old, ''))} onUpload={(file) => upload(file, put)} />
+          })}
+        </>
+      )}
 
-      <section className="card flex flex-col gap-3" aria-labelledby="pf-publish">
-        <h2 id="pf-publish" className="h3">{meta.public && !meta.taken_down ? 'Your portfolio is public' : 'Your portfolio is private'}</h2>
-        <label htmlFor="pf-slug" className="text-sm font-semibold">Your link name</label>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <input id="pf-slug" value={slug} maxLength={40} autoCapitalize="none" spellCheck={false} onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/\s+/g, '-'))} placeholder="e.g. amina-bello" className="input" />
-          <button type="button" onClick={rename} disabled={busy || slug === meta.slug} className="btn-outline shrink-0 sm:w-auto sm:px-5">Save link</button>
-        </div>
-        <p className="text-sm text-muted [overflow-wrap:anywhere]">{address}</p>
-        <p className="text-sm text-muted">For now the public page shows your name, photo, skills, approved projects and certificate. The other details appear when the new page design is ready.</p>
-        {problem && <p role="alert" className="text-sm font-semibold text-danger-text">{problem}</p>}
-        <p role="status" className="text-sm font-semibold">{note}</p>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <button type="button" onClick={publish} disabled={busy || meta.taken_down} className="btn-main sm:w-auto sm:px-8">{busy ? 'Working...' : meta.published ? 'Publish changes' : 'Publish'}</button>
-          {meta.public && !meta.taken_down && <Link to={`/p/${meta.slug}`} className="btn-outline sm:w-auto sm:px-6">View public page</Link>}
-          {meta.public && <button type="button" onClick={hide} disabled={busy} className="btn-outline sm:w-auto sm:px-6">Make it private</button>}
-        </div>
-      </section>
-      {problem && <p role="alert" className="card sticky bottom-3 text-sm font-semibold text-danger-text">{problem}</p>}
+      {step === 3 && (
+        <>
+          {auto.skills.length > 0 && <p className="text-muted">Already added from your finished modules: {auto.skills.join(', ')}.</p>}
+          {list(SKILLS)}
+        </>
+      )}
+
+      {step === 4 && <>{list(EXPERIENCE)}{list(VOLUNTEERING)}{list(EDUCATION)}</>}
+
+      {step === 5 && (
+        <>
+          {auto.certificate_id && <p className="text-muted">Your Skillstair {auto.track} certificate ({auto.certificate_id}) is already added.</p>}
+          {list(CERTIFICATES)}
+          {list(AWARDS)}
+          {list(LANGUAGES)}
+        </>
+      )}
+
+      {step === 6 && (
+        <>
+          <section className="card flex flex-col gap-3" aria-labelledby="pf-contact">
+            <h2 id="pf-contact" className="h3">Contact</h2>
+            <p className="text-sm text-muted">Anything you type here becomes public when you publish.</p>
+            {PRIVATE_CONTACT.map((field) => {
+              const fromCv: string = meta.cv_contact[field.name === 'email' ? 'email' : 'phone']
+              return (
+                <div key={field.name} className="flex flex-col gap-1">
+                  {boxes([field])}
+                  {fromCv && draft[field.name] !== fromCv && (
+                    <button type="button" onClick={() => set(field.name, fromCv)} className="link w-fit text-sm">Use my CV {field.name === 'email' ? 'email' : 'phone number'}</button>
+                  )}
+                </div>
+              )
+            })}
+            {boxes(PROFILES)}
+          </section>
+          {list(LINKS)}
+          <section className="card flex flex-col gap-3" aria-labelledby="pf-work">
+            <h2 id="pf-work" className="h3">Open to work</h2>
+            {boxes([ROLE])}
+            <fieldset className="flex flex-wrap gap-x-5">
+              <legend className="text-sm text-muted">Kind of work you want, for example Remote and Internship</legend>
+              {([['remote', 'Remote'], ['onsite', 'On-site'], ['internship', 'Internship']] as const).map(([name, label]) => (
+                <label key={name} className="flex min-h-11 cursor-pointer items-center gap-2">
+                  <input type="checkbox" checked={draft[name]} onChange={(e) => set(name, e.target.checked)} className="check" />{label}
+                </label>
+              ))}
+            </fieldset>
+          </section>
+        </>
+      )}
+
+      {last && (
+        <>
+          <section className="card flex flex-col gap-3" aria-labelledby="pf-publish">
+            <h2 id="pf-publish" className="h3">{live ? 'Your portfolio is live' : 'Your portfolio is private'}</h2>
+            {live ? (
+              <>
+                <p className="font-semibold [overflow-wrap:anywhere]">{address}</p>
+                <div className="grid grid-cols-3 gap-3 sm:flex">
+                  <button type="button" onClick={copy} className="btn-outline sm:w-auto sm:px-6">Copy</button>
+                  <button type="button" onClick={share} className="btn-outline sm:w-auto sm:px-6">Share</button>
+                  <Link to={`/p/${meta.slug}`} className="btn-outline sm:w-auto sm:px-6">View</Link>
+                </div>
+                {meta.changed && <p className="text-sm text-muted">You have changes that are not public yet.</p>}
+              </>
+            ) : (
+              <p className="text-muted">Check the preview below, then publish. Only people with your link can find it.</p>
+            )}
+            <label htmlFor="pf-slug" className="text-sm font-semibold">Your link name</label>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input id="pf-slug" value={slug} maxLength={40} autoCapitalize="none" spellCheck={false} onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/\s+/g, '-'))} placeholder="e.g. amina-bello" className="input" />
+              {slug !== meta.slug && <button type="button" onClick={rename} disabled={busy} className="btn-outline shrink-0 sm:w-auto sm:px-5">Save link</button>}
+            </div>
+            <p className="text-sm text-muted [overflow-wrap:anywhere]">{window.location.host}/p/{slug}</p>
+            {problem && <p role="alert" className="text-sm font-semibold text-danger-text [overflow-wrap:anywhere]">{problem}</p>}
+            <p role="status" className="text-sm font-semibold">{note}</p>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              {(!live || meta.changed) && <button type="button" onClick={publish} disabled={busy || meta.taken_down} className="btn-main sm:w-auto sm:px-10">{busy ? 'Working...' : live ? 'Publish changes' : 'Publish'}</button>}
+              <button type="button" onClick={() => go(1)} className="btn-outline sm:w-auto sm:px-6">Edit</button>
+              {meta.public && <button type="button" onClick={hide} disabled={busy} className="btn-outline sm:w-auto sm:px-6">Make it private</button>}
+            </div>
+          </section>
+          <section aria-label="Preview" className="flex flex-col gap-2">
+            <p className="eyebrow">Preview</p>
+            {previewProblem ? (
+              <div className="card flex flex-col items-start gap-3">
+                <p role="alert">{previewProblem}</p>
+                <button type="button" onClick={() => setAttempt(attempt + 1)} className="btn-outline w-auto px-5">Try again</button>
+              </div>
+            ) : preview ? (
+              <div className="rounded-3xl border border-line-dark bg-page"><Site page={preview} link={address} preview /></div>
+            ) : (
+              <div role="status" aria-label="Making your preview" className="h-96 rounded-3xl skeleton" />
+            )}
+          </section>
+        </>
+      )}
+
+      {!last && problem && <p role="alert" className="card text-sm font-semibold text-danger-text">{problem}</p>}
+      <div className="flex gap-3">
+        {step > 1 && <button type="button" onClick={() => go(step - 1)} className="btn-outline sm:w-auto sm:px-8">Back</button>}
+        {!last && <button type="button" onClick={() => go(step + 1)} className="btn-main sm:ml-auto sm:w-auto sm:px-12">Next</button>}
+      </div>
     </div>
   )
 }

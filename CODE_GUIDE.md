@@ -62,8 +62,8 @@ Screens (`screens/`):
 | (Talk to a mentor) | `MentorLink` in `Welcome.tsx`, used on the lesson page and in Ask Steppy. It asks `GET /api/mentor` (signed-in only), which builds the WhatsApp link from `MENTOR_WHATSAPP_NUMBER` in `main.py`. No number = nothing shows. |
 | `Guide.tsx` | "Ask Steppy": the chat (full screen and the floating panel), starter chips, code blocks with a Copy button, opportunity cards. `App.tsx` shows the orange floating "Ask Steppy" button on the laptop only (on a phone the "Steppy" tab does the same job; the button is hidden on lesson pages, where Ask Steppy is under the video). Steppy's round face is next to his messages and in the header, and he "thinks" while an answer is being written. |
 | `Certificate.tsx` | Your certificate. The same file also shows the public page `/verify/:id`. |
-| `Portfolio.tsx` | Your public portfolio (print to PDF). |
-| `PortfolioForm.tsx` | The private portfolio details form (`/portfolio/edit`): draft, pictures, link name, publish. |
+| `Portfolio.tsx` | `/portfolio` (mine) and the public website `/p/name` (`Site`). |
+| `PortfolioForm.tsx` | The portfolio builder (`/portfolio/edit`): 7 steps, draft, pictures, preview, publish. |
 | `CV.tsx` | The private CV builder (`/cv`): edit, reorder, live preview, 3 templates, A4 PDF download. |
 | `Admin.tsx` | Admin only: add and edit opportunities, upload flyers, score submitted projects. |
 
@@ -263,6 +263,9 @@ A lesson can have two optional extra fields in `content.json`: `hls_url` (the `m
 - **The screen** (`screens/PortfolioForm.tsx`): loads `GET /api/my-portfolio`. Each change is written to this device at once (`keepDraft` in `api.ts`) and sent with `PUT /api/my-portfolio` after 1.5 seconds. If the network drops, it tries again. Signing out removes the device copy.
 - **Draft and published:** the draft is private. `POST /api/my-portfolio/publish` copies it, with today's approved projects, finished skills and certificate, into `published`. Only that copy is public.
 - **Who can see it:** `shown_portfolio()` in `main.py` is the one place for `/p/name` and `/portfolio/ID`. Private or taken down means 404. A portfolio that was never published from the form shows what it showed before.
+- **What the public gets:** `public_page()` in `main.py` builds only the words and pictures the page shows. The preview (`GET /api/my-portfolio/preview`) uses the same function, so it matches.
+- **Builder steps:** the step is in the address (`?step=2`), so the phone's Back button works.
+- **Download CV:** `cvOf()` in `Portfolio.tsx` turns the public page into a CV and uses `downloadPdf` from `CV.tsx`.
 - **Link names:** `portfolio_slugs` keeps every name a learner had, so old links work and nobody else can take them.
 - **Pictures:** the backend checks them, redraws them with Pillow (no location data), and stores them in the private `portfolio` bucket under the learner's id. Pages get links that last one hour. Removed or replaced pictures are deleted once neither draft nor published uses them.
 - **The tables** (`migrations/007_portfolio.sql`): you run this by hand. Row level security is on with no policy.

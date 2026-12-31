@@ -1468,18 +1468,12 @@ def portfolio_of(db: Session, user: Profile):
     for p in db.query(Project).filter_by(track_id=user.track_id).order_by(Project.position):
         last = my_project_rows(db, user).get(p.id, {}).get(len(p.milestones) - 1)
         if is_approved(last, p):
-            projects.append({"title": p.title, "brief": p.brief, "submission": last.submission, "capstone": p.marking is not None, "score": last.score})
+            projects.append({"id": str(p.id), "title": p.title, "brief": p.brief, "submission": last.submission, "capstone": p.marking is not None, "score": last.score})
     track = db.get(Track, user.track_id) if user.track_id else None
     # In "complete" Test mode there is no certificate code to link to (the certificate is only a sample)
     cert = None if test_mode_of(user) == "complete" else db.query(Certificate).filter_by(user_id=user.id).first()
     return {"id": user.id, "name": user.full_name, "avatar_url": user.avatar_url, "track": track.title if track else "", "public": user.portfolio_public,
             "skills": [m for m, flags in modules.items() if all(flags)], "projects": projects, "certificate_id": cert.id if cert else None}
-
-
-# My portfolio and CV
-@app.get("/api/portfolio")
-def my_portfolio(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
-    return portfolio_of(db, user)
 
 
 # ---------- My CV (the builder) ----------
@@ -1866,12 +1860,10 @@ def my_portfolio_json(db: Session, user: Profile):
     row = portfolio_row(db, user.id)
     draft = PortfolioIn.model_validate(row.draft if row else first_draft(db, user)).model_dump()
     auto = portfolio_of(db, user)
-    chosen = db.query(Project).filter_by(track_id=user.track_id).all()
-    ids = {p.title: str(p.id) for p in chosen}
     saved = cv_contact(db, user)
     return {"draft": draft, "images": signed_urls(sorted(pictures_in(draft))), "avatar_url": user.avatar_url,
             "auto": {"skills": auto["skills"], "certificate_id": auto["certificate_id"], "track": auto["track"],
-                     "projects": [{**p, "id": ids[p["title"]], "reviewed": True} for p in auto["projects"]]},
+                     "projects": [{**p, "reviewed": True} for p in auto["projects"]]},
             "cv_contact": saved, "slug": row.slug if row else free_slug(db, user.full_name), "public": user.portfolio_public,
             "published": bool(row and row.published), "changed": bool(row and row.published and row.published["details"] != draft),
             "taken_down": bool(row and row.taken_down), "takedown_reason": row.takedown_reason if row else ""}
@@ -1942,10 +1934,8 @@ def publish_portfolio(user: Profile = Depends(current_user), db: Session = Depen
     row = my_row(db, user)
     if row.taken_down:
         raise HTTPException(403, "An admin took this portfolio down, so it can't be published.")
-    auto = portfolio_of(db, user)
     before = pictures_in(row.published)
-    row.published = {"details": PortfolioIn.model_validate(row.draft).model_dump(), "track": auto["track"], "skills": auto["skills"],
-                     "projects": auto["projects"], "certificate_id": auto["certificate_id"]}
+    row.published = copy_of(db, user, row.draft)
     row.published_at = now()
     user.portfolio_public = True
     db.commit()
@@ -1956,25 +1946,67 @@ def publish_portfolio(user: Profile = Depends(current_user), db: Session = Depen
 # ---- What everyone sees ----
 
 
+# The projects of a public page: approved ones first (only they are "reviewed"), then the learner's own. Empty ones are left out.
+def public_projects(db: Session, owner: Profile, copy: dict, images: dict):
+    details = copy["details"]
+    words = ("problem", "data", "method", "result", "tools", "code_link", "live_link")
+    # Copies published before projects carried their id are matched by title
+    ids = {p.title: str(p.id) for p in db.query(Project).filter_by(track_id=owner.track_id)} if any("id" not in p for p in copy["projects"]) else {}
+    shown = []
+    for project in copy["projects"]:
+        extra = details["approved"].get(project.get("id") or ids.get(project["title"], ""), {})
+        shown.append({"reviewed": True, "title": project["title"], "brief": project["brief"], "work": project["submission"] or "", "capstone": project["capstone"],
+                      "screenshot": images.get(extra.get("screenshot"), ""), **{name: extra.get(name, "") for name in words}})
+    for entry in details["projects"]:
+        own = {"title": entry["title"], "screenshot": images.get(entry["screenshot"], ""), **{name: entry[name] for name in words}}
+        if any(own.values()):
+            shown.append({"reviewed": False, "brief": "", "work": "", "capstone": False, **own})
+    return shown
+
+
+# Exactly what a public page shows, and nothing else: no ids, no file names, no empty entries. "copy" = what was published (or the draft, for the preview).
+def public_page(db: Session, owner: Profile, copy: dict):
+    details = copy["details"]
+    images = signed_urls(sorted(pictures_in(copy)))
+    skills = {}
+    for name in [*copy["skills"], *[entry["name"] for entry in details["skills"]]]:
+        if name:
+            skills.setdefault(name.lower(), name)
+    lists = ("links", "experience", "volunteering", "education", "certificates", "awards", "languages")
+    return {"name": details["name"] or owner.full_name, "avatar_url": images.get(details["photo"]) or owner.avatar_url, "track": copy["track"],
+            **{name: details[name] for name in ("headline", "story", "city", "role_wanted", "phone", "email", "whatsapp", "linkedin", "github")},
+            "work_types": [label for key, label in (("remote", "Remote"), ("onsite", "On-site"), ("internship", "Internship")) if details[key]],
+            **{name: [entry for entry in details[name] if any(entry.values())] for name in lists},
+            "skills": list(skills.values()), "projects": public_projects(db, owner, copy, images), "certificate_id": copy["certificate_id"]}
+
+
+# The draft (or empty details) together with today's approved work, in the shape that is published
+def copy_of(db: Session, user: Profile, details: dict):
+    auto = portfolio_of(db, user)
+    return {"details": PortfolioIn.model_validate(details).model_dump(), "track": auto["track"], "skills": auto["skills"],
+            "projects": auto["projects"], "certificate_id": auto["certificate_id"]}
+
+
 # One public portfolio, for every kind of link. Private and taken-down ones look like they do not exist.
 def shown_portfolio(db: Session, owner: Profile | None, row: Portfolio | None):
     if not owner or not owner.portfolio_public or (row and row.taken_down):
         raise HTTPException(404, "This portfolio is private, or it isn't here.")
     # Never published from the form: shows what a public portfolio always showed (name, skills, approved projects, certificate)
-    if not row or not row.published:
-        return portfolio_of(db, owner)
-    copy = row.published
-    details = copy["details"]
-    images = signed_urls(sorted(pictures_in(copy)))
-    return {"id": owner.id, "name": details["name"] or owner.full_name, "avatar_url": images.get(details["photo"]) or owner.avatar_url, "track": copy["track"],
-            "public": True, "skills": copy["skills"], "projects": copy["projects"], "certificate_id": copy["certificate_id"], "details": details, "images": images}
+    return public_page(db, owner, row.published if row and row.published else copy_of(db, owner, {}))
+
+
+# How my draft will look when published (private, changes nothing)
+@app.get("/api/my-portfolio/preview")
+def preview_portfolio(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    row = portfolio_row(db, user.id)
+    return public_page(db, user, copy_of(db, user, row.draft if row else first_draft(db, user)))
 
 
 # My own portfolio page (live, private)
 @app.get("/api/portfolio")
 def my_portfolio(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     row = portfolio_row(db, user.id, needed=False)
-    return {**portfolio_of(db, user), "slug": row.slug if row else "", "taken_down": bool(row and row.taken_down)}
+    return {**portfolio_of(db, user), "slug": row.slug if row else "", "published": bool(row and row.published), "taken_down": bool(row and row.taken_down)}
 
 
 # The old public link, /portfolio/ID
