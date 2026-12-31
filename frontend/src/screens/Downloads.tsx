@@ -68,7 +68,7 @@ function OfflinePlayer({ item, videoUrl, captionsUrl, onClose }: { item: Downloa
       )}
       {watched && item.hasQuiz && online && <Link to={`/lesson/${item.lessonId}`} className="btn-main w-auto self-start px-6">Take the quick check</Link>}
       {item.practiceTask && (
-        <div className="rounded-2xl bg-pale p-4">
+        <div className="border-t border-line pt-4">
           <h3 className="font-heading text-base font-semibold">Practice task</h3>
           <div className="mt-1"><PracticeText text={item.practiceTask} saveKey={`practice-${item.lessonId}`} /></div>
         </div>
@@ -125,9 +125,9 @@ export default function Downloads() {
   const running = [...active.keys()].length
 
   return (
-    <div className="page max-w-2xl">
+    <div className="page-narrow">
       <h1 className="h1">Downloads</h1>
-      <p className="-mt-2 text-base text-muted">Lessons saved on this device. They play with no internet, with captions, and no file goes to your Downloads folder.</p>
+      <p className="-mt-2 text-base text-muted">Lessons saved on this device. They play with no internet, with captions.</p>
 
       {!online && (
         <p role="status" className="flex items-center gap-2 rounded-2xl bg-sky p-3.5 text-[15px] font-semibold text-accent-text">
@@ -138,13 +138,13 @@ export default function Downloads() {
 
       {playing && <div ref={player} className="scroll-mt-4"><OfflinePlayer key={playing.item.lessonId} item={playing.item} videoUrl={playing.videoUrl} captionsUrl={playing.captionsUrl} onClose={() => setPlaying(null)} /></div>}
 
-      <section className="card flex flex-col gap-2" aria-label="Storage">
-        <p className="text-base"><b>{items.length}</b> {items.length === 1 ? 'lesson' : 'lessons'} downloaded · <b>{sizeInWords(total)}</b> used by your downloads</p>
-        {space?.used != null && <p className="text-[15px] text-muted">All the space this app uses on this device: {sizeInWords(space.used)}</p>}
-        {space?.free != null && <p className="text-[15px] text-muted">Free space your browser lets this app use: {sizeInWords(space.free)}</p>}
-        {space?.kept === false && items.length > 0 && <p className="text-[13px] text-muted">Your browser may clear downloads if the device runs low on space.</p>}
-        {running > 0 && <p role="status" className="text-[15px] font-semibold text-link">{running} {running === 1 ? 'download is' : 'downloads are'} in progress. Open the lesson to see it.</p>}
-      </section>
+      {(items.length > 0 || running > 0) && (
+        <div className="flex flex-col gap-1 text-sm text-muted">
+          <p>{items.length} {items.length === 1 ? 'lesson' : 'lessons'} · {sizeInWords(total)}{space?.free != null && ` · ${sizeInWords(space.free)} free`}</p>
+          {space?.kept === false && <p>Your browser may clear downloads if the device runs low on space.</p>}
+          {running > 0 && <p role="status" className="font-semibold text-link">{running} {running === 1 ? 'download is' : 'downloads are'} in progress. Open the lesson to see it.</p>}
+        </div>
+      )}
 
       {!loaded ? (
         <div className="flex flex-col gap-3" role="status" aria-label="Getting things ready..."><div className="h-24 rounded-2xl skeleton" /><div className="h-24 rounded-2xl skeleton" /></div>

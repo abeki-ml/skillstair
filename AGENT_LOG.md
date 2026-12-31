@@ -1395,3 +1395,7 @@ Lesson unlocking: the server enforces the order correctly.
 ## Redesign, step 9: portfolio, CV and certificate page (31 Dec 2026)
 - Portfolio is laid out as a one-column CV that also prints cleanly (also from dark mode), with "Copy link", a header on the public page and a link from the certificate ID to its check page.
 - Certificate page: a clear next step before it is earned. The certificate drawing is unchanged. Lint and build pass.
+
+## Redesign, step 10: profile and downloads (31 Dec 2026)
+- Profile: three cards (you, account, settings) instead of seven; progress is one line.
+- Downloads: storage is one short line. Lint and build pass.

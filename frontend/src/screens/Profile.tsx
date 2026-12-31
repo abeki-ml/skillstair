@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BookCheck, Camera, Flame, Moon, Pencil, Smartphone, Sun, Zap } from 'lucide-react'
+import { Camera, Moon, Pencil, Smartphone, Sun } from 'lucide-react'
 import { hot, playChime, removePhoto, savePhoto, saveProfile, setTheme, soundIsOn, useGet, useTheme, useToast, whoAmI, xpOf, type Row } from '../api'
 import { GoalChoices, HoursChoices, Toast } from './ChooseTrack'
 import { Avatar, LoadError } from './Welcome'
@@ -199,10 +199,10 @@ export default function Profile() {
   }
 
   return (
-    <div className="page max-w-2xl">
+    <div className="page-narrow">
       <h1 className="h1">Your profile</h1>
 
-      <section className="card rise flex flex-col gap-5" aria-label="Profile details">
+      <section className="card flex flex-col gap-5" aria-label="Profile details">
         <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-start sm:text-left">
           <div className="flex flex-col items-center gap-2 rounded-full">
             {preview ? (
@@ -238,6 +238,7 @@ export default function Profile() {
             )}
             {email && <p className="text-[15px] text-muted [overflow-wrap:anywhere]">{email}</p>}
             <p className="text-[15px] text-muted">{track ? `${track.title} learner` : 'No track chosen yet'}{since && ` · Member since ${since}`}</p>
+            {learn?.track && <p className="text-[15px] font-semibold">{learn.done} lessons done · {learn.streak}-day streak · {xpOf(learn.done, learn.steps.filter((step: Row) => step.kind === 'module' && step.status === 'done').length)} XP</p>}
 
             <div className="mt-1 flex flex-wrap justify-center gap-2 sm:justify-start">
               {preview ? (
@@ -258,38 +259,24 @@ export default function Profile() {
         </div>
       </section>
 
-      {learn?.track && (
-        <section className="rise grid grid-cols-3 gap-3 lg:gap-4" aria-label="Your progress" style={{ animationDelay: '0.02s' }}>
-          {[
-            { icon: BookCheck, value: learn.done, label: 'Lessons done', tint: 'bg-pale text-link' },
-            { icon: Flame, value: learn.streak, label: 'Day streak', tint: 'bg-accent-tint text-accent-text' },
-            { icon: Zap, value: xpOf(learn.done, learn.steps.filter((step: Row) => step.kind === 'module' && step.status === 'done').length), label: 'XP', tint: 'bg-accent-tint text-accent-text' },
-          ].map(({ icon: Glyph, value, label, tint }) => (
-            <div key={label} className="card flex flex-col items-center gap-1 p-3 text-center lg:p-4">
-              <span className={`flex size-10 items-center justify-center rounded-2xl ${tint}`}><Glyph size={20} aria-hidden="true" /></span>
-              <span className="font-heading text-2xl leading-8 font-semibold">{value}</span>
-              <span className="text-xs font-semibold text-muted">{label}</span>
-            </div>
-          ))}
-        </section>
-      )}
-
-      <section className="card rise flex flex-col gap-4" aria-label="Account" style={{ animationDelay: '0.04s' }}>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="email" className="text-sm font-semibold">Email</label>
-          <input id="email" type="email" value={email} readOnly aria-readonly="true" aria-describedby="email-note" className="input bg-soft" />
-          <p id="email-note" className="text-[13px] text-muted">Your sign-in email</p>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <section className="card flex flex-col divide-y divide-line py-0 lg:py-0" aria-label="Account">
+        <div className="flex flex-wrap items-center justify-between gap-3 py-4">
           <div>
-            <p className="text-sm font-semibold">Learning track</p>
-            <p className="text-base text-muted">{track ? track.title : "You haven't picked a track yet"}</p>
+            <p className="font-semibold">Learning track</p>
+            <p className="text-muted">{track ? track.title : "You haven't picked a track yet"}</p>
           </div>
           <Link to="/track" {...hot('/track')} className="btn-outline w-auto px-5">{track ? 'Change track' : 'Choose a track'}</Link>
         </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 py-4">
+          <div>
+            <p className="font-semibold">Downloads</p>
+            <p className="text-muted">Lessons saved on this device</p>
+          </div>
+          <Link to="/downloads" {...hot('/downloads')} className="btn-outline w-auto px-5">Open</Link>
+        </div>
       </section>
 
-      <section className="card rise flex flex-col gap-3" aria-labelledby="settings-title" style={{ animationDelay: '0.05s' }}>
+      <section className="card flex flex-col gap-5" aria-labelledby="settings-title">
         <h2 id="settings-title" className="h3">Settings</h2>
         <Switch id="saver-label" label="Data saver" hint="Watch lessons in 360p to use less data (when a lesson has that video)." on={Boolean(me.data_saver)} onToggle={toggleSaver} />
         <Switch id="sound-label" label="Sounds" hint="A soft chime when you pass a quick check." on={sound} onToggle={toggleSound} />
@@ -305,18 +292,6 @@ export default function Profile() {
             ))}
           </div>
         </fieldset>
-      </section>
-
-      <section className="card rise flex flex-wrap items-center justify-between gap-3" aria-label="Downloads" style={{ animationDelay: '0.06s' }}>
-        <div>
-          <p className="text-sm font-semibold">Downloads</p>
-          <p className="text-base text-muted">Lessons saved on this device for watching with no internet</p>
-        </div>
-        <Link to="/downloads" {...hot('/downloads')} className="btn-outline w-auto px-5">Open Downloads</Link>
-      </section>
-
-      <section className="card rise flex flex-col gap-5" aria-labelledby="goals-title" style={{ animationDelay: '0.08s' }}>
-        <h2 id="goals-title" className="h3">Goals and study time</h2>
         <fieldset className="flex flex-col gap-2">
           <legend className="text-base font-semibold">My goal</legend>
           <p className="text-sm text-muted">{me.goal ? 'Steppy uses it to give you better advice. Tap again to clear.' : 'Choose a goal and Steppy can give you better advice.'}</p>
