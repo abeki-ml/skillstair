@@ -1576,3 +1576,10 @@ Lesson unlocking: the server enforces the order correctly.
 - Contact band shows email and phone (mailto:, tel:), LinkedIn, GitHub and Download CV. WhatsApp and other links stay on the Contact page. The city moved from its own row to the label above "About me".
 - Portfolio.tsx, PortfolioForm.tsx (rounded preview corners), index.css, CODE_GUIDE.md. No backend, database or library change.
 - 153 tests pass, lint and build pass (same 500 kB warning). Headless Chrome with fake TEST data (390 and 1440px light, 768px dark), website and step 7 preview: no page errors, nothing overflowing, all text at least 4.5:1. No screenshots (as asked); not looked at by eye, not tried on a real phone.
+
+## Public portfolio: clickable things look clickable (31 Dec 2026, asked for by Faridat)
+- Links are always underlined, the menu and the name in the header too (the open page has a thick orange line). Hover makes it darker or thicker.
+- Project rows: the whole row is one link, an arrow after the title, a chevron at the end on wide screens. "Next project" and "All projects" have an arrow (it points left on a project page, because it goes back). The project picture says "Open the whole picture".
+- Second buttons have a clear 1px edge, also "Menu" on phones. Download CV has a download arrow. Icons come from lucide-react (already approved).
+- Portfolio.tsx, index.css, CODE_GUIDE.md. No backend, database or library change.
+- 153 tests pass, lint and build pass (same 500 kB warning). Headless Chrome with fake TEST data (390 and 1440px light, 768px dark), all pages and the step 7 preview: every link and button is at least 44x44px and has a focus ring; at least 8px between them, except project rows, which touch at their thin line (their words are 80px apart). No screenshots (as asked); not tried on a real phone.

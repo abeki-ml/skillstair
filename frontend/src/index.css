@@ -525,11 +525,22 @@ body {
     max-width: 33rem;
   }
   .site-link {
-    @apply inline-flex min-h-11 max-w-full items-center font-semibold text-link underline decoration-1 underline-offset-4 hover:text-link-dark hover:decoration-2;
+    @apply inline-flex min-h-11 max-w-full min-w-11 items-center font-semibold text-link underline decoration-1 underline-offset-4 hover:text-link-dark hover:decoration-2;
     overflow-wrap: anywhere; /* a very long email address wraps on a phone */
   }
   .site :is(.btn-main, .btn-outline) {
     border-radius: 4px;
+  }
+  /* A clear edge, so it reads as a button without any hover (touch screens have none) */
+  .site .btn-outline {
+    border-color: var(--color-muted);
+  }
+  .site .btn-outline:hover {
+    border-color: var(--color-ink);
+  }
+  /* The arrow after a title that is a link, as tall as its letters */
+  .site-arrow {
+    @apply inline-block size-[0.9em] align-[-0.1em] text-link;
   }
 }
 /* Outside the layer, because the focus ring rule for the whole app is too. The page area is only focused by our code (for screen readers), so it shows no ring. */

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigationType, useParams } from 'react-router-dom'
+import { ArrowLeft, ArrowRight, ChevronRight, Download } from 'lucide-react'
 import { get, hot, isNetworkProblem, send, useGet, type Row } from '../api'
 import { Avatar, LoadError } from './Welcome'
 import type { Cv } from './CV'
@@ -178,6 +179,18 @@ function ProjectNumber({ at }: { at: number }) {
   return <span aria-hidden="true" className="site-number">{String(at + 1).padStart(2, '0')}</span>
 }
 
+// A title that is a link: its arrow always shows. The arrow stays on the line of the last word (unless that word is very long).
+function Arrowed({ text }: { text: string }) {
+  const words = text.trim().split(/\s+/)
+  const last = words.pop() ?? ''
+  return (
+    <>
+      {words.length > 0 && `${words.join(' ')} `}
+      <span className={last.length <= 16 ? 'whitespace-nowrap' : ''}>{last}<ArrowRight aria-hidden="true" className="site-arrow ml-2" /></span>
+    </>
+  )
+}
+
 // A link to another page of the website. Inside the builder's preview it only switches the preview.
 function To({ to, go, className, current, children }: { to: string; go: Go; className?: string; current?: boolean; children: React.ReactNode }) {
   const mark = current ? 'page' : undefined
@@ -187,6 +200,7 @@ function To({ to, go, className, current, children }: { to: string; go: Go; clas
 type Go = { base: string; preview?: (to: string) => void }
 
 // Projects as full-width rows with a thin line between them: the words on the left, the picture on the right. With no picture, only the words.
+// The whole row is one link.
 function ProjectRows({ projects, go, onBroken }: { projects: Row[]; go: Go; onBroken: (picture: string) => void }) {
   return (
     <ul>
@@ -194,16 +208,19 @@ function ProjectRows({ projects, go, onBroken }: { projects: Row[]; go: Go; onBr
         const line = intro(project.result || project.problem || project.brief)
         return (
           <li key={project.key} className="border-t border-line first:border-t-0">
-            <To to={`projects/${project.key}`} go={go} className={`group grid w-full gap-6 py-10 ${project.screenshot ? '@2xl:grid-cols-2 @2xl:items-center @2xl:gap-10 @4xl:gap-16' : ''}`}>
+            <To to={`projects/${project.key}`} go={go} className="group flex w-full items-center gap-10 py-10">
+              <span className={`grid min-w-0 flex-1 gap-6 ${project.screenshot ? '@2xl:grid-cols-2 @2xl:items-center @2xl:gap-10' : ''}`}>
               <span className="flex min-w-0 items-baseline gap-4">
                 <ProjectNumber at={at} />
                 <span className="flex min-w-0 flex-col gap-4">
-                  <span className="site-sub underline-offset-4 group-hover:text-link group-hover:underline">{project.title || 'Project'}</span>
+                  <span className="site-sub underline-offset-4 group-hover:text-link group-hover:underline"><Arrowed text={project.title || 'Project'} /></span>
                   {line && <span className="site-text">{line}</span>}
                   {project.tools && <span className="site-label site-text">{project.tools}</span>}
                 </span>
               </span>
               {project.screenshot && <img src={project.screenshot} alt="" loading="lazy" decoding="async" onError={() => onBroken(project.screenshot)} className="order-first aspect-[4/3] w-full object-cover object-top @2xl:order-none" />}
+              </span>
+              <ChevronRight size={32} aria-hidden="true" className="hidden shrink-0 text-link transition-transform group-hover:translate-x-1 @4xl:block" />
             </To>
           </li>
         )
@@ -221,11 +238,12 @@ function ProjectPage({ project, at, next, go, onBroken }: { project: Row; at: nu
   return (
     <>
       <Band className="flex flex-col items-start pt-6 pb-10 @4xl:pt-10 @4xl:pb-16">
-        <To to="projects" go={go} className="site-link">All projects</To>
+        <To to="projects" go={go} className="site-link"><ArrowLeft size={18} aria-hidden="true" className="mr-2 shrink-0" />All projects</To>
         {/* The picture fills a fixed shape and is cut at the bottom if it is taller, never stretched. A click opens the whole picture. */}
         {project.screenshot && (
-          <a href={project.screenshot} target="_blank" rel="noreferrer" aria-label={`Open the whole picture of ${name}`} className="mt-6 block w-full border border-line hover:border-muted">
-            <img src={project.screenshot} alt={`Picture of ${name}`} onError={() => onBroken(project.screenshot)} className="aspect-[16/10] w-full object-cover object-top" />
+          <a href={project.screenshot} target="_blank" rel="noreferrer" aria-label={`Open the whole picture of ${name}`} className="group mt-6 block w-full">
+            <img src={project.screenshot} alt={`Picture of ${name}`} onError={() => onBroken(project.screenshot)} className="aspect-[16/10] w-full border border-line object-cover object-top group-hover:border-muted" />
+            <span className="site-link mt-2">Open the whole picture</span>
           </a>
         )}
         <div className="mt-10 flex min-w-0 items-baseline gap-4">
@@ -246,7 +264,7 @@ function ProjectPage({ project, at, next, go, onBroken }: { project: Row; at: nu
       <Band>
         <To to={next.to} go={go} className="group flex w-full flex-col items-start gap-4 py-16 @4xl:py-24">
           <span className="site-label">{next.label}</span>
-          <span className="site-title underline-offset-8 group-hover:text-link group-hover:underline">{next.title}</span>
+          <span className="site-title underline-offset-8 group-hover:text-link group-hover:underline"><Arrowed text={next.title} /></span>
         </To>
       </Band>
     </>
@@ -421,14 +439,14 @@ export function Site({ page, link, preview }: { page: Row; link?: string; previe
   // One menu entry, used by the laptop bar and the phone list
   const entry = (item: { to: string; label: string }) => (
     <li key={item.to}>
-      <To to={item.to} go={go} current={item.to === section} className={`flex min-h-11 w-full items-center font-semibold underline-offset-8 hover:text-link hover:underline ${item.to === section ? 'underline decoration-brand decoration-2' : 'text-muted'}`}>{item.label}</To>
+      <To to={item.to} go={go} current={item.to === section} className={`flex min-h-11 w-full min-w-11 items-center font-semibold underline underline-offset-8 hover:text-link hover:decoration-2 ${item.to === section ? 'decoration-brand decoration-3' : 'text-muted decoration-1'}`}>{item.label}</To>
     </li>
   )
   // The photo is left out when there is none, or when it cannot load
   const photo = broken.includes(page.avatar_url) ? '' : page.avatar_url
   const cv = (
     <div className="flex flex-col gap-2">
-      <button type="button" onClick={downloadCv} disabled={busy} className="btn-outline cursor-pointer @2xl:w-auto @2xl:px-6">{busy ? 'Making your PDF...' : 'Download CV'}</button>
+      <button type="button" onClick={downloadCv} disabled={busy} className="btn-outline cursor-pointer @2xl:w-auto @2xl:px-6">{busy ? 'Making your PDF...' : 'Download CV'}<Download size={18} aria-hidden="true" /></button>
       {problem && <p role="alert" className="text-danger-text">{problem}</p>}
     </div>
   )
@@ -452,17 +470,17 @@ export function Site({ page, link, preview }: { page: Row; link?: string; previe
     <div ref={root} className={`site flex flex-col ${preview ? '' : 'min-h-dvh'}`}>
       <header ref={bar} className={`sticky z-10 border-b site-top transition-colors ${scrolled || open ? 'border-line' : 'border-transparent'} ${preview ? '-top-6 lg:-top-10' : 'top-0 pt-[env(safe-area-inset-top)]'}`}>
         <div className="site-wrap flex min-h-16 items-center justify-between gap-6">
-          <To to="" go={go} className="flex min-h-11 min-w-0 items-center font-semibold hover:text-link">{page.name}</To>
+          <To to="" go={go} className="flex min-h-11 min-w-11 items-center font-semibold underline decoration-1 underline-offset-8 hover:text-link hover:decoration-2">{page.name}</To>
           {menu.length > 1 && (
             <>
               <nav aria-label="Pages" className="hidden shrink-0 @2xl:block"><ul className="flex gap-6">{menu.map(entry)}</ul></nav>
-              <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-end font-semibold hover:text-link @2xl:hidden">
+              <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="btn-outline w-auto shrink-0 cursor-pointer @2xl:hidden">
                 {open ? 'Close' : 'Menu'}
               </button>
             </>
           )}
         </div>
-        {open && <nav aria-label="Pages" className="site-wrap pb-4 @2xl:hidden"><ul className="flex flex-col">{menu.map(entry)}</ul></nav>}
+        {open && <nav aria-label="Pages" className="site-wrap pt-2 pb-4 @2xl:hidden"><ul className="flex flex-col gap-2">{menu.map(entry)}</ul></nav>}
       </header>
 
       <main ref={main} tabIndex={-1} className="flex flex-1 flex-col">
@@ -495,7 +513,7 @@ export function Site({ page, link, preview }: { page: Row; link?: string; previe
                 <p className="site-label mb-4">{projects.length} {projects.length === 1 ? 'project' : 'projects'}</p>
                 <div className="flex flex-wrap items-start justify-between gap-x-6">
                   <h2 className="site-title site-rule">Projects</h2>
-                  {projects.length > 3 && <To to="projects" go={go} className="site-link">All {projects.length} projects</To>}
+                  {projects.length > 3 && <To to="projects" go={go} className="site-link">All {projects.length} projects<ArrowRight size={18} aria-hidden="true" className="ml-2 shrink-0" /></To>}
                 </div>
                 {rows(projects.slice(0, 3))}
               </Band>
