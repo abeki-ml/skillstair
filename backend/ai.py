@@ -103,16 +103,25 @@ def coach_rules(project: Project, track_title: str, step: int):
     )
 
 
-# Answers one learner message for a project and saves the chat
-def coach(db: Session, user: Profile, project: Project, track_title: str, step: int, text: str):
-    check_limit(db, user)
+# The messages sent to Groq: the coach's rules, the last messages about this project, and the new one
+def coach_messages(db: Session, user: Profile, project: Project, track_title: str, step: int, text: str):
     history = db.query(ChatMessage).filter_by(user_id=user.id, kind="coach", project_id=project.id).order_by(ChatMessage.id.desc()).limit(10).all()
     messages = [{"role": "system", "content": coach_rules(project, track_title, step)}]
-    messages += [{"role": m.role, "content": m.content} for m in reversed(history)] + [{"role": "user", "content": text}]
-    reply = ask_groq(messages)["content"]
+    return messages + [{"role": m.role, "content": m.content} for m in reversed(history)] + [{"role": "user", "content": text}]
+
+
+# Saves the learner's message and the coach's answer in this project's chat
+def save_coach_chat(db: Session, user_id: str, project_id: int, text: str, reply: str):
     for role, content in (("user", text), ("assistant", reply)):
-        db.add(ChatMessage(user_id=user.id, kind="coach", project_id=project.id, role=role, content=content))
+        db.add(ChatMessage(user_id=user_id, kind="coach", project_id=project_id, role=role, content=content))
     db.commit()
+
+
+# Answers one learner message for a project in one piece (no streaming) and saves the chat
+def coach(db: Session, user: Profile, project: Project, track_title: str, step: int, text: str):
+    check_limit(db, user)
+    reply = ask_groq(coach_messages(db, user, project, track_title, step, text))["content"]
+    save_coach_chat(db, user.id, project.id, text, reply)
     return reply
 
 
@@ -220,9 +229,13 @@ def guide(db: Session, user: Profile, text: str, prep: dict):
     return {"reply": reply, "cards": cards_for(reply, prep["opportunities"])}
 
 
+CUT_OFF = "The answer was cut off before it finished. Please send your message again."
+
+
 # Asks Groq for a streamed reply and gives it piece by piece. The main model is tried twice and then the fallback model;
 # a model is only changed before its first piece arrived (after that we keep what we have).
-def stream_groq(messages: list):
+# With whole_only, a reply that stops before Groq says it is finished raises an error instead.
+def stream_groq(messages: list, whole_only: bool = False):
     if not ai_ready():
         raise HTTPException(503, NOT_SET_UP)
     problem = (503, BUSY)
@@ -246,9 +259,13 @@ def stream_groq(messages: list):
                     if piece:
                         started = True
                         yield piece
+                if whole_only and started:
+                    raise HTTPException(503, CUT_OFF)
                 return
         except (httpx.HTTPError, KeyError, IndexError, ValueError) as error:
             if started:
+                if whole_only:
+                    raise HTTPException(503, CUT_OFF)
                 return
             problem = groq_problem(error)
             if isinstance(error, httpx.HTTPStatusError) and error.response.status_code in (401, 403):
@@ -259,6 +276,25 @@ def stream_groq(messages: list):
 # One line of the live answer: "data: {json}" followed by a blank line
 def sse(event: dict):
     return f"data: {json.dumps(event)}\n\n"
+
+
+# Streams the Project Coach's answer as events: {"t": text} pieces, then {"done": true} (or {"error": "..."}).
+# The chat is saved only when the whole answer arrived. It opens its own database session, like the Guide.
+def coach_stream(user_id: str, project_id: int, text: str, messages: list, open_session):
+    reply = ""
+    try:
+        for piece in stream_groq(messages, whole_only=True):
+            reply += piece
+            yield sse({"t": piece})
+    except HTTPException as error:
+        yield sse({"error": error.detail})
+        return
+    if not reply.strip():
+        yield sse({"error": CUT_OFF})
+        return
+    with open_session() as db:
+        save_coach_chat(db, user_id, project_id, text, reply)
+    yield sse({"done": True})
 
 
 # Streams the Guide's answer as events: {"t": text} pieces, then {"done": true, "cards": [...]} (or {"error": "..."}).

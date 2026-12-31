@@ -494,13 +494,30 @@ export async function send(method: string, path: string, body?: unknown) {
 // Returns the cards of the opportunities the answer names (they come from our database).
 export async function askGuide(message: string, lessonId: number | null, onText: (piece: string) => void, videoTime: number | null = null): Promise<{ reply: string; cards: Row[] }> {
   if (!navigator.onLine) throw new Error("You're offline right now. Connect to the internet to ask Steppy.")
+  const { reply, cards } = await readStream('/api/guide/stream', { message, lesson_id: lessonId, video_time: videoTime }, onText)
+  if (!reply.trim()) throw new Error("Steppy didn't get an answer. Try asking again.")
+  return { reply: reply.trim(), cards }
+}
+
+// Asks the Project Coach and shows the answer while it is being written. An answer that did not arrive whole is an error.
+export async function askCoach(projectId: string, message: string, onText: (piece: string) => void) {
+  if (!navigator.onLine) throw new Error("You're offline right now. Connect to the internet to ask the coach.")
+  const { reply, finished } = await readStream(`/api/projects/${projectId}/coach/stream`, { message }, onText)
+  if (!finished) throw new Error(NETWORK_PROBLEM)
+  changes += 1
+  refreshQuietly()
+  return reply
+}
+
+// Sends a question and reads the answer piece by piece. "finished" is true when the backend said the answer is complete.
+async function readStream(path: string, body: unknown, onText: (piece: string) => void) {
   await tokenReady
   let response: Response
   try {
-    response = await fetch(API + '/api/guide/stream', {
+    response = await fetch(API + path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...viewHeaders() },
-      body: JSON.stringify({ message, lesson_id: lessonId, video_time: videoTime }),
+      body: JSON.stringify(body),
     })
   } catch {
     throw new Error(NETWORK_PROBLEM)
@@ -514,6 +531,7 @@ export async function askGuide(message: string, lessonId: number | null, onText:
   let buffer = ''
   let reply = ''
   let cards: Row[] = []
+  let finished = false
   for (;;) {
     const { done, value } = await reader.read().catch(() => ({ done: true, value: undefined }))
     if (done) break
@@ -528,11 +546,13 @@ export async function askGuide(message: string, lessonId: number | null, onText:
         reply += event.t
         onText(event.t)
       }
-      if (event.done) cards = event.cards
+      if (event.done) {
+        finished = true
+        cards = event.cards ?? []
+      }
     }
   }
-  if (!reply.trim()) throw new Error("Steppy didn't get an answer. Try asking again.")
-  return { reply: reply.trim(), cards }
+  return { reply, cards, finished }
 }
 
 // ---------- Ask Steppy about a moment of the video ----------

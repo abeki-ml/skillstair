@@ -685,6 +685,61 @@ def test_coach_when_ai_is_down(monkeypatch):
     logout()
 
 
+# The coach's answer streams in pieces, is saved only when it arrived whole, and keeps the limit and the project lock
+def test_coach_stream(monkeypatch):
+    import ai, httpx, json as jsonlib
+    finish_up_to("lola", "ml-m3-l6")
+    lola = login_as("lola")
+    pid = lola.get("/api/projects").json()[0]["id"]
+    path = f"/api/projects/{pid}/coach/stream"
+
+    # Sends one message and reads the events that come back
+    def ask(message):
+        response = lola.post(path, json={"message": message})
+        assert response.headers["content-type"].startswith("text/event-stream")
+        return [jsonlib.loads(line[6:]) for line in response.text.splitlines() if line.startswith("data: ")]
+
+    # Makes Groq send these lines, and then drop the connection when "drop" is true
+    def fake_groq(lines, drop=False):
+        class Reply:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def raise_for_status(self):
+                pass
+
+            def iter_lines(self):
+                yield from lines
+                if drop:
+                    raise httpx.ReadError("dropped")
+
+        monkeypatch.setattr(ai.groq_client, "stream", lambda *a, **k: Reply())
+
+    monkeypatch.setattr(ai.settings, "groq_api_key", "x")
+    half = 'data: {"choices": [{"delta": {"content": "Which column "}}]}'
+    for drop in (True, False):  # the connection drops, or just ends without "[DONE]"
+        fake_groq([half], drop=drop)
+        assert ask("Help me") == [{"t": "Which column "}, {"error": ai.CUT_OFF}]
+    fake_groq(["data: [DONE]"])
+    assert ask("Help me") == [{"error": ai.CUT_OFF}]
+    assert lola.get(f"/api/projects/{pid}").json()["messages"] == []
+
+    fake_groq([half, 'data: {"choices": [{"delta": {"content": "first?"}}]}', "data: [DONE]"])
+    assert ask("Help me") == [{"t": "Which column "}, {"t": "first?"}, {"done": True}]
+    saved = lola.get(f"/api/projects/{pid}").json()["messages"]
+    assert [(m["role"], m["content"]) for m in saved] == [("user", "Help me"), ("assistant", "Which column first?")]
+
+    assert lola.post(path, json={"message": " "}).status_code == 400
+    monkeypatch.setattr(ai.settings, "ai_limit_per_hour", 1)
+    assert lola.post(path, json={"message": "again"}).status_code == 429
+    finish_up_to("musa", "ml-m1-l1")
+    assert login_as("musa").post(path, json={"message": "hi"}).status_code == 403
+    logout()
+
+
 # ---------- Stage 6: opportunities and admin ----------
 
 

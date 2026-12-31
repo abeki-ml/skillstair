@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowRight, Check, ChevronLeft } from 'lucide-react'
-import { hot, send, useGet, type Row } from '../api'
+import { askCoach, hot, send, useGet, type Row } from '../api'
 import { Steppy } from '../components/Steppy'
 import { LoadError } from './Welcome'
 
@@ -13,18 +13,20 @@ export default function Project() {
   const [text, setText] = useState('')
   const [work, setWork] = useState('')
   const [problem, setProblem] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [pending, setPending] = useState<{ question: string; reply: string } | null>(null) // the message being answered now
+  const busy = pending !== null
   const [saving, setSaving] = useState(false)
   // The coach's chat box scrolls to the newest message (only the box moves, not the page)
   const box = useRef<HTMLDivElement>(null)
   const count = (project?.messages.length ?? 0) + chat.length
   useEffect(() => {
     if (box.current) box.current.scrollTop = box.current.scrollHeight
-  }, [count, busy])
+  }, [count, pending])
 
   if (error) return <div className="page-narrow"><LoadError text={error} retry={reload} /><Link to="/build" className="link">Back to Build</Link></div>
   if (!project) return <div className="flex flex-col gap-3" role="status" aria-label="Getting things ready..."><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
-  const messages = [...project.messages, ...chat]
+  // The saved chat, plus the message being answered now and the words that have arrived so far
+  const messages = [...project.messages, ...chat, ...(pending ? [{ role: 'user', content: pending.question }] : []), ...(pending?.reply ? [{ role: 'assistant', content: pending.reply }] : [])]
   const approved = project.status === 'reviewed'
   const rejected = project.status === 'rejected'
   const sent = approved || rejected || project.status === 'submitted'
@@ -52,16 +54,16 @@ export default function Project() {
     if (!text.trim() || busy) return
     const question = text
     setProblem('')
-    setBusy(true)
+    setPending({ question, reply: '' })
     setText('')
     try {
-      const result = await send('POST', `/api/projects/${id}/coach`, { message: question })
-      setChat([...chat, { role: 'user', content: question }, { role: 'assistant', content: result.reply }])
+      const reply = await askCoach(id!, question, (piece) => setPending((p) => (p ? { ...p, reply: p.reply + piece } : p)))
+      setChat([...chat, { role: 'user', content: question }, { role: 'assistant', content: reply }])
     } catch (err) {
       setProblem((err as Error).message)
       setText(question)
     }
-    setBusy(false)
+    setPending(null)
   }
 
   return (
@@ -142,11 +144,11 @@ export default function Project() {
               <button type="button" onClick={() => { setText('Can I have a hint for my current milestone?'); document.getElementById('coach')?.focus() }} className="btn-outline w-auto px-6">Ask for a hint</button>
             </div>
           )}
-          <div ref={box} className="flex max-h-96 flex-col gap-3 overflow-y-auto" aria-live="polite">
+          <div ref={box} className="flex max-h-96 flex-col gap-3 overflow-y-auto" aria-live="polite" aria-busy={busy}>
             {messages.map((m: Row, i: number) => (
               <p key={i} className={`max-w-[88%] rounded-3xl px-4 py-3 text-base leading-snug whitespace-pre-wrap ${m.role === 'user' ? 'self-end bg-brand text-white' : 'bg-pale'}`}>{m.content}</p>
             ))}
-            {busy && <p className="text-sm text-muted">The coach is thinking...</p>}
+            {pending && !pending.reply && <p className="text-sm text-muted">The coach is thinking...</p>}
           </div>
           {problem && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{problem}</p>}
           <form onSubmit={ask} className="flex gap-3">

@@ -1458,3 +1458,9 @@ Lesson unlocking: the server enforces the order correctly.
 - Project not open yet: it says what to do first, with no button. Already sent: "View your project". The button is an outline one, so the bottom bar keeps the only main button.
 - Only Lesson.tsx and this log changed. The Downloads page still shows the plain sentence (a saved lesson does not know its project id).
 - Lint and build pass (same 500 kB warning as before). Not tried in a browser.
+
+## Project Coach streams its replies (31 Dec 2026, asked for by Faridat)
+- New route /api/projects/{id}/coach/stream; api.ts shares one stream reader between Ask Steppy and the Coach (askCoach).
+- The chat is saved only when the whole answer arrived. A cut-off or dropped answer shows an error and keeps the typed message.
+- Same permissions, hourly limit and saved history. The old /coach route stays. No database or library change.
+- Not tried with the real Groq or in a browser.

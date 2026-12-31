@@ -759,15 +759,30 @@ def save_milestone(project_id: int, number: int, body: SubmissionIn, user: Profi
     return get_project(project_id, user, db)
 
 
-# The Project Coach answers a message about the current milestone
-@app.post("/api/projects/{project_id}/coach")
-def ask_coach(project_id: int, body: MessageIn, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+# Checks a message to the Project Coach (the project must be open to the learner) and gives back what the coach needs
+def check_coach_message(project_id: int, body: MessageIn, db: Session, user: Profile):
     project = find_project(db, user, project_id)
     detail = get_project(project_id, user, db)
     text = body.message.strip()
     if not text or len(text) > 6000:
         raise HTTPException(400, "Type a message first (up to 6000 characters).")
-    return {"reply": ai.coach(db, user, project, db.get(Track, user.track_id).title, detail["current"], text)}
+    return project, db.get(Track, user.track_id).title, detail["current"], text
+
+
+# The Project Coach answers a message about the current milestone, all at once
+@app.post("/api/projects/{project_id}/coach")
+def ask_coach(project_id: int, body: MessageIn, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    project, track_title, step, text = check_coach_message(project_id, body, db, user)
+    return {"reply": ai.coach(db, user, project, track_title, step, text)}
+
+
+# The same, but the answer arrives piece by piece while it is written
+@app.post("/api/projects/{project_id}/coach/stream")
+def ask_coach_stream(project_id: int, body: MessageIn, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    project, track_title, step, text = check_coach_message(project_id, body, db, user)
+    ai.check_limit(db, user)
+    messages = ai.coach_messages(db, user, project, track_title, step, text)
+    return StreamingResponse(ai.coach_stream(user.id, project.id, text, messages, SessionLocal), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
 # ---------- Opportunities ----------
