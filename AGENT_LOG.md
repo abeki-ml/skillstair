@@ -1559,3 +1559,12 @@ Lesson unlocking: the server enforces the order correctly.
 - Above Publish: a short reminder when there are no projects or no story, with a button to that step. Publishing is still allowed.
 - Portfolio.tsx, PortfolioForm.tsx, CODE_GUIDE.md. No backend, database or library change.
 - 153 tests pass, lint and build pass (same 500 kB warning). Headless Chrome with a temporary database (375 and 1280px): menu and project rows work, reminder shows, publish works, no page errors or sideways scroll. No screenshots (as asked).
+
+## Public portfolio redesigned as one website (31 Dec 2026, asked for by Faridat)
+- /p/name, all pages: Home (name, headline, short intro, photo, 3 projects, About me strip), Projects, project pages, About, Contact. One shared contact band closes Home, Projects and About; a project page ends with the next project. Routes and content are the same; Download CV moved from the top of Home to the contact band and the Contact page.
+- One font (now Inter: our Plus Jakarta Sans is only set up for bold weights), four text sizes, spacing 8/16/24/40/64/96, rows with thin lines, square pictures, header line only after scrolling.
+- Fixed: story cut mid-word on Home, "Other links" title for LinkedIn and GitHub (now "Profiles"), orange outline around the page after loading, very long email running off a phone screen.
+- Step 7 preview uses the same components, and its layout now follows its own width.
+- Portfolio.tsx, index.css, CODE_GUIDE.md. No backend, database or library change.
+- 153 tests pass, lint and build pass (same 500 kB warning). Headless Chrome with fake TEST data (360, 390, 768, 1440px): no page errors, nothing overflowing, at most 70 letters on a line. No screenshots (as asked); not looked at by eye, not tried on a real phone.
+- Seen once with three test browsers at the same time: the temporary test database ran out of connections. No route keeps a connection when called alone. Cause not found.

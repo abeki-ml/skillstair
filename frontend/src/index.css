@@ -437,32 +437,56 @@ body {
   65% { transform: translateY(0) scaleY(0.95); }
 }
 
-/* ===== Somebody's public portfolio website (Portfolio.tsx): one font (Plus Jakarta Sans), big steps between headings and text ===== */
+/* ===== Somebody's public portfolio website (Portfolio.tsx) =====
+   ONE typeface (Inter) in FOUR sizes: .site-hero (the name on the home page), .site-title (page titles and main sections), .site-sub (headings inside a page), and 16px for everything else.
+   SPACE: only 8, 16, 24, 40, 64 and 96px (Tailwind 2, 4, 6, 10, 16, 24). Pictures have square corners. The one accent is Burnt Orange: links, the main button, the line under the open page.
+   The layout follows the width of the website itself (@2xl = 672px, @4xl = 896px), not of the window, so the preview in the builder is laid out like the real thing. */
 @layer components {
   .site {
-    font-family: var(--font-heading);
-    font-size: 1.0625rem;
-    line-height: 1.65;
+    container-type: inline-size;
+    width: 100%;
+    font-size: 1rem;
+    line-height: 1.6;
+    overflow-wrap: break-word;
   }
   .site-wrap {
-    @apply mx-auto w-full max-w-5xl px-6 lg:px-8;
+    @apply mx-auto w-full max-w-6xl px-6 @4xl:px-10;
   }
-  /* The home page headline */
-  .site-headline {
-    @apply text-[36px] leading-[1.1] font-bold tracking-tight lg:text-[60px];
+  /* The heading in a left column, the words in a right column (one column on phones) */
+  .site-grid {
+    @apply grid grid-cols-[minmax(0,1fr)] gap-6 @4xl:grid-cols-[16rem_minmax(0,1fr)] @4xl:gap-16;
   }
-  /* The title of every other page */
+  .site-hero {
+    @apply max-w-full text-[48px] leading-[1.05] font-bold tracking-tight @4xl:text-[72px];
+  }
   .site-title {
-    @apply text-[32px] leading-[1.12] font-bold tracking-tight lg:text-[48px];
+    @apply max-w-full text-[32px] leading-[1.15] font-bold tracking-tight @4xl:text-[40px];
   }
-  .site-row-title {
-    @apply text-2xl leading-tight font-bold tracking-tight transition-colors lg:text-[32px];
+  .site-sub {
+    @apply max-w-full text-2xl leading-[1.3] font-semibold tracking-tight;
   }
-  .site-h2 {
-    @apply text-xl leading-7 font-bold tracking-tight;
+  /* Reading text: at most about 70 letters on a line */
+  .site-text {
+    max-width: 33rem;
   }
-  .site-lead {
-    @apply max-w-[52ch] text-lg leading-relaxed text-muted lg:text-xl;
+  .site-link {
+    @apply inline-flex min-h-11 max-w-full items-center font-semibold text-link underline decoration-1 underline-offset-4 hover:text-link-dark hover:decoration-2;
+    overflow-wrap: anywhere; /* a very long email address wraps on a phone */
+  }
+  .site :is(.btn-main, .btn-outline) {
+    border-radius: 4px;
+  }
+}
+/* Outside the layer, because the focus ring rule for the whole app is too. The page area is only focused by our code (for screen readers), so it shows no ring. */
+.site :focus-visible {
+  border-radius: 2px;
+}
+.site main:focus-visible {
+  outline: none;
+}
+@media (width < 42rem) {
+  .site .site-hero-long {
+    font-size: 38px;
   }
 }
 

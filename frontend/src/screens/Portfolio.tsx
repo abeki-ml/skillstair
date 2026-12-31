@@ -19,17 +19,16 @@ function Loading() {
   return <div className="m-5 flex flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-40 rounded-3xl skeleton" /><div className="h-24 rounded-2xl skeleton" /></div>
 }
 
-// The grey shape of somebody's website while it loads: the name bar, the headline and two project rows
+// The grey shape of somebody's website while it loads: the name bar, the big name and some lines of text
 export function SiteLoading() {
   return (
     <div className="site" role="status" aria-label="Loading">
-      <div className="border-b border-line"><div className="site-wrap flex h-18 items-center"><div className="h-5 w-40 skeleton" /></div></div>
-      <div className="site-wrap flex flex-col gap-4 py-14 lg:py-24">
-        <div className="h-10 w-4/5 max-w-xl skeleton lg:h-14" />
-        <div className="h-5 w-3/5 max-w-md skeleton" />
-        <div className="mt-10 flex flex-col gap-8">
-          {[0, 1].map((row) => <div key={row} className="grid gap-4 sm:grid-cols-2 sm:gap-10"><div className="aspect-[4/3] skeleton" /><div className="h-24 self-center skeleton" /></div>)}
-        </div>
+      <div className="site-wrap flex h-16 items-center"><div className="h-4 w-40 skeleton" /></div>
+      <div className="site-wrap flex flex-col gap-6 pt-10 pb-16 @4xl:pt-16 @4xl:pb-24">
+        <div className="h-12 w-4/5 max-w-xl skeleton @4xl:h-18" />
+        <div className="h-6 w-3/5 max-w-md skeleton" />
+        <div className="h-16 w-full max-w-xl skeleton" />
+        <div className="mt-10 h-24 w-full border-t border-line" />
       </div>
     </div>
   )
@@ -68,9 +67,11 @@ function Public({ path }: { path: string }) {
 
   if (shown.error === NOT_HERE) {
     return (
-      <main className="site site-wrap flex min-h-dvh flex-col items-start justify-center py-16">
-        <h1 className="site-title">Page not found</h1>
-        <p className="site-lead mt-4">This portfolio is private, or the link is wrong. Check the address, or ask the person who sent it.</p>
+      <main className="site">
+        <div className="site-wrap py-16 @4xl:py-24">
+          <h1 className="site-title">Page not found</h1>
+          <p className="site-text mt-4">This portfolio is private, or the link is wrong. Check the address, or ask the person who sent it.</p>
+        </div>
       </main>
     )
   }
@@ -143,46 +144,50 @@ function cvOf(page: Row, link: string): Cv {
   }
 }
 
-// One titled part of a page: a line above, the heading on the left (on a laptop) and the words on the right
-function Part({ title, children }: { title: string; children: React.ReactNode }) {
+// The first one or two sentences of a text, for the places that only introduce it. It never stops in the middle of a word.
+function intro(text: string) {
+  const sentences = text.split(/\n+/).flatMap((line) => line.match(/.+?(?:[.!?]+(?=\s+\p{Lu})|$)/gu) ?? []).map((sentence) => sentence.trim()).filter(Boolean)
+  const two = sentences.slice(0, 2).join(' ')
+  const chosen = two.length <= 240 ? two : (sentences[0] ?? '')
+  if (chosen.length <= 240) return chosen
+  const cut = chosen.slice(0, 240)
+  return `${cut.slice(0, cut.lastIndexOf(' ') > 0 ? cut.lastIndexOf(' ') : 240).replace(/[\s,;:.]+$/, '')}...`
+}
+
+// One titled part of a page: a thin line above, the heading on the left (on a laptop) and the words on the right. Every page is built from these.
+// "big" = a main section of the home page or the contact band; without it, a smaller part inside a page.
+function Part({ title, big, children }: { title: string; big?: boolean; children: React.ReactNode }) {
   return (
-    <section className="grid gap-5 border-t border-line py-12 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-12 lg:py-16">
-      <h2 className="site-h2">{title}</h2>
+    <section className={`site-grid border-t border-line ${big ? 'py-16 @4xl:py-24' : 'py-10 @4xl:py-16'}`}>
+      <h2 className={big ? 'site-title' : 'site-sub'}>{title}</h2>
       <div className="min-w-0">{children}</div>
     </section>
   )
 }
 
 // A link to another page of the website. Inside the builder's preview it only switches the preview.
-function To({ to, go, className, label, current, children }: { to: string; go: Go; className?: string; label?: string; current?: boolean; children: React.ReactNode }) {
+function To({ to, go, className, current, children }: { to: string; go: Go; className?: string; current?: boolean; children: React.ReactNode }) {
   const mark = current ? 'page' : undefined
-  if (go.preview) return <button type="button" onClick={() => go.preview!(to)} className={className} aria-label={label} aria-current={mark}>{children}</button>
-  return <Link to={to ? `${go.base}/${to}` : go.base} className={className} aria-label={label} aria-current={mark}>{children}</Link>
+  if (go.preview) return <button type="button" onClick={() => go.preview!(to)} className={`cursor-pointer text-left ${className}`} aria-current={mark}>{children}</button>
+  return <Link to={to ? `${go.base}/${to}` : go.base} className={className} aria-current={mark}>{children}</Link>
 }
 type Go = { base: string; preview?: (to: string) => void }
 
-// Projects as large rows: the picture, then the title, one line about the result and the tools. With no picture, the words take the row.
-function ProjectRows({ projects, go }: { projects: Row[]; go: Go }) {
+// Projects as full-width rows with a thin line between them: the words on the left, the picture on the right. With no picture, only the words.
+function ProjectRows({ projects, go, onBroken }: { projects: Row[]; go: Go; onBroken: (picture: string) => void }) {
   return (
     <ul>
       {projects.map((project) => {
-        const line = project.result || project.problem || project.brief
-        const picture = project.screenshot
+        const line = intro(project.result || project.problem || project.brief)
         return (
           <li key={project.key} className="border-t border-line">
-            <To to={`projects/${project.key}`} go={go} className={`group grid w-full cursor-pointer gap-5 py-8 text-left lg:py-10 ${picture ? 'sm:grid-cols-2 sm:items-center sm:gap-10' : 'lg:grid-cols-2 lg:gap-10'}`}>
-              {picture && (
-                <span className="block overflow-hidden rounded-lg border border-line bg-pale">
-                  <img src={picture} alt="" loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover transition-transform duration-300 ease-out motion-safe:group-hover:scale-[1.03] motion-safe:group-focus-visible:scale-[1.03]" />
-                </span>
-              )}
-              <span className={picture ? 'flex min-w-0 flex-col gap-3' : 'contents'}>
-                <span className="site-row-title group-hover:text-link group-focus-visible:text-link">{project.title || 'Project'}</span>
-                <span className="flex min-w-0 flex-col gap-3">
-                  {line && <span className="line-clamp-2 max-w-[55ch] text-muted">{line}</span>}
-                  {project.tools && <span className="text-sm text-muted">{project.tools}</span>}
-                </span>
+            <To to={`projects/${project.key}`} go={go} className={`group grid w-full gap-6 py-10 ${project.screenshot ? '@2xl:grid-cols-2 @2xl:items-center @2xl:gap-10 @4xl:gap-16' : ''}`}>
+              <span className="flex min-w-0 flex-col gap-2">
+                <span className="site-sub underline-offset-4 group-hover:text-link group-hover:underline">{project.title || 'Project'}</span>
+                {line && <span className="site-text">{line}</span>}
+                {project.tools && <span className="site-text text-muted">{project.tools}</span>}
               </span>
+              {project.screenshot && <img src={project.screenshot} alt="" loading="lazy" decoding="async" onError={() => onBroken(project.screenshot)} className="order-first aspect-[4/3] w-full object-cover object-top @2xl:order-none" />}
             </To>
           </li>
         )
@@ -191,39 +196,33 @@ function ProjectRows({ projects, go }: { projects: Row[]; go: Go }) {
   )
 }
 
-// The page of one project: the title, the picture, the facts, and a link to the next one
-function ProjectPage({ project, next, go }: { project: Row; next: Row; go: Go }) {
-  const facts = ([['The brief', project.brief], ['Problem', project.problem], ['Data', project.data], ['Method', project.method], ['Result', project.result], ['Tools', project.tools], ['Work', project.work]] as const)
+// The page of one project: what came out of it first, then how it was done, the links, and the way to the next page
+function ProjectPage({ project, next, go, onBroken }: { project: Row; next: { to: string; label: string; title: string }; go: Go; onBroken: (picture: string) => void }) {
+  const facts = ([['The brief', project.brief], ['Problem', project.problem], ['Data', project.data], ['Method', project.method], ['Result', project.result], ['Work', isWeb(project.work) ? '' : project.work]] as const)
     .filter(([, value]) => value)
-  const links = ([['View code', project.code_link], ['Open live version', project.live_link]] as const).filter(([, value]) => value)
+  const links = ([['View code', project.code_link], ['Open live version', project.live_link], ['See the work', isWeb(project.work) ? project.work : '']] as const).filter(([, value]) => value)
   return (
     <article>
-      <div className="flex flex-col items-start gap-6 py-10 lg:py-16">
-        <To to="projects" go={go} className="link cursor-pointer text-sm underline-offset-4 hover:underline">All projects</To>
-        <h1 className="site-title">{project.title || 'Project'}</h1>
-        {links.length > 0 && (
-          <p className="flex w-full flex-col gap-3 sm:flex-row">
-            {links.map(([label, value], at) => <a key={label} href={value} target="_blank" rel="noreferrer nofollow" className={`${at === 0 ? 'btn-main' : 'btn-outline'} sm:w-auto sm:px-7`}>{label}</a>)}
+      <header className="flex flex-col items-start pt-10 pb-10 @4xl:pt-16 @4xl:pb-16">
+        <To to="projects" go={go} className="site-link">All projects</To>
+        <h1 className="site-title mt-6">{project.title || 'Project'}</h1>
+        {project.result && <p className="site-text mt-4">{intro(project.result)}</p>}
+        {project.tools && <p className="site-text mt-2 text-muted">{project.tools}</p>}
+      </header>
+      {/* The whole picture is shown inside a fixed shape, so it is never stretched or cut */}
+      {project.screenshot && <img src={project.screenshot} alt={`Picture of ${project.title || 'this project'}`} onError={() => onBroken(project.screenshot)} className="mb-10 aspect-[16/10] w-full object-contain object-left-top @4xl:mb-16" />}
+      {facts.map(([label, value]) => <Part key={label} title={label}><p className="site-text whitespace-pre-line">{value}</p></Part>)}
+      {links.length > 0 && (
+        <Part title="Links">
+          <p className="flex flex-col gap-4 @2xl:flex-row @2xl:flex-wrap">
+            {links.map(([label, value], at) => <a key={label} href={value} target="_blank" rel="noreferrer nofollow" className={`${at === 0 ? 'btn-main' : 'btn-outline'} @2xl:w-auto @2xl:px-6`}>{label}</a>)}
           </p>
-        )}
-      </div>
-      {project.screenshot && <img src={project.screenshot} alt={`Picture of ${project.title || 'this project'}`} className="mb-10 max-h-[36rem] w-full rounded-lg border border-line bg-pale object-contain lg:mb-16" />}
-      {facts.length > 0 && (
-        <dl>
-          {facts.map(([label, value]) => (
-            <div key={label} className="grid gap-3 border-t border-line py-8 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-12 lg:py-10">
-              <dt className="site-h2">{label}</dt>
-              <dd className="max-w-[65ch] whitespace-pre-line">{isWeb(value) ? <a href={value} target="_blank" rel="noreferrer nofollow" className="link break-all underline underline-offset-4">{short(value)}</a> : value}</dd>
-            </div>
-          ))}
-        </dl>
+        </Part>
       )}
-      {next.key !== project.key && (
-        <To to={`projects/${next.key}`} go={go} className="group flex w-full cursor-pointer flex-col items-start gap-2 border-t border-line py-10 text-left lg:py-14">
-          <span className="text-sm text-muted">Next project</span>
-          <span className="site-row-title group-hover:text-link group-focus-visible:text-link">{next.title || 'Project'}</span>
-        </To>
-      )}
+      <To to={next.to} go={go} className="group flex w-full flex-col items-start gap-2 border-t border-line py-16 @4xl:py-24">
+        <span className="text-muted">{next.label}</span>
+        <span className="site-title underline-offset-8 group-hover:text-link group-hover:underline">{next.title}</span>
+      </To>
     </article>
   )
 }
@@ -231,13 +230,13 @@ function ProjectPage({ project, next, go }: { project: Row; next: Row; go: Go })
 // Entries with a title, a quiet line and some words (experience, education, awards...)
 function Entries({ items }: { items: { title: string; meta: string; text: string; href?: string }[] }) {
   return (
-    <ul className="flex flex-col gap-8">
+    <ul className="flex flex-col gap-10">
       {items.map((item, at) => (
-        <li key={at} className="flex flex-col gap-1">
-          {item.title && <h3 className="text-lg font-semibold">{item.title}</h3>}
-          {item.meta && <p className="text-sm text-muted">{item.meta}</p>}
-          {item.text && <p className="mt-2 max-w-[65ch] whitespace-pre-line text-muted">{item.text}</p>}
-          {item.href && <a href={item.href} target="_blank" rel="noreferrer nofollow" className="link w-fit text-sm underline underline-offset-4">View certificate<span className="sr-only">: {item.title}</span></a>}
+        <li key={at} className="flex flex-col items-start gap-2">
+          {item.title && <h3 className="font-semibold">{item.title}</h3>}
+          {item.meta && <p className="text-muted">{item.meta}</p>}
+          {item.text && <p className="site-text whitespace-pre-line">{item.text}</p>}
+          {item.href && <a href={item.href} target="_blank" rel="noreferrer nofollow" className="site-link">View certificate<span className="sr-only">: {item.title}</span></a>}
         </li>
       ))}
     </ul>
@@ -247,14 +246,35 @@ function Entries({ items }: { items: { title: string; meta: string; text: string
 // A list of ways to get in touch
 function Contacts({ items }: { items: { label: string; value: string; href: string }[] }) {
   return (
-    <ul className="-mt-2">
+    <ul className="flex flex-col gap-4">
       {items.map((c, at) => (
-        <li key={at} className="flex flex-col border-b border-line py-2 last:border-b-0 sm:flex-row sm:items-center sm:gap-6">
-          <span className="w-28 shrink-0 text-sm text-muted">{c.label}</span>
-          <a href={c.href} target="_blank" rel="noreferrer nofollow" className="inline-flex min-h-11 min-w-0 items-center text-lg break-all underline-offset-4 hover:text-link hover:underline">{c.value}</a>
+        <li key={at} className="flex flex-col @2xl:flex-row @2xl:items-center @2xl:gap-6">
+          <span className="w-28 shrink-0 text-muted">{c.label}</span>
+          <a href={c.href} target={isWeb(c.href) ? '_blank' : undefined} rel="noreferrer nofollow" className="site-link min-w-0">{c.value}</a>
         </li>
       ))}
     </ul>
+  )
+}
+
+// The closing band at the bottom of Home, Projects and About: the way to get in touch. "cv" is the Download CV button.
+function ContactBand({ wanted, email, more, go, cv }: { wanted: string; email: string; more: boolean; go: Go; cv: React.ReactNode }) {
+  return (
+    <div className="bg-pale">
+      <div className="site-wrap">
+        <section className="site-grid py-16 @4xl:py-24">
+          <h2 className="site-title">{email || more ? 'Contact me' : wanted ? 'Open to work' : 'My CV'}</h2>
+          <div className="flex min-w-0 flex-col items-start gap-6">
+            {wanted && <p className="site-text">{email || more ? `Open to work: ${wanted}` : wanted}</p>}
+            <div className="flex w-full flex-col gap-4 @2xl:flex-row">
+              {email ? <a href={`mailto:${email}`} className="btn-main @2xl:w-auto @2xl:px-6">Email me</a> : more && <To to="contact" go={go} className="btn-main @2xl:w-auto @2xl:px-6">See contact details</To>}
+              {cv}
+            </div>
+            {email && more && <To to="contact" go={go} className="site-link">All contact details</To>}
+          </div>
+        </section>
+      </div>
+    </div>
   )
 }
 
@@ -266,10 +286,12 @@ export function Site({ page, link, preview }: { page: Row; link?: string; previe
   const [open, setOpen] = useState(false) // the menu on phones
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
-  const [broken, setBroken] = useState('') // a photo address that failed to load
+  const [broken, setBroken] = useState<string[]>([]) // picture addresses that failed to load: the page is drawn without them
+  const [scrolled, setScrolled] = useState(false) // the header has a thin line under it once the page is scrolled
   const root = useRef<HTMLDivElement>(null)
+  const bar = useRef<HTMLElement>(null)
   const main = useRef<HTMLElement>(null)
-  const moved = useRef('')
+  const moved = useRef<string | null>(null)
   const arrival = useNavigationType()
 
   const base = slug ? `/p/${slug}` : `/portfolio/${id}`
@@ -299,16 +321,19 @@ export function Site({ page, link, preview }: { page: Row; link?: string; previe
     { label: 'Phone', value: page.phone, href: `tel:${page.phone.replace(/[^\d+]/g, '')}` },
     { label: 'WhatsApp', value: page.whatsapp, href: whatsappLink(page.whatsapp) },
   ].filter((c) => c.value)
-  const others = [
+  const profiles = [
     { label: 'LinkedIn', value: short(page.linkedin), href: page.linkedin },
     { label: 'GitHub', value: short(page.github), href: page.github },
-    ...page.links.map((l: Row) => ({ label: l.label || 'Website', value: short(l.address), href: l.address })),
   ].filter((c) => c.value)
-  const contacts = [...direct, ...others]
+  const otherLinks = page.links.map((l: Row) => ({ label: l.label || 'Website', value: short(l.address), href: l.address })).filter((c: Row) => c.value)
+  const contacts = [...direct, ...profiles, ...otherLinks]
   const wanted = join([page.role_wanted, page.work_types.join(', ')], ' · ')
   const languages = page.languages.map((l: Row) => join([l.name, l.level], ': '))
-  const projects: Row[] = page.projects
-  const hasAbout = Boolean(page.story) || page.skills.length + languages.length + experience.length + volunteering.length + education.length + certificates.length + awards.length > 0
+  const projects: Row[] = page.projects.map((p: Row) => (broken.includes(p.screenshot) ? { ...p, screenshot: '' } : p))
+  const markBroken = (picture: string) => setBroken((old) => [...old, picture])
+  // A name with a very long word gets a smaller size on phones, so the word is not broken in two
+  const longName = page.name.split(/[\s-]+/).some((word: string) => word.length > 10)
+  const hasAbout = Boolean(page.story || page.city) || page.skills.length + languages.length + experience.length + volunteering.length + education.length + certificates.length + awards.length > 0
   const hasContact = contacts.length > 0 || Boolean(wanted)
 
   // A page with nothing on it is not in the menu and cannot be opened
@@ -329,11 +354,23 @@ export function Site({ page, link, preview }: { page: Row; link?: string; previe
   // A new page starts at the top (Back keeps your place), the phone menu closes, and screen readers are moved to the new page
   useEffect(() => {
     if (preview || moved.current === at) return
+    const first = moved.current === null
     moved.current = at
+    if (first) return // the first page a visitor opens is at the top already
     setOpen(false)
     if (arrival !== 'POP') window.scrollTo({ top: 0, behavior: 'instant' })
     main.current?.focus({ preventScroll: true })
   }, [at, preview, arrival])
+
+  // Has the header left its place at the top? (True for the page itself and for the scrolling area around the preview.)
+  useEffect(() => {
+    function look() {
+      if (bar.current && root.current) setScrolled(bar.current.getBoundingClientRect().top - root.current.getBoundingClientRect().top > 1)
+    }
+    look()
+    document.addEventListener('scroll', look, { capture: true, passive: true })
+    return () => document.removeEventListener('scroll', look, true)
+  }, [])
 
   // Makes the CV PDF from this website's words. The PDF code only loads now.
   async function downloadCv() {
@@ -351,120 +388,154 @@ export function Site({ page, link, preview }: { page: Row; link?: string; previe
   // One menu entry, used by the laptop bar and the phone list
   const entry = (item: { to: string; label: string }) => (
     <li key={item.to}>
-      <To to={item.to} go={go} current={item.to === section} className={`flex min-h-11 w-full cursor-pointer items-center px-4 text-sm font-semibold underline-offset-8 ${item.to === section ? 'text-ink underline decoration-brand decoration-2' : 'text-muted hover:text-ink hover:underline'}`}>{item.label}</To>
+      <To to={item.to} go={go} current={item.to === section} className={`flex min-h-11 w-full items-center font-semibold underline-offset-8 hover:text-link hover:underline ${item.to === section ? 'underline decoration-brand decoration-2' : 'text-muted'}`}>{item.label}</To>
     </li>
   )
   // The photo is left out when there is none, or when it cannot load
-  const photo = page.avatar_url && broken !== page.avatar_url ? page.avatar_url : ''
+  const photo = broken.includes(page.avatar_url) ? '' : page.avatar_url
+  const cv = (
+    <div className="flex flex-col gap-2">
+      <button type="button" onClick={downloadCv} disabled={busy} className="btn-outline cursor-pointer @2xl:w-auto @2xl:px-6">{busy ? 'Making your PDF...' : 'Download CV'}</button>
+      {problem && <p role="alert" className="text-danger-text">{problem}</p>}
+    </div>
+  )
+  const band = <ContactBand wanted={wanted} email={page.email} more={contacts.length > (page.email ? 1 : 0)} go={go} cv={cv} />
+  const rows = (list: Row[]) => <ProjectRows projects={list} go={go} onBroken={markBroken} />
+  // The few facts of the "About me" strip on the home page
+  const facts = [
+    { label: 'Based in', value: page.city },
+    { label: 'Skills', value: page.skills.slice(0, 6).join(', ') },
+    { label: 'Experience', value: experience[0] ? join([experience[0].title, experience[0].meta], ', ') : '' },
+    { label: 'Education', value: education[0] ? join([education[0].title, education[0].meta], ', ') : '' },
+  ].filter((fact) => fact.value)
+  // Where a project page leads: the next project, or (when there is only one) the contact page or the home page
+  const follow = projects.length > 1 ? projects[(found + 1) % projects.length] : null
+  const next = follow ? { to: `projects/${follow.key}`, label: 'Next project', title: follow.title || 'Project' }
+    : hasContact ? { to: 'contact', label: 'Next', title: 'Contact me' } : { to: '', label: 'Back to', title: 'Home' }
 
   return (
-    <div ref={root} className={`site flex flex-col [overflow-wrap:anywhere] ${preview ? '' : 'min-h-dvh'}`}>
-      <header className={`border-b border-line bg-page sticky z-10 ${preview ? '-top-6 rounded-t-3xl lg:-top-10' : 'top-0 pt-[env(safe-area-inset-top)]'}`}>
-        <div className="site-wrap flex min-h-18 items-center justify-between gap-4">
-          <To to="" go={go} className="flex min-h-11 min-w-0 cursor-pointer items-center text-left text-lg font-bold tracking-tight hover:text-link">{page.name}</To>
+    <div ref={root} className={`site flex flex-col ${preview ? '' : 'min-h-dvh'}`}>
+      <header ref={bar} className={`sticky z-10 border-b bg-page transition-colors ${scrolled || open ? 'border-line' : 'border-transparent'} ${preview ? '-top-6 rounded-t-3xl lg:-top-10' : 'top-0 pt-[env(safe-area-inset-top)]'}`}>
+        <div className="site-wrap flex min-h-16 items-center justify-between gap-6">
+          <To to="" go={go} className="flex min-h-11 min-w-0 items-center font-semibold hover:text-link">{page.name}</To>
           {menu.length > 1 && (
             <>
-              <nav aria-label="Pages" className="-mr-4 hidden shrink-0 sm:block"><ul className="flex">{menu.map(entry)}</ul></nav>
-              <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="-mr-3 flex min-h-11 shrink-0 cursor-pointer items-center px-3 text-sm font-semibold hover:text-link sm:hidden">
+              <nav aria-label="Pages" className="hidden shrink-0 @2xl:block"><ul className="flex gap-6">{menu.map(entry)}</ul></nav>
+              <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-end font-semibold hover:text-link @2xl:hidden">
                 {open ? 'Close' : 'Menu'}
               </button>
             </>
           )}
         </div>
-        {open && <nav aria-label="Pages" className="border-t border-line px-1 py-2 sm:hidden"><ul className="flex flex-col">{menu.map(entry)}</ul></nav>}
+        {open && <nav aria-label="Pages" className="site-wrap pb-4 @2xl:hidden"><ul className="flex flex-col">{menu.map(entry)}</ul></nav>}
       </header>
 
-      <main ref={main} tabIndex={-1} className="site-wrap flex-1 outline-none">
+      <main ref={main} tabIndex={-1} className="flex flex-1 flex-col">
         {missing && !preview && (
-          <div className="flex flex-col items-start py-20 lg:py-32">
+          <div className="site-wrap flex flex-col items-start py-16 @4xl:py-24">
             <h1 className="site-title">Page not found</h1>
-            <p className="site-lead mt-4">There is no page at this address. It may have been renamed or removed.</p>
-            <div className="mt-8 flex w-full flex-col gap-3 sm:flex-row">
-              <To to="" go={go} className="btn-main cursor-pointer sm:w-auto sm:px-7">Go to the home page</To>
-              {projects.length > 0 && <To to="projects" go={go} className="btn-outline cursor-pointer sm:w-auto sm:px-7">See the projects</To>}
+            <p className="site-text mt-4">There is no page at this address. It may have been renamed or removed.</p>
+            <div className="mt-6 flex w-full flex-col gap-4 @2xl:flex-row">
+              <To to="" go={go} className="btn-main @2xl:w-auto @2xl:px-6">Go to the home page</To>
+              {projects.length > 0 && <To to="projects" go={go} className="btn-outline @2xl:w-auto @2xl:px-6">See the projects</To>}
             </div>
           </div>
         )}
 
         {(section === '' || (missing && preview)) && (
           <>
-            <div className="flex flex-col-reverse items-start gap-8 py-12 sm:flex-row sm:items-center sm:justify-between sm:gap-12 lg:py-24">
-              <div className="flex min-w-0 flex-col items-start">
-                <h1 className="site-headline">{page.headline || page.name}</h1>
-                {page.story && <p className="site-lead mt-5 line-clamp-4 whitespace-pre-line">{page.story}</p>}
-                {page.city && <p className="mt-4 text-sm text-muted">{page.city}</p>}
-                <div className="mt-8 flex w-full flex-col gap-3 sm:flex-row">
-                  {projects.length > 0 && <To to="projects" go={go} className="btn-main cursor-pointer sm:w-auto sm:px-7">View my projects</To>}
-                  <button type="button" onClick={downloadCv} disabled={busy} className={`cursor-pointer ${projects.length > 0 ? 'btn-outline' : 'btn-main'} sm:w-auto sm:px-7`}>
-                    {busy ? 'Making your PDF...' : 'Download CV'}
-                  </button>
+            <div className="site-wrap flex-1">
+              <div className="flex flex-col gap-10 pt-10 pb-16 @2xl:flex-row @2xl:items-center @2xl:justify-between @4xl:gap-16 @4xl:pt-16 @4xl:pb-24">
+                <div className="flex min-w-0 flex-col items-start">
+                  <h1 className={`site-hero ${longName ? 'site-hero-long' : ''}`}>{page.name}</h1>
+                  {page.headline && <p className="site-sub mt-6 max-w-[32ch]">{page.headline}</p>}
+                  {page.story && <p className="site-text mt-4">{intro(page.story)}</p>}
+                  {(projects.length > 0 || hasContact) && (
+                    <To to={projects.length > 0 ? 'projects' : 'contact'} go={go} className="btn-main mt-10 @2xl:w-auto @2xl:px-6">{projects.length > 0 ? 'View my projects' : 'Contact me'}</To>
+                  )}
                 </div>
-                {problem && <p role="alert" className="mt-3 text-sm font-semibold text-danger-text">{problem}</p>}
+                {photo && <img src={photo} alt={`Photo of ${page.name}`} onError={() => markBroken(photo)} className="aspect-[4/5] w-40 shrink-0 object-cover @2xl:w-56 @4xl:w-80" />}
               </div>
-              {photo && <img src={photo} alt={`Photo of ${page.name}`} onError={() => setBroken(photo)} className="aspect-[4/5] w-32 shrink-0 rounded-lg bg-pale object-cover sm:w-52 lg:w-72" />}
+              {projects.length > 0 && (
+                <section className="border-t border-line pt-16 pb-6 @4xl:pt-24 @4xl:pb-14">
+                  <div className="mb-10 flex flex-wrap items-center justify-between gap-x-6">
+                    <h2 className="site-title">Projects</h2>
+                    {projects.length > 3 && <To to="projects" go={go} className="site-link">All {projects.length} projects</To>}
+                  </div>
+                  {rows(projects.slice(0, 3))}
+                </section>
+              )}
+              {hasAbout && (
+                <Part title="About me" big>
+                  {facts.length > 0 && (
+                    <dl className="mb-6 flex flex-col gap-4">
+                      {facts.map((fact) => (
+                        <div key={fact.label} className="flex flex-col @2xl:flex-row @2xl:gap-6">
+                          <dt className="w-28 shrink-0 text-muted">{fact.label}</dt>
+                          <dd className="site-text min-w-0">{fact.value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                  <To to="about" go={go} className="site-link">More about me</To>
+                </Part>
+              )}
             </div>
-            {projects.length > 0 && (
-              <section className="border-t border-line pt-12 lg:pt-16">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4">
-                  <h2 className="site-h2">Projects</h2>
-                  {projects.length > 3 && <To to="projects" go={go} className="link cursor-pointer underline-offset-4 hover:underline">All {projects.length} projects</To>}
-                </div>
-                <ProjectRows projects={projects.slice(0, 3)} go={go} />
-              </section>
-            )}
-            {hasContact && (
-              <Part title="Contact">
-                {wanted && <p className="mb-6"><span className="font-semibold">Open to work:</span> <span className="text-muted">{wanted}</span></p>}
-                <Contacts items={contacts} />
-              </Part>
-            )}
+            {band}
           </>
         )}
 
         {!missing && section === 'projects' && (project
-          ? <ProjectPage project={project} next={projects[(found + 1) % projects.length]} go={go} />
+          ? <div className="site-wrap"><ProjectPage project={project} next={next} go={go} onBroken={markBroken} /></div>
           : (
-            <div className="pt-12 lg:pt-20">
-              <h1 className="site-title mb-10 lg:mb-14">Projects</h1>
-              <ProjectRows projects={projects} go={go} />
-            </div>
+            <>
+              <div className="site-wrap flex-1 pb-6 @4xl:pb-14">
+                <h1 className="site-title py-10 @4xl:py-16">Projects</h1>
+                {rows(projects)}
+              </div>
+              {band}
+            </>
           ))}
 
         {!missing && section === 'about' && (
-          <div className="pt-12 lg:pt-20">
-            <h1 className="site-title">About me</h1>
-            {page.story && <p className="mt-6 mb-12 max-w-[60ch] text-lg leading-relaxed whitespace-pre-line lg:mb-16 lg:text-xl">{page.story}</p>}
-            <div className={page.story ? '' : 'mt-10'}>
-              {page.skills.length > 0 && (
-                <Part title="Skills">
-                  <ul className="grid gap-x-8 gap-y-2 sm:grid-cols-2">
-                    {page.skills.map((skill: string) => <li key={skill}>{skill}</li>)}
-                  </ul>
-                </Part>
-              )}
-              {experience.length > 0 && <Part title="Experience"><Entries items={experience} /></Part>}
-              {volunteering.length > 0 && <Part title="Volunteering"><Entries items={volunteering} /></Part>}
-              {education.length > 0 && <Part title="Education"><Entries items={education} /></Part>}
-              {certificates.length > 0 && <Part title="Certificates"><Entries items={certificates} /></Part>}
-              {awards.length > 0 && <Part title="Awards"><Entries items={awards} /></Part>}
-              {languages.length > 0 && <Part title="Languages"><p>{languages.join(', ')}</p></Part>}
+          <>
+            <div className="site-wrap flex-1 pb-6 @4xl:pb-8">
+              <h1 className="site-title pt-10 @4xl:pt-16">About me</h1>
+              {page.story && <p className="site-text mt-6 whitespace-pre-line">{page.story}</p>}
+              <div className="mt-10 @4xl:mt-16">
+                {page.city && <Part title="Based in"><p>{page.city}</p></Part>}
+                {page.skills.length > 0 && (
+                  <Part title="Skills">
+                    <ul className="grid gap-x-10 gap-y-2 @2xl:grid-cols-2">
+                      {page.skills.map((skill: string) => <li key={skill}>{skill}</li>)}
+                    </ul>
+                  </Part>
+                )}
+                {experience.length > 0 && <Part title="Experience"><Entries items={experience} /></Part>}
+                {volunteering.length > 0 && <Part title="Volunteering"><Entries items={volunteering} /></Part>}
+                {education.length > 0 && <Part title="Education"><Entries items={education} /></Part>}
+                {certificates.length > 0 && <Part title="Certificates"><Entries items={certificates} /></Part>}
+                {awards.length > 0 && <Part title="Awards"><Entries items={awards} /></Part>}
+                {languages.length > 0 && <Part title="Languages"><p className="site-text">{languages.join(', ')}</p></Part>}
+              </div>
             </div>
-          </div>
+            {band}
+          </>
         )}
 
         {!missing && section === 'contact' && (
-          <div className="pt-12 lg:pt-20">
-            <h1 className="site-title">Contact me</h1>
-            {wanted && <p className="site-lead mt-5">Open to work: {wanted}</p>}
-            <div className="mt-10 lg:mt-14">
-              {direct.length > 0 && <Part title="Contact details"><Contacts items={direct} /></Part>}
-              {others.length > 0 && <Part title="Other links"><Contacts items={others} /></Part>}
-            </div>
+          <div className="site-wrap pb-6 @4xl:pb-8">
+            <h1 className="site-title py-10 @4xl:py-16">Contact me</h1>
+            {direct.length > 0 && <Part title="Contact details"><Contacts items={direct} /></Part>}
+            {wanted && <Part title="Open to work"><p className="site-text">{wanted}</p></Part>}
+            {profiles.length > 0 && <Part title="Profiles"><Contacts items={profiles} /></Part>}
+            {otherLinks.length > 0 && <Part title="Other links"><Contacts items={otherLinks} /></Part>}
+            <Part title="CV"><div className="flex flex-col @2xl:flex-row">{cv}</div></Part>
           </div>
         )}
       </main>
 
-      <footer className="border-t border-line"><p className="site-wrap py-8 text-sm text-muted">{page.name} · {YEAR}</p></footer>
+      <footer className="border-t border-line"><p className="site-wrap py-6 text-muted">{page.name} · {YEAR}</p></footer>
     </div>
   )
 }
