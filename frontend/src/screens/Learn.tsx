@@ -102,7 +102,7 @@ function LockedChapter({ chapter, previousTitle }: { chapter: Row; previousTitle
   const [why, setWhy] = useState(false)
   return (
     <>
-      <button type="button" onClick={() => setWhy(!why)} aria-expanded={why} className="flex min-h-11 w-full items-center gap-2 text-left text-[15px] text-muted hover:text-ink">
+      <button type="button" onClick={() => setWhy(!why)} aria-expanded={why} className="flex min-h-11 w-full items-center gap-2 text-left text-base text-muted hover:text-ink">
         <span className="w-5"><Lock size={16} aria-hidden="true" /></span>
         <span className="min-w-0 flex-1">{chapter.position}. {chapter.title}<span className="block text-xs">{chapter.project_first ? 'Send your project first' : 'Finish the lesson above first'}</span></span>
       </button>
@@ -157,7 +157,7 @@ function Path() {
             <div>
               <p className="eyebrow">Project {step.position}</p>
               <h2 className="h3">{step.title}</h2>
-              <p className="text-[15px] text-muted">{step.unlocked ? (step.status === 'reviewed' ? 'Completed' : step.status === 'submitted' ? 'Pending' : step.status === 'rejected' ? 'Changes needed' : 'Ready to build') : step.unlock_text}</p>
+              <p className="text-base text-muted">{step.unlocked ? (step.status === 'reviewed' ? 'Completed' : step.status === 'submitted' ? 'Pending' : step.status === 'rejected' ? 'Changes needed' : 'Ready to build') : step.unlock_text}</p>
               {step.unlocked && <Link to={`/project/${step.id}`} {...hot(`/project/${step.id}`)} className="link text-sm">Open project</Link>}
             </div>
           </li>
@@ -166,7 +166,7 @@ function Path() {
             {step.status === 'current' ? <Dot icon={Play} circle="bg-brand text-white" /> : <Dot icon={look[step.status].icon} circle={look[step.status].circle} />}
             <div className="min-w-0 flex-1">
               <h2 className="h3">{step.title}</h2>
-              <p className="text-[15px] text-muted">
+              <p className="text-base text-muted">
                 {step.status === 'current' && data.next ? `Next: Lesson ${data.next.position} · ${data.next.title}` : `${step.done} of ${step.total} lessons${step.status === 'done' ? ' · Completed' : ''}`}
               </p>
               <details open={step.chapters.some((c: Row) => String(c.id) === justDone)}>
@@ -175,7 +175,7 @@ function Path() {
                   {step.chapters.map((c: Row) => (
                     <li key={c.id}>
                       {c.open ? (
-                        <Link to={`/lesson/${c.id}`} {...hot(`/lesson/${c.id}`)} className="flex min-h-11 items-center gap-2 text-[15px] hover:text-link">
+                        <Link to={`/lesson/${c.id}`} {...hot(`/lesson/${c.id}`)} className="flex min-h-11 items-center gap-2 text-base hover:text-link">
                           <span className={`w-5 text-link ${String(c.id) === justDone ? 'pop' : ''}`}>{c.done ? <Check size={16} aria-label="Done" /> : null}</span>{c.position}. {c.title}
                           {savedIds.has(c.id) && <span className="ml-1 flex items-center text-link" title="Downloaded for offline"><span className="sr-only">Downloaded for offline</span><Download size={14} aria-hidden="true" /></span>}
                         </Link>
@@ -200,7 +200,7 @@ function Path() {
           <Dot icon={look.certificate.icon} circle={look.certificate.circle} />
           <div>
             <h2 className="h3">Certificate</h2>
-            <p className="text-[15px] text-muted">Your lessons, the final quiz and all 3 projects</p>
+            <p className="text-base text-muted">Your lessons, the final quiz and all 3 projects</p>
             <Link to="/certificate" className="link text-sm">See your progress</Link>
           </div>
         </li>
@@ -257,7 +257,7 @@ function FinalQuiz() {
         <>
           <p className="text-base text-muted">{quiz.questions.length} questions. You need {quiz.pass_percent}% to pass. You can try again, and your best score counts.{quiz.best !== null && ` Best score so far: ${quiz.best}%.`}</p>
           {/* Steppy thinks while you answer, then celebrates a pass or cheers you on (one Steppy, so he hops when his mood changes) */}
-          <div ref={banner} role="status" className={`flex items-center gap-3 rounded-xl p-4 text-lg font-semibold ${!result ? 'bg-pale text-ink' : result.score >= quiz.pass_percent ? 'bg-sky text-accent-text' : 'bg-danger-tint text-danger-text'}`}>
+          <div ref={banner} role="status" className={`flex items-center gap-3 rounded-xl p-4 text-base font-semibold ${!result ? 'bg-pale text-ink' : result.score >= quiz.pass_percent ? 'bg-sky text-accent-text' : 'bg-danger-tint text-danger-text'}`}>
             <Steppy mood={!result ? 'think' : result.score >= quiz.pass_percent ? 'celebrate' : 'encourage'} size={88} decorative />
             <p>
               {!result && 'Take your time and think about each answer. You can try again, so no stress.'}
@@ -269,7 +269,7 @@ function FinalQuiz() {
               const review = result?.review.find((r: Row) => r.id === q.id)
               return (
                 <fieldset key={q.id} className="card flex flex-col gap-2.5 p-5">
-                  <legend className="text-lg leading-snug font-semibold">{n + 1}. {q.question}</legend>
+                  <legend className="text-base leading-snug font-semibold">{n + 1}. {q.question}</legend>
                   {q.options.map((option: string, i: number) => (
                     <label key={option} className={`option ${review && i === review.correct_index ? 'border-brand bg-pale' : ''}`}>
                       <input type="radio" name={`q${q.id}`} checked={answers[q.id] === i} disabled={Boolean(result)} onChange={() => setAnswers({ ...answers, [q.id]: i })} className="radio" />

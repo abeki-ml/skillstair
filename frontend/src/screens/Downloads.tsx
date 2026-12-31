@@ -60,7 +60,7 @@ function OfflinePlayer({ item, videoUrl, captionsUrl, onClose }: { item: Downloa
         )}
       </div>
       {watched && (
-        <p role="status" className="rounded-xl bg-pale p-3 text-[15px] font-semibold text-link">
+        <p role="status" className="rounded-xl bg-pale p-3 text-base font-semibold text-link">
           {item.hasQuiz
             ? online ? 'Watched to the end. Your quick check is ready.' : "Watched to the end. You're offline right now. Connect to the internet to take the quick check."
             : online ? 'Watched to the end. Your progress is saved.' : "Watched to the end. You're offline right now, so we'll save your progress when you're back online."}
@@ -130,7 +130,7 @@ export default function Downloads() {
       <p className="-mt-2 text-base text-muted">Lessons saved on this device. They play with no internet, with captions.</p>
 
       {!online && (
-        <p role="status" className="flex items-center gap-2 rounded-2xl bg-sky p-3.5 text-[15px] font-semibold text-accent-text">
+        <p role="status" className="flex items-center gap-2 rounded-2xl bg-sky p-3.5 text-base font-semibold text-accent-text">
           <WifiOff size={18} aria-hidden="true" className="shrink-0" />
           You're offline. Your downloaded lessons still play.
         </p>
@@ -162,7 +162,7 @@ export default function Downloads() {
               <div className="min-w-0">
                 <p className="eyebrow">{item.module} · Lesson {item.position}</p>
                 <h2 className="h3 [overflow-wrap:anywhere]">{item.title}</h2>
-                <p className="text-[15px] text-muted">{sizeInWords(item.bytes)} · {item.quality === 'low' ? 'Data saver (360p)' : 'Normal (720p)'} · Saved {dateInWords(item.savedAt)}{item.hasCaptions && ' · With captions'}</p>
+                <p className="text-base text-muted">{sizeInWords(item.bytes)} · {item.quality === 'low' ? 'Data saver (360p)' : 'Normal (720p)'} · Saved {dateInWords(item.savedAt)}{item.hasCaptions && ' · With captions'}</p>
               </div>
               <div className="flex gap-2">
                 <button type="button" onClick={() => play(item)} className="btn-main w-auto px-6"><Play size={18} fill="currentColor" strokeWidth={0} aria-hidden="true" />Play<span className="sr-only"> {item.title}</span></button>

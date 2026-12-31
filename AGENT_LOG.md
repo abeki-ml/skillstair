@@ -1589,3 +1589,11 @@ Lesson unlocking: the server enforces the order correctly.
 - A WhatsApp number in the portfolio's CV starts a call, not a WhatsApp chat. Addresses starting with http:// stay plain text, as before.
 - CV.tsx, CODE_GUIDE.md. No backend, database or library change. The words and layout are the same.
 - 153 tests pass, lint and build pass (same 500 kB warning). Headless Chrome with fake TEST data: the links and colours were read from inside four PDFs. Not opened on a real phone. No screenshots.
+
+## One type scale, and everything fits (1 Jan 2027, asked for by Faridat)
+- Sizes, phone / laptop: display 28/36 (main heading of the landing page and a portfolio website), page title 22/26, section title 18/20, body 16/15, small 14 (notes are 16 on phones), labels 13. Inputs 16. Outside the scale: logo word, thumbnails, certificate, CV sheet, video captions.
+- Fixed: long words ran out of the chat bubbles (Ask Steppy, Project Coach) and the practice preview; long names were cut in the sidebar and profile menu; a video part's title was cut; "hyperparameters" was split in the lesson outline; the profile menu was 5px too wide; tab bar words were 11px. Landing previews: "Start lesson 1" on two lines, cut example questions, the lesson preview's buttons and the pointer's "You" tag.
+- Portfolio website: the learner's name is 28/36 instead of 48/72, with less space between sections, to match the scale.
+- 17 frontend files and CODE_GUIDE.md. No backend, database, library, wording or colour change.
+- Measured in headless Chrome with fake TEST data, long names and the real course: every page, all 7 portfolio steps, 10 admin pages and the menus, at 360, 390, 768, 1280 and 1440px. Nothing cut or overflowing. Still scroll sideways on purpose: code blocks, and the example questions in Ask Steppy on phones. Not measured: pop-ups such as level-up, and quiz results. No screenshots.
+- Lint and build pass (same 500 kB warning). 153 tests pass on UTC time. Between midnight and 1 am in Nigeria 3 tests fail, because they compare the Nigerian date with the UTC date (not caused by this job, not changed).

@@ -69,7 +69,7 @@ function CodeBoxes({ digits, onChange, disabled, invalid, focusKey }: { digits: 
           aria-label={`Digit ${i + 1} of ${CODE_LENGTH}`}
           aria-invalid={invalid}
           disabled={disabled}
-          className={`h-14 min-w-0 flex-1 rounded-2xl border-2 bg-card text-center font-heading text-2xl font-semibold text-ink sm:max-w-14 ${invalid ? 'border-danger-text bg-danger-tint' : digit ? 'border-brand' : 'border-line-dark'}`}
+          className={`h-14 min-w-0 flex-1 rounded-2xl border-2 bg-card text-center font-heading text-section font-semibold text-ink sm:max-w-14 ${invalid ? 'border-danger-text bg-danger-tint' : digit ? 'border-brand' : 'border-line-dark'}`}
         />
       ))}
     </div>
@@ -80,7 +80,7 @@ function CodeBoxes({ digits, onChange, disabled, invalid, focusKey }: { digits: 
 // (Google's branding rules: white fill, a grey 1px line, dark text, the G in its own colours), also in dark mode.
 function GoogleButton({ onClick, disabled }: { onClick: () => void; disabled: boolean }) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} className="flex h-13 w-full items-center justify-center gap-3 rounded-full border border-[#747775] bg-white px-4 text-[15px] font-semibold text-[#1F1F1F] hover:bg-[#F8FAFD] active:bg-[#E8EAED] disabled:opacity-60">
+    <button type="button" onClick={onClick} disabled={disabled} className="flex h-13 w-full items-center justify-center gap-3 rounded-full border border-[#747775] bg-white px-4 text-base font-semibold text-[#1F1F1F] hover:bg-[#F8FAFD] active:bg-[#E8EAED] disabled:opacity-60">
       <svg aria-hidden="true" viewBox="0 0 48 48" className="size-5 shrink-0"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" /><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" /><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" /><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" /></svg>
       Continue with Google
     </button>
@@ -364,7 +364,7 @@ export default function SignUp() {
         <Link to="/" aria-label="Skillstair home" className="flex min-h-11 w-fit items-center"><Logo /></Link>
         <div className="flex max-w-md flex-col gap-3">
           <Steppy mood="wave" size={120} decorative />
-          <h2 className="font-heading text-[32px] leading-tight font-semibold tracking-tight">Learn one skill and build three real projects.</h2>
+          <h2 className="font-heading text-title font-semibold tracking-tight">Learn one skill and build three real projects.</h2>
           <p className="lead">Short video lessons, a quick check after each one, and a certificate anyone can verify.</p>
         </div>
         <p className="text-sm text-muted">Free to start.</p>
@@ -383,7 +383,7 @@ export default function SignUp() {
       {signingIn ? (
         <div role="status" className="flex flex-col items-center gap-4 py-16 text-center">
           <span aria-hidden="true" className="size-10 animate-spin rounded-full border-4 border-pale border-t-brand motion-reduce:animate-none" />
-          <p className="font-heading text-xl font-semibold">Signing you in...</p>
+          <p className="font-heading text-section font-semibold">Signing you in...</p>
         </div>
       ) : card === 'google' ? (
         <div className="flex flex-col gap-5">
@@ -437,7 +437,7 @@ export default function SignUp() {
         <>
       <div>
         <h1 className="h1">{titles[mode]}</h1>
-        <p className="mt-1.5 text-[15px] leading-normal text-muted">
+        <p className="mt-1.5 text-base leading-normal text-muted">
           {mode === 'up' ? 'Start learning free. It only takes a minute.' : mode === 'in' ? (from ? 'Sign in first, then we can open that page for you.' : 'Your lessons, projects and certificate are saved here.') : mode === 'reset' ? "Type your email and we'll send you a link to choose a new one." : 'Pick a password you have not used before.'}
         </p>
       </div>
@@ -445,7 +445,7 @@ export default function SignUp() {
       {(mode === 'up' || mode === 'in') && (
         <div className="grid grid-cols-2 rounded-2xl bg-soft p-1">
           {(['up', 'in'] as const).map((m) => (
-            <button key={m} type="button" aria-pressed={mode === m} onClick={() => pick(m)} className={`h-11 rounded-[10px] text-[15px] font-semibold ${mode === m ? 'bg-card shadow-sm' : 'text-muted'}`}>
+            <button key={m} type="button" aria-pressed={mode === m} onClick={() => pick(m)} className={`h-11 rounded-[10px] text-base font-semibold ${mode === m ? 'bg-card shadow-sm' : 'text-muted'}`}>
               {m === 'up' ? 'Sign up' : 'Sign in'}
             </button>
           ))}
@@ -493,7 +493,7 @@ export default function SignUp() {
             {mode !== 'in' && (
               <div id="hint" className="flex items-center gap-3">
                 <span aria-hidden="true" className="flex flex-1 gap-1">{[1, 2, 3].map((n) => <span key={n} className={`h-1.5 flex-1 rounded-full ${strength.steps >= n ? 'bg-accent' : 'bg-line-dark'}`} />)}</span>
-                <span className="text-[13px] text-muted">{password ? strength.label : `At least ${PASSWORD_MIN} characters`}</span>
+                <span className="text-xs text-muted">{password ? strength.label : `At least ${PASSWORD_MIN} characters`}</span>
               </div>
             )}
             {mode === 'in' && <button type="button" onClick={() => pick('reset')} className="min-h-11 self-end font-semibold text-link">Forgot your password?</button>}
@@ -513,7 +513,7 @@ export default function SignUp() {
       </form>
 
       {/* Shown on both tabs, because "Continue with Google" also makes a new account from "Sign in" */}
-      {(mode === 'up' || mode === 'in') && <p className="text-center text-[13px] leading-normal text-muted">You must be 13 or older (under 18, ask a parent or guardian first). By creating an account, you agree to our <Link to={LEGAL_LINKS.terms} className="link">Terms</Link> and <Link to={LEGAL_LINKS.privacy} className="link">Privacy Policy</Link>.</p>}
+      {(mode === 'up' || mode === 'in') && <p className="text-center text-sm leading-normal text-muted">You must be 13 or older (under 18, ask a parent or guardian first). By creating an account, you agree to our <Link to={LEGAL_LINKS.terms} className="link">Terms</Link> and <Link to={LEGAL_LINKS.privacy} className="link">Privacy Policy</Link>.</p>}
       {mode === 'reset' && <p className="text-center text-sm"><button type="button" onClick={() => pick('in')} className="min-h-11 font-semibold text-link">Back to sign in</button></p>}
         </>
       )}

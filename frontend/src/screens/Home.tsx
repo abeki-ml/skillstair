@@ -47,7 +47,7 @@ function Announcements() {
       {open.map((a: Row) => (
         <div key={a.id} className="rise flex items-start gap-3 rounded-2xl bg-sky py-3 pr-1.5 pl-4 text-accent-text">
           <Megaphone size={20} aria-hidden="true" className="mt-2.5 shrink-0" />
-          <p className="min-w-0 flex-1 py-2 text-[15px] leading-snug font-semibold break-words">
+          <p className="min-w-0 flex-1 py-2 text-base leading-snug font-semibold break-words">
             {a.text}
             {a.link && <> <a href={a.link} target="_blank" rel="noopener noreferrer" className="underline">Learn more<span className="sr-only"> (opens in a new tab)</span></a></>}
           </p>

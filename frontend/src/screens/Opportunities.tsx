@@ -19,7 +19,7 @@ export default function Opportunities() {
   const query = new URLSearchParams({ search, type, remote: String(remote), closing_soon: String(soon) })
   const { data: list, error, reload } = useGet(`/api/opportunities?${query}`)
 
-  const chip = (on: boolean) => `min-h-11 rounded-full border px-4 text-[15px] font-semibold ${on ? 'border-brand bg-brand text-white' : 'border-line-dark bg-card hover:bg-pale'}`
+  const chip = (on: boolean) => `min-h-11 rounded-full border px-4 text-base font-semibold ${on ? 'border-brand bg-brand text-white' : 'border-line-dark bg-card hover:bg-pale'}`
   const filtering = Boolean(search || type || remote || soon)
 
   // Back to the full list

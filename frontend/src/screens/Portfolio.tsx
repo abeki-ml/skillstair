@@ -25,7 +25,7 @@ export function SiteLoading() {
   return (
     <div className="site" role="status" aria-label="Loading">
       <div className="site-wrap flex h-16 items-center"><div className="h-4 w-40 skeleton" /></div>
-      <div className="site-wrap flex flex-col gap-6 pt-10 pb-16 @4xl:pt-16 @4xl:pb-24">
+      <div className="site-wrap flex flex-col gap-6 pt-10 pb-10 @4xl:pt-16 @4xl:pb-16">
         <div className="h-12 w-4/5 max-w-xl skeleton @4xl:h-18" />
         <div className="h-6 w-3/5 max-w-md skeleton" />
         <div className="h-16 w-full max-w-xl skeleton" />
@@ -69,7 +69,7 @@ function Public({ path }: { path: string }) {
   if (shown.error === NOT_HERE) {
     return (
       <main className="site">
-        <div className="site-wrap py-16 @4xl:py-24">
+        <div className="site-wrap py-10 @4xl:py-16">
           <h1 className="site-title">Page not found</h1>
           <p className="site-text mt-4">This portfolio is private, or the link is wrong. Check the address, or ask the person who sent it.</p>
         </div>
@@ -164,7 +164,7 @@ function Band({ className = '', children }: { className?: string; children: Reac
 // "big" = a main section of the home page; "kicker" = a small label above the heading.
 function Part({ title, kicker, big, children }: { title: string; kicker?: string; big?: boolean; children: React.ReactNode }) {
   return (
-    <Band className={`site-grid ${big ? 'py-16 @4xl:py-24' : 'py-10 @4xl:py-16'}`}>
+    <Band className={`site-grid ${big ? 'py-10 @4xl:py-16' : 'py-10'}`}>
       <div>
         {kicker && <p className="site-label mb-4">{kicker}</p>}
         <h2 className={`site-rule ${big ? 'site-title' : 'site-sub'}`}>{title}</h2>
@@ -237,7 +237,7 @@ function ProjectPage({ project, at, next, go, onBroken }: { project: Row; at: nu
   const name = project.title || 'this project'
   return (
     <>
-      <Band className="flex flex-col items-start pt-6 pb-10 @4xl:pt-10 @4xl:pb-16">
+      <Band className="flex flex-col items-start pt-6 pb-10 @4xl:pt-10">
         <To to="projects" go={go} className="site-link"><ArrowLeft size={18} aria-hidden="true" className="mr-2 shrink-0" />All projects</To>
         {/* The picture fills a fixed shape and is cut at the bottom if it is taller, never stretched. A click opens the whole picture. */}
         {project.screenshot && (
@@ -262,7 +262,7 @@ function ProjectPage({ project, at, next, go, onBroken }: { project: Row; at: nu
         </Part>
       )}
       <Band>
-        <To to={next.to} go={go} className="group flex w-full flex-col items-start gap-4 py-16 @4xl:py-24">
+        <To to={next.to} go={go} className="group flex w-full flex-col items-start gap-4 py-10 @4xl:py-16">
           <span className="site-label">{next.label}</span>
           <span className="site-title underline-offset-8 group-hover:text-link group-hover:underline"><Arrowed text={next.title} /></span>
         </To>
@@ -309,7 +309,7 @@ function ContactBand({ wanted, items, more, go, cv }: { wanted: string; items: {
   const reachable = items.length > 0 || more
   return (
     <aside aria-label="Contact" className="site-navy">
-      <div className="site-wrap site-grid py-16 @4xl:py-24">
+      <div className="site-wrap site-grid py-10 @4xl:py-16">
         <div>
           {wanted && reachable && <p className="site-label mb-4">Open to work</p>}
           <h2 className="site-title site-rule">{reachable ? 'Contact me' : wanted ? 'Open to work' : 'My CV'}</h2>
@@ -382,8 +382,6 @@ export function Site({ page, link, preview }: { page: Row; link?: string; previe
   const languages = page.languages.map((l: Row) => join([l.name, l.level], ': '))
   const projects: Row[] = page.projects.map((p: Row) => (broken.includes(p.screenshot) ? { ...p, screenshot: '' } : p))
   const markBroken = (picture: string) => setBroken((old) => [...old, picture])
-  // A name with a very long word gets a smaller size on phones, so the word is not broken in two
-  const longName = page.name.split(/[\s-]+/).some((word: string) => word.length > 10)
   const hasAbout = Boolean(page.story || page.city) || page.skills.length + languages.length + experience.length + volunteering.length + education.length + certificates.length + awards.length > 0
   const hasContact = contacts.length > 0 || Boolean(wanted)
 
@@ -485,7 +483,7 @@ export function Site({ page, link, preview }: { page: Row; link?: string; previe
 
       <main ref={main} tabIndex={-1} className="flex flex-1 flex-col">
         {missing && !preview && (
-          <Band className="flex flex-col items-start py-16 @4xl:py-24">
+          <Band className="flex flex-col items-start py-10 @4xl:py-16">
             <h1 className="site-title site-rule">Page not found</h1>
             <p className="site-text mt-6">There is no page at this address. It may have been renamed or removed.</p>
             <div className="mt-6 flex w-full flex-col gap-4 @2xl:flex-row">
@@ -497,9 +495,9 @@ export function Site({ page, link, preview }: { page: Row; link?: string; previe
 
         {(section === '' || (missing && preview)) && (
           <>
-            <Band className="flex flex-col gap-10 pt-10 pb-16 @2xl:flex-row @2xl:items-center @2xl:justify-between @4xl:gap-16 @4xl:pt-16 @4xl:pb-24">
+            <Band className="flex flex-col gap-10 pt-10 pb-10 @2xl:flex-row @2xl:items-center @2xl:justify-between @4xl:gap-16 @4xl:pt-16 @4xl:pb-16">
               <div className="flex min-w-0 flex-col items-start">
-                <h1 className={`site-hero ${longName ? 'site-hero-long' : ''}`}>{page.name}</h1>
+                <h1 className="site-hero">{page.name}</h1>
                 {page.headline && <p className="site-sub mt-6 max-w-[32ch]">{page.headline}</p>}
                 {page.story && <p className="site-text mt-4">{intro(page.story)}</p>}
                 {(projects.length > 0 || hasContact) && (
@@ -509,7 +507,7 @@ export function Site({ page, link, preview }: { page: Row; link?: string; previe
               {photo && <img src={photo} alt={`Photo of ${page.name}`} onError={() => markBroken(photo)} className="aspect-[4/5] w-40 shrink-0 object-cover @2xl:w-56 @4xl:w-80" />}
             </Band>
             {projects.length > 0 && (
-              <Band className="pt-16 pb-6 @4xl:pt-24 @4xl:pb-14">
+              <Band className="pt-10 pb-6 @4xl:pt-16 @4xl:pb-6">
                 <p className="site-label mb-4">{projects.length} {projects.length === 1 ? 'project' : 'projects'}</p>
                 <div className="flex flex-wrap items-start justify-between gap-x-6">
                   <h2 className="site-title site-rule">Projects</h2>
@@ -541,18 +539,18 @@ export function Site({ page, link, preview }: { page: Row; link?: string; previe
           ? <ProjectPage project={project} at={found} next={next} go={go} onBroken={markBroken} />
           : (
             <>
-              <Band className="py-10 @4xl:py-16">
+              <Band className="py-10">
                 <p className="site-label mb-4">{projects.length} {projects.length === 1 ? 'project' : 'projects'}</p>
                 <h1 className="site-title site-rule">Projects</h1>
               </Band>
-              <Band className="py-6 @4xl:py-10">{rows(projects)}</Band>
+              <Band className="py-6">{rows(projects)}</Band>
               {band}
             </>
           ))}
 
         {!missing && section === 'about' && (
           <>
-            <Band className="py-10 @4xl:py-16">
+            <Band className="py-10">
               {based && <p className="site-label mb-4">{based}</p>}
               <h1 className="site-title site-rule">About me</h1>
               {page.story && <p className="site-text mt-10 whitespace-pre-line">{page.story}</p>}
@@ -576,7 +574,7 @@ export function Site({ page, link, preview }: { page: Row; link?: string; previe
 
         {!missing && section === 'contact' && (
           <>
-            <Band className="py-10 @4xl:py-16"><h1 className="site-title site-rule">Contact me</h1></Band>
+            <Band className="py-10"><h1 className="site-title site-rule">Contact me</h1></Band>
             {direct.length > 0 && <Part title="Contact details"><Contacts items={direct} /></Part>}
             {wanted && <Part title="Open to work"><p className="site-text">{wanted}</p></Part>}
             {profiles.length > 0 && <Part title="Profiles"><Contacts items={profiles} /></Part>}

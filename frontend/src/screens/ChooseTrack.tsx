@@ -5,7 +5,7 @@ import { changeAll, glue, goalChoices, hoursButton, hourChoices, send, useGet, t
 import { LoadError, Logo } from './Welcome'
 
 // The look of one tap-to-choose button (used for goals and hours, here and on the Profile page)
-const chipClass = (on: boolean) => `min-h-11 rounded-xl border-2 px-4 text-[15px] font-semibold ${on ? 'border-brand bg-pale text-link' : 'border-line bg-card text-ink hover:border-line-dark'}`
+const chipClass = (on: boolean) => `min-h-11 rounded-xl border-2 px-4 text-base font-semibold ${on ? 'border-brand bg-pale text-link' : 'border-line bg-card text-ink hover:border-line-dark'}`
 
 // "What do you want to reach?" as buttons. The chosen one shows as pressed; tapping it again clears it.
 export function GoalChoices({ value, onChange }: { value: string; onChange: (goal: string) => void }) {
@@ -65,7 +65,7 @@ function hoursAndMinutes(minutes: number) {
 
 // One small fact with its picture ("41 lessons")
 function Fact({ icon: Icon, children }: { icon: typeof Clock; children: React.ReactNode }) {
-  return <span className="flex items-center gap-2 text-[15px] font-semibold"><Icon size={18} aria-hidden="true" className="shrink-0 text-link" />{children}</span>
+  return <span className="flex items-center gap-2 text-base font-semibold"><Icon size={18} aria-hidden="true" className="shrink-0 text-link" />{children}</span>
 }
 
 // The sheet that opens when someone taps a track that is "Coming soon". On a phone it slides up from the bottom, on a laptop it is a card in the middle.
@@ -130,7 +130,7 @@ function NotifySheet({ track, already, onClose, onSaved }: { track: Row; already
           <button type="button" onClick={onClose} aria-label="Close" className="-mt-1 -mr-2 flex size-11 items-center justify-center rounded-full text-muted hover:bg-pale hover:text-link"><X size={22} aria-hidden="true" /></button>
         </div>
         <div>
-          <span className="inline-flex rounded-full bg-sky px-3 py-1 text-[13px] font-semibold text-accent-text">Coming soon</span>
+          <span className="inline-flex rounded-full bg-sky px-3 py-1 text-xs font-semibold text-accent-text">Coming soon</span>
           <h2 id="soon-title" className="mt-2 h2">{track.title}</h2>
         </div>
         <div className="flex flex-col gap-2">
@@ -142,7 +142,7 @@ function NotifySheet({ track, already, onClose, onSaved }: { track: Row; already
         </div>
         {saved ? (
           <div role="status" className="flex flex-col gap-3">
-            <p className="flex items-center gap-3 rounded-2xl bg-pale p-4 font-heading text-lg font-semibold text-link"><span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand text-white"><Check size={18} strokeWidth={3} aria-hidden="true" /></span>We'll let you know!</p>
+            <p className="flex items-center gap-3 rounded-2xl bg-pale p-4 font-heading text-base font-semibold text-link"><span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand text-white"><Check size={18} strokeWidth={3} aria-hidden="true" /></span>We'll let you know!</p>
             <button type="button" onClick={onClose} className="btn-outline">Back to the tracks</button>
           </div>
         ) : (
@@ -179,7 +179,7 @@ function OpenTrackCard({ track, on, wide, onPick }: { track: Row; on: boolean; w
       {track.projects.length > 0 && (
         <span className="flex flex-col gap-1">
           <span className="eyebrow">You will build</span>
-          {track.projects.map((title: string, i: number) => <span key={title} className="text-[15px]">{i + 1}. {glue(title)}</span>)}
+          {track.projects.map((title: string, i: number) => <span key={title} className="text-base">{i + 1}. {glue(title)}</span>)}
         </span>
       )}
     </button>
@@ -193,7 +193,7 @@ function SoonCard({ track, told, onOpen }: { track: Row; told: boolean; onOpen: 
       <TrackIcon id={track.id} soon />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="h3">{track.title}</span>
-        <span className="text-[15px] leading-snug text-muted">{told ? "We'll let you know when it opens." : track.summary || 'Tap to hear when it is ready.'}</span>
+        <span className="text-base leading-snug text-muted">{told ? "We'll let you know when it opens." : track.summary || 'Tap to hear when it is ready.'}</span>
       </span>
       {told ? <Check size={22} aria-hidden="true" className="shrink-0 text-link" /> : <ChevronRight size={22} aria-hidden="true" className="shrink-0 text-muted" />}
     </button>
@@ -286,8 +286,8 @@ export default function ChooseTrack() {
       <div>
         <p className="eyebrow">Step {number} of {total}</p>
         {step === 'track' && <><h1 className="h1">What do you want to learn first?</h1><p className="mt-1.5 max-w-xl text-base leading-normal text-muted">Pick one track to start with. You learn one at a time, and you can change it later.</p></>}
-        {step === 'goal' && <><h1 className="h1">What do you want to reach?</h1><p className="mt-1.5 text-[15px] leading-normal text-muted">Steppy uses this to give you better advice. Tap one, or skip for now.</p></>}
-        {step === 'hours' && <><h1 className="h1">How many hours a week can you study?</h1><p className="mt-1.5 text-[15px] leading-normal text-muted">Steppy uses this to give you better advice. Tap one, or skip for now.</p></>}
+        {step === 'goal' && <><h1 className="h1">What do you want to reach?</h1><p className="mt-1.5 text-base leading-normal text-muted">Steppy uses this to give you better advice. Tap one, or skip for now.</p></>}
+        {step === 'hours' && <><h1 className="h1">How many hours a week can you study?</h1><p className="mt-1.5 text-base leading-normal text-muted">Steppy uses this to give you better advice. Tap one, or skip for now.</p></>}
       </div>
 
       {step === 'goal' && <GoalChoices value={goal} onChange={setGoal} />}
@@ -313,11 +313,11 @@ export default function ChooseTrack() {
       {/* The Continue bar sticks to the bottom on a phone; on a laptop it sits under the cards */}
       <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-card px-5 pt-3.5 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:p-0">
         <div className="mx-auto flex max-w-2xl flex-col items-center gap-1 lg:max-w-none lg:flex-row lg:justify-end lg:gap-4">
-          {step === 'track' && <button type="button" onClick={saveTrack} disabled={busy || !chosen} className="btn-main h-14 text-lg lg:w-auto lg:px-10">Continue with {chosen?.title}</button>}
+          {step === 'track' && <button type="button" onClick={saveTrack} disabled={busy || !chosen} className="btn-main h-14 text-base lg:w-auto lg:px-10">Continue with {chosen?.title}</button>}
           {step !== 'track' && (
             <>
               <button type="button" onClick={() => next(step)} disabled={busy} className="link order-2 flex min-h-11 items-center lg:order-1">Skip for now</button>
-              <button type="button" onClick={() => saveAnswer(step)} disabled={busy || (step === 'goal' ? !goal.trim() : !hours)} className="btn-main order-1 h-14 text-lg lg:order-2 lg:w-auto lg:px-10">Continue</button>
+              <button type="button" onClick={() => saveAnswer(step)} disabled={busy || (step === 'goal' ? !goal.trim() : !hours)} className="btn-main order-1 h-14 text-base lg:order-2 lg:w-auto lg:px-10">Continue</button>
             </>
           )}
         </div>

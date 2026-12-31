@@ -64,7 +64,7 @@ export function Logo({ light }: { light?: boolean }) {
         </g>
         <rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" />
       </svg>
-      <span className={`font-heading text-xl font-semibold tracking-tighter sm:text-2xl ${light ? 'text-white' : 'text-ink'}`}>skillstair</span>
+      <span className={`font-heading text-[20px] font-semibold tracking-tighter sm:text-[24px] ${light ? 'text-white' : 'text-ink'}`}>skillstair</span>
     </div>
   )
 }
@@ -229,12 +229,12 @@ export function LessonThumb({ title, moduleNumber, lessonNumber, minutes, size =
       <>
         <ThumbArt moduleNumber={moduleNumber ?? 1} steps={80} />
         <span className="relative flex size-full flex-col items-center px-[5cqw] pt-[3.4cqw] pb-[2.6cqw] text-center">
-          <span className="thumb-kicker text-[length:max(10.5px,1.9cqw)] font-bold tracking-[0.14em] text-[#C2410C] uppercase">{kicker}</span>
+          <span className="thumb-kicker text-[length:max(13px,1.9cqw)] font-bold tracking-[0.14em] text-[#C2410C] uppercase">{kicker}</span>
           <span className="flex min-h-0 flex-1 items-center justify-center py-[0.8cqw]">
             <span className="max-w-[64cqw] font-heading leading-[1.12] font-bold tracking-tight text-balance text-[#0B1533]" style={{ fontSize: `max(14px, ${titleSize}cqw)` }}>{glue(title)}</span>
           </span>
           {soon ? <span className="rounded-full bg-white px-[1.8em] py-[0.7em] text-[length:max(13px,2cqw)] font-semibold text-night shadow-card ring-1 ring-[#CBD2E0]">Video coming soon</span> : disc}
-          <span className="thumb-foot mt-[1.8cqw] flex w-full items-center justify-between text-[length:max(11px,1.9cqw)] font-semibold">
+          <span className="thumb-foot mt-[1.8cqw] flex w-full items-center justify-between text-[length:max(13px,1.9cqw)] font-semibold">
             <span className="flex items-center gap-[0.45em] text-[#475467]">{minutes ? <><Clock aria-hidden="true" className="size-[1.2em]" />{minutes}&nbsp;min</> : null}</span>
             <ThumbLogo />
           </span>
@@ -308,7 +308,7 @@ function HomeMock() {
               <div className="h-2 rounded-full bg-soft" />
               <p className="mt-2 text-sm text-muted">{glue(`0 of ${facts.total} lessons`)} · {Math.floor(minutes / 60)} h {minutes % 60} min of video left</p>
             </div>
-            <span className="btn-main sm:w-auto sm:self-start sm:px-8">Start lesson 1</span>
+            <span className="btn-main whitespace-nowrap sm:w-auto sm:self-start sm:px-5">Start lesson 1</span>
           </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
@@ -403,9 +403,12 @@ function Pointer({ t, spots, stops, clicks }: { t: number; spots: Spots; stops: 
   }
   const press = clicks.reduce((most, at) => Math.max(most, 1 - clamp(Math.abs(t - at - 0.05) / 0.12)), 0)
   return (
-    <span aria-hidden="true" className="pointer-events-none absolute top-0 left-0 z-20 flex items-start" style={{ opacity: ramp(t, points[0].t - 0.4, points[0].t), transform: `translate(${x}px, ${y}px) scale(${1 - 0.18 * press})`, transformOrigin: '3px 3px' }}>
+    <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-20 block h-0" style={{ containerType: 'inline-size' }}>
+    <span className="absolute top-0 left-0 flex items-start" style={{ opacity: ramp(t, points[0].t - 0.4, points[0].t), transform: `translate(${x}px, ${y}px) scale(${1 - 0.18 * press})`, transformOrigin: '3px 3px' }}>
       <MousePointer2 size={26} className="fill-ink text-card" />
-      <span className="mt-5 -ml-1 rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-white shadow-sm">You</span>
+      {/* Near the right edge the name tag moves to the left, so it is never cut off */}
+      <span className="mt-5 -ml-1 rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-white shadow-sm" style={{ transform: `translateX(min(0px, calc(100cqw - ${x + 76}px)))` }}>You</span>
+    </span>
     </span>
   )
 }
@@ -433,7 +436,7 @@ function Frame({ title, app, children }: { title: string; app: App; children: Re
             <Logo />
             <div className="flex flex-col gap-1">
               {appTabs.map(([Icon, name, key]) => (
-                <span key={name} className={`relative flex min-h-10 items-center gap-2 rounded-xl px-3 text-[13px] font-semibold ${key === tab ? 'bg-pale text-link' : 'text-muted'}`}><Icon size={16} aria-hidden="true" />{name}</span>
+                <span key={name} className={`relative flex min-h-10 items-center gap-2 rounded-xl px-3 text-xs font-semibold ${key === tab ? 'bg-pale text-link' : 'text-muted'}`}><Icon size={16} aria-hidden="true" />{name}</span>
               ))}
             </div>
           </aside>
@@ -448,8 +451,8 @@ function Frame({ title, app, children }: { title: string; app: App; children: Re
           {app.kind === 'lesson' && (
             <div className="flex shrink-0 items-center gap-1 border-b border-line bg-card px-2 py-1 @lg:hidden">
               <span className="flex size-11 items-center justify-center"><ChevronLeft size={22} aria-hidden="true" /></span>
-              <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-muted">{app.label}</span>
-              <span className="flex min-h-11 items-center gap-2 rounded-full border-2 border-line-dark bg-card px-3.5 text-[15px] font-bold text-link">
+              <span className="min-w-0 flex-1 truncate text-base font-semibold text-muted">{app.label}</span>
+              <span className="flex min-h-11 items-center gap-2 rounded-full border-2 border-line-dark bg-card px-3.5 text-base font-bold text-link">
                 <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="1" y="12" width="5" height="7" rx="1.5" className="fill-link" /><rect x="7.5" y="7" width="5" height="12" rx="1.5" className="fill-link" /><rect x="14" y="1" width="5" height="18" rx="1.5" fill="#F97316" /></svg>
                 {app.percent}%
               </span>
@@ -581,7 +584,7 @@ function WatchDemo({ facts }: { facts: Facts }) {
   // The same thumbnail as the real lesson page. It is drawn once, not on every tick of the demo's clock.
   const thumb = useMemo(() => <LessonThumb title={lesson.title} moduleNumber={1} lessonNumber={1} minutes={lesson.duration_min} />, [lesson])
   return (
-    <Demo label="Demo: the Skillstair lesson page. A pointer presses play, the video starts and its progress bar moves." title={`Lesson ${lesson.position}`} app={lessonApp(facts, lesson)} length={9} rest={6.5} screen="h-96 sm:h-112">
+    <Demo label="Demo: the Skillstair lesson page. A pointer presses play, the video starts and its progress bar moves." title={`Lesson ${lesson.position}`} app={lessonApp(facts, lesson)} length={9} rest={6.5} screen="h-136 sm:h-140 lg:h-132">
       {(t, spots) => {
         const started = ramp(t, 3.05, 3.4)
         return (
@@ -653,16 +656,16 @@ function QuizDemo({ facts, sample }: { facts: Facts; sample: Row }) {
             <div className={pad}>
               <div role="status" className="flex items-center gap-3 rounded-xl bg-sky p-4 text-accent-text">
                 <Steppy mood="celebrate" size={88} decorative still />
-                <span className="flex items-center gap-2 text-lg font-semibold"><LockOpen size={28} className="shrink-0" aria-hidden="true" /><span>You got 3 of 3. You passed! The next lesson is open.</span></span>
+                <span className="flex items-center gap-2 text-base font-semibold"><LockOpen size={28} className="shrink-0" aria-hidden="true" /><span>You got 3 of 3. You passed! The next lesson is open.</span></span>
               </div>
               <div className="flex flex-col gap-3">
                 <div>
                   <p className="eyebrow">Your climb</p>
-                  <p className="font-heading text-lg leading-snug font-semibold">{facts.track}</p>
+                  <p className="font-heading text-base leading-snug font-semibold">{facts.track}</p>
                 </div>
                 <MiniStairs done={done} total={facts.total} standing={0} />
                 <div>
-                  <div className="mb-1.5 flex items-baseline justify-between text-[15px]">
+                  <div className="mb-1.5 flex items-baseline justify-between text-base">
                     <span className="font-semibold">{done} of {facts.total} lessons done</span>
                     <span className="font-heading font-semibold text-link">{Math.round((done / facts.total) * 100)}%</span>
                   </div>
@@ -673,7 +676,7 @@ function QuizDemo({ facts, sample }: { facts: Facts; sample: Row }) {
                 <span className="absolute inset-0 rounded-2xl bg-sky" style={{ opacity: open ? 1 - ramp(t, 6.4, 8.2) : 0 }} />
                 <span className={`relative flex size-9 shrink-0 items-center justify-center rounded-xl ${open ? 'bg-pale text-link' : 'bg-soft text-muted'}`}><Play size={16} fill="currentColor" strokeWidth={0} aria-hidden="true" /></span>
                 <span className="relative min-w-0 flex-1">
-                  <span className="block text-[15px] leading-snug font-semibold">{next.title}</span>
+                  <span className="block text-base leading-snug font-semibold">{next.title}</span>
                   <span className="block text-xs text-muted">{next.duration_min} min{next.questions.length > 0 && ' · Quiz'}</span>
                 </span>
                 <span className="relative flex shrink-0 items-center">{open ? <span className="text-xs font-semibold text-link">Open</span> : <Lock size={18} className="text-muted" aria-hidden="true" />}</span>
@@ -702,7 +705,7 @@ function QuizDemo({ facts, sample }: { facts: Facts; sample: Row }) {
               </div>
               {questions.map((q, n) => (
                 <fieldset key={q.id} className="flex flex-col gap-2.5">
-                  <legend className="mb-1 font-heading text-lg leading-snug font-semibold"><span className="mr-2 text-link">{n + 1}.</span>{q.question}</legend>
+                  <legend className="mb-1 font-heading text-base leading-snug font-semibold"><span className="mr-2 text-link">{n + 1}.</span>{q.question}</legend>
                   {q.options.map((option: string, i: number) => {
                     const on = n === 0 ? picked && i === right : i === picks[n]
                     const lift = n === 0 && i === right && hover
@@ -717,7 +720,7 @@ function QuizDemo({ facts, sample }: { facts: Facts; sample: Row }) {
               ))}
               <div className="flex flex-col gap-2">
                 <p className="small text-center text-muted">{ready ? 3 : 2} of {questions.length} answered</p>
-                <button type="button" data-spot="check" tabIndex={-1} disabled={!ready} className={`btn-main h-14 text-lg ${hoverButton || pressedButton ? 'bg-brand-dark' : ''} ${pressedButton ? 'border-b-2' : ''}`}>Check my answers</button>
+                <button type="button" data-spot="check" tabIndex={-1} disabled={!ready} className={`btn-main h-14 text-base ${hoverButton || pressedButton ? 'bg-brand-dark' : ''} ${pressedButton ? 'border-b-2' : ''}`}>Check my answers</button>
               </div>
             </section>
             <Pointer t={t} spots={spots} stops={[{ t: 0.6, at: 'answer', dx: 150, dy: 110 }, { t: 1.9, at: 'answer', dx: 30, dy: 4 }, { t: 3.2, at: 'check', dx: 60, dy: -90 }, { t: 4.4, at: 'check', dx: 20, dy: 4 }]} clicks={[2.5, 5.0]} />
@@ -774,9 +777,9 @@ function PracticeDemo({ facts }: { facts: Facts }) {
 
 // The three CV designs, as on the CV screen (name, what it says under the choice, and how the sheet looks)
 const cvLooks = [
-  { label: 'Classic', about: 'Centred name, lines between sections', head: 'text-center', name: 'text-2xl text-[#0B1533]', title: 'border-b border-[#CBD2E0] text-[#0B1533]', gap: 'gap-3' },
-  { label: 'Modern', about: 'Left aligned, orange headings', head: '', name: 'text-[28px] text-[#C2410C]', title: 'text-[#C2410C]', gap: 'gap-4' },
-  { label: 'Compact', about: 'Smaller text, fits more on a page', head: '', name: 'text-xl text-[#0B1533]', title: 'border-b border-[#CBD2E0] text-[#0B1533]', gap: 'gap-2' },
+  { label: 'Classic', about: 'Centred name, lines between sections', head: 'text-center', name: 'text-title text-[#0B1533]', title: 'border-b border-[#CBD2E0] text-[#0B1533]', gap: 'gap-3' },
+  { label: 'Modern', about: 'Left aligned, orange headings', head: '', name: 'text-title text-[#C2410C]', title: 'text-[#C2410C]', gap: 'gap-4' },
+  { label: 'Compact', about: 'Smaller text, fits more on a page', head: '', name: 'text-section text-[#0B1533]', title: 'border-b border-[#CBD2E0] text-[#0B1533]', gap: 'gap-2' },
 ]
 
 // Demo 4: three real screens one after another: Build (the three projects), the Portfolio and the CV builder.
@@ -991,7 +994,7 @@ function AskDemo({ sample }: { sample: Row }) {
               )}
             </div>
             <div className="border-t border-line bg-card p-3">
-              <div className="mb-2.5 flex gap-2 overflow-hidden pb-1">
+              <div className="mb-2.5 flex max-h-12 flex-wrap gap-2 overflow-hidden pb-1">
                 {chips.map((c) => <span key={c} className="flex min-h-11 shrink-0 items-center rounded-full border border-line-dark bg-card px-4 text-sm font-semibold">{c}</span>)}
               </div>
               {recording || turning ? (
@@ -1004,7 +1007,7 @@ function AskDemo({ sample }: { sample: Row }) {
                 </div>
               ) : (
                 <div className="flex items-end gap-2.5">
-                  <div className="input flex min-h-13 flex-1 items-center overflow-hidden rounded-2xl"><span className="truncate text-muted">Ask about a lesson, your code, or opportunities...</span></div>
+                  <div className="input flex min-h-13 flex-1 items-center rounded-2xl py-1.5"><span className="leading-tight text-muted">Ask about a lesson, your code, or opportunities...</span></div>
                   <span data-spot="mic" className="flex size-13 shrink-0 items-center justify-center rounded-2xl border border-line-dark bg-card"><Mic size={22} /></span>
                   <span className="flex size-13 shrink-0 items-center justify-center rounded-2xl bg-brand text-white opacity-50"><Send size={22} /></span>
                 </div>
@@ -1043,8 +1046,8 @@ function HowSteps() {
         {how.map((step, i) => (
           <li key={i} className="grid items-center gap-6 lg:grid-cols-2 lg:gap-16">
             <m.div {...reveal()} className={`flex flex-col gap-3 ${i % 2 ? 'lg:order-2' : ''}`}>
-              <span className="flex size-10 items-center justify-center rounded-xl bg-brand font-heading text-lg font-semibold text-white">{i + 1}</span>
-              <h3 className="font-heading text-xl leading-snug font-semibold tracking-tight lg:text-[22px]">{step.title}</h3>
+              <span className="flex size-10 items-center justify-center rounded-xl bg-brand font-heading text-base font-semibold text-white">{i + 1}</span>
+              <h3 className="font-heading text-section font-semibold tracking-tight">{step.title}</h3>
               <p className="max-w-md leading-relaxed text-muted">{step.text}</p>
             </m.div>
             <Fluid className="mx-auto w-full rounded-3xl p-3 shadow-card sm:p-8 lg:max-w-112 lg:p-6">{facts && (sample || step.Mock !== QuizDemo) ? <step.Mock facts={facts} sample={sample ?? {}} /> : demoSpace}</Fluid>
@@ -1069,7 +1072,7 @@ const typeIcons: Record<string, LucideIcon> = { Job: Briefcase, Internship: Grad
 // A copy of the real Opportunities screen: search, filters and the first cards. Only real listings from our own list.
 function OpportunitiesDemo({ cards }: { cards: Row[] }) {
   return (
-    <Demo label="Demo: the Opportunities screen with a search bar, filters and opportunity cards. A pointer moves over the first card." title="Opportunities" app={{ kind: 'tab', tab: 'Opportunities' }} length={9} rest={6.5} screen="h-96 sm:h-112" scroll={(t, size) => ramp(t, 4.4, 5.6) * Math.max(0, size.content - size.screen)}>
+    <Demo label="Demo: the Opportunities screen with a search bar, filters and opportunity cards. A pointer moves over the first card." title="Opportunities" app={{ kind: 'tab', tab: 'Opportunities' }} length={9} rest={6.5} screen="h-96 sm:h-120" scroll={(t, size) => ramp(t, 4.4, 5.6) * Math.max(0, size.content - size.screen)}>
       {(t, spots) => (
         <div className={pad}>
           <div>
@@ -1143,7 +1146,7 @@ function TryQuestion() {
         <form onSubmit={(e) => { e.preventDefault(); if (picked !== null) setChecked(true) }} className="card flex flex-col gap-4 lg:p-6">
           <fieldset className="flex flex-col gap-3" disabled={checked}>
             <legend className="mb-1 text-xs font-semibold tracking-widest text-link uppercase">From Lesson&nbsp;1: {q.lesson}</legend>
-            <p className="font-heading text-lg leading-snug font-semibold">{q.question}</p>
+            <p className="font-heading text-base leading-snug font-semibold">{q.question}</p>
             {q.options.map((option: string, i: number) => (
               <label key={i} className={`option ${checked && i === q.correct ? 'border-brand bg-pale' : ''}`}>
                 <input type="radio" name="try" value={i} checked={picked === i} onChange={() => setPicked(i)} className="size-5 shrink-0 accent-brand" />
@@ -1158,7 +1161,7 @@ function TryQuestion() {
                 {right ? <Check size={20} aria-hidden="true" /> : null}{right ? 'Right!' : `The answer is: ${q.options[q.correct]}`}
               </p>
               <p className="leading-relaxed text-muted">{q.explanation}</p>
-              <p className="font-heading text-lg font-semibold">Want more? It's free to start.</p>
+              <p className="font-heading text-base font-semibold">Want more? It's free to start.</p>
               <Link to="/signup" className="btn-main">Start learning free</Link>
               <button type="button" onClick={() => { setPicked(null); setChecked(false) }} className="link self-start">Try again</button>
             </div>
@@ -1286,7 +1289,7 @@ function PhoneMenu() {
     }
   }, [open])
 
-  const row = 'flex min-h-12 items-center rounded-xl px-3 text-lg font-semibold hover:bg-pale'
+  const row = 'flex min-h-12 items-center rounded-xl px-3 text-base font-semibold hover:bg-pale'
   return (
     <div className="md:hidden">
       <button ref={opener} type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open} aria-haspopup="dialog" className="flex size-11 items-center justify-center rounded-xl text-ink hover:bg-pale">
@@ -1445,14 +1448,14 @@ export default function Welcome() {
       <header className={`fixed inset-x-0 top-0 z-20 pt-[env(safe-area-inset-top)] backdrop-blur-md ${small ? 'border-b border-line bg-card/80' : 'border-b border-transparent bg-card/50'}`}>
         <div className={`wrap flex items-center justify-between gap-4 ${small ? 'h-12' : 'h-14'}`}>
           <Link to="/" aria-label="Skillstair home" className="flex min-h-11 items-center"><Logo /></Link>
-          <nav aria-label="Page sections" className="hidden items-center gap-6 text-[15px] font-semibold text-muted md:flex">
+          <nav aria-label="Page sections" className="hidden items-center gap-6 text-base font-semibold text-muted md:flex">
             <a href="#how" className="flex min-h-11 items-center hover:text-link">How it works</a>
             <a href="#opportunities" className="flex min-h-11 items-center hover:text-link">Opportunities</a>
             <a href="#faq" className="flex min-h-11 items-center hover:text-link">Questions</a>
           </nav>
           <div className="hidden items-center gap-2 md:flex">
-            <Link to="/signup?mode=in" className="link px-3 text-[15px] whitespace-nowrap">Sign in</Link>
-            <Link to="/signup" className="btn-main h-11 min-h-11 w-auto px-5 text-[15px] whitespace-nowrap">Start free</Link>
+            <Link to="/signup?mode=in" className="link px-3 text-base whitespace-nowrap">Sign in</Link>
+            <Link to="/signup" className="btn-main h-11 min-h-11 w-auto px-5 text-base whitespace-nowrap">Start free</Link>
           </div>
           <PhoneMenu />
         </div>
@@ -1502,7 +1505,7 @@ export default function Welcome() {
         <div className="wrap">
           <m.div {...reveal()}>
             <Fluid className="flex flex-col items-start gap-6 rounded-3xl p-8 text-white shadow-lift lg:flex-row lg:items-center lg:justify-between lg:p-14">
-              <h2 className="max-w-xl font-heading text-[22px] leading-tight font-semibold tracking-tight lg:text-[28px]"><ScrollWords text="Ready for your first step? It's free to start." /></h2>
+              <h2 className="max-w-xl font-heading text-title font-semibold tracking-tight"><ScrollWords text="Ready for your first step? It's free to start." /></h2>
               <Link to="/signup" className="btn-light lg:w-auto lg:px-8">Start learning free</Link>
             </Fluid>
           </m.div>

@@ -369,7 +369,7 @@ function Logo() {
         <g fill="currentColor"><rect x="16" y="64" width="20" height="20" rx="5" /><rect x="40" y="64" width="20" height="20" rx="5" /><rect x="64" y="64" width="20" height="20" rx="5" /><rect x="40" y="40" width="20" height="20" rx="5" /><rect x="64" y="40" width="20" height="20" rx="5" /></g>
         <rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" />
       </svg>
-      <span className="font-heading text-2xl font-semibold tracking-tighter">skillstair</span>
+      <span className="font-heading text-[24px] font-semibold tracking-tighter">skillstair</span>
     </Link>
   )
 }
@@ -460,10 +460,10 @@ export default function Certificate() {
             </div>
           </div>
           <dl className="grid gap-4 sm:grid-cols-2">
-            <div><dt className="eyebrow">Awarded to</dt><dd className="font-heading text-xl font-semibold">{data.name}</dd></div>
-            <div><dt className="eyebrow">Track</dt><dd className="font-heading text-xl font-semibold">{data.track}</dd></div>
-            <div><dt className="eyebrow">Issued on</dt><dd className="text-lg">{longDate(data.date)}</dd></div>
-            <div><dt className="eyebrow">Certificate ID</dt><dd className="text-lg break-all">{cert.id}</dd></div>
+            <div><dt className="eyebrow">Awarded to</dt><dd className="font-heading text-section font-semibold">{data.name}</dd></div>
+            <div><dt className="eyebrow">Track</dt><dd className="font-heading text-section font-semibold">{data.track}</dd></div>
+            <div><dt className="eyebrow">Issued on</dt><dd className="text-base">{longDate(data.date)}</dd></div>
+            <div><dt className="eyebrow">Certificate ID</dt><dd className="text-base break-all">{cert.id}</dd></div>
           </dl>
           <p className="text-sm leading-normal text-muted">Skillstair checked this ID against its own records. This page only shows what is printed on the certificate.</p>
         </section>

@@ -52,10 +52,10 @@ function Inline({ text, onJump }: { text: string; onJump?: (seconds: number) => 
         if (jump) {
           const seconds = Number(jump[1]) * 60 + Number(jump[2])
           return onJump
-            ? <button key={i} type="button" onClick={() => onJump(seconds)} className="mx-1 my-1 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand px-4 text-[15px] font-bold text-white hover:bg-brand-dark"><Play size={14} fill="currentColor" strokeWidth={0} aria-hidden="true" />Jump to {clockOf(seconds)}</button>
+            ? <button key={i} type="button" onClick={() => onJump(seconds)} className="mx-1 my-1 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand px-4 text-base font-bold text-white hover:bg-brand-dark"><Play size={14} fill="currentColor" strokeWidth={0} aria-hidden="true" />Jump to {clockOf(seconds)}</button>
             : <b key={i}>{clockOf(seconds)}</b>
         }
-        return part.startsWith('`') && part.endsWith('`') && part.length > 2 ? <code key={i} className="rounded bg-soft px-1.5 py-0.5 text-[0.9em]">{part.slice(1, -1)}</code>
+        return part.startsWith('`') && part.endsWith('`') && part.length > 2 ? <code key={i} className="rounded bg-soft px-1.5 py-0.5 text-sm">{part.slice(1, -1)}</code>
           : part.startsWith('**') && part.endsWith('**') && part.length > 4 ? <b key={i}>{part.slice(2, -2)}</b> : part
       })}
     </>
@@ -76,7 +76,7 @@ function OpportunityCard({ o }: { o: Row }) {
   return (
     <div className="mt-3 rounded-2xl border border-line bg-page p-3.5">
       <p className="text-xs font-semibold text-link">{o.type}{o.location && ` · ${o.location}`}</p>
-      <p className="mt-1 text-lg leading-snug font-semibold">{o.title}</p>
+      <p className="mt-1 text-base leading-snug font-semibold">{o.title}</p>
       <p className="text-sm text-muted">{o.organisation}{o.event_text ? ` · ${o.event_text}` : o.deadline_text ? ` · Closes ${o.deadline_text}` : ''}</p>
       <Link to={`/opportunities/${o.id}`} {...hot(`/opportunities/${o.id}`)} className="link mt-1 inline-flex">See details</Link>
     </div>
@@ -315,7 +315,7 @@ function GuideChat({ variant, lessonId, prefill, onJump }: { variant: 'page' | '
     box.current?.focus()
   }
 
-  const bubble = (role: string) => `max-w-[92%] px-4 py-3.5 text-base leading-snug ${role === 'user' ? 'self-end rounded-3xl rounded-br-md bg-brand text-white' : 'min-w-0 max-w-full rounded-3xl rounded-bl-md border border-line bg-card'}`
+  const bubble = (role: string) => `max-w-[92%] px-4 py-3.5 text-base leading-snug [overflow-wrap:anywhere] ${role === 'user' ? 'self-end rounded-3xl rounded-br-md bg-brand text-white' : 'min-w-0 max-w-full rounded-3xl rounded-bl-md border border-line bg-card'}`
 
   // The learner's bubble: the voice note (when there is one) with the words under it
   const mine = (words: string, note: Note | null | undefined) => (

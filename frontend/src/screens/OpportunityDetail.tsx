@@ -55,11 +55,11 @@ export default function OpportunityDetail() {
   return (
     <div className="page pb-24 lg:pb-0">
       <div className="flex items-center justify-between">
-        <Link to="/opportunities" className="-ml-2.5 flex min-h-11 items-center gap-1 px-2.5 text-[15px] font-semibold text-muted hover:text-link">
+        <Link to="/opportunities" className="-ml-2.5 flex min-h-11 items-center gap-1 px-2.5 text-base font-semibold text-muted hover:text-link">
           <ChevronLeft size={20} aria-hidden="true" />
           All opportunities
         </Link>
-        <button type="button" onClick={share} className="flex min-h-11 items-center gap-2 px-2.5 text-[15px] font-semibold text-muted hover:text-link">
+        <button type="button" onClick={share} className="flex min-h-11 items-center gap-2 px-2.5 text-base font-semibold text-muted hover:text-link">
           <Share2 size={18} aria-hidden="true" />
           <span role="status">{copied ? 'Link copied' : 'Share'}</span>
         </button>
@@ -72,7 +72,7 @@ export default function OpportunityDetail() {
           <div>
             <p className="eyebrow">{o.type}{o.location && ` · ${o.location}`}</p>
             <h1 className="h1 mt-1">{o.title}</h1>
-            <p className="mt-1.5 text-lg text-muted">{o.organisation}</p>
+            <p className="mt-1.5 text-base text-muted">{o.organisation}</p>
             {o.description && <p className="mt-3 text-base leading-normal">{o.description}</p>}
           </div>
 

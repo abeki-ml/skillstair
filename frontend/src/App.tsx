@@ -105,7 +105,7 @@ function Logo() {
         </g>
         <rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" />
       </svg>
-      <span className="font-heading text-2xl font-semibold tracking-tighter">skillstair</span>
+      <span className="font-heading text-[24px] font-semibold tracking-tighter">skillstair</span>
     </div>
   )
 }
@@ -153,22 +153,22 @@ function ProfileMenu({ name, photo, onLeave, placement, adminAccount }: { name: 
     items[(at + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus()
   }
 
-  const row = 'flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] font-semibold hover:bg-pale focus-visible:bg-pale'
+  const row = 'flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-base font-semibold hover:bg-pale focus-visible:bg-pale'
   return (
     <div ref={wrap} className="relative min-w-0 lg:flex-1">
       <button ref={button} type="button" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label={`Profile menu${name ? `, ${name}` : ''}`} className="flex min-h-11 items-center gap-2.5 rounded-full pr-1 hover:bg-pale lg:w-full lg:rounded-xl lg:pr-2">
         <Avatar name={name} url={photo} size={40} decorative />
-        <span className="hidden min-w-0 flex-1 truncate text-sm font-semibold lg:block">{name || 'Learner'}</span>
+        <span className="hidden min-w-0 flex-1 text-left text-sm leading-tight font-semibold [overflow-wrap:anywhere] lg:block">{name || 'Learner'}</span>
         <ChevronUp size={16} aria-hidden="true" className={`hidden text-muted lg:block ${open ? '' : 'rotate-180'}`} />
       </button>
       {open && (
         <>
         {placement === 'down' && <div aria-hidden="true" onClick={() => setOpen(false)} className="menu-scrim fixed inset-0 z-30 bg-night/50" />}
-        <div role="menu" aria-label="Profile" onKeyDown={arrows} className={`z-40 border border-line-dark bg-card p-2 shadow-lg shadow-night/15 ${placement === 'up' ? 'absolute bottom-full left-0 mb-2 w-60 rounded-2xl' : 'sheet-up fixed inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-3xl border-b-0 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]'}`}>
+        <div role="menu" aria-label="Profile" onKeyDown={arrows} className={`z-40 border border-line-dark bg-card p-2 shadow-lg shadow-night/15 ${placement === 'up' ? 'absolute bottom-full left-0 mb-2 w-58 rounded-2xl' : 'sheet-up fixed inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-3xl border-b-0 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]'}`}>
           {placement === 'down' && <div aria-hidden="true" className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-line-dark" />}
           <Link to="/profile" {...hot('/profile')} role="menuitem" onClick={() => setOpen(false)} className={`${row} py-2`}>
             <Avatar name={name} url={photo} size={32} decorative />
-            <span className="flex min-w-0 flex-col leading-tight"><span className="truncate">{name || 'My profile'}</span><span className="text-xs font-normal text-muted">View your profile</span></span>
+            <span className="flex min-w-0 flex-col leading-tight"><span className="[overflow-wrap:anywhere]">{name || 'My profile'}</span><span className="text-xs font-normal text-muted">View your profile</span></span>
           </Link>
           <Link to="/downloads" {...hot('/downloads')} role="menuitem" onClick={() => setOpen(false)} className={row}>
             <Download size={18} aria-hidden="true" />
@@ -243,12 +243,12 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
         <Logo />
         <nav aria-label="Main" className="flex flex-col gap-1">
           {tabs.map((t) => (
-            <NavLink key={t.to} to={t.to} {...hot(t.to)} className={({ isActive }) => `relative flex min-h-12 items-center gap-3 rounded-2xl px-4 text-[15px] font-semibold ${isActive ? 'bg-pale text-link after:absolute after:inset-y-3 after:left-0 after:w-1 after:rounded-full after:bg-brand' : 'text-muted hover:bg-pale hover:text-ink'}`}>
+            <NavLink key={t.to} to={t.to} {...hot(t.to)} className={({ isActive }) => `relative flex min-h-12 items-center gap-3 rounded-2xl px-4 text-base font-semibold ${isActive ? 'bg-pale text-link after:absolute after:inset-y-3 after:left-0 after:w-1 after:rounded-full after:bg-brand' : 'text-muted hover:bg-pale hover:text-ink'}`}>
               <t.icon size={20} aria-hidden="true" />
               {t.label}
             </NavLink>
           ))}
-          {me?.is_admin && <Link to="/admin" {...hot('/admin')} className="flex min-h-12 items-center gap-3 rounded-2xl px-4 text-[15px] font-semibold text-muted hover:bg-pale hover:text-ink"><Shield size={20} aria-hidden="true" />Admin</Link>}
+          {me?.is_admin && <Link to="/admin" {...hot('/admin')} className="flex min-h-12 items-center gap-3 rounded-2xl px-4 text-base font-semibold text-muted hover:bg-pale hover:text-ink"><Shield size={20} aria-hidden="true" />Admin</Link>}
         </nav>
         <div className="mt-auto flex flex-col gap-2 p-2">
           <ProfileMenu name={name} photo={photo} onLeave={leave} placement="up" adminAccount={Boolean(me?.admin_account)} />
@@ -276,9 +276,9 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
         )}
 
         {showTabs && (
-          <nav aria-label="Main" className="grid min-h-19 shrink-0 grid-cols-5 border-t border-line bg-card pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden print:hidden">
+          <nav aria-label="Main" className="grid min-h-19 shrink-0 grid-cols-[1fr_1fr_1fr_auto_1fr] border-t border-line bg-card pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden print:hidden">
             {tabs.map((t) => (
-              <NavLink key={t.to} to={t.to} {...hot(t.to)} className={({ isActive }) => `flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${isActive ? 'text-link' : 'text-muted'}`}>
+              <NavLink key={t.to} to={t.to} {...hot(t.to)} className={({ isActive }) => `flex flex-col items-center justify-center gap-0.5 text-xs font-semibold ${isActive ? 'text-link' : 'text-muted'}`}>
                 {({ isActive }) => (
                   <>
                     <span className={`flex h-8 w-14 items-center justify-center rounded-full ${isActive ? 'bg-pale' : ''}`}><t.icon size={22} aria-hidden="true" /></span>

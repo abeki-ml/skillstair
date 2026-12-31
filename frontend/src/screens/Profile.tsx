@@ -221,7 +221,7 @@ export default function Profile() {
               <form onSubmit={saveName} onKeyDown={(e) => e.key === 'Escape' && setEditing(false)} className="flex flex-col gap-2">
                 <label htmlFor="full-name" className="text-sm font-semibold">Full name</label>
                 <input id="full-name" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={60} autoFocus autoComplete="name" autoCapitalize="words" aria-describedby="name-rule" className="input" />
-                <p id="name-rule" className="text-[13px] text-muted">2 to 60 characters.</p>
+                <p id="name-rule" className="text-sm text-muted">2 to 60 characters.</p>
                 {nameProblem && <p role="alert" className="text-sm font-semibold text-danger-text">{nameProblem}</p>}
                 <div className="flex gap-2">
                   <button type="submit" disabled={nameBusy} className="btn-main w-auto px-6">Save</button>
@@ -230,15 +230,15 @@ export default function Profile() {
               </form>
             ) : (
               <div className="flex items-center justify-center gap-1 sm:justify-start">
-                <h2 className="font-heading text-2xl font-semibold [overflow-wrap:anywhere]">{name || 'Add your name'}</h2>
+                <h2 className="font-heading text-section font-semibold [overflow-wrap:anywhere]">{name || 'Add your name'}</h2>
                 <button type="button" onClick={() => { setDraft(name); setEditing(true) }} aria-label="Edit your name" className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-pale hover:text-link">
                   <Pencil size={18} aria-hidden="true" />
                 </button>
               </div>
             )}
-            {email && <p className="text-[15px] text-muted [overflow-wrap:anywhere]">{email}</p>}
-            <p className="text-[15px] text-muted">{track ? `${track.title} learner` : 'No track chosen yet'}{since && ` · Member since ${since}`}</p>
-            {learn?.track && <p className="text-[15px] font-semibold">{learn.done} lessons done · {learn.streak}-day streak · {xpOf(learn.done, learn.steps.filter((step: Row) => step.kind === 'module' && step.status === 'done').length)} XP</p>}
+            {email && <p className="text-base text-muted [overflow-wrap:anywhere]">{email}</p>}
+            <p className="text-base text-muted">{track ? `${track.title} learner` : 'No track chosen yet'}{since && ` · Member since ${since}`}</p>
+            {learn?.track && <p className="text-base font-semibold">{learn.done} lessons done · {learn.streak}-day streak · {xpOf(learn.done, learn.steps.filter((step: Row) => step.kind === 'module' && step.status === 'done').length)} XP</p>}
 
             <div className="mt-1 flex flex-wrap justify-center gap-2 sm:justify-start">
               {preview ? (
@@ -254,7 +254,7 @@ export default function Profile() {
               )}
             </div>
             {photoProblem && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{photoProblem}</p>}
-            {!preview && !me.avatar_url && <p className="text-[13px] text-muted">JPG, PNG or WebP, up to 5 MB. We make it small and round for you.</p>}
+            {!preview && !me.avatar_url && <p className="text-sm text-muted">JPG, PNG or WebP, up to 5 MB. We make it small and round for you.</p>}
           </div>
         </div>
       </section>
@@ -285,9 +285,9 @@ export default function Profile() {
           <p className="text-sm text-muted">System follows your phone or computer (the default). It is remembered on this device.</p>
           <div className="mt-1 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Appearance">
             {([['system', 'System', Smartphone], ['light', 'Light', Sun], ['dark', 'Dark', Moon]] as const).map(([value, label, Glyph]) => (
-              <button key={value} type="button" role="radio" aria-checked={look === value} onClick={() => setTheme(value)} className={`flex min-h-12 flex-col items-stretch justify-start gap-2 rounded-xl border-2 p-2 text-center text-[13px] font-semibold ${look === value ? 'border-brand bg-pale text-link' : 'border-line bg-card text-ink hover:bg-pale'}`}>
+              <button key={value} type="button" role="radio" aria-checked={look === value} onClick={() => setTheme(value)} className={`flex min-h-12 flex-col items-stretch justify-start gap-2 rounded-xl border-2 p-2 text-center text-xs font-semibold ${look === value ? 'border-brand bg-pale text-link' : 'border-line bg-card text-ink hover:bg-pale'}`}>
                 <LookPreview value={value} />
-                <span className="flex flex-col items-center gap-0.5 sm:flex-row sm:justify-center sm:gap-1.5 sm:text-[15px]"><Glyph size={18} aria-hidden="true" />{label}</span>
+                <span className="flex flex-col items-center gap-0.5 sm:flex-row sm:justify-center sm:gap-1.5 sm:text-base"><Glyph size={18} aria-hidden="true" />{label}</span>
               </button>
             ))}
           </div>

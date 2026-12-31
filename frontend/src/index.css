@@ -117,13 +117,30 @@
   --color-soft: #e9edf5; /* a little deeper than Mist: empty tracks, disabled buttons, skeletons */
   --color-sky: #ffedd5; /* Peach: soft highlight background (text on it: Rust or Burnt Orange) */
   --color-pale: #f1f3f8; /* Mist: secondary cards, hover and selected backgrounds */
+  /* THE TYPE SCALE: these are the only text sizes. All of Tailwind's own are switched off, so a one-off like text-4xl does nothing.
+     xs 13px: labels, badges, table heads. sm 14px: notes (16px on phones). base: body, buttons and card titles. section: section titles. title: page titles.
+     display: the main heading of the landing page and of a portfolio website. The last four are a little different on phones and laptops, see :root below.
+     Outside the scale: the logo's word, the pictures (thumbnails, certificate, CV sheet) and video captions. */
+  --text-*: initial;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5;
+  --text-section: 1.125rem;
+  --text-section--line-height: 1.35;
+  --text-title: 1.375rem;
+  --text-title--line-height: 1.25;
+  --text-display: 1.75rem;
+  --text-display--line-height: 1.15;
   --font-heading: 'Plus Jakarta Sans', 'Plus Jakarta Sans Fallback', Arial, sans-serif;
   --tracking-tight: -0.02em;
   --font-sans: 'Inter', 'Inter Fallback', Arial, sans-serif;
 
   /* ===== Skillstair design system =====
      SPACING: an 8px grid. Use gap/padding/margin of 2 (8px), 4 (16px), 6 (24px), 8 (32px), 12 (48px), 16 (64px). Half steps (1 = 4px, 3 = 12px) only inside small controls.
-     TYPE SCALE: .display (landing hero), .h1 (screen title), .h2 (section title), .h3 (card title), body (16px), .small (14px), .eyebrow (12px label).
+     TYPE SCALE: .h1 (page title), .h2 (section title), .h3 (card title, body size), .small. The sizes are the --text names above, nothing else.
      RADIUS: small and even. Controls 10px, cards 12px (the Tailwind sizes below are lowered for the whole app), full only for pills and avatars.
      DEPTH: cards are flat with a 1px border. Only menus, sheets and dialogs cast a shadow. Nothing glows.
      MOTION: only transform and opacity, 0.15s for presses and hovers, 0.25s for things that appear, always ease-out (--ease-smooth), nothing blocks a tap, and "reduce motion" turns it all off. */
@@ -141,6 +158,15 @@
    color-scheme makes the scrollbars, form fields and the page's own background match. */
 :root {
   color-scheme: light;
+}
+/* The type scale on a laptop */
+@media (min-width: 1024px) {
+  :root {
+    --text-base: 0.9375rem;
+    --text-section: 1.25rem;
+    --text-title: 1.625rem;
+    --text-display: 2.25rem;
+  }
 }
 @custom-variant dark (&:where(.dark, .dark *));
 :root.dark {
@@ -201,6 +227,8 @@ body {
   background-color: var(--color-page);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  font-size: var(--text-base);
+  overflow-wrap: break-word; /* a very long word or address goes to the next line instead of out of its box */
   -webkit-font-smoothing: antialiased;
 }
 
@@ -254,21 +282,21 @@ body {
   }
   /* The type scale */
   .display {
-    @apply font-heading text-[30px] leading-[1.1] font-semibold tracking-tight lg:text-[44px];
+    @apply font-heading text-title font-semibold tracking-tight;
   }
   .heading,
   .h1 {
-    @apply font-heading text-[28px] leading-[1.15] font-semibold tracking-tight lg:text-[32px];
+    @apply font-heading text-title font-semibold tracking-tight;
   }
   .h2 {
-    @apply font-heading text-xl leading-7 font-semibold tracking-tight lg:text-2xl lg:leading-8;
+    @apply font-heading text-section font-semibold tracking-tight;
   }
   .h3 {
-    @apply font-heading text-lg leading-6 font-semibold;
+    @apply font-heading text-base font-semibold;
   }
-  /* The line under a headline: 18px, grey, 1.5 line height, about 60 characters wide */
+  /* The line under a headline: grey body text, about 60 characters wide */
   .lead {
-    @apply max-w-[60ch] text-lg leading-normal text-muted;
+    @apply max-w-[60ch] text-base text-muted;
   }
   .small {
     @apply text-sm leading-5;
@@ -278,7 +306,7 @@ body {
     @apply text-sm font-semibold text-muted;
   }
   .input {
-    @apply h-13 w-full rounded-xl border border-line-dark bg-card px-3.5 text-base text-ink placeholder:text-hint hover:border-muted;
+    @apply h-13 w-full rounded-xl border border-line-dark bg-card px-3.5 text-[16px] text-ink placeholder:text-hint hover:border-muted;
   }
   .option {
     @apply flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border-2 border-line bg-card px-4 py-2 text-base transition-colors hover:border-line-dark hover:bg-pale has-checked:border-brand has-checked:bg-pale;
@@ -438,8 +466,8 @@ body {
 }
 
 /* ===== Somebody's public portfolio website (Portfolio.tsx) =====
-   ONE typeface (Inter) in FOUR sizes: .site-hero (the name on the home page), .site-title (page titles and main sections), .site-sub (headings inside a page), and 16px for everything else.
-   Small labels (.site-label: tools, dates, kickers) are 13px capitals, and project numbers are 13px monospace.
+   ONE typeface (Inter) in the sizes of the type scale: .site-hero (display: the name on the home page), .site-title (title: page titles and main sections), .site-sub (section: headings inside a page), base for everything else.
+   Small labels (.site-label: tools, dates, kickers) are capitals, and project numbers are monospace, both in the smallest size.
    SPACE: only 8, 16, 24, 40, 64 and 96px (Tailwind 2, 4, 6, 10, 16, 24). Pictures have square corners. The one accent is Burnt Orange: links, the main button, the line under the open page.
    COLOUR: the bands of a page take turns, white then warm off-white, and every page ends in deep navy.
    The layout follows the width of the website itself (@2xl = 672px, @4xl = 896px), not of the window, so the preview in the builder is laid out like the real thing. */
@@ -450,7 +478,7 @@ body {
     background-color: var(--site-white);
     container-type: inline-size;
     width: 100%;
-    font-size: 1rem;
+    font-size: var(--text-base);
     line-height: 1.6;
     overflow-wrap: break-word;
   }
@@ -490,10 +518,10 @@ body {
   }
   /* A small label: tools, dates, the line above a heading */
   .site-label {
-    @apply text-[13px] leading-[1.6] font-semibold tracking-[0.08em] text-muted uppercase;
+    @apply text-xs font-semibold tracking-[0.08em] text-muted uppercase;
   }
   .site-number {
-    @apply shrink-0 font-mono text-[13px] text-muted;
+    @apply shrink-0 font-mono text-xs text-muted;
   }
   /* The short accent line under a heading */
   .site-rule::after {
@@ -512,17 +540,17 @@ body {
     @apply grid grid-cols-[minmax(0,1fr)] gap-6 @4xl:grid-cols-[16rem_minmax(0,1fr)] @4xl:gap-16;
   }
   .site-hero {
-    @apply max-w-full text-[48px] leading-[1.05] font-bold tracking-tight @4xl:text-[72px];
+    @apply max-w-full text-display font-bold tracking-tight;
   }
   .site-title {
-    @apply max-w-full text-[32px] leading-[1.15] font-bold tracking-tight @4xl:text-[40px];
+    @apply max-w-full text-title font-bold tracking-tight;
   }
   .site-sub {
-    @apply max-w-full text-2xl leading-[1.3] font-semibold tracking-tight;
+    @apply max-w-full text-section font-semibold tracking-tight;
   }
   /* Reading text: at most about 70 letters on a line */
   .site-text {
-    max-width: 33rem;
+    max-width: 31rem;
   }
   .site-link {
     @apply inline-flex min-h-11 max-w-full min-w-11 items-center font-semibold text-link underline decoration-1 underline-offset-4 hover:text-link-dark hover:decoration-2;
@@ -549,11 +577,6 @@ body {
 }
 .site main:focus-visible {
   outline: none;
-}
-@media (width < 42rem) {
-  .site .site-hero-long {
-    font-size: 38px;
-  }
 }
 
 /* Switching light and dark fades the whole page (the browser cross-fades the old and new picture: opacity only) */
@@ -622,11 +645,11 @@ video:fullscreen::cue {
   }
 }
 
-/* Phones: explanations and notes are at least 16px (the 12px eyebrow labels and the chips stay small on purpose, they are labels, not reading text) */
+/* Phones: explanations and notes are at least 16px (the small labels and the chips stay small on purpose, they are labels, not reading text) */
 @media (max-width: 767px) {
-  p:is(.text-sm, .small, [class*='text-[13px]'], [class*='text-[14px]'], [class*='text-[15px]']):not(.eyebrow, .tracking-widest, .tracking-wider, .uppercase),
-  li:is(.text-sm, [class*='text-[13px]'], [class*='text-[14px]']),
-  dd:is(.text-sm, [class*='text-[13px]'], [class*='text-[14px]']) {
+  p:is(.text-sm, .small):not(.eyebrow, .tracking-widest, .tracking-wider, .uppercase),
+  li.text-sm,
+  dd.text-sm {
     font-size: 1rem;
     line-height: 1.5;
   }
@@ -746,14 +769,8 @@ html {
   .landing .eyebrow { @apply text-xs tracking-widest text-link uppercase; }
   .landing .deep { background: linear-gradient(135deg, #24397a 0%, #1b2b5c 48%, #0b1533 100%); }
 
-  /* Smaller, calmer text: main heading 28px (phone) / 36px (laptop), section headings 20px / 24px, running text 15px. Boxes you type in stay 16px. */
-  .landing .display { @apply text-[28px] leading-tight lg:text-[36px]; }
-  .landing .h1 { @apply text-xl leading-snug lg:text-2xl; }
-  .landing .h2 { @apply text-lg leading-snug; }
-  .landing .lead { @apply text-[15px]; }
-  .landing { font-size: 0.9375rem; }
-  .landing .mock { font-size: 1rem; }
-  .landing :is(.btn-main, .btn-light, .btn-outline) { font-size: 0.9375rem; }
+  /* The one page with the biggest size of the scale */
+  .landing .display { @apply text-display; }
 
   .landing :is(.btn-main, .btn-light) { @apply border-b-4 border-black/25 active:border-b-2 disabled:border-transparent; }
   .landing .btn-light { @apply ring-1 ring-white/25; }
@@ -782,21 +799,22 @@ html {
   .landing .btn-main:disabled::before { opacity: 0; }
 }
 
-/* Nothing under 12px on the lesson thumbnail */
+/* Nothing under 13px on the lesson thumbnail */
 .landing .thumb-kicker,
-.landing .thumb-foot { font-size: max(12px, 1.9cqw); }
+.landing .thumb-foot { font-size: max(13px, 1.9cqw); }
 
 /* The thumbnail inside a preview is small: only its title and play button are drawn */
 .landing .mock :is(.thumb-kicker, .thumb-foot) { display: none; }
 
-/* On a wide screen the app previews are drawn at three quarters of their size. All their text is made 16px or more first, so it still shows at 12px. */
+/* On a wide screen the app previews are drawn smaller (81%). All their text is made 16px or more first, so it still shows at 13px. */
 @media (min-width: 1024px) {
   .landing .mock {
-    zoom: 0.75;
+    zoom: 0.8125;
     --text-xs: 1rem;
     --text-sm: 1rem;
+    --text-base: 1rem;
+    font-size: 1rem;
   }
-  .landing .mock :is([class*='text-[13px]'], [class*='text-[15px]'], .btn-main, .btn-outline) { font-size: 1rem; }
   .landing .mock .thumb span[style*='font-size'] { font-size: max(16px, 5cqw) !important; }
 }
 

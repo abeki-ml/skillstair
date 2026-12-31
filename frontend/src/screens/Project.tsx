@@ -78,7 +78,7 @@ export default function Project() {
         <Link to="/build" aria-label="Back" className="-ml-2.5 flex size-11 items-center justify-center">
           <ChevronLeft size={22} aria-hidden="true" />
         </Link>
-        <span className="text-[15px] font-semibold text-muted">Project {project.position}{project.marking && ' · Capstone'}</span>
+        <span className="text-base font-semibold text-muted">Project {project.position}{project.marking && ' · Capstone'}</span>
       </div>
 
       <div className="max-w-3xl">
@@ -92,7 +92,7 @@ export default function Project() {
           <section className="card">
             <div className="mb-3 flex items-baseline justify-between">
               <h2 className="h3">Milestones</h2>
-              <span className="text-[15px] text-muted">{project.steps_done} of {project.steps_total}</span>
+              <span className="text-base text-muted">{project.steps_done} of {project.steps_total}</span>
             </div>
             <ol className="flex flex-col gap-3.5">
               {project.milestones.map((m: Row, i: number) => (
@@ -131,7 +131,7 @@ export default function Project() {
             <section className="card">
               <h2 className="h3">How the capstone is marked</h2>
               <p className="text-sm text-muted">You need {project.pass_percent}% to pass.</p>
-              <ul className="mt-2 flex flex-col gap-1 text-[15px]">
+              <ul className="mt-2 flex flex-col gap-1 text-base">
                 {Object.entries(project.marking).map(([part, points]) => <li key={part} className="flex justify-between gap-3"><span>{part}</span><span className="text-muted">{String(points)} points</span></li>)}
               </ul>
             </section>
@@ -146,13 +146,13 @@ export default function Project() {
           {messages.length === 0 && (
             <div className="flex flex-col items-center gap-2 py-2 text-center">
               <Steppy mood="think" size={104} />
-              <p className="text-[15px] text-muted">Nothing to review yet. Ask the coach for a hint, or paste your work and we'll look at it together.</p>
+              <p className="text-base text-muted">Nothing to review yet. Ask the coach for a hint, or paste your work and we'll look at it together.</p>
               <button type="button" onClick={() => { setText('Can I have a hint for my current milestone?'); document.getElementById('coach')?.focus() }} className="btn-outline w-auto px-6">Ask for a hint</button>
             </div>
           )}
           <div ref={box} className="flex max-h-96 flex-col gap-3 overflow-y-auto" aria-live="polite" aria-busy={busy}>
             {messages.map((m: Row, i: number) => (
-              <p key={i} className={`max-w-[88%] rounded-3xl px-4 py-3 text-base leading-snug whitespace-pre-wrap ${m.role === 'user' ? 'self-end bg-brand text-white' : 'bg-pale'}`}>{m.content}</p>
+              <p key={i} className={`max-w-[88%] rounded-3xl px-4 py-3 text-base leading-snug whitespace-pre-wrap [overflow-wrap:anywhere] ${m.role === 'user' ? 'self-end bg-brand text-white' : 'bg-pale'}`}>{m.content}</p>
             ))}
             {pending && !pending.reply && <p className="text-sm text-muted">The coach is thinking...</p>}
           </div>
