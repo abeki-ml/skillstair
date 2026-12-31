@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useNavigationType, useParams } from 'react-router-dom'
-import { Download, Menu, X } from 'lucide-react'
+import { Link, useNavigationType, useParams } from 'react-router-dom'
 import { get, hot, isNetworkProblem, send, useGet, type Row } from '../api'
 import { Avatar, LoadError } from './Welcome'
 import type { Cv } from './CV'
@@ -19,6 +18,25 @@ export default function Portfolio() {
 function Loading() {
   return <div className="m-5 flex flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-40 rounded-3xl skeleton" /><div className="h-24 rounded-2xl skeleton" /></div>
 }
+
+// The grey shape of somebody's website while it loads: the name bar, the headline and two project rows
+function SiteLoading() {
+  return (
+    <div className="site" role="status" aria-label="Loading">
+      <div className="border-b border-line"><div className="site-wrap flex h-18 items-center"><div className="h-5 w-40 skeleton" /></div></div>
+      <div className="site-wrap flex flex-col gap-4 py-14 lg:py-24">
+        <div className="h-10 w-4/5 max-w-xl skeleton lg:h-14" />
+        <div className="h-5 w-3/5 max-w-md skeleton" />
+        <div className="mt-10 flex flex-col gap-8">
+          {[0, 1].map((row) => <div key={row} className="grid gap-4 sm:grid-cols-2 sm:gap-10"><div className="aspect-[4/3] skeleton" /><div className="h-24 self-center skeleton" /></div>)}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// What the backend says when a portfolio is private, taken down or was never there
+const NOT_HERE = "This portfolio is private, or it isn't here."
 
 // The year in the footer
 const YEAR = new Date().getFullYear()
@@ -48,8 +66,16 @@ function Public({ path }: { path: string }) {
     }
   }, [path, rest, attempt])
 
+  if (shown.error === NOT_HERE) {
+    return (
+      <main className="site site-wrap flex min-h-dvh flex-col items-start justify-center py-16">
+        <h1 className="site-title">Page not found</h1>
+        <p className="site-lead mt-4">This portfolio is private, or the link is wrong. Check the address, or ask the person who sent it.</p>
+      </main>
+    )
+  }
   if (shown.error) return <div className="page-narrow p-5"><LoadError text={shown.error} retry={() => setAttempt(attempt + 1)} /></div>
-  if (!shown.page) return <Loading />
+  if (!shown.page) return <SiteLoading />
   return <Site page={shown.page} />
 }
 
@@ -117,11 +143,11 @@ function cvOf(page: Row, link: string): Cv {
   }
 }
 
-// One titled part of a page. Nothing on the page is above it, so the line is left off for the first one.
+// One titled part of a page: a line above, the heading on the left (on a laptop) and the words on the right
 function Part({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="grid gap-4 border-t border-line py-10 first:border-t-0 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-10 lg:py-14">
-      <h2 className="h2">{title}</h2>
+    <section className="grid gap-5 border-t border-line py-12 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-12 lg:py-16">
+      <h2 className="site-h2">{title}</h2>
       <div className="min-w-0">{children}</div>
     </section>
   )
@@ -135,20 +161,27 @@ function To({ to, go, className, label, current, children }: { to: string; go: G
 }
 type Go = { base: string; preview?: (to: string) => void }
 
-// Project cards: the picture (when there is one), the name and one line
-function ProjectCards({ projects, go }: { projects: Row[]; go: Go }) {
+// Projects as large rows: the picture, then the title, one line about the result and the tools. With no picture, the words take the row.
+function ProjectRows({ projects, go }: { projects: Row[]; go: Go }) {
   return (
-    <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <ul>
       {projects.map((project) => {
         const line = project.result || project.problem || project.brief
+        const picture = project.screenshot
         return (
-          <li key={project.key} className="flex">
-            <To to={`projects/${project.key}`} go={go} className="flex w-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-line bg-card text-left lift-card">
-              {project.screenshot && <img src={project.screenshot} alt="" loading="lazy" decoding="async" className="aspect-video w-full bg-pale object-cover" />}
-              <span className="flex flex-col gap-2 p-5">
-                <span className="h3">{project.title || 'Project'}</span>
-                {line && <span className="line-clamp-3 text-muted">{line}</span>}
-                {project.tools && <span className="text-sm text-muted">{project.tools}</span>}
+          <li key={project.key} className="border-t border-line">
+            <To to={`projects/${project.key}`} go={go} className={`group grid w-full cursor-pointer gap-5 py-8 text-left lg:py-10 ${picture ? 'sm:grid-cols-2 sm:items-center sm:gap-10' : 'lg:grid-cols-2 lg:gap-10'}`}>
+              {picture && (
+                <span className="block overflow-hidden rounded-lg border border-line bg-pale">
+                  <img src={picture} alt="" loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover transition-transform duration-300 ease-out motion-safe:group-hover:scale-[1.03] motion-safe:group-focus-visible:scale-[1.03]" />
+                </span>
+              )}
+              <span className={picture ? 'flex min-w-0 flex-col gap-3' : 'contents'}>
+                <span className="site-row-title group-hover:text-link group-focus-visible:text-link">{project.title || 'Project'}</span>
+                <span className="flex min-w-0 flex-col gap-3">
+                  {line && <span className="line-clamp-2 max-w-[55ch] text-muted">{line}</span>}
+                  {project.tools && <span className="text-sm text-muted">{project.tools}</span>}
+                </span>
               </span>
             </To>
           </li>
@@ -158,37 +191,37 @@ function ProjectCards({ projects, go }: { projects: Row[]; go: Go }) {
   )
 }
 
-// The page of one project, with a link to the next one
+// The page of one project: the title, the picture, the facts, and a link to the next one
 function ProjectPage({ project, next, go }: { project: Row; next: Row; go: Go }) {
   const facts = ([['The brief', project.brief], ['Problem', project.problem], ['Data', project.data], ['Method', project.method], ['Result', project.result], ['Tools', project.tools], ['Work', project.work]] as const)
     .filter(([, value]) => value)
   const links = ([['View code', project.code_link], ['Open live version', project.live_link]] as const).filter(([, value]) => value)
   return (
-    <article className="flex flex-col gap-8 py-10 lg:py-14">
-      <div className="flex flex-col items-start gap-4">
-        <To to="projects" go={go} className="link cursor-pointer text-sm">All projects</To>
-        <h1 className="display">{project.title || 'Project'}</h1>
+    <article>
+      <div className="flex flex-col items-start gap-6 py-10 lg:py-16">
+        <To to="projects" go={go} className="link cursor-pointer text-sm underline-offset-4 hover:underline">All projects</To>
+        <h1 className="site-title">{project.title || 'Project'}</h1>
         {links.length > 0 && (
           <p className="flex w-full flex-col gap-3 sm:flex-row">
-            {links.map(([label, value], at) => <a key={label} href={value} target="_blank" rel="noreferrer nofollow" className={`${at === 0 ? 'btn-main' : 'btn-outline'} sm:w-auto sm:px-6`}>{label}</a>)}
+            {links.map(([label, value], at) => <a key={label} href={value} target="_blank" rel="noreferrer nofollow" className={`${at === 0 ? 'btn-main' : 'btn-outline'} sm:w-auto sm:px-7`}>{label}</a>)}
           </p>
         )}
       </div>
-      {project.screenshot && <img src={project.screenshot} alt={`Picture of ${project.title || 'this project'}`} className="max-h-[32rem] w-full rounded-2xl border border-line bg-pale object-contain" />}
+      {project.screenshot && <img src={project.screenshot} alt={`Picture of ${project.title || 'this project'}`} className="mb-10 max-h-[36rem] w-full rounded-lg border border-line bg-pale object-contain lg:mb-16" />}
       {facts.length > 0 && (
         <dl>
           {facts.map(([label, value]) => (
-            <div key={label} className="grid gap-2 border-t border-line py-6 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-10">
-              <dt className="h3">{label}</dt>
-              <dd className="max-w-[65ch] whitespace-pre-line">{isWeb(value) ? <a href={value} target="_blank" rel="noreferrer nofollow" className="link break-all">{short(value)}</a> : value}</dd>
+            <div key={label} className="grid gap-3 border-t border-line py-8 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-12 lg:py-10">
+              <dt className="site-h2">{label}</dt>
+              <dd className="max-w-[65ch] whitespace-pre-line">{isWeb(value) ? <a href={value} target="_blank" rel="noreferrer nofollow" className="link break-all underline underline-offset-4">{short(value)}</a> : value}</dd>
             </div>
           ))}
         </dl>
       )}
       {next.key !== project.key && (
-        <To to={`projects/${next.key}`} go={go} className="flex min-h-16 cursor-pointer flex-col items-start gap-1 rounded-2xl border border-line bg-card p-5 text-left lift-card">
+        <To to={`projects/${next.key}`} go={go} className="group flex w-full cursor-pointer flex-col items-start gap-2 border-t border-line py-10 text-left lg:py-14">
           <span className="text-sm text-muted">Next project</span>
-          <span className="h3">{next.title || 'Project'}</span>
+          <span className="site-row-title group-hover:text-link group-focus-visible:text-link">{next.title || 'Project'}</span>
         </To>
       )}
     </article>
@@ -198,13 +231,13 @@ function ProjectPage({ project, next, go }: { project: Row; next: Row; go: Go })
 // Entries with a title, a quiet line and some words (experience, education, awards...)
 function Entries({ items }: { items: { title: string; meta: string; text: string; href?: string }[] }) {
   return (
-    <ul className="flex flex-col gap-6">
+    <ul className="flex flex-col gap-8">
       {items.map((item, at) => (
         <li key={at} className="flex flex-col gap-1">
-          {item.title && <h3 className="font-semibold">{item.title}</h3>}
+          {item.title && <h3 className="text-lg font-semibold">{item.title}</h3>}
           {item.meta && <p className="text-sm text-muted">{item.meta}</p>}
-          {item.text && <p className="max-w-[65ch] whitespace-pre-line text-muted">{item.text}</p>}
-          {item.href && <a href={item.href} target="_blank" rel="noreferrer nofollow" className="link w-fit text-sm">View certificate<span className="sr-only">: {item.title}</span></a>}
+          {item.text && <p className="mt-2 max-w-[65ch] whitespace-pre-line text-muted">{item.text}</p>}
+          {item.href && <a href={item.href} target="_blank" rel="noreferrer nofollow" className="link w-fit text-sm underline underline-offset-4">View certificate<span className="sr-only">: {item.title}</span></a>}
         </li>
       ))}
     </ul>
@@ -214,11 +247,11 @@ function Entries({ items }: { items: { title: string; meta: string; text: string
 // A list of ways to get in touch
 function Contacts({ items }: { items: { label: string; value: string; href: string }[] }) {
   return (
-    <ul className="flex flex-col divide-y divide-line">
+    <ul className="-mt-2">
       {items.map((c, at) => (
-        <li key={at} className="flex flex-col py-2 first:pt-0 sm:flex-row sm:items-center sm:gap-6">
+        <li key={at} className="flex flex-col border-b border-line py-2 last:border-b-0 sm:flex-row sm:items-center sm:gap-6">
           <span className="w-28 shrink-0 text-sm text-muted">{c.label}</span>
-          <a href={c.href} target="_blank" rel="noreferrer nofollow" className="link min-w-0 break-all">{c.value}</a>
+          <a href={c.href} target="_blank" rel="noreferrer nofollow" className="inline-flex min-h-11 min-w-0 items-center text-lg break-all underline-offset-4 hover:text-link hover:underline">{c.value}</a>
         </li>
       ))}
     </ul>
@@ -233,6 +266,7 @@ export function Site({ page, link, preview }: { page: Row; link?: string; previe
   const [open, setOpen] = useState(false) // the menu on phones
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
+  const [broken, setBroken] = useState('') // a photo address that failed to load
   const main = useRef<HTMLElement>(null)
   const moved = useRef('')
   const arrival = useNavigationType()
@@ -281,7 +315,7 @@ export function Site({ page, link, preview }: { page: Row; link?: string; previe
   const project = section === 'projects' && found >= 0 ? projects[found] : null
   const missing = !here || (key !== '' && !project)
 
-  const title = project?.title || (section ? here?.label : '')
+  const title = missing && !preview ? 'Page not found' : project?.title || (section ? here?.label : '')
   useOwnTab(preview ? '' : join([title ?? '', page.name], ' | '), preview ? '' : page.name)
 
   // A new page starts at the top (Back keeps your place), the phone menu closes, and screen readers are moved to the new page
@@ -306,67 +340,75 @@ export function Site({ page, link, preview }: { page: Row; link?: string; previe
     setBusy(false)
   }
 
-  if (missing && !preview) return <Navigate to={section === 'projects' && projects.length > 0 ? `${base}/projects` : base} replace />
-
   // One menu entry, used by the laptop bar and the phone list
   const entry = (item: { to: string; label: string }) => (
     <li key={item.to}>
-      <To to={item.to} go={go} current={item.to === section} className={`flex min-h-11 w-full cursor-pointer items-center border-b-2 px-3 text-sm font-semibold ${item.to === section ? 'border-brand text-ink' : 'border-transparent text-muted hover:text-ink'}`}>{item.label}</To>
+      <To to={item.to} go={go} current={item.to === section} className={`flex min-h-11 w-full cursor-pointer items-center px-4 text-sm font-semibold underline-offset-8 ${item.to === section ? 'text-ink underline decoration-brand decoration-2' : 'text-muted hover:text-ink hover:underline'}`}>{item.label}</To>
     </li>
   )
+  // The photo is left out when there is none, or when it cannot load
+  const photo = page.avatar_url && broken !== page.avatar_url ? page.avatar_url : ''
 
   return (
-    <div className={`flex flex-col [overflow-wrap:anywhere] ${preview ? '' : 'min-h-dvh'}`}>
+    <div className={`site flex flex-col [overflow-wrap:anywhere] ${preview ? '' : 'min-h-dvh'}`}>
       <header className={`border-b border-line bg-page ${preview ? 'rounded-t-3xl' : 'sticky top-0 z-10 pt-[env(safe-area-inset-top)]'}`}>
-        <div className="mx-auto flex min-h-16 w-full max-w-5xl items-center justify-between gap-4 px-5">
-          <To to="" go={go} className="flex min-h-11 min-w-0 cursor-pointer items-center text-left font-heading text-lg font-semibold">{page.name}</To>
+        <div className="site-wrap flex min-h-18 items-center justify-between gap-4">
+          <To to="" go={go} className="flex min-h-11 min-w-0 cursor-pointer items-center text-left text-lg font-bold tracking-tight hover:text-link">{page.name}</To>
           {menu.length > 1 && (
             <>
-              <nav aria-label="Pages" className="hidden shrink-0 sm:block"><ul className="flex">{menu.map(entry)}</ul></nav>
-              <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? 'Close menu' : 'Open menu'} className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-line-dark sm:hidden">
-                {open ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
+              <nav aria-label="Pages" className="-mr-4 hidden shrink-0 sm:block"><ul className="flex">{menu.map(entry)}</ul></nav>
+              <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="-mr-3 flex min-h-11 shrink-0 cursor-pointer items-center px-3 text-sm font-semibold hover:text-link sm:hidden">
+                {open ? 'Close' : 'Menu'}
               </button>
             </>
           )}
         </div>
-        {open && <nav aria-label="Pages" className="border-t border-line px-2 py-2 sm:hidden"><ul className="flex flex-col">{menu.map(entry)}</ul></nav>}
+        {open && <nav aria-label="Pages" className="border-t border-line px-1 py-2 sm:hidden"><ul className="flex flex-col">{menu.map(entry)}</ul></nav>}
       </header>
 
-      <main ref={main} tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-5 outline-none">
-        {(section === '' || missing) && (
+      <main ref={main} tabIndex={-1} className="site-wrap flex-1 outline-none">
+        {missing && !preview && (
+          <div className="flex flex-col items-start py-20 lg:py-32">
+            <h1 className="site-title">Page not found</h1>
+            <p className="site-lead mt-4">There is no page at this address. It may have been renamed or removed.</p>
+            <div className="mt-8 flex w-full flex-col gap-3 sm:flex-row">
+              <To to="" go={go} className="btn-main cursor-pointer sm:w-auto sm:px-7">Go to the home page</To>
+              {projects.length > 0 && <To to="projects" go={go} className="btn-outline cursor-pointer sm:w-auto sm:px-7">See the projects</To>}
+            </div>
+          </div>
+        )}
+
+        {(section === '' || (missing && preview)) && (
           <>
-            <div className="flex flex-col-reverse items-start gap-6 py-10 sm:flex-row sm:items-center sm:justify-between lg:py-20">
-              <div className="flex min-w-0 flex-col items-start gap-3">
-                <h1 className="display">{page.headline || page.name}</h1>
-                {page.story && <p className="lead line-clamp-4 whitespace-pre-line">{page.story}</p>}
-                {page.city && <p className="text-muted">{page.city}</p>}
-                <div className="mt-3 flex w-full flex-col gap-3 sm:flex-row">
-                  {projects.length > 0 && <To to="projects" go={go} className="btn-main cursor-pointer sm:w-auto sm:px-8">View my projects</To>}
-                  <button type="button" onClick={downloadCv} disabled={busy} className={`${projects.length > 0 ? 'btn-outline' : 'btn-main'} sm:w-auto sm:px-6`}>
-                    <Download size={18} aria-hidden="true" />{busy ? 'Making your PDF...' : 'Download CV'}
+            <div className="flex flex-col-reverse items-start gap-8 py-12 sm:flex-row sm:items-center sm:justify-between sm:gap-12 lg:py-24">
+              <div className="flex min-w-0 flex-col items-start">
+                <h1 className="site-headline">{page.headline || page.name}</h1>
+                {page.story && <p className="site-lead mt-5 line-clamp-4 whitespace-pre-line">{page.story}</p>}
+                {page.city && <p className="mt-4 text-sm text-muted">{page.city}</p>}
+                <div className="mt-8 flex w-full flex-col gap-3 sm:flex-row">
+                  {projects.length > 0 && <To to="projects" go={go} className="btn-main cursor-pointer sm:w-auto sm:px-7">View my projects</To>}
+                  <button type="button" onClick={downloadCv} disabled={busy} className={`cursor-pointer ${projects.length > 0 ? 'btn-outline' : 'btn-main'} sm:w-auto sm:px-7`}>
+                    {busy ? 'Making your PDF...' : 'Download CV'}
                   </button>
                 </div>
-                {problem && <p role="alert" className="text-sm font-semibold text-danger-text">{problem}</p>}
+                {problem && <p role="alert" className="mt-3 text-sm font-semibold text-danger-text">{problem}</p>}
               </div>
-              <span className="shrink-0 sm:hidden"><Avatar name={page.name} url={page.avatar_url} size={96} /></span>
-              <span className="hidden shrink-0 sm:block"><Avatar name={page.name} url={page.avatar_url} size={192} /></span>
+              {photo && <img src={photo} alt={`Photo of ${page.name}`} onError={() => setBroken(photo)} className="aspect-[4/5] w-32 shrink-0 rounded-lg bg-pale object-cover sm:w-52 lg:w-72" />}
             </div>
             {projects.length > 0 && (
-              <section className="flex flex-col gap-5 border-t border-line py-10 lg:py-14">
-                <div className="flex flex-wrap items-center justify-between gap-x-4">
-                  <h2 className="h2">Projects</h2>
-                  {projects.length > 3 && <To to="projects" go={go} className="link cursor-pointer">All {projects.length} projects</To>}
+              <section className="border-t border-line pt-12 lg:pt-16">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4">
+                  <h2 className="site-h2">Projects</h2>
+                  {projects.length > 3 && <To to="projects" go={go} className="link cursor-pointer underline-offset-4 hover:underline">All {projects.length} projects</To>}
                 </div>
-                <ProjectCards projects={projects.slice(0, 3)} go={go} />
+                <ProjectRows projects={projects.slice(0, 3)} go={go} />
               </section>
             )}
             {hasContact && (
-              <div className="border-t border-line">
-                <Part title="Contact">
-                  {wanted && <p className="mb-4"><span className="font-semibold">Open to work:</span> <span className="text-muted">{wanted}</span></p>}
-                  <Contacts items={contacts} />
-                </Part>
-              </div>
+              <Part title="Contact">
+                {wanted && <p className="mb-6"><span className="font-semibold">Open to work:</span> <span className="text-muted">{wanted}</span></p>}
+                <Contacts items={contacts} />
+              </Part>
             )}
           </>
         )}
@@ -374,21 +416,21 @@ export function Site({ page, link, preview }: { page: Row; link?: string; previe
         {!missing && section === 'projects' && (project
           ? <ProjectPage project={project} next={projects[(found + 1) % projects.length]} go={go} />
           : (
-            <div className="flex flex-col gap-6 py-10 lg:py-14">
-              <h1 className="display">Projects</h1>
-              <ProjectCards projects={projects} go={go} />
+            <div className="pt-12 lg:pt-20">
+              <h1 className="site-title mb-10 lg:mb-14">Projects</h1>
+              <ProjectRows projects={projects} go={go} />
             </div>
           ))}
 
         {!missing && section === 'about' && (
-          <div className="py-10 lg:py-14">
-            <h1 className="display">About me</h1>
-            <div className="mt-4">
-              {page.story && <Part title="My story"><p className="max-w-[65ch] text-lg leading-relaxed whitespace-pre-line">{page.story}</p></Part>}
+          <div className="pt-12 lg:pt-20">
+            <h1 className="site-title">About me</h1>
+            {page.story && <p className="mt-6 mb-12 max-w-[60ch] text-lg leading-relaxed whitespace-pre-line lg:mb-16 lg:text-xl">{page.story}</p>}
+            <div className={page.story ? '' : 'mt-10'}>
               {page.skills.length > 0 && (
                 <Part title="Skills">
-                  <ul className="flex flex-wrap gap-2">
-                    {page.skills.map((skill: string) => <li key={skill} className="rounded-lg border border-line-dark px-3 py-1.5 text-sm">{skill}</li>)}
+                  <ul className="grid gap-x-8 gap-y-2 sm:grid-cols-2">
+                    {page.skills.map((skill: string) => <li key={skill}>{skill}</li>)}
                   </ul>
                 </Part>
               )}
@@ -403,18 +445,18 @@ export function Site({ page, link, preview }: { page: Row; link?: string; previe
         )}
 
         {!missing && section === 'contact' && (
-          <div className="py-10 lg:py-14">
-            <h1 className="display">Contact me</h1>
-            <div className="mt-4">
+          <div className="pt-12 lg:pt-20">
+            <h1 className="site-title">Contact me</h1>
+            {wanted && <p className="site-lead mt-5">Open to work: {wanted}</p>}
+            <div className="mt-10 lg:mt-14">
               {direct.length > 0 && <Part title="Contact details"><Contacts items={direct} /></Part>}
               {others.length > 0 && <Part title="Other links"><Contacts items={others} /></Part>}
-              {wanted && <Part title="Open to work"><p>{wanted}</p></Part>}
             </div>
           </div>
         )}
       </main>
 
-      <footer className="border-t border-line px-5 py-6 text-center text-sm text-muted">{page.name} · {YEAR}</footer>
+      <footer className="border-t border-line"><p className="site-wrap py-8 text-sm text-muted">{page.name} · {YEAR}</p></footer>
     </div>
   )
 }

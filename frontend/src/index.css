@@ -437,6 +437,35 @@ body {
   65% { transform: translateY(0) scaleY(0.95); }
 }
 
+/* ===== Somebody's public portfolio website (Portfolio.tsx): one font (Plus Jakarta Sans), big steps between headings and text ===== */
+@layer components {
+  .site {
+    font-family: var(--font-heading);
+    font-size: 1.0625rem;
+    line-height: 1.65;
+  }
+  .site-wrap {
+    @apply mx-auto w-full max-w-5xl px-6 lg:px-8;
+  }
+  /* The home page headline */
+  .site-headline {
+    @apply text-[36px] leading-[1.1] font-bold tracking-tight lg:text-[60px];
+  }
+  /* The title of every other page */
+  .site-title {
+    @apply text-[32px] leading-[1.12] font-bold tracking-tight lg:text-[48px];
+  }
+  .site-row-title {
+    @apply text-2xl leading-tight font-bold tracking-tight transition-colors lg:text-[32px];
+  }
+  .site-h2 {
+    @apply text-xl leading-7 font-bold tracking-tight;
+  }
+  .site-lead {
+    @apply max-w-[52ch] text-lg leading-relaxed text-muted lg:text-xl;
+  }
+}
+
 /* Switching light and dark fades the whole page (the browser cross-fades the old and new picture: opacity only) */
 ::view-transition-old(root),
 ::view-transition-new(root) {
