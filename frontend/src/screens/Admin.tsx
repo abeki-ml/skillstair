@@ -616,6 +616,24 @@ function LearnerDetail({ id, myId, onBack }: { id: string; myId: string; onBack:
   const [message, setMessage] = useState('')
   const [problem, setProblem] = useState('')
 
+  const [reason, setReason] = useState('')
+
+  // Takes the learner's portfolio down (with a reason they can read), or puts it back
+  async function takeDown(takenDown: boolean) {
+    setBusy(true)
+    setProblem('')
+    setMessage('')
+    try {
+      await send('PUT', `/api/admin/learners/${id}/portfolio`, { taken_down: takenDown, reason })
+      setMessage(takenDown ? 'The portfolio is hidden on every link.' : 'The portfolio is back.')
+      setReason('')
+      await reload()
+    } catch (err) {
+      setProblem((err as Error).message)
+    }
+    setBusy(false)
+  }
+
   // Does the action the admin confirmed
   async function run() {
     setBusy(true)
@@ -671,6 +689,21 @@ function LearnerDetail({ id, myId, onBack }: { id: string; myId: string; onBack:
             <p><b>Study time:</b> {l.hours_per_week ? `${l.hours_per_week} hours a week` : 'not said'}</p>
             <p className="break-words"><b>Goal:</b> {l.goal || 'not said'}</p>
           </div>
+          {(l.public || l.taken_down) && (
+            <div className="card mt-4 flex flex-col gap-3">
+              <h2 className="h3">Portfolio: {l.taken_down ? 'taken down' : 'public'}</h2>
+              {l.taken_down ? (
+                <button type="button" onClick={() => takeDown(false)} disabled={busy} className="btn-outline sm:w-auto sm:self-start sm:px-6">Put it back</button>
+              ) : (
+                <>
+                  <a href={l.slug ? `/p/${l.slug}` : `/portfolio/${l.id}`} target="_blank" rel="noreferrer" className="link text-[15px]">Open the public page</a>
+                  <label htmlFor="takedown-reason" className="text-sm font-semibold">Why are you taking it down? (the learner reads this)</label>
+                  <input id="takedown-reason" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} className="input" />
+                  <button type="button" onClick={() => takeDown(true)} disabled={busy || !reason.trim()} className="btn-outline sm:w-auto sm:self-start sm:px-6">Take it down</button>
+                </>
+              )}
+            </div>
+          )}
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             {l.id === myId ? <p className="rounded-xl bg-pale p-3 text-sm text-muted">This is you, so you cannot pause or demote yourself here.</p> : (
               <>

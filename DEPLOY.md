@@ -243,3 +243,11 @@ Deleting users removes only the **login** (Supabase's `auth.users`). Our own tab
 ## The CV builder: one SQL file to run
 
 Before (or right after) putting the CV builder online: Supabase > **SQL Editor** > New query > paste `backend/migrations/006_cv.sql` > Run. The backend does not make this table by itself. Until you run it, the CV page says it isn't set up yet.
+
+## The portfolio form: one SQL file to run
+
+1. Supabase > **SQL Editor** > New query > paste `backend/migrations/007_portfolio.sql` > Run. It makes two tables and the private `portfolio` bucket.
+2. Supabase > **Storage**: `portfolio` is listed and is **not** public. Under **Policies** it has none; do not add any.
+3. Render already needs `SUPABASE_SERVICE_ROLE_KEY` (picture uploads use it). Deploy the backend so it installs Pillow.
+
+When you delete accounts, also empty the `portfolio` bucket in the Storage dashboard.

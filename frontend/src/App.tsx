@@ -49,16 +49,17 @@ const Guide = screenOf(() => import('./screens/Guide'))
 const GuidePanel = screenOf<{ onClose: () => void; lessonId: number | null; prefill?: { text: string; n: number } }>(() => import('./screens/Guide').then((module) => ({ default: module.GuidePanel })))
 const Certificate = screenOf(() => import('./screens/Certificate'))
 const Portfolio = screenOf(() => import('./screens/Portfolio'))
+const PortfolioForm = screenOf(() => import('./screens/PortfolioForm'))
 const CV = screenOf(() => import('./screens/CV'))
 const Profile = screenOf(() => import('./screens/Profile'))
 const Downloads = screenOf(() => import('./screens/Downloads'))
 const Admin = screenOf(() => import('./screens/Admin'))
-const pieces = { signup: SignUp, track: ChooseTrack, home: Home, learn: Learn, lesson: Lesson, build: Build, project: Project, opportunities: Opportunities, opportunity: OpportunityDetail, guide: Guide, panel: GuidePanel, certificate: Certificate, portfolio: Portfolio, cv: CV, profile: Profile, downloads: Downloads, admin: Admin }
+const pieces = { signup: SignUp, track: ChooseTrack, home: Home, learn: Learn, lesson: Lesson, build: Build, project: Project, opportunities: Opportunities, opportunity: OpportunityDetail, guide: Guide, panel: GuidePanel, certificate: Certificate, portfolio: Portfolio, details: PortfolioForm, cv: CV, profile: Profile, downloads: Downloads, admin: Admin }
 
 // Starts loading the code of the screen at this address
 function loadPiece(to: string) {
   const part = to.split('/')
-  const name = part[1] === 'verify' ? 'certificate' : part[1] === 'opportunities' && part[2] ? 'opportunity' : part[1]
+  const name = to.startsWith('/portfolio/edit') ? 'details' : part[1] === 'p' ? 'portfolio' : part[1] === 'verify' ? 'certificate' : part[1] === 'opportunities' && part[2] ? 'opportunity' : part[1]
   if (name in pieces) pieces[name as keyof typeof pieces].start().catch(() => undefined)
 }
 setScreenLoader(loadPiece)
@@ -77,15 +78,18 @@ const tabs = [
 // Screens that have no sidebar and no tab bar
 const bareScreens = ['/', '/signup', '/track', '/admin']
 
+// A portfolio somebody else can open: /p/their-name, or the older /portfolio/ID. (/portfolio/edit is the learner's own private form.)
+const isSharedPortfolio = (path: string) => path.startsWith('/p/') || (path.startsWith('/portfolio/') && path !== '/portfolio/edit')
+
 // Screens that scroll as a whole page (no sidebar or bars to keep still). Every other screen is a fixed frame
 // (sidebar, top bar, tab bar) with one scrolling area marked data-scroll in the middle.
-const pageScroll = (path: string) => ['/', '/signup', '/track'].includes(path) || path.startsWith('/portfolio/') || path.startsWith('/verify/')
+const pageScroll = (path: string) => ['/', '/signup', '/track'].includes(path) || isSharedPortfolio(path) || path.startsWith('/verify/')
 
 // Screens where the Ask Steppy button is not shown (the Guide screen is the same helper already)
 const hideAsk = ['/', '/signup', '/track', '/admin', '/guide', '/portfolio', '/cv', '/verify', '/downloads']
 
 // Screens anyone can open without logging in
-const isPublic = (path: string) => ['/', '/signup'].includes(path) || path.startsWith('/portfolio/') || path.startsWith('/verify/')
+const isPublic = (path: string) => ['/', '/signup'].includes(path) || isSharedPortfolio(path) || path.startsWith('/verify/')
 
 // The Skillstair logo: six blocks and the word
 function Logo() {
@@ -403,6 +407,8 @@ export default function App() {
       <Route path="/downloads" element={<Downloads />} />
       <Route path="/portfolio" element={<Portfolio />} />
       <Route path="/portfolio/:id" element={<Portfolio />} />
+      <Route path="/portfolio/edit" element={<PortfolioForm />} />
+      <Route path="/p/:slug" element={<Portfolio />} />
       <Route path="/cv" element={<CV />} />
       <Route path="/admin" element={<Admin />} />
     </Routes>
@@ -415,7 +421,7 @@ export default function App() {
   // Anyone not signed in who opens a private page is asked to sign in first (and is brought back to the page afterwards)
   if (!loggedIn && !isPublic(pathname)) return <Navigate to="/signup" state={{ from: pathname }} replace />
 
-  const bare = bareScreens.includes(pathname) || pathname.startsWith('/lesson/') || pathname.startsWith('/portfolio/') || pathname.startsWith('/verify/')
+  const bare = bareScreens.includes(pathname) || pathname.startsWith('/lesson/') || isSharedPortfolio(pathname) || pathname.startsWith('/verify/')
   const framed = !pageScroll(pathname)
   return (
     <div className={framed ? 'flex h-dvh flex-col pt-[env(safe-area-inset-top)] print:block print:h-auto print:pt-0' : ''}>

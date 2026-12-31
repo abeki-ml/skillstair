@@ -62,6 +62,7 @@ Screens (`screens/`):
 | `Guide.tsx` | "Ask Steppy": the chat (full screen and the floating panel), starter chips, code blocks with a Copy button, opportunity cards. `App.tsx` shows the orange floating "Ask Steppy" button on the laptop only (on a phone the "Steppy" tab does the same job; the button is hidden on lesson pages, where Ask Steppy is under the video). Steppy's round face is next to his messages and in the header, and he "thinks" while an answer is being written. |
 | `Certificate.tsx` | Your certificate. The same file also shows the public page `/verify/:id`. |
 | `Portfolio.tsx` | Your public portfolio (print to PDF). |
+| `PortfolioForm.tsx` | The private portfolio details form (`/portfolio/edit`): draft, pictures, link name, publish. |
 | `CV.tsx` | The private CV builder (`/cv`): edit, reorder, live preview, 3 templates, A4 PDF download. |
 | `Admin.tsx` | Admin only: add and edit opportunities, upload flyers, score submitted projects. |
 
@@ -255,3 +256,12 @@ A lesson can have two optional extra fields in `content.json`: `hls_url` (the `m
 - **Templates and PDF** (same file): `content()` turns your boxes into a name, a contact line and sections of paragraphs. `Paper` draws them as the live preview and `downloadPdf()` draws the same list into an A4 PDF, so the two always hold the same words. `TEMPLATES` holds the only differences between Classic, Modern and Compact (alignment, colour, lines, sizes). The template you pick is remembered on the device (`cv-template` in localStorage).
 - **The backend** (`main.py`, "My CV"): there is no user id in the address. It uses the id from your login, so you only ever get your own CV.
 - **The table** `cvs` (`migrations/006_cv.sql`): you run this file by hand. It turns on row level security with no policy, so Supabase's public keys can read nothing. The backend still can, because it connects as the owner of the table. `create_tables` in `database.py` never makes this table on Supabase.
+
+## Portfolio details (branch dev)
+
+- **The screen** (`screens/PortfolioForm.tsx`): loads `GET /api/my-portfolio`. Each change is written to this device at once (`keepDraft` in `api.ts`) and sent with `PUT /api/my-portfolio` after 1.5 seconds. If the network drops, it tries again. Signing out removes the device copy.
+- **Draft and published:** the draft is private. `POST /api/my-portfolio/publish` copies it, with today's approved projects, finished skills and certificate, into `published`. Only that copy is public.
+- **Who can see it:** `shown_portfolio()` in `main.py` is the one place for `/p/name` and `/portfolio/ID`. Private or taken down means 404. A portfolio that was never published from the form shows what it showed before.
+- **Link names:** `portfolio_slugs` keeps every name a learner had, so old links work and nobody else can take them.
+- **Pictures:** the backend checks them, redraws them with Pillow (no location data), and stores them in the private `portfolio` bucket under the learner's id. Pages get links that last one hour. Removed or replaced pictures are deleted once neither draft nor published uses them.
+- **The tables** (`migrations/007_portfolio.sql`): you run this by hand. Row level security is on with no policy.

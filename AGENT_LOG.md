@@ -1486,3 +1486,13 @@ Lesson unlocking: the server enforces the order correctly.
 - AI ideas that add a number, a new name or a missing keyword are dropped. This cannot catch every invented claim, so the screen asks the learner to check each one.
 - No database, library or setting change.
 - 142 tests pass, lint and build pass (same 500 kB warning as before). Not tried with the real Groq or in a browser.
+
+## Portfolio details form: plan (31 Dec 2026, asked for by Faridat)
+- Showed the database and storage plan. Waiting for approval. No code, database or SQL change.
+
+## Portfolio details form: built (31 Dec 2026, approved by Faridat)
+- New screen /portfolio/edit: all fields, CV reuse (never phone, email or WhatsApp), add/edit/remove, progress bar, draft kept on the device, Publish and Make it private.
+- New: /p/name links (old names keep working), admin take down and put back, private "portfolio" bucket, Pillow 13.0.0.
+- The public page design is unchanged; the new details are saved and published but not shown yet.
+- Database: 007_portfolio.sql (two tables, row level security, no policies, private bucket). NOT run: Faridat runs it by hand.
+- 147 tests pass, lint and build pass (same 500 kB warning as before). Not tried in a browser or with real Supabase Storage.

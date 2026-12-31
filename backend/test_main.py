@@ -1,3 +1,4 @@
+import io
 import os
 import tempfile
 from pathlib import Path
@@ -12,6 +13,7 @@ os.environ["SUPABASE_URL"] = "https://example.supabase.co"
 
 from datetime import date, timedelta  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
+from PIL import Image  # noqa: E402
 from sqlalchemy import inspect, text  # noqa: E402
 
 from database import Chapter, ChapterProgress, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, SessionLocal, Track, TrackInterest, clear_static, create_tables, engine, get_db, tables_to_make  # noqa: E402
@@ -2862,3 +2864,172 @@ def test_cv_review_limit_and_ai_problems(monkeypatch):
     monkeypatch.setattr(ai.settings, "groq_api_key", "")
     assert client.post("/api/cv/review", json=review_body()).json()["ai_problem"] == "The AI review isn't available right now."
     logout()
+
+
+# ---------- Portfolio details ----------
+
+
+# A pretend Supabase Storage (files live in a dictionary), so the picture tests need no internet
+def fake_storage(monkeypatch):
+    files: dict = {}
+
+    class Answer:
+        def __init__(self, data=None):
+            self.data = data
+
+        def json(self):
+            return self.data
+
+        def raise_for_status(self):
+            pass
+
+    def request(method, url, headers, timeout, json=None, content=None):
+        assert headers["Authorization"] == "Bearer service-key"
+        path = url.split("/storage/v1/")[1]
+        if path == "object/sign/portfolio":
+            return Answer([{"path": p, "signedURL": f"/object/sign/portfolio/{p}?token=t"} for p in json["paths"]])
+        if path == "object/list/portfolio":
+            mine = json["prefix"] + "/"
+            return Answer([{"name": p[len(mine):], "created_at": "2020-01-01T00:00:00Z" if p.endswith("old.jpg") else "2999-01-01T00:00:00Z"} for p in files if p.startswith(mine)])
+        if method == "DELETE":
+            for name in json["prefixes"]:
+                files.pop(name, None)
+            return Answer()
+        files[path.removeprefix("object/portfolio/")] = content
+        return Answer()
+
+    monkeypatch.setattr(main.settings, "supabase_service_role_key", "service-key")
+    monkeypatch.setattr(main.httpx, "request", request)
+    return files
+
+
+# A small JPEG that carries a camera name and a GPS block, like a phone photo
+def photo_with_location():
+    picture = Image.new("RGB", (40, 30), "red")
+    exif = Image.Exif()
+    exif[0x010F] = "SecretCamera"
+    exif[0x8825] = {1: "N", 2: (9.0, 4.0, 0.0)}
+    out = io.BytesIO()
+    picture.save(out, "JPEG", exif=exif)
+    return out.getvalue()
+
+
+# Uploads one picture as the signed-in learner
+def upload(client, data=None):
+    return client.post("/api/my-portfolio/images", content=photo_with_location() if data is None else data, headers={"Content-Type": "image/jpeg"})
+
+
+# The first draft reuses the CV but never copies the phone or email; blank is fine; links are web links only
+def test_portfolio_form_draft():
+    client = login_as("pf-draft")
+    client.put("/api/cv", json={**sample_cv("Draft Person"), "contact": {"name": "Draft Person", "phone": "0800", "email": "d@example.com", "location": "Kano"},
+                                "projects": [{"title": "Shop", "details": "Counted", "link": "example.com/shop"}]})
+    page = client.get("/api/my-portfolio").json()
+    draft = page["draft"]
+    assert draft["name"] == "Draft Person" and draft["city"] == "Kano" and draft["projects"][0]["method"] == "Counted"
+    assert draft["phone"] == draft["email"] == draft["whatsapp"] == ""
+    assert page["cv_contact"] == {"phone": "0800", "email": "d@example.com"} and page["public"] is False and page["published"] is False
+    assert client.put("/api/my-portfolio", json={}).status_code == 200
+    saved = client.put("/api/my-portfolio", json={"github": "github.com/amina", "projects": [{"title": "Mine", "reviewed": True, "live_link": "http://example.com"}]}).json()["draft"]
+    assert saved["github"] == "https://github.com/amina" and saved["projects"][0]["live_link"] == "https://example.com" and "reviewed" not in saved["projects"][0]
+    assert client.put("/api/my-portfolio", json={"links": [{"address": "javascript:alert(1)"}]}).status_code == 400
+    assert client.put("/api/my-portfolio", json={"projects": [{"code_link": "ftp://example.com"}]}).status_code == 400
+    logout()
+    anyone = TestClient(app)
+    assert anyone.get("/api/my-portfolio").status_code == 401 and anyone.put("/api/my-portfolio", json={}).status_code == 401 and upload(anyone).status_code == 401
+
+
+# Nothing is public before Publish; later edits stay private; private and taken-down portfolios are hidden on every link
+def test_portfolio_publish_private_and_takedown():
+    client = login_as("pf-pub")
+    client.put("/api/me", json={"full_name": "Adébáyọ̀ Ọlá"})
+    client.put("/api/my-portfolio", json={"headline": "First words", "name": "Adébáyọ̀ Ọlá"})
+    anyone = TestClient(app)
+    assert anyone.get("/api/portfolio/pf-pub").status_code == 404 and anyone.get("/api/p/adebayo-ola").status_code == 404
+    assert client.post("/api/my-portfolio/publish").json()["published"] is True
+    client.put("/api/my-portfolio", json={"headline": "Secret new words"})
+    for link in ("/api/portfolio/pf-pub", "/api/p/adebayo-ola"):
+        assert anyone.get(link).json()["details"]["headline"] == "First words"
+
+    assert client.put("/api/my-portfolio/slug", json={"slug": "Ola Data!"}).status_code == 400
+    assert client.put("/api/my-portfolio/slug", json={"slug": "ola-data"}).json()["slug"] == "ola-data"
+    assert anyone.get("/api/p/adebayo-ola").status_code == anyone.get("/api/p/ola-data").status_code == 200
+    other = login_as("pf-other")
+    other.put("/api/me", json={"full_name": "Adebayo Ola"})
+    other.put("/api/my-portfolio", json={})
+    assert other.get("/api/my-portfolio").json()["slug"] == "adebayo-ola-2"
+    assert other.put("/api/my-portfolio/slug", json={"slug": "adebayo-ola"}).status_code == 409
+    assert other.put("/api/admin/learners/pf-pub/portfolio", json={"taken_down": True, "reason": "no"}).status_code == 403
+
+    links = ("/api/portfolio/pf-pub", "/api/p/adebayo-ola", "/api/p/ola-data")
+    login_as("pf-pub").put("/api/me", json={"portfolio_public": False})
+    assert [anyone.get(link).status_code for link in links] == [404, 404, 404]
+    login_as("pf-pub").put("/api/me", json={"portfolio_public": True})
+
+    admin = login_as("pf-boss", admin=True)
+    assert admin.put("/api/admin/learners/pf-pub/portfolio", json={"taken_down": True}).status_code == 400
+    assert admin.put("/api/admin/learners/pf-pub/portfolio", json={"taken_down": True, "reason": "Not your work"}).status_code == 200
+    assert admin.get("/api/admin/learners/pf-pub").json()["taken_down"] is True
+    client = login_as("pf-pub")
+    assert client.post("/api/my-portfolio/publish").status_code == 403
+    client.put("/api/me", json={"portfolio_public": True})
+    assert [anyone.get(link).status_code for link in links] == [404, 404, 404]
+    assert client.get("/api/my-portfolio").json()["takedown_reason"] == "Not your work"
+    login_as("pf-boss", admin=True).put("/api/admin/learners/pf-pub/portfolio", json={"taken_down": False})
+    assert [anyone.get(link).status_code for link in links] == [200, 200, 200]
+    logout()
+
+
+# Approved projects fill in by themselves and are the only ones marked as reviewed
+def test_portfolio_approved_projects():
+    finish_everything("pf-done")
+    client = login_as("pf-done")
+    client.put("/api/me/track", json={"track_id": "machine-learning"})
+    page = client.get("/api/my-portfolio").json()
+    assert page["auto"]["projects"] and all(p["reviewed"] and p["id"] for p in page["auto"]["projects"]) and page["auto"]["skills"]
+    client.post("/api/my-portfolio/publish")
+    shown = TestClient(app).get(f"/api/p/{page['slug']}").json()
+    assert [p["title"] for p in shown["projects"]] == [p["title"] for p in page["auto"]["projects"]]
+    logout()
+
+
+# Pictures: real images only, size checked, location removed, own folder only, and removed or replaced ones are deleted
+def test_portfolio_pictures(monkeypatch):
+    files = fake_storage(monkeypatch)
+    client = login_as("pf-pic")
+    assert upload(client, b"not a picture").status_code == 400
+    assert upload(client, b"x" * (2 * 1024 * 1024 + 1)).status_code == 413
+    assert files == {}
+    first = upload(client).json()
+    assert first["path"].startswith("pf-pic/") and first["url"].startswith("https://example.supabase.co/storage/v1/object/sign/")
+    stored = files[first["path"]]
+    assert b"SecretCamera" not in stored and not Image.open(io.BytesIO(stored)).getexif()
+
+    assert login_as("pf-thief").put("/api/my-portfolio", json={"photo": first["path"]}).status_code == 400
+    assert login_as("pf-thief").put("/api/my-portfolio", json={"projects": [{"screenshot": "pf-thief/../" + first["path"]}]}).status_code == 400
+
+    client = login_as("pf-pic")
+    client.put("/api/my-portfolio", json={"projects": [{"title": "A", "screenshot": first["path"]}]})
+    client.post("/api/my-portfolio/publish")
+    second = upload(client).json()["path"]
+    client.put("/api/my-portfolio", json={"projects": [{"title": "A", "screenshot": second}]})
+    assert first["path"] in files  # the published portfolio still shows it
+    client.post("/api/my-portfolio/publish")
+    assert first["path"] not in files and second in files  # replaced
+    client.put("/api/my-portfolio", json={"projects": []})
+    client.post("/api/my-portfolio/publish")
+    assert second not in files  # removed
+
+    files["pf-pic/old.jpg"] = b"never saved"
+    upload(client)
+    assert "pf-pic/old.jpg" not in files
+    logout()
+
+
+# The backend never makes the portfolio tables on the real database (their SQL file does, with row level security)
+def test_portfolio_tables_are_made_by_hand_and_locked():
+    assert not {"portfolios", "portfolio_slugs"} & {table.name for table in tables_to_make("postgresql")}
+    sql = (Path(__file__).parent / "migrations" / "007_portfolio.sql").read_text()
+    for table in ("portfolios", "portfolio_slugs"):
+        assert f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY;" in sql
+    assert "CREATE POLICY" not in sql.upper() and "'portfolio', 'portfolio', false" in sql

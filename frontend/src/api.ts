@@ -350,6 +350,8 @@ export function signedOutForSafety() {
 export async function signOut() {
   clearCache()
   localStorage.removeItem('lastUser')
+  // Portfolio drafts can hold a phone number and email, so they do not stay on a shared device
+  Object.keys(localStorage).filter((key) => key.startsWith(DRAFT_KEY)).forEach((key) => localStorage.removeItem(key))
   // If Supabase cannot be reached (no internet), still sign out on this device
   const session = readSession()
   if (session) await authCall('POST', '/logout', undefined, session.access_token).catch(() => undefined)
@@ -488,6 +490,31 @@ export async function send(method: string, path: string, body?: unknown) {
   changes += 1
   refreshQuietly()
   return result
+}
+
+// ---------- Portfolio details (PortfolioForm.tsx) ----------
+
+// Saves the draft. It changes nothing public, so the other screens are not refreshed (that would use the learner's data on every pause in typing).
+export const savePortfolioDraft = (draft: Row): Promise<Row> => call('PUT', '/api/my-portfolio', draft)
+
+// Uploads one picture (already made small). Gives back where it is stored and a link that shows it for an hour.
+export const uploadPortfolioPicture = (picture: Blob): Promise<Row> => call('POST', '/api/my-portfolio/images', new File([picture], 'picture.jpg', { type: 'image/jpeg' }))
+
+// The form is also kept on this device, so a dropped network or a closed tab loses nothing
+const DRAFT_KEY = 'portfolioDraft:'
+export function readDraft(user: string): Row | null {
+  try {
+    return JSON.parse(localStorage.getItem(DRAFT_KEY + user) ?? 'null')
+  } catch {
+    return null
+  }
+}
+export function keepDraft(user: string, kept: Row) {
+  try {
+    localStorage.setItem(DRAFT_KEY + user, JSON.stringify(kept))
+  } catch {
+    // The device storage is full: the server copy is still saved
+  }
 }
 
 // Checks the CV as it is now (with an optional job advert). It saves nothing, so it does not count as a change.

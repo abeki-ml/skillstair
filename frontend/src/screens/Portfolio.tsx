@@ -3,16 +3,18 @@ import { Link, useParams } from 'react-router-dom'
 import { hot, send, useGet, type Row } from '../api'
 import { Avatar, LoadError, Logo } from './Welcome'
 
-// Portfolio. /portfolio is mine (with the public switch). /portfolio/ID is the public page.
+// Portfolio. /portfolio is mine (with the public switch). /p/their-name (and the older /portfolio/ID) is the public page.
+// The details a learner types are edited in PortfolioForm.tsx (/portfolio/edit).
 export default function Portfolio() {
-  const { id } = useParams()
-  const { data: page, error, reload } = useGet(id ? `/api/portfolio/${id}` : '/api/portfolio')
+  const { id, slug } = useParams()
+  const shared = Boolean(id || slug) // somebody else's view
+  const { data: page, error, reload } = useGet(slug ? `/api/p/${slug}` : id ? `/api/portfolio/${id}` : '/api/portfolio')
   const [problem, setProblem] = useState('')
   const [copied, setCopied] = useState(false)
 
   if (error) return <div className="page-narrow p-5"><LoadError text={error} retry={reload} /><Link to="/" className="link">Go to Skillstair</Link></div>
   if (!page) return <div className="flex flex-col gap-3 m-5" role="status" aria-label="Getting things ready..."><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-40 rounded-3xl skeleton" /><div className="h-24 rounded-2xl skeleton" /></div>
-  const link = `${window.location.origin}/portfolio/${page.id}`
+  const link = `${window.location.origin}${page.slug ? `/p/${page.slug}` : `/portfolio/${page.id}`}`
 
   // Turns the public link on or off
   async function toggle() {
@@ -40,8 +42,8 @@ export default function Portfolio() {
   const section = 'flex flex-col gap-3 border-t border-line pt-5'
 
   return (
-    <div className={`mx-auto flex w-full max-w-3xl flex-col gap-6 print:max-w-none print:gap-4 ${id ? 'p-5 lg:py-10' : ''}`}>
-      {id && <Link to="/" aria-label="Skillstair home" className="flex min-h-11 w-fit items-center print:hidden"><Logo /></Link>}
+    <div className={`mx-auto flex w-full max-w-3xl flex-col gap-6 print:max-w-none print:gap-4 ${shared ? 'p-5 lg:py-10' : ''}`}>
+      {shared && <Link to="/" aria-label="Skillstair home" className="flex min-h-11 w-fit items-center print:hidden"><Logo /></Link>}
 
       {/* This part is also what "Save portfolio as PDF" prints. The CV is its own page (CV.tsx). */}
       <article className="card flex flex-col gap-5 lg:p-10 print:border-0 print:p-0">
@@ -56,7 +58,7 @@ export default function Portfolio() {
           <p>Skillstair certificate <Link to={`/verify/${page.certificate_id}`} className="font-semibold text-link underline">{page.certificate_id}</Link></p>
         )}
         {empty ? (
-          <p className={`${section} text-muted`}>{id ? 'No finished work to show yet.' : 'Finish a module and your first skill shows up here. Reviewed projects show up too.'}</p>
+          <p className={`${section} text-muted`}>{shared ? 'No finished work to show yet.' : 'Finish a module and your first skill shows up here. Reviewed projects show up too.'}</p>
         ) : (
           <>
             {page.skills.length > 0 && (
@@ -87,13 +89,15 @@ export default function Portfolio() {
       </article>
 
       <div className="flex flex-col gap-3 sm:flex-row print:hidden">
-        {!id && <Link to="/cv" {...hot('/cv')} className="btn-main sm:w-auto sm:px-8">Build your CV</Link>}
-        <button type="button" onClick={() => window.print()} className={`${id ? 'btn-main' : 'btn-outline'} sm:w-auto sm:px-8`}>Save portfolio as PDF</button>
-        {!id && empty && <Link to="/learn" className="btn-outline sm:w-auto sm:px-8">Continue learning</Link>}
+        {!shared && <Link to="/cv" {...hot('/cv')} className="btn-main sm:w-auto sm:px-8">Build your CV</Link>}
+        {!shared && <Link to="/portfolio/edit" {...hot('/portfolio/edit')} className="btn-outline sm:w-auto sm:px-8">Edit details</Link>}
+        <button type="button" onClick={() => window.print()} className={`${shared ? 'btn-main' : 'btn-outline'} sm:w-auto sm:px-8`}>Save portfolio as PDF</button>
+        {!shared && empty && <Link to="/learn" className="btn-outline sm:w-auto sm:px-8">Continue learning</Link>}
       </div>
 
-      {!id && (
+      {!shared && (
         <section className="flex flex-col gap-3 border-t border-line pt-5 print:hidden" aria-label="Public link">
+          {page.taken_down && <p role="alert" className="text-sm font-semibold text-danger-text">An admin took your portfolio down, so nobody can see it. Open "Edit details" to read why.</p>}
           <div>
             <h2 className="h3">{page.public ? 'Your portfolio is public' : 'Your portfolio is private'}</h2>
             <p className="text-muted [overflow-wrap:anywhere]">{page.public ? `Anyone with this link can see it: ${link}` : 'Only you can see it. Turn on the public link to share it with employers.'}</p>
@@ -105,7 +109,7 @@ export default function Portfolio() {
           </div>
         </section>
       )}
-      {id && <p className="text-center text-sm text-muted print:hidden">Made with Skillstair. <Link to="/signup" className="font-semibold text-link underline">Start learning free</Link></p>}
+      {shared && <p className="text-center text-sm text-muted print:hidden">Made with Skillstair. <Link to="/signup" className="font-semibold text-link underline">Start learning free</Link></p>}
     </div>
   )
 }

@@ -1,9 +1,11 @@
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
+import io
 import re
 import secrets
 import time
-from datetime import date, datetime, timedelta
+import unicodedata
+from datetime import date, datetime, timedelta, timezone
 from math import ceil
 from typing import Annotated, Literal
 
@@ -11,15 +13,17 @@ import ai
 import httpx
 import jwt
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import StreamingResponse
+from PIL import Image, ImageOps
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, or_, text
 from sqlalchemy.exc import IntegrityError, ProgrammingError
 from sqlalchemy.orm import Session
 
-from database import ENV_FILE, AdminActivity, AiLimitHit, Announcement, AnnouncementDismissal, Certificate, Chapter, ChapterProgress, ChatMessage, Cv, Opportunity, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, SavedOpportunity, SessionLocal, Track, TrackInterest, clear_static, create_tables, get_db, now, settings, static
+from database import ENV_FILE, AdminActivity, AiLimitHit, Announcement, AnnouncementDismissal, Certificate, Chapter, ChapterProgress, ChatMessage, Cv, Opportunity, Portfolio, PortfolioSlug, Profile, Project, ProjectProgress, QuizAttempt, QuizQuestion, SavedOpportunity, SessionLocal, Track, TrackInterest, clear_static, create_tables, get_db, now, settings, static
 
 
 # Runs once when the server starts: make sure the tables exist, and say in the log whether the settings file and the AI are ready
@@ -1458,15 +1462,6 @@ def my_portfolio(user: Profile = Depends(current_user), db: Session = Depends(ge
     return portfolio_of(db, user)
 
 
-# A public portfolio. If it is private, nobody can see that it exists.
-@app.get("/api/portfolio/{user_id}")
-def public_portfolio(user_id: str, db: Session = Depends(get_db)):
-    user = db.get(Profile, user_id)
-    if not user or not user.portfolio_public:
-        raise HTTPException(404, "This portfolio is private, or it isn't here.")
-    return portfolio_of(db, user)
-
-
 # ---------- My CV (the builder) ----------
 # Private: there is no user id in the address or the body. Both routes use only the id from the login, so nobody can ask for another person's CV.
 # The backend never writes into a CV: the screen fills in the name, certificate and approved projects, and it is saved only when the learner saves.
@@ -1591,16 +1586,21 @@ def with_https(address: str):
     return "https://" + bare if bare != address or WEB_ADDRESS.fullmatch(address) else address
 
 
+# Adds "https://" where it is missing and refuses anything that is not a web link. "boxes" are (entry, name of its link box).
+def clean_links(boxes: list):
+    for item, field in boxes:
+        address = with_https(getattr(item, field))
+        if address and (not address.startswith("https://") or len(address) > 300):
+            raise HTTPException(400, f"That doesn't look like a web link (check \"{address[:60]}\").")
+        setattr(item, field, address)
+
+
 # Saves my whole CV (adding, editing, deleting and reordering all end here)
 @app.put("/api/cv")
 def save_cv(body: CvIn, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     # Links are clickable on the CV, so only real https:// addresses are kept (never "javascript:" or the like)
     boxes = [(item, "link") for item in [*body.projects, *body.certificates]] + [(link, "address") for link in body.links]
-    for item, field in boxes + [(body.contact, name) for name in ("linkedin", "github", "portfolio")]:
-        address = with_https(getattr(item, field))
-        if address and (not address.startswith("https://") or len(address) > 300):
-            raise HTTPException(400, f"That doesn't look like a web link (check \"{address[:60]}\").")
-        setattr(item, field, address)
+    clean_links(boxes + [(body.contact, name) for name in ("linkedin", "github", "portfolio")])
     row = cv_row(db, user)
     if not row:
         row = Cv(user_id=user.id)
@@ -1608,6 +1608,387 @@ def save_cv(body: CvIn, user: Profile = Depends(current_user), db: Session = Dep
     row.content, row.updated_at = body.model_dump(), now()
     db.commit()
     return row.content
+
+
+# ---------- Portfolio details (the form) ----------
+# The learner types a DRAFT. "Publish" copies it (with their approved Skillstair work) into "published", and only that copy is public.
+# Every private route uses the id from the login, so nobody can reach another learner's portfolio or pictures.
+
+PORTFOLIO_BUCKET = "portfolio"  # a PRIVATE Supabase Storage bucket: only this backend reads and writes it
+PORTFOLIO_NOT_SET_UP = "The portfolio form isn't set up yet. Please try again later."
+MAX_PICTURE_BYTES = 2 * 1024 * 1024
+MAX_PICTURES = 40  # files one learner may keep
+MAX_SLUGS = 10  # link names one learner may use up, so nobody can collect names
+PICTURE_FAILED = "We couldn't upload that picture. Try again?"
+
+
+class PortfolioProject(CvPart):
+    title: str = Field("", max_length=120)
+    problem: str = Field("", max_length=600)
+    data: str = Field("", max_length=600)
+    method: str = Field("", max_length=600)
+    result: str = Field("", max_length=600)
+    tools: str = Field("", max_length=200)
+    screenshot: str = Field("", max_length=200)  # a file in the learner's own folder of the bucket ("" = none)
+    code_link: str = Field("", max_length=300)
+    live_link: str = Field("", max_length=300)
+
+
+# The whole form. Every box can be left blank.
+class PortfolioIn(CvPart):
+    photo: str = Field("", max_length=200)  # "" = use the profile photo
+    name: str = Field("", max_length=80)
+    headline: str = Field("", max_length=120)
+    story: str = Field("", max_length=1000)
+    city: str = Field("", max_length=100)
+    role_wanted: str = Field("", max_length=120)
+    remote: bool = False
+    onsite: bool = False
+    internship: bool = False
+    phone: str = Field("", max_length=40)  # phone, email and whatsapp are only ever filled by the learner
+    email: str = Field("", max_length=120)
+    whatsapp: str = Field("", max_length=40)
+    linkedin: str = Field("", max_length=300)
+    github: str = Field("", max_length=300)
+    links: list[CvLink] = Field(default_factory=list, max_length=20)
+    projects: list[PortfolioProject] = Field(default_factory=list, max_length=20)  # the learner's own projects, never "reviewed"
+    approved: dict[Annotated[str, Field(max_length=12)], PortfolioProject] = Field(default_factory=dict, max_length=20)  # extra words for approved projects, by project id
+    skills: list[CvSkill] = Field(default_factory=list, max_length=40)
+    experience: list[CvExperience] = Field(default_factory=list, max_length=20)
+    volunteering: list[CvExperience] = Field(default_factory=list, max_length=20)
+    education: list[CvEducation] = Field(default_factory=list, max_length=20)
+    certificates: list[CvCertificate] = Field(default_factory=list, max_length=20)
+    awards: list[CvAward] = Field(default_factory=list, max_length=20)
+    languages: list[CvLanguage] = Field(default_factory=list, max_length=20)
+
+
+class SlugIn(BaseModel):
+    slug: str = Field(max_length=60)
+
+
+class TakeDownIn(BaseModel):
+    taken_down: bool
+    reason: str = Field("", max_length=300)
+
+
+# The portfolio row of one learner, or nothing. "needed" = the form asks, so say kindly when the tables have not been made yet.
+def portfolio_row(db: Session, user_id: str, needed: bool = True):
+    try:
+        return db.get(Portfolio, user_id)
+    except ProgrammingError:
+        db.rollback()
+        if needed:
+            raise HTTPException(503, PORTFOLIO_NOT_SET_UP)
+        return None
+
+
+# A link name from a person's name: "Adébáyọ̀ Ọlá" becomes "adebayo-ola"
+def slug_of(name: str):
+    plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", "-", plain).strip("-")[:36].strip("-") or "learner"
+
+
+# A link name nobody has used: the name itself, else name-2, name-3 ...
+def free_slug(db: Session, name: str):
+    base = slug_of(name)
+    slug, number = base, 1
+    while db.get(PortfolioSlug, slug):
+        number += 1
+        slug = f"{base}-{number}"
+    return slug
+
+
+# The learner's row, made on the first save or upload (with its link name)
+def my_row(db: Session, user: Profile):
+    row = portfolio_row(db, user.id)
+    if row:
+        return row
+    slug = free_slug(db, user.full_name)
+    row = Portfolio(user_id=user.id, slug=slug, draft=first_draft(db, user))
+    db.add_all([row, PortfolioSlug(slug=slug, user_id=user.id)])
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Please try that again.")
+    return row
+
+
+# The first draft, filled from the saved CV so nothing is typed twice. Phone and email are NOT copied (WhatsApp is not in the CV).
+def first_draft(db: Session, user: Profile):
+    try:
+        saved = db.get(Cv, user.id)
+    except ProgrammingError:
+        db.rollback()
+        saved = None
+    cv = CvIn.model_validate(saved.content if saved else {})
+    contact = cv.contact
+    approved = {p["title"].lower() for p in portfolio_of(db, user)["projects"]}
+    links = [link.model_dump() for link in cv.links]
+    if contact.portfolio:
+        links.append({"label": "Website", "address": contact.portfolio})
+    return PortfolioIn.model_validate({
+        "name": contact.name or user.full_name[:80], "story": cv.summary, "city": contact.location, "linkedin": contact.linkedin, "github": contact.github,
+        "links": links[:20],
+        "projects": [{"title": p.title, "method": p.details, "result": p.result, "tools": p.tools, "code_link": p.link} for p in cv.projects if p.title.lower() not in approved],
+        "skills": [i.model_dump() for i in cv.skills], "experience": [i.model_dump() for i in cv.experience], "education": [i.model_dump() for i in cv.education],
+        # The Skillstair certificate is added by itself, so a copy of it in the CV is not repeated
+        "certificates": [i.model_dump() for i in cv.certificates if i.issuer.lower() != "skillstair"],
+        "awards": [i.model_dump() for i in cv.awards], "languages": [i.model_dump() for i in cv.languages],
+    }).model_dump()
+
+
+# ---- Pictures ----
+
+
+# Calls Supabase Storage with the secret service key (only the backend has it)
+def storage_request(method: str, path: str, **parts):
+    key = settings.supabase_service_role_key
+    if not key:
+        raise HTTPException(503, "Picture upload isn't ready yet. Please try again later.")
+    headers = {"apikey": key, "Authorization": f"Bearer {key}", **parts.pop("headers", {})}
+    response = httpx.request(method, f"{settings.supabase_url.rstrip('/')}/storage/v1/{path}", headers=headers, timeout=30, **parts)
+    response.raise_for_status()
+    return response
+
+
+# Links that open private pictures for one hour. A problem gives no links (the page still loads, without pictures).
+def signed_urls(paths: list):
+    if not paths:
+        return {}
+    try:
+        answer = storage_request("POST", f"object/sign/{PORTFOLIO_BUCKET}", json={"expiresIn": 3600, "paths": paths}).json()
+    except (HTTPException, httpx.HTTPError, ValueError):
+        return {}
+    base = f"{settings.supabase_url.rstrip('/')}/storage/v1"
+    return {item["path"]: base + item["signedURL"] for item in answer if item.get("signedURL")}
+
+
+# Every picture a draft or a published copy uses
+def pictures_in(content: dict | None):
+    content = content or {}
+    content = content.get("details", content)
+    entries = [*content.get("projects", []), *content.get("approved", {}).values()]
+    return {path for path in [content.get("photo"), *[entry.get("screenshot") for entry in entries]] if path}
+
+
+# Deletes files from the bucket. A failure is not the learner's problem: the next upload or publish sweeps them up.
+def delete_pictures(paths):
+    if not paths:
+        return
+    try:
+        storage_request("DELETE", f"object/{PORTFOLIO_BUCKET}", json={"prefixes": sorted(paths)})
+    except (HTTPException, httpx.HTTPError):
+        print("Portfolio: some old pictures could not be deleted yet.")
+
+
+# Deletes uploads that were never saved (older than an hour, used by neither draft nor published). Says how many files are left.
+def sweep_pictures(user_id: str, used: set):
+    try:
+        files = storage_request("POST", f"object/list/{PORTFOLIO_BUCKET}", json={"prefix": user_id, "limit": 200}).json()
+    except (HTTPException, httpx.HTTPError, ValueError):
+        return 0
+    old = datetime.now(timezone.utc) - timedelta(hours=1)
+    unused = {f"{user_id}/{f['name']}" for f in files if f"{user_id}/{f['name']}" not in used
+              and f.get("created_at") and datetime.fromisoformat(f["created_at"].replace("Z", "+00:00")) < old}
+    delete_pictures(unused)
+    return len(files) - len(unused)
+
+
+# Checks that the bytes really are a JPG, PNG or WebP, and makes a NEW picture from the dots only, so location and camera data are gone
+def clean_picture(data: bytes):
+    try:
+        with Image.open(io.BytesIO(data), formats=["JPEG", "PNG", "WEBP"]) as original:
+            if original.width * original.height > 25_000_000:
+                raise ValueError("too many dots")
+            turned = ImageOps.exif_transpose(original)
+            turned.thumbnail((1600, 1600))
+            see_through = turned.convert("RGBA")
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+        raise HTTPException(400, "Choose a JPG, PNG or WebP picture.")
+    clean = Image.new("RGB", see_through.size, "white")
+    clean.paste(see_through, mask=see_through.getchannel("A"))
+    out = io.BytesIO()
+    clean.save(out, "JPEG", quality=85)
+    return out.getvalue()
+
+
+# Cleans a picture and puts it in the learner's own folder
+def store_picture(db: Session, user: Profile, data: bytes):
+    row = my_row(db, user)
+    picture = clean_picture(data)
+    if sweep_pictures(user.id, pictures_in(row.draft) | pictures_in(row.published)) >= MAX_PICTURES:
+        raise HTTPException(400, "You have too many pictures. Publish your portfolio or try again in an hour.")
+    path = f"{user.id}/{secrets.token_hex(16)}.jpg"
+    try:
+        storage_request("POST", f"object/{PORTFOLIO_BUCKET}/{path}", headers={"Content-Type": "image/jpeg"}, content=picture)
+    except httpx.HTTPError:
+        raise HTTPException(503, PICTURE_FAILED)
+    return {"path": path, "url": signed_urls([path]).get(path, "")}
+
+
+# Upload one picture (the file itself is the request body). It stops reading as soon as it is too big.
+@app.post("/api/my-portfolio/images")
+async def upload_picture(request: Request, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    data = bytearray()
+    async for piece in request.stream():
+        data.extend(piece)
+        if len(data) > MAX_PICTURE_BYTES:
+            raise HTTPException(413, "That picture is too big. Choose one under 2 MB.")
+    return await run_in_threadpool(store_picture, db, user, bytes(data))
+
+
+# ---- Draft, link name, publish ----
+
+
+# Everything the form needs
+def my_portfolio_json(db: Session, user: Profile):
+    row = portfolio_row(db, user.id)
+    draft = PortfolioIn.model_validate(row.draft if row else first_draft(db, user)).model_dump()
+    auto = portfolio_of(db, user)
+    chosen = db.query(Project).filter_by(track_id=user.track_id).all()
+    ids = {p.title: str(p.id) for p in chosen}
+    saved = cv_contact(db, user)
+    return {"draft": draft, "images": signed_urls(sorted(pictures_in(draft))), "avatar_url": user.avatar_url,
+            "auto": {"skills": auto["skills"], "certificate_id": auto["certificate_id"], "track": auto["track"],
+                     "projects": [{**p, "id": ids[p["title"]], "reviewed": True} for p in auto["projects"]]},
+            "cv_contact": saved, "slug": row.slug if row else free_slug(db, user.full_name), "public": user.portfolio_public,
+            "published": bool(row and row.published), "changed": bool(row and row.published and row.published["details"] != draft),
+            "taken_down": bool(row and row.taken_down), "takedown_reason": row.takedown_reason if row else ""}
+
+
+# The phone and email of the saved CV, offered as "Copy from my CV" buttons
+def cv_contact(db: Session, user: Profile):
+    try:
+        saved = db.get(Cv, user.id)
+    except ProgrammingError:
+        db.rollback()
+        saved = None
+    contact = (saved.content if saved else {}).get("contact", {})
+    return {"phone": contact.get("phone", ""), "email": contact.get("email", "")}
+
+
+@app.get("/api/my-portfolio")
+def get_my_portfolio(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    return my_portfolio_json(db, user)
+
+
+# Saves the draft. Nothing public changes. Pictures that are no longer used anywhere are deleted.
+@app.put("/api/my-portfolio")
+def save_my_portfolio(body: PortfolioIn, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    entries = [*body.projects, *body.approved.values()]
+    clean_links([(entry, name) for entry in entries for name in ("code_link", "live_link")] + [(link, "address") for link in body.links]
+                + [(entry, "link") for entry in body.certificates] + [(body, "linkedin"), (body, "github")])
+    # A picture must be a file this learner uploaded, in their own folder
+    own = re.compile(re.escape(user.id) + r"/[0-9a-f]{32}\.jpg")
+    if not all(own.fullmatch(path) for path in pictures_in(body.model_dump())):
+        raise HTTPException(400, "We can't use that picture. Please upload it again.")
+    row = my_row(db, user)
+    before = pictures_in(row.draft)
+    row.draft, row.updated_at = body.model_dump(), now()
+    db.commit()
+    delete_pictures(before - pictures_in(row.draft) - pictures_in(row.published))
+    return {"draft": row.draft}
+
+
+# Change my link name. The old ones keep working.
+@app.put("/api/my-portfolio/slug")
+def change_slug(body: SlugIn, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    slug = body.slug.strip().lower()
+    if not 3 <= len(slug) <= 40 or not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", slug):
+        raise HTTPException(400, "Use 3 to 40 small letters and numbers, with - between words.")
+    row = my_row(db, user)
+    taken = db.get(PortfolioSlug, slug)
+    if taken and taken.user_id != user.id:
+        raise HTTPException(409, "Someone already has that link. Try another one.")
+    if not taken:
+        if db.query(PortfolioSlug).filter_by(user_id=user.id).count() >= MAX_SLUGS:
+            raise HTTPException(400, "You've changed your link too many times. Pick one you used before.")
+        db.add(PortfolioSlug(slug=slug, user_id=user.id))
+    row.slug = slug
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Someone already has that link. Try another one.")
+    return {"slug": slug}
+
+
+# Publish: copy the draft and today's approved work, and make the portfolio public
+@app.post("/api/my-portfolio/publish")
+def publish_portfolio(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    if test_mode_of(user):
+        raise HTTPException(400, "Turn Test mode off before you publish.")
+    row = my_row(db, user)
+    if row.taken_down:
+        raise HTTPException(403, "An admin took this portfolio down, so it can't be published.")
+    auto = portfolio_of(db, user)
+    before = pictures_in(row.published)
+    row.published = {"details": PortfolioIn.model_validate(row.draft).model_dump(), "track": auto["track"], "skills": auto["skills"],
+                     "projects": auto["projects"], "certificate_id": auto["certificate_id"]}
+    row.published_at = now()
+    user.portfolio_public = True
+    db.commit()
+    delete_pictures(before - pictures_in(row.draft) - pictures_in(row.published))
+    return my_portfolio_json(db, user)
+
+
+# ---- What everyone sees ----
+
+
+# One public portfolio, for every kind of link. Private and taken-down ones look like they do not exist.
+def shown_portfolio(db: Session, owner: Profile | None, row: Portfolio | None):
+    if not owner or not owner.portfolio_public or (row and row.taken_down):
+        raise HTTPException(404, "This portfolio is private, or it isn't here.")
+    # Never published from the form: shows what a public portfolio always showed (name, skills, approved projects, certificate)
+    if not row or not row.published:
+        return portfolio_of(db, owner)
+    copy = row.published
+    details = copy["details"]
+    images = signed_urls(sorted(pictures_in(copy)))
+    return {"id": owner.id, "name": details["name"] or owner.full_name, "avatar_url": images.get(details["photo"]) or owner.avatar_url, "track": copy["track"],
+            "public": True, "skills": copy["skills"], "projects": copy["projects"], "certificate_id": copy["certificate_id"], "details": details, "images": images}
+
+
+# My own portfolio page (live, private)
+@app.get("/api/portfolio")
+def my_portfolio(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    row = portfolio_row(db, user.id, needed=False)
+    return {**portfolio_of(db, user), "slug": row.slug if row else "", "taken_down": bool(row and row.taken_down)}
+
+
+# The old public link, /portfolio/ID
+@app.get("/api/portfolio/{user_id}")
+def public_portfolio(user_id: str, db: Session = Depends(get_db)):
+    owner = db.get(Profile, user_id)
+    return shown_portfolio(db, owner, portfolio_row(db, user_id, needed=False) if owner else None)
+
+
+# The readable link, /p/their-name (old names lead to the same person)
+@app.get("/api/p/{slug}")
+def public_portfolio_by_name(slug: str, db: Session = Depends(get_db)):
+    try:
+        found = db.get(PortfolioSlug, slug.lower()[:60])
+    except ProgrammingError:
+        db.rollback()
+        found = None
+    owner = db.get(Profile, found.user_id) if found else None
+    return shown_portfolio(db, owner, portfolio_row(db, owner.id, needed=False) if owner else None)
+
+
+# Admin: take a portfolio down (hidden on every link) or put it back
+@app.put("/api/admin/learners/{learner_id}/portfolio")
+def admin_takedown(learner_id: str, body: TakeDownIn, admin: Profile = Depends(admin_user), db: Session = Depends(get_db)):
+    p = db.get(Profile, learner_id)
+    if not p:
+        raise HTTPException(404, "Hmm, we can't find that learner.")
+    if body.taken_down and not body.reason.strip():
+        raise HTTPException(400, "Write why you are taking it down. The learner reads this.")
+    row = my_row(db, p)
+    row.taken_down, row.takedown_reason = body.taken_down, body.reason.strip() if body.taken_down else ""
+    log_admin(db, admin, "Took a portfolio down" if body.taken_down else "Put a portfolio back", p.full_name or p.id)
+    db.commit()
+    return {"taken_down": row.taken_down}
 
 
 # ---------- "Check my CV" ----------
@@ -1837,7 +2218,9 @@ def admin_learner(learner_id: str, admin: Profile = Depends(admin_user), db: Ses
     track = db.get(Track, p.track_id) if p.track_id else None
     last = max((row.completed_at for row in rows), default=None)
     row = learner_row(p, len(done & {c.id for c in chapters}), len(chapters), last, certificate.id if certificate else None, emails_of(db, [p.id]).get(p.id))
-    return {**row, "track": track.title if track else "", "modules_done": modules_done, "modules_total": len(modules), "xp": (len(done) * 10) + (modules_done * 50),
+    folio = portfolio_row(db, p.id, needed=False)
+    return {**row, "public": bool(p.portfolio_public), "taken_down": bool(folio and folio.taken_down), "slug": folio.slug if folio else "",
+            "track": track.title if track else "", "modules_done": modules_done, "modules_total": len(modules), "xp": (len(done) * 10) + (modules_done * 50),
             "streak": streak_of({r.completed_at.date() for r in rows}), "quizzes_taken": db.query(QuizAttempt).filter_by(user_id=p.id).count(),
             "projects_reviewed": db.query(ProjectProgress).filter_by(user_id=p.id, status="reviewed").count(), "goal": p.goal, "hours_per_week": p.hours_per_week}
 

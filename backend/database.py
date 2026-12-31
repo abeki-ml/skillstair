@@ -304,8 +304,30 @@ class Cv(Base):
     updated_at: Mapped[datetime] = mapped_column(default=now)
 
 
+# The portfolio details a learner typed (draft) and the copy they published. Made by hand (migrations/007_portfolio.sql), which locks it with row level security.
+# Whether it is public at all is profiles.portfolio_public; taken_down (set by an admin) beats that.
+class Portfolio(Base):
+    __tablename__ = "portfolios"
+    user_id: Mapped[str] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), primary_key=True)
+    slug: Mapped[str] = mapped_column(unique=True)  # the readable link: /p/<slug>
+    draft: Mapped[dict] = mapped_column(JSON, default=dict)
+    published: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
+    published_at: Mapped[datetime | None] = mapped_column()
+    taken_down: Mapped[bool] = mapped_column(default=False)
+    takedown_reason: Mapped[str] = mapped_column(default="")
+    updated_at: Mapped[datetime] = mapped_column(default=now)
+
+
+# Every link name a learner has ever had, so old links keep working and nobody else can take them
+class PortfolioSlug(Base):
+    __tablename__ = "portfolio_slugs"
+    slug: Mapped[str] = mapped_column(primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    created_at: Mapped[datetime] = mapped_column(default=now)
+
+
 # Tables the backend must never make itself on the real database: they are made by their SQL file, so they are never there without row level security
-MADE_BY_HAND = {"cvs"}
+MADE_BY_HAND = {"cvs", "portfolios", "portfolio_slugs"}
 
 
 # The tables create_tables may make. The tests use SQLite, which has no row level security, so there every table is made.

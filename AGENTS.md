@@ -13,7 +13,7 @@ Approved libraries ONLY:
 
 Frontend: react-router-dom, tailwindcss, @tailwindcss/vite, motion (Framer Motion, MIT licence; for animations only, everything else uses CSS/Tailwind), hls.js (Apache-2.0 licence; plays adaptive HLS video on browsers that cannot do it themselves; loaded ONLY when a lesson has an hls_url; asked for in the speed job), lucide-react (icons, ISC licence; added at Faridat's request in the "catchy and memorable" job), jspdf (MIT; makes the CV's PDF) and @expo-google-fonts/noto-sans (the Noto Sans font files inside that PDF, SIL OFL; both allowed by Faridat in the "CV templates" job and loaded ONLY when a learner taps Download PDF)
 (@supabase/supabase-js was REMOVED in the speed job: it was a third of our JavaScript. api.ts now calls Supabase login and Storage directly with fetch.)
-Backend: fastapi, uvicorn, sqlalchemy, psycopg, pydantic-settings, pyjwt[crypto], httpx, pytest Ask me before adding any other library.
+Backend: fastapi, uvicorn, sqlalchemy, psycopg, pydantic-settings, pyjwt[crypto], httpx, pytest, pillow (checks portfolio pictures and removes their location data; allowed by Faridat in the "portfolio form" job) Ask me before adding any other library.
 Files (keep it small)
 
 Only these files may exist, plus the setup files Vite creates (package.json, vite.config.ts, tsconfig files, index.html, public/):
@@ -33,7 +33,7 @@ frontend/src/
   screens/  Welcome.tsx, SignUp.tsx, ChooseTrack.tsx, Home.tsx,
             Learn.tsx, Lesson.tsx, Build.tsx, Project.tsx,
             Opportunities.tsx, OpportunityDetail.tsx, Guide.tsx,
-            Certificate.tsx, Portfolio.tsx, CV.tsx (the CV builder; added in the CV builder job), Profile.tsx, Downloads.tsx, Admin.tsx
+            Certificate.tsx, Portfolio.tsx, PortfolioForm.tsx (the portfolio details form; added in the "portfolio form" job), CV.tsx (the CV builder; added in the CV builder job), Profile.tsx, Downloads.tsx, Admin.tsx
 backend/
   main.py           all API routes
   database.py       database connection + tables
@@ -41,7 +41,7 @@ backend/
   content.json      ALL lesson content: tracks, modules, chapters, video
                     links, practice tasks, quizzes (Faridat updates it)
   seed.py           loads content.json into the database, then writes frontend/public/course.json
-  migrations/       plain SQL files to run in Supabase by hand (001_speed_indexes.sql; added in the speed job; 002_video_streaming.sql; 003_track_interest.sql, the "Notify me" table, added in the track picker job; 004_fresh_start.sql, a one-time cleanup of the learner tables, added in the sign-up job; 005_admin.sql, the admin-area tables, added in the admin job; 006_cv.sql, the private CV table with row level security, which MUST be run by hand, added in the CV builder job)
+  migrations/       plain SQL files to run in Supabase by hand (001_speed_indexes.sql; added in the speed job; 002_video_streaming.sql; 003_track_interest.sql, the "Notify me" table, added in the track picker job; 004_fresh_start.sql, a one-time cleanup of the learner tables, added in the sign-up job; 005_admin.sql, the admin-area tables, added in the admin job; 006_cv.sql, the private CV table with row level security, which MUST be run by hand, added in the CV builder job; 007_portfolio.sql, the portfolio tables with row level security and the private "portfolio" bucket, which MUST be run by hand, added in the portfolio form job)
   test_main.py      tests
   requirements.txt
   .env.example      names of the settings needed (no real values)
