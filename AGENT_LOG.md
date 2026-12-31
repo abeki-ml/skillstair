@@ -1472,3 +1472,9 @@ Lesson unlocking: the server enforces the order correctly.
 - New settings: GROQ_WHISPER_MODEL (empty = voice notes off) and VOICE_LIMIT_PER_HOUR (default 20).
 - Speech is read as English.
 - 138 tests pass, lint and build pass (same 500 kB warning as before). Not tried with the real Groq, a microphone or a phone.
+
+## CV builder checklist (31 Dec 2026, asked for by Faridat)
+- Added: city label, LinkedIn, GitHub and portfolio link; course; project tools and result; certificates, awards, leadership, NYSC status; an example in every box.
+- Name, Skillstair certificate and approved projects are now filled in automatically (replaces the "Add my Skillstair projects" button). The learner still saves.
+- CV.tsx, main.py, tests, docs and a comment in 006_cv.sql. No database change (the CV is one JSON value); no SQL run.
+- 139 tests pass, lint and build pass (same 500 kB warning as before). Not tried in a browser; the preview's line and page breaks can still differ from the PDF.

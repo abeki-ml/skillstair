@@ -6,42 +6,56 @@ import boldFont from '@expo-google-fonts/noto-sans/700Bold/NotoSans_700Bold.ttf?
 import { get, send, useGet, type Row } from '../api'
 import { LoadError } from './Welcome'
 
-// CV builder (/cv). Private: only the signed-in learner can load or save it. Nothing is written for the learner.
+// CV builder (/cv). Private: only the signed-in learner can load or save it.
+// Only the name, the Skillstair certificate and approved projects are filled in for the learner, and they can reword or delete them.
 // Free libraries for the download: jsPDF (MIT) and the Noto Sans font (SIL Open Font Licence).
 
-type Field = { name: string; label: string; max: number; type?: 'email' | 'tel' | 'url' | 'long' }
+type Field = { name: string; label: string; max: number; hint: string; type?: 'email' | 'tel' | 'url' | 'long' } // hint = the example shown in the empty box
 type Section = { key: string; title: string; one: string; most: number; empty: string; fields: Field[] }
 type Entry = Record<string, string>
-type Cv = { contact: Entry; summary: string; [list: string]: Entry[] | Entry | string }
+type Cv = { contact: Entry; summary: string; nysc: string; filled: string[]; [list: string]: Entry[] | Entry | string | string[] }
 
 // The contact boxes
 const CONTACT: Field[] = [
-  { name: 'name', label: 'Full name', max: 80 },
-  { name: 'email', label: 'Email', max: 120, type: 'email' },
-  { name: 'phone', label: 'Phone', max: 40, type: 'tel' },
-  { name: 'location', label: 'Location', max: 100 },
+  { name: 'name', label: 'Full name', max: 80, hint: 'e.g. Amina Bello' },
+  { name: 'email', label: 'Email', max: 120, type: 'email', hint: 'e.g. amina@example.com' },
+  { name: 'phone', label: 'Phone', max: 40, type: 'tel', hint: 'e.g. 0800 000 0000' },
+  { name: 'location', label: 'City', max: 100, hint: 'e.g. Kano' },
+  { name: 'linkedin', label: 'LinkedIn (https://)', max: 300, type: 'url', hint: 'e.g. https://linkedin.com/in/your-name' },
+  { name: 'github', label: 'GitHub (https://)', max: 300, type: 'url', hint: 'e.g. https://github.com/your-name' },
+  { name: 'portfolio', label: 'Portfolio link (https://)', max: 300, type: 'url', hint: 'e.g. https://your-site.com' },
 ]
 
-const details: Field = { name: 'details', label: 'Details', max: 600, type: 'long' }
+const details = (label: string, hint: string): Field => ({ name: 'details', label, max: 600, type: 'long', hint })
 const dates: Field[] = [
-  { name: 'start', label: 'Start', max: 30 },
-  { name: 'end', label: 'End', max: 30 },
+  { name: 'start', label: 'Start year', max: 30, hint: 'e.g. 2022' },
+  { name: 'end', label: 'End year', max: 30, hint: 'e.g. 2025' },
 ]
 
 // The lists of the CV, in the fixed order of the CV. The limits are the same as in the backend (main.py).
 const SECTIONS: Section[] = [
   { key: 'education', title: 'Education', one: 'education', most: 20, empty: 'Schools, courses and training you have done.',
-    fields: [{ name: 'school', label: 'School or provider', max: 120 }, { name: 'qualification', label: 'Qualification or course', max: 120 }, ...dates, details] },
+    fields: [{ name: 'school', label: 'School or provider', max: 120, hint: 'e.g. Bayero University Kano' }, { name: 'course', label: 'Course', max: 120, hint: 'e.g. Economics' },
+      { name: 'qualification', label: 'Qualification', max: 120, hint: 'e.g. BSc' }, ...dates, details('Details', 'e.g. Final year project on market prices')] },
   { key: 'experience', title: 'Experience', one: 'experience', most: 20, empty: 'Jobs, internships and volunteer work.',
-    fields: [{ name: 'role', label: 'Role', max: 120 }, { name: 'organisation', label: 'Organisation', max: 120 }, ...dates, details] },
+    fields: [{ name: 'role', label: 'Role', max: 120, hint: 'e.g. Volunteer tutor' }, { name: 'organisation', label: 'Organisation', max: 120, hint: 'e.g. Community library' }, ...dates, details('What you did', 'e.g. Taught basic computer skills every Saturday')] },
   { key: 'projects', title: 'Projects', one: 'project', most: 20, empty: 'Work you made and can talk about.',
-    fields: [{ name: 'title', label: 'Project title', max: 120 }, { name: 'link', label: 'Link (https://)', max: 300, type: 'url' }, details] },
+    fields: [{ name: 'title', label: 'Project title', max: 120, hint: 'e.g. Shop sales tracker' }, { name: 'tools', label: 'Tools', max: 200, hint: 'e.g. Excel, Google Forms' },
+      details('What you did', 'e.g. Built a sheet that records daily sales'), { name: 'result', label: 'Result', max: 300, hint: 'e.g. The owner now sees weekly totals' },
+      { name: 'link', label: 'Link (https://)', max: 300, type: 'url', hint: 'e.g. https://your-site.com/project' }] },
   { key: 'skills', title: 'Skills', one: 'skill', most: 40, empty: 'Things you can do, one in each box.',
-    fields: [{ name: 'name', label: 'Skill', max: 60 }] },
+    fields: [{ name: 'name', label: 'Skill', max: 60, hint: 'e.g. Data cleaning' }] },
+  { key: 'certificates', title: 'Certificates', one: 'certificate', most: 20, empty: 'Certificates you have earned.',
+    fields: [{ name: 'name', label: 'Certificate', max: 120, hint: 'e.g. First aid certificate' }, { name: 'issuer', label: 'Given by', max: 120, hint: 'e.g. Nigerian Red Cross' },
+      { name: 'year', label: 'Year', max: 30, hint: 'e.g. 2025' }, { name: 'link', label: 'Link (https://)', max: 300, type: 'url', hint: 'e.g. https://example.com/check' }] },
+  { key: 'awards', title: 'Awards', one: 'award', most: 20, empty: 'Prizes, scholarships and other recognition.',
+    fields: [{ name: 'title', label: 'Award', max: 120, hint: 'e.g. Best student in mathematics' }, { name: 'year', label: 'Year', max: 30, hint: 'e.g. 2024' }, details('Details', 'e.g. Chosen from the whole year group')] },
+  { key: 'leadership', title: 'Leadership', one: 'leadership role', most: 20, empty: 'Times you led people or a project.',
+    fields: [{ name: 'role', label: 'Role', max: 120, hint: 'e.g. Class representative' }, { name: 'organisation', label: 'Group or organisation', max: 120, hint: 'e.g. Economics students group' }, details('What you did', 'e.g. Organised a study group of 10 people')] },
   { key: 'languages', title: 'Languages', one: 'language', most: 20, empty: 'Languages you speak or write.',
-    fields: [{ name: 'name', label: 'Language', max: 60 }, { name: 'level', label: 'How well', max: 40 }] },
-  { key: 'links', title: 'Links', one: 'link', most: 20, empty: 'Your website, GitHub, LinkedIn or other pages.',
-    fields: [{ name: 'label', label: 'Name of the link', max: 60 }, { name: 'address', label: 'Address (https://)', max: 300, type: 'url' }] },
+    fields: [{ name: 'name', label: 'Language', max: 60, hint: 'e.g. Hausa' }, { name: 'level', label: 'How well', max: 40, hint: 'e.g. Fluent' }] },
+  { key: 'links', title: 'Links', one: 'link', most: 20, empty: 'Any other pages you want to show.',
+    fields: [{ name: 'label', label: 'Name of the link', max: 60, hint: 'e.g. My writing' }, { name: 'address', label: 'Address (https://)', max: 300, type: 'url', hint: 'e.g. https://example.com/my-page' }] },
 ]
 
 // A name for one entry on this screen only, so React keeps each box with its entry when the order changes (the backend does not keep it)
@@ -57,6 +71,31 @@ function withIds(cv: Cv): Cv {
 // Has the learner written anything in this entry?
 const filled = (entry: Entry) => Object.entries(entry).some(([name, value]) => name !== 'id' && value.trim())
 
+// Adds what the learner earned on Skillstair (name, certificate, approved projects) that was never added before.
+// "filled" remembers what was added, so a deleted or reworded item does not come back. Gives back null when there is nothing new.
+function fillIn(cv: Cv, earned: Row): Cv | null {
+  const next: Cv = { ...cv, filled: [...cv.filled] }
+  // Is this the first time this item is offered? Then remember it.
+  const fresh = (key: string) => !next.filled.includes(key) && Boolean(next.filled.push(key))
+  // Adds an entry at the end of a list, unless one with the same wording is there or the list is full
+  const add = (list: string, field: string, entry: Entry) => {
+    const entries = next[list] as Entry[]
+    if (entries.length < 20 && !entries.some((other) => other[field].trim() === entry[field])) next[list] = [...entries, { id: newId(), ...entry }]
+  }
+  const https = (value: string) => (/^https:\/\/\S{1,292}$/.test(value) ? value : '')
+
+  const name = String(earned.name ?? '').trim().slice(0, 80)
+  if (name && fresh('name') && !next.contact.name.trim()) next.contact = { ...next.contact, name }
+  if (earned.certificate_id && fresh(`certificate:${earned.certificate_id}`)) {
+    add('certificates', 'name', { name: `${earned.track} certificate`.trim().slice(0, 120), issuer: 'Skillstair', year: '', link: https(`${window.location.origin}/verify/${earned.certificate_id}`) })
+  }
+  for (const project of (earned.projects ?? []) as Row[]) {
+    const title = String(project.title).trim().slice(0, 120)
+    if (fresh(`project:${title}`)) add('projects', 'title', { title, tools: '', details: '', result: '', link: https(String(project.submission ?? '').trim()) })
+  }
+  return next.filled.length > cv.filled.length ? next : null
+}
+
 // Changes not saved yet are kept while the app is open, so going to another screen does not lose them (only for the same learner)
 let unsaved: { user: string; cv: Cv } | null = null
 
@@ -67,9 +106,9 @@ function Box({ field, id, value, onChange, focus }: { field: Field; id: string; 
     <div className={`flex min-w-0 flex-col gap-1 ${long ? 'sm:col-span-2' : ''}`}>
       <label htmlFor={id} className="text-sm font-semibold">{field.label}</label>
       {long ? (
-        <textarea id={id} value={value} maxLength={field.max} rows={3} onChange={(e) => onChange(e.target.value)} className="input h-auto py-3" />
+        <textarea id={id} placeholder={field.hint} value={value} maxLength={field.max} rows={3} onChange={(e) => onChange(e.target.value)} className="input h-auto py-3" />
       ) : (
-        <input id={id} type={field.type ?? 'text'} value={value} maxLength={field.max} autoFocus={focus} onChange={(e) => onChange(e.target.value)} className="input" />
+        <input id={id} type={field.type ?? 'text'} placeholder={field.hint} value={value} maxLength={field.max} autoFocus={focus} onChange={(e) => onChange(e.target.value)} className="input" />
       )}
     </div>
   )
@@ -156,23 +195,32 @@ const join = (parts: string[], mark: string) => parts.map((part) => part.trim())
 // A line with a web address (only https addresses can be clicked)
 const address = (value: string, before = ''): Line => ({ text: before + value.trim(), href: value.trim().startsWith('https://') ? value.trim() : undefined })
 
-// Turns the CV into its name, contact line and sections. Empty boxes and empty sections are left out.
+// Turns the CV into its name, contact lines and sections. Empty boxes and empty sections are left out.
 function content(cv: Cv) {
   const list = (key: string) => (cv[key] as Entry[]).filter(filled)
   const lines = (all: Line[]) => all.filter((line) => line.text.trim())
   const one = (text: string) => (text ? [[{ text }]] : [])
+  const label = (word: string, value: string) => (value.trim() ? `${word}: ${value.trim()}` : '')
   const parts: Part[] = [
     { title: 'Summary', entries: one(cv.summary.trim()) },
-    { title: 'Education', entries: list('education').map((e) => lines([{ text: join([e.qualification, e.school], ', '), bold: true }, { text: join([e.start, e.end], ' to '), muted: true }, { text: e.details.trim() }])) },
+    { title: 'Education', entries: list('education').map((e) => lines([{ text: join([e.qualification, e.course, e.school], ', '), bold: true }, { text: join([e.start, e.end], ' to '), muted: true }, { text: e.details.trim() }])) },
     { title: 'Experience', entries: list('experience').map((e) => lines([{ text: join([e.role, e.organisation], ', '), bold: true }, { text: join([e.start, e.end], ' to '), muted: true }, { text: e.details.trim() }])) },
-    { title: 'Projects', entries: list('projects').map((p) => lines([{ text: p.title.trim(), bold: true }, address(p.link), { text: p.details.trim() }])) },
+    { title: 'Projects', entries: list('projects').map((p) => lines([{ text: p.title.trim(), bold: true }, { text: label('Tools', p.tools), muted: true }, { text: p.details.trim() }, { text: label('Result', p.result) }, address(p.link)])) },
     { title: 'Skills', entries: one(join(list('skills').map((s) => s.name), ', ')) },
+    { title: 'Certificates', entries: list('certificates').map((c) => lines([{ text: c.name.trim(), bold: true }, { text: join([c.issuer, c.year], ', '), muted: true }, address(c.link)])) },
+    { title: 'Awards', entries: list('awards').map((w) => lines([{ text: join([w.title, w.year], ', '), bold: true }, { text: w.details.trim() }])) },
+    { title: 'Leadership', entries: list('leadership').map((l) => lines([{ text: join([l.role, l.organisation], ', '), bold: true }, { text: l.details.trim() }])) },
     { title: 'Languages', entries: one(join(list('languages').map((l) => join([l.name, l.level], ': ')), ', ')) },
+    { title: 'NYSC status', entries: one(cv.nysc.trim()) },
     { title: 'Links', entries: list('links').map((l) => [address(l.address, l.label.trim() ? `${l.label.trim()}: ` : '')]) },
   ]
+  const { contact } = cv
   return {
-    name: cv.contact.name.trim(),
-    contact: join([cv.contact.email, cv.contact.phone, cv.contact.location], ' | '),
+    name: contact.name.trim(),
+    contact: lines([
+      { text: join([contact.email, contact.phone, contact.location], ' | ') },
+      ...([['LinkedIn: ', contact.linkedin], ['GitHub: ', contact.github], ['Portfolio: ', contact.portfolio]] as const).map(([before, value]) => (value.trim() ? address(value, before) : { text: '' })),
+    ]),
     parts: parts.filter((part) => part.entries.length > 0),
   }
 }
@@ -185,13 +233,17 @@ function Paper({ cv, template }: { cv: Cv; template: TemplateName }) {
   const pt = (points: number) => `calc(${points} * max(100cqw / 595, 1px))`
   const align = t.centred ? 'text-center' : ''
 
-  if (!name && !contact && parts.length === 0) return <p className="card text-muted">Your CV is empty. Fill in a few boxes and it appears here.</p>
+  if (!name && contact.length === 0 && parts.length === 0) return <p className="card text-muted">Your CV is empty. Fill in a few boxes and it appears here.</p>
   return (
     <div className="@container">
       <article className="flex aspect-[210/297] flex-col border border-line bg-white [overflow-wrap:anywhere] print:aspect-auto print:border-0" style={{ padding: `calc(${t.margin} * 100cqw / 595)`, gap: pt(t.gap), color: INK, fontSize: pt(t.text), lineHeight: 1.4 }}>
         <header className={align}>
           {name && <h2 className="font-bold" style={{ fontSize: pt(t.name), lineHeight: 1.2 }}>{name}</h2>}
-          {contact && <p style={{ color: GREY }}>{contact}</p>}
+          {contact.map((line) => (
+            <p key={line.text} style={{ color: GREY }}>
+              {line.href ? <a href={line.href} target="_blank" rel="noreferrer" className="underline">{line.text}</a> : line.text}
+            </p>
+          ))}
         </header>
         {parts.map((part) => (
           <section key={part.title} className="flex flex-col" style={{ gap: pt(t.gap / 2) }}>
@@ -261,7 +313,7 @@ async function downloadPdf(cv: Cv, template: TemplateName) {
   }
 
   if (name) write({ text: name, bold: true }, t.name, INK, t.centred)
-  if (contact) write({ text: contact }, t.text, GREY, t.centred)
+  for (const line of contact) write(line, t.text, GREY, t.centred)
   for (const part of parts) {
     y += t.gap
     // A heading is never left alone at the bottom of a page
@@ -300,17 +352,21 @@ export default function CV() {
   const [attempt, setAttempt] = useState(0)
   const user: string = me?.id ?? ''
 
-  // Loads the CV once (always fresh from the backend, never an old remembered answer), or brings back the unsaved changes
+  // Loads the CV once (always fresh from the backend, never an old remembered answer), or brings back the unsaved changes.
+  // Then adds what is new from Skillstair (fillIn); that still has to be saved.
   useEffect(() => {
     if (!user) return
     let gone = false
     const kept = unsaved?.user === user ? unsaved.cv : null
     const request = kept ? Promise.resolve(kept) : get('/api/cv').then((data) => withIds(data as Cv))
-    request.then(
-      (data) => {
+    // If the Skillstair work cannot be fetched, the CV still opens (it is filled in next time)
+    Promise.all([request, get('/api/portfolio').catch(() => null)]).then(
+      ([data, work]) => {
         if (gone) return
-        setCv(data)
-        setDirty(Boolean(kept))
+        const added = work ? fillIn(data, work as Row) : null
+        if (added) unsaved = { user, cv: added }
+        setCv(added ?? data)
+        setDirty(Boolean(kept || added))
         setLoadProblem('')
       },
       (err) => !gone && setLoadProblem((err as Error).message),
@@ -378,19 +434,12 @@ export default function CV() {
     setMaking(false)
   }
 
-  // Skills and approved projects the learner really earned here, leaving out the ones already on the CV
-  const has = (key: string, name: string, value: string) => (cv[key] as Entry[]).some((entry) => entry[name].trim() === value.trim())
+  // Skills the learner really earned here, leaving out the ones already on the CV
+  const has = (skill: string) => (cv.skills as Entry[]).some((entry) => entry.name.trim() === skill.trim())
   const extras: Record<string, { label: string; add: Entry[] }> = {
     skills: {
       label: 'Add my Skillstair skills',
-      add: (earned?.skills ?? []).map((skill: string) => skill.slice(0, 60)).filter((skill: string) => !has('skills', 'name', skill)).map((skill: string) => ({ id: newId(), name: skill })),
-    },
-    projects: {
-      label: 'Add my Skillstair projects',
-      add: (earned?.projects ?? []).filter((p: Row) => !has('projects', 'title', p.title.slice(0, 120))).map((p: Row) => {
-        const link = String(p.submission ?? '').trim()
-        return { id: newId(), title: p.title.slice(0, 120), link: /^https:\/\/\S{1,292}$/.test(link) ? link : '', details: '' }
-      }),
+      add: (earned?.skills ?? []).map((skill: string) => skill.slice(0, 60)).filter((skill: string) => !has(skill)).map((skill: string) => ({ id: newId(), name: skill })),
     },
   }
   const tab = (on: boolean) => `flex min-h-11 flex-1 items-center justify-center rounded-lg px-5 text-sm font-semibold ${on ? 'bg-card text-ink shadow-card' : 'text-muted hover:text-ink'}`
@@ -421,11 +470,17 @@ export default function CV() {
           <section className="card flex flex-col gap-3">
             <label htmlFor="cv-summary" className="h3">Summary</label>
             <p id="cv-summary-hint" className="text-muted">A few lines, in your own words, about who you are and the work you want.</p>
-            <textarea id="cv-summary" aria-describedby="cv-summary-hint" value={cv.summary} maxLength={1000} rows={4} onChange={(e) => change({ ...cv, summary: e.target.value })} className="input h-auto py-3" />
+            <textarea id="cv-summary" aria-describedby="cv-summary-hint" value={cv.summary} maxLength={1000} rows={4} placeholder="e.g. Economics graduate who enjoys working with data, looking for a junior analyst role." onChange={(e) => change({ ...cv, summary: e.target.value })} className="input h-auto py-3" />
           </section>
-          {SECTIONS.map((section) => (
-            <EntryList key={section.key} section={section} entries={cv[section.key] as Entry[]} extra={extras[section.key]} onChange={(entries) => change({ ...cv, [section.key]: entries })} />
-          ))}
+          {SECTIONS.flatMap((section) => [
+            // NYSC status is one box, not a list: it sits just before Links, as on the CV
+            section.key === 'links' && (
+              <section key="nysc" className="card">
+                <Box field={{ name: 'nysc', label: 'NYSC status', max: 100, hint: 'e.g. Completed, 2025' }} id="cv-nysc" value={cv.nysc} onChange={(nysc) => change({ ...cv, nysc })} />
+              </section>
+            ),
+            <EntryList key={section.key} section={section} entries={cv[section.key] as Entry[]} extra={extras[section.key]} onChange={(entries) => change({ ...cv, [section.key]: entries })} />,
+          ])}
         </div>
 
         {/* Always on the page when printing, so printing from Edit gives the CV too */}

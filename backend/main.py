@@ -5,7 +5,7 @@ import secrets
 import time
 from datetime import date, datetime, timedelta
 from math import ceil
-from typing import Literal
+from typing import Annotated, Literal
 
 import ai
 import httpx
@@ -1469,7 +1469,7 @@ def public_portfolio(user_id: str, db: Session = Depends(get_db)):
 
 # ---------- My CV (the builder) ----------
 # Private: there is no user id in the address or the body. Both routes use only the id from the login, so nobody can ask for another person's CV.
-# Nothing is filled in for the learner: a new CV is empty.
+# The backend never writes into a CV: the screen fills in the name, certificate and approved projects, and it is saved only when the learner saves.
 
 CV_NOT_SET_UP = "The CV builder isn't set up yet. Please try again later."
 
@@ -1483,11 +1483,15 @@ class CvContact(CvPart):
     name: str = Field("", max_length=80)
     email: str = Field("", max_length=120)
     phone: str = Field("", max_length=40)
-    location: str = Field("", max_length=100)
+    location: str = Field("", max_length=100)  # the city
+    linkedin: str = Field("", max_length=300)
+    github: str = Field("", max_length=300)
+    portfolio: str = Field("", max_length=300)
 
 
 class CvEducation(CvPart):
     school: str = Field("", max_length=120)
+    course: str = Field("", max_length=120)
     qualification: str = Field("", max_length=120)
     start: str = Field("", max_length=30)
     end: str = Field("", max_length=30)
@@ -1505,7 +1509,9 @@ class CvExperience(CvPart):
 class CvProject(CvPart):
     title: str = Field("", max_length=120)
     link: str = Field("", max_length=300)
+    tools: str = Field("", max_length=200)
     details: str = Field("", max_length=600)
+    result: str = Field("", max_length=300)
 
 
 class CvSkill(CvPart):
@@ -1522,6 +1528,25 @@ class CvLink(CvPart):
     address: str = Field("", max_length=300)
 
 
+class CvCertificate(CvPart):
+    name: str = Field("", max_length=120)
+    issuer: str = Field("", max_length=120)
+    year: str = Field("", max_length=30)
+    link: str = Field("", max_length=300)
+
+
+class CvAward(CvPart):
+    title: str = Field("", max_length=120)
+    year: str = Field("", max_length=30)
+    details: str = Field("", max_length=600)
+
+
+class CvLeadership(CvPart):
+    role: str = Field("", max_length=120)
+    organisation: str = Field("", max_length=120)
+    details: str = Field("", max_length=600)
+
+
 # The whole CV. The lists keep the order the learner put them in. At most 20 entries in a list (40 skills).
 class CvIn(CvPart):
     contact: CvContact = Field(default_factory=CvContact)
@@ -1531,7 +1556,13 @@ class CvIn(CvPart):
     projects: list[CvProject] = Field(default_factory=list, max_length=20)
     skills: list[CvSkill] = Field(default_factory=list, max_length=40)
     languages: list[CvLanguage] = Field(default_factory=list, max_length=20)
+    certificates: list[CvCertificate] = Field(default_factory=list, max_length=20)
+    awards: list[CvAward] = Field(default_factory=list, max_length=20)
+    leadership: list[CvLeadership] = Field(default_factory=list, max_length=20)
+    nysc: str = Field("", max_length=100)
     links: list[CvLink] = Field(default_factory=list, max_length=20)
+    # What the screen has already filled in, so a deleted or reworded item is not added again
+    filled: list[Annotated[str, Field(max_length=200)]] = Field(default_factory=list, max_length=100)
 
 
 # The saved CV row of one learner (or nothing yet). Says so kindly when the table has not been made yet.
@@ -1554,7 +1585,8 @@ def get_cv(user: Profile = Depends(current_user), db: Session = Depends(get_db))
 @app.put("/api/cv")
 def save_cv(body: CvIn, user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     # Links are clickable on the CV, so only real https:// addresses are kept (never "javascript:" or the like)
-    for address in [project.link for project in body.projects] + [link.address for link in body.links]:
+    links = [item.link for item in [*body.projects, *body.certificates]] + [link.address for link in body.links]
+    for address in links + [body.contact.linkedin, body.contact.github, body.contact.portfolio]:
         if address and not address.startswith("https://"):
             raise HTTPException(400, f"Links must start with https:// (check \"{address[:60]}\").")
     row = cv_row(db, user)

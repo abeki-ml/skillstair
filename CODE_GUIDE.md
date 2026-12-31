@@ -250,7 +250,7 @@ A lesson can have two optional extra fields in `content.json`: `hls_url` (the `m
 
 ## The CV builder (branch dev)
 
-- **The screen** (`screens/CV.tsx`): loads with `GET /api/cv`, keeps your changes on the screen, and `PUT /api/cv` saves the whole CV at once. Adding, editing, deleting and reordering are only changes to the lists before you save. The sections are in a fixed order.
+- **The screen** (`screens/CV.tsx`): loads with `GET /api/cv`, keeps your changes on the screen, and `PUT /api/cv` saves the whole CV at once. Adding, editing, deleting and reordering are only changes to the lists before you save. The sections are in a fixed order. `fillIn()` adds your name, Skillstair certificate and approved projects once (the CV remembers them in `filled`, so a deleted one does not come back); you still press Save.
 - **Nothing is written for you.** "Add my Skillstair skills / projects" copies what you earned (from `GET /api/portfolio`) only when you press it.
 - **Templates and PDF** (same file): `content()` turns your boxes into a name, a contact line and sections of paragraphs. `Paper` draws them as the live preview and `downloadPdf()` draws the same list into an A4 PDF, so the two always hold the same words. `TEMPLATES` holds the only differences between Classic, Modern and Compact (alignment, colour, lines, sizes). The template you pick is remembered on the device (`cv-template` in localStorage).
 - **The backend** (`main.py`, "My CV"): there is no user id in the address. It uses the id from your login, so you only ever get your own CV.

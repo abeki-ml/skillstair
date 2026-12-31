@@ -2651,8 +2651,9 @@ def sample_cv(name):
 def test_cv_starts_empty_and_keeps_order():
     client = login_as("cv-new")
     empty = client.get("/api/cv").json()
-    assert empty["summary"] == "" and empty["contact"] == {"name": "", "email": "", "phone": "", "location": ""}
-    assert all(empty[part] == [] for part in ("education", "experience", "projects", "skills", "languages", "links"))
+    assert empty["summary"] == "" and empty["nysc"] == "" and empty["filled"] == []
+    assert set(empty["contact"]) == {"name", "email", "phone", "location", "linkedin", "github", "portfolio"} and not any(empty["contact"].values())
+    assert all(empty[part] == [] for part in ("education", "experience", "projects", "skills", "certificates", "awards", "leadership", "languages", "links"))
     cv = sample_cv("Ada")
     assert client.put("/api/cv", json=cv).status_code == 200
     cv["skills"].reverse()
@@ -2699,6 +2700,26 @@ def test_cv_refuses_bad_links_and_long_lists():
     assert client.put("/api/cv", json={"projects": [{"link": "http://example.com"}]}).status_code == 400
     assert client.put("/api/cv", json={"skills": [{"name": "x"}] * 41}).status_code == 422
     assert client.get("/api/cv").json()["links"] == []
+    logout()
+
+
+# Every section keeps what was typed, an entry can be completely blank, and a CV saved before the new boxes still loads
+def test_cv_keeps_every_section():
+    client = login_as("cv-all")
+    cv = {"contact": {"linkedin": "https://linkedin.com/in/a", "github": "https://github.com/a", "portfolio": "https://a.example"}, "nysc": "Completed", "filled": ["name"],
+          "education": [{"course": "Economics"}], "projects": [{"tools": "Excel", "result": "Weekly totals"}], "certificates": [{"name": "First aid"}, {}],
+          "awards": [{"title": "Prize"}], "leadership": [{"role": "Class rep"}]}
+    assert client.put("/api/cv", json=cv).status_code == 200
+    kept = client.get("/api/cv").json()
+    assert kept["contact"]["github"] == "https://github.com/a" and kept["nysc"] == "Completed" and kept["filled"] == ["name"]
+    assert kept["education"][0]["course"] == "Economics" and kept["projects"][0]["result"] == "Weekly totals"
+    assert [c["name"] for c in kept["certificates"]] == ["First aid", ""]
+    assert kept["awards"][0]["title"] == "Prize" and kept["leadership"][0]["role"] == "Class rep"
+    for bad in ({"contact": {"linkedin": "javascript:alert(1)"}}, {"certificates": [{"link": "http://example.com"}]}):
+        assert client.put("/api/cv", json=bad).status_code == 400
+    # An older saved CV has none of the new boxes
+    old = main.CvIn.model_validate(sample_cv("Old")).model_dump()
+    assert old["certificates"] == [] and old["nysc"] == ""
     logout()
 
 

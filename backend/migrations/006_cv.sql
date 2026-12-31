@@ -9,7 +9,7 @@
 -- LINE BY LINE
 --   user_id ... PRIMARY KEY     one CV for each learner
 --   ON DELETE CASCADE           when a learner's profile is removed, their CV is removed with it
---   content                     the whole CV (contact, summary, education, experience, projects, skills, languages, links)
+--   content                     the whole CV (contact, summary, education, experience, projects, skills, certificates, extras, links)
 --   ENABLE ROW LEVEL SECURITY   with NO policy after it: Supabase's public keys (anon and signed-in) can read and write NOTHING here.
 --                               Only the backend reaches it, because it connects as the database user that owns the table,
 --                               and the backend only ever asks for the CV of the learner who is signed in.
