@@ -1452,3 +1452,9 @@ Lesson unlocking: the server enforces the order correctly.
 - Tried in headless Chrome (375px and 1280px) with a fake backend and fake sign-in: all 3 PDFs are A4, fonts embedded, text reads back with Yoruba letters and the naira sign. Not tried on a real phone or with real hiring software.
 - Known limit: on a capital with marks both above and below (for example the O with a dot and a grave), the top mark sits close into the letter in the PDF.
 - 136 tests pass, lint and build pass.
+
+## Project lessons link to their project (31 Dec 2026, asked for by Faridat)
+- The lesson page replaces "Now build your own version with real data in the Build tab." with a "Now build your own version" section under the practice steps, with a button to that lesson's project.
+- Project not open yet: it says what to do first, with no button. Already sent: "View your project". The button is an outline one, so the bottom bar keeps the only main button.
+- Only Lesson.tsx and this log changed. The Downloads page still shows the plain sentence (a saved lesson does not know its project id).
+- Lint and build pass (same 500 kB warning as before). Not tried in a browser.

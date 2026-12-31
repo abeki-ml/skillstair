@@ -531,6 +531,25 @@ export function PracticeText({ text, saveKey }: { text: string; saveKey?: string
   )
 }
 
+// The last sentence of a project lesson's practice task (written in content.json). The lesson page shows the section below in its place.
+const BUILD_SENTENCE = 'Now build your own version with real data in the Build tab.'
+
+// The way from the practice task to this lesson's own project. A project that is not open yet gets no link, only what to do first.
+// The button is an outline one: the bottom bar already holds the main button.
+function OwnVersion({ project, open, hasQuiz }: { project: Row; open: boolean; hasQuiz: boolean }) {
+  return (
+    <section className="flex flex-col gap-2 border-t border-line pt-4" aria-labelledby="own-version">
+      <h3 id="own-version" className="h3">Now build your own version</h3>
+      <p className="text-base text-muted">Use real data and send it for review. Once approved, you can add it to your CV.</p>
+      {open ? (
+        <Link to={`/project/${project.id}`} {...hot(`/project/${project.id}`)} className="btn-outline mt-1 sm:w-auto sm:self-start sm:px-6">{project.sent ? 'View your project' : 'Open this project'}</Link>
+      ) : (
+        <p className="inset font-semibold">{hasQuiz ? 'Pass the quick check above first. Then this project opens.' : 'Mark this lesson as done first. Then this project opens.'}</p>
+      )}
+    </section>
+  )
+}
+
 // The lesson area: video, quick check and practice. It starts fresh (answers, retry...) for every lesson because the page gives it a new key.
 function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { lesson: Row; justDoneId: number | null; onTick: (nextId: number | null) => void; onUntick: () => void; onCelebrate: (result: Row) => void }) {
   const video = useRef<HTMLVideoElement>(null)
@@ -797,6 +816,8 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
   const reviewing = attempted && !retry
   const unlocked = !hasVideo || ended || lesson.done || attempted || lesson.test_mode // test_mode: an admin in Test mode
   const passed = hasQuiz && lesson.done
+  // Only when we know the lesson's project: without it (the page is still loading) the sentence stays as plain text
+  const ownProject: Row | null = lesson.project && lesson.practice_task?.includes(BUILD_SENTENCE) ? lesson.project : null
 
   // Jumps the video forward or back by some seconds
   function skip(seconds: number) {
@@ -1083,7 +1104,8 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
               <p className="h3">Try it yourself</p>
             </div>
           </div>
-          <PracticeText text={lesson.practice_task} saveKey={`practice-${lessonId}`} />
+          <PracticeText text={ownProject ? lesson.practice_task.replace(BUILD_SENTENCE, '').trim() : lesson.practice_task} saveKey={`practice-${lessonId}`} />
+          {ownProject && <OwnVersion project={ownProject} open={lesson.done || lesson.test_mode || ownProject.sent} hasQuiz={hasQuiz} />}
         </section>
       )}
       {problem && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{problem}</p>}
