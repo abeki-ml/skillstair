@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { m, useReducedMotion } from 'motion/react'
-import { Play, Send, X } from 'lucide-react'
-import { askGuide, changeAll, clockOf, hot, jumpVideoTo, momentOf, useGet, useOnline, type Row } from '../api'
+import { Mic, Pause, Play, Send, X } from 'lucide-react'
+import { askGuide, changeAll, clockOf, hot, jumpVideoTo, momentOf, transcribeVoice, useGet, useOnline, userNow, type Row } from '../api'
 import { Steppy } from '../components/Steppy'
 import { Avatar, LoadError } from './Welcome'
 
@@ -92,6 +92,125 @@ function Typing() {
   )
 }
 
+// A recording the learner sent: who made it, the words heard in it, and its sound (kept in this page's memory only, gone after a refresh)
+type Note = { owner: string; words: string; url: string; seconds: number }
+const voiceNotes = new Map<string, Note>() // "user:place in the chat" -> the voice note shown there
+let unsent: Note | null = null // the last voice note Steppy has not answered yet, so its words are not lost
+const MAX_SECONDS = 60
+
+// A voice note in the chat: a play button and how long it is
+function VoicePlayer({ note }: { note: Note }) {
+  const audio = useRef<HTMLAudioElement>(null)
+  const [playing, setPlaying] = useState(false)
+  return (
+    <div className="mb-2 flex items-center gap-3 border-b border-white/25 pb-2">
+      <audio ref={audio} src={note.url} preload="metadata" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
+      <button type="button" aria-label={playing ? 'Pause voice note' : 'Play voice note'}
+        onClick={() => (playing ? audio.current?.pause() : audio.current?.play().catch(() => undefined))}
+        className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-[#9A3412]">
+        {playing ? <Pause size={18} fill="currentColor" strokeWidth={0} aria-hidden="true" /> : <Play size={18} fill="currentColor" strokeWidth={0} aria-hidden="true" />}
+      </button>
+      <span className="text-sm font-semibold">Voice note · {clockOf(note.seconds)}</span>
+    </div>
+  )
+}
+
+// Records from the microphone. state: off, asking (for permission), recording, ready (stopped, not sent yet) or sending.
+// The microphone is turned off as soon as recording stops, is cancelled, or the chat is closed.
+function useRecorder(onProblem: (message: string) => void) {
+  const [state, setState] = useState<'off' | 'asking' | 'recording' | 'ready' | 'sending'>('off')
+  const [seconds, setSeconds] = useState(0)
+  const recorder = useRef<MediaRecorder | null>(null)
+  const clip = useRef<Promise<Blob> | null>(null)
+  const timer = useRef(0)
+  const open = useRef(true)
+
+  // Stops the recording and switches the microphone off
+  function stop() {
+    window.clearInterval(timer.current)
+    if (recorder.current?.state !== 'inactive') recorder.current?.stop()
+    recorder.current?.stream.getTracks().forEach((track) => track.stop())
+  }
+
+  // When the chat closes, nothing keeps listening
+  useEffect(() => {
+    open.current = true
+    return () => {
+      open.current = false
+      stop()
+    }
+  }, [])
+
+  // Asks for the microphone and starts recording
+  async function start() {
+    onProblem('')
+    if (!navigator.onLine) return onProblem("You're offline right now. Voice notes need the internet.")
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return onProblem('This browser cannot record. You can still type your question.')
+    setState('asking')
+    let stream: MediaStream | null = null
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      if (!open.current) return stream.getTracks().forEach((track) => track.stop())
+      // Android Chrome records webm, iPhone Safari records mp4: take the first one this browser can make
+      const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find((type) => MediaRecorder.isTypeSupported(type))
+      const made = new MediaRecorder(stream, { ...(mimeType ? { mimeType } : {}), audioBitsPerSecond: 32000 })
+      const chunks: Blob[] = []
+      made.ondataavailable = (e) => chunks.push(e.data)
+      clip.current = new Promise((resolve) => {
+        made.onstop = () => {
+          stop() // the phone can end a recording by itself (a call, for example)
+          setState((s) => (s === 'recording' ? 'ready' : s))
+          resolve(new Blob(chunks, { type: made.mimeType || chunks[0]?.type }))
+        }
+      })
+      recorder.current = made
+      made.start()
+      const began = Date.now()
+      setSeconds(0)
+      setState('recording')
+      timer.current = window.setInterval(() => {
+        const passed = Math.min(MAX_SECONDS, Math.floor((Date.now() - began) / 1000))
+        setSeconds(passed)
+        if (passed >= MAX_SECONDS) stop()
+      }, 250)
+    } catch (err) {
+      stream?.getTracks().forEach((track) => track.stop())
+      setState('off')
+      const name = (err as Error).name
+      onProblem(name === 'NotAllowedError' || name === 'SecurityError' ? 'The microphone is blocked. Allow it in your browser settings, or type your question.'
+        : name === 'NotFoundError' ? 'We could not find a microphone. You can type your question instead.'
+        : 'We could not start the microphone. Try again, or type your question.')
+    }
+  }
+
+  // Throws the recording away
+  function cancel() {
+    setState('off')
+    stop()
+    clip.current = null
+    onProblem('')
+  }
+
+  // Stops (if still recording) and turns the recording into words. If that fails, the recording stays so it can be sent again.
+  async function send(): Promise<Note | null> {
+    setState('sending')
+    stop()
+    onProblem('')
+    try {
+      const audio = await clip.current!
+      const words = await transcribeVoice(audio)
+      setState('off')
+      return { owner: userNow(), words, url: URL.createObjectURL(audio), seconds }
+    } catch (err) {
+      onProblem((err as Error).message)
+      setState('ready')
+      return null
+    }
+  }
+
+  return { state, seconds, start, cancel, send }
+}
+
 // The chat itself (used on the Guide screen and in the "Ask Steppy" panel).
 // lessonId = the lesson that is open on screen (the Guide then knows what the learner is looking at).
 // prefill = text to put in the box ("About 3:20: ", from the button next to the video). onJump = what "Jump to 3:20" does (only when a lesson video is open).
@@ -99,8 +218,9 @@ function GuideChat({ variant, lessonId, prefill, onJump }: { variant: 'page' | '
   const { data: history, error, reload } = useGet('/api/guide')
   const { data: me } = useGet('/api/me')
   const online = useOnline()
-  const [pending, setPending] = useState<{ id: number; question: string; text: string } | null>(null)
-  const [text, setText] = useState(prefill?.text ?? '')
+  const [pending, setPending] = useState<{ id: number; question: string; text: string; note: Note | null } | null>(null)
+  // Words from a voice note that never got an answer come back into the box
+  const [text, setText] = useState(prefill?.text ?? (unsent?.owner === userNow() ? unsent.words : ''))
   // A new prefill (the button next to the video pressed again) replaces what is in the box. State is set while rendering, the allowed way to follow a prop.
   const [seenPrefill, setSeenPrefill] = useState(prefill)
   if (prefill !== seenPrefill) {
@@ -111,7 +231,15 @@ function GuideChat({ variant, lessonId, prefill, onJump }: { variant: 'page' | '
   const box = useRef<HTMLTextAreaElement>(null)
   const end = useRef<HTMLDivElement>(null)
   const calm = useReducedMotion()
-  const busy = pending !== null
+  const recorder = useRecorder(setProblem)
+  const busy = pending !== null || recorder.state === 'sending'
+  const recording = recorder.state !== 'off' && recorder.state !== 'asking'
+  const mic = useRef<HTMLButtonElement>(null)
+  const sendVoice = useRef<HTMLButtonElement>(null)
+  // Keyboard and screen reader users land on Send while recording
+  useEffect(() => {
+    if (recorder.state === 'recording') sendVoice.current?.focus()
+  }, [recorder.state])
 
   // A question started from the video ("About 3:20: ") goes in the box and the cursor waits at its end, ready for the learner to type
   const focusedFor = useRef(0)
@@ -144,17 +272,37 @@ function GuideChat({ variant, lessonId, prefill, onJump }: { variant: 'page' | '
     const clean = question.trim()
     if (!clean || busy) return
     const id = Date.now()
+    const note = unsent?.owner === userNow() && unsent.words === clean ? unsent : null
     setProblem('')
-    setText('')
-    setPending({ id, question: clean, text: '' })
+    // A voice note leaves whatever was typed in the box alone
+    setText((typed) => (note && typed.trim() !== clean ? typed : ''))
+    setPending({ id, question: clean, text: '', note })
     try {
       const result = await askGuide(clean, lessonId, (piece) => setPending((p) => (p ? { ...p, text: p.text + piece } : p)), lessonId ? momentOf(clean) : null)
-      changeAll('/api/guide', (list) => [...(list as Row[]), { role: 'user', content: clean, mine: id }, { role: 'assistant', content: result.reply, cards: result.cards, mine: id }])
+      changeAll('/api/guide', (list) => {
+        if (note) voiceNotes.set(`${note.owner}:${(list as Row[]).length}`, note)
+        return [...(list as Row[]), { role: 'user', content: clean, mine: id }, { role: 'assistant', content: result.reply, cards: result.cards, mine: id }]
+      })
+      if (note && unsent === note) unsent = null
     } catch (err) {
       setProblem((err as Error).message)
-      setText(clean)
+      setText((typed) => (typed.trim() && typed.trim() !== clean ? `${typed}\n${clean}` : clean))
     }
     setPending(null)
+  }
+
+  // Sends the recording: first it becomes words, then the words go to Steppy like a typed question
+  async function askByVoice() {
+    const note = await recorder.send()
+    if (!note) return
+    // "About 3:20: " in the box (from the button next to the video) belongs to this question too
+    const moment = /^About \d{1,3}:\d{2}:?\s*/.exec(text)
+    if (moment) {
+      note.words = `${moment[0].trim()} ${note.words}`
+      setText(text.slice(moment[0].length))
+    }
+    unsent = note
+    await ask(note.words)
   }
 
   // A starter chip: most send at once; the code one fills the box so the learner can paste their code
@@ -165,6 +313,14 @@ function GuideChat({ variant, lessonId, prefill, onJump }: { variant: 'page' | '
   }
 
   const bubble = (role: string) => `max-w-[92%] px-4 py-3.5 text-base leading-snug ${role === 'user' ? 'self-end rounded-3xl rounded-br-md bg-brand text-white' : 'min-w-0 max-w-full rounded-3xl rounded-bl-md border border-line bg-card'}`
+
+  // The learner's bubble: the voice note (when there is one) with the words under it
+  const mine = (words: string, note: Note | null | undefined) => (
+    <div className={bubble('user')}>
+      {note && <VoicePlayer note={note} />}
+      <MessageText text={words} />
+    </div>
+  )
 
   // A message from Steppy: his face stands next to the bubble (he is thinking while an answer is being written)
   const fromSteppy = (key: string | number, thinking: boolean, body: React.ReactNode) => (
@@ -186,6 +342,10 @@ function GuideChat({ variant, lessonId, prefill, onJump }: { variant: 'page' | '
     <div className={variant === 'panel' ? 'flex min-h-0 flex-1 flex-col' : 'flex flex-1 flex-col gap-4'}>
       <div className={`flex flex-col gap-3.5 ${variant === 'panel' ? 'flex-1 overflow-y-auto px-4 py-3' : 'flex-1'}`} aria-live="polite" aria-label="Conversation">
         {messages.map((m: Row, i: number) => {
+          if (m.role === 'user') {
+            const note = voiceNotes.get(`${userNow()}:${i - 1}`) // minus the greeting at the top
+            return fromMe(i, mine(m.content, note?.words === m.content ? note : null))
+          }
           const body = (
             <div className={bubble(m.role)}>
               <MessageText text={m.content} onJump={m.role === 'assistant' ? onJump : undefined} />
@@ -193,11 +353,11 @@ function GuideChat({ variant, lessonId, prefill, onJump }: { variant: 'page' | '
               {m.cards?.length > 0 && <p className="mt-3 text-sm text-muted">These come from our own checked list. I never make up opportunities.</p>}
             </div>
           )
-          return m.role === 'user' ? fromMe(i, body) : fromSteppy(i, false, body)
+          return fromSteppy(i, false, body)
         })}
         {pending && !shown.has(pending.id) && (
           <>
-            {fromMe('pending-question', <div className={bubble('user')}><MessageText text={pending.question} /></div>)}
+            {fromMe('pending-question', mine(pending.question, pending.note))}
             {fromSteppy('pending', true, pending.text ? <div className={bubble('assistant')}><MessageText text={pending.text} onJump={onJump} /></div> : <Typing />)}
           </>
         )}
@@ -211,15 +371,36 @@ function GuideChat({ variant, lessonId, prefill, onJump }: { variant: 'page' | '
             <button key={c.text} type="button" onClick={() => pick(c)} disabled={busy} className="min-h-11 shrink-0 rounded-full border border-line-dark bg-card px-4 text-sm font-semibold hover:bg-pale disabled:opacity-50">{c.text}</button>
           ))}
         </div>
-        <form onSubmit={(e) => { e.preventDefault(); ask(text) }} className="flex items-end gap-2.5">
-          <label htmlFor={`ask-${variant}`} className="sr-only">Ask Steppy</label>
-          <textarea ref={box} id={`ask-${variant}`} value={text} rows={text.includes('\n') ? 4 : 1} maxLength={6000} onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(text) } }}
-            placeholder="Ask about a lesson, your code, or opportunities..." className="input max-h-48 min-h-13 flex-1 resize-none rounded-2xl" />
-          <button type="submit" disabled={busy || !text.trim()} aria-label="Send" className="flex size-13 shrink-0 items-center justify-center rounded-2xl bg-brand text-white hover:bg-brand-dark disabled:opacity-50">
-            <Send size={22} aria-hidden="true" />
-          </button>
-        </form>
+        {recording ? (
+          <div role="group" aria-label="Voice note" className="flex flex-wrap items-center justify-end gap-2.5">
+            <p role="status" className="mr-auto flex min-h-11 items-center gap-2 font-semibold">
+              {recorder.state === 'recording' && <span className="size-3 rounded-full bg-danger-text" aria-hidden="true" />}
+              {recorder.state === 'recording' ? 'Recording' : recorder.state === 'sending' ? 'Turning your voice into words...' : 'Ready to send'}
+              {recorder.state !== 'sending' && <span role="timer" aria-live="off" className="tabular-nums">{clockOf(recorder.seconds)} / {clockOf(MAX_SECONDS)}</span>}
+            </p>
+            {recorder.state !== 'sending' && (
+              <>
+                <button type="button" onClick={() => { recorder.cancel(); window.setTimeout(() => mic.current?.focus(), 0) }} className="min-h-11 rounded-2xl border border-line-dark bg-card px-4 font-semibold hover:bg-pale">Cancel</button>
+                <button ref={sendVoice} type="button" onClick={askByVoice} disabled={pending !== null} className="min-h-11 rounded-2xl bg-brand px-5 font-semibold text-white hover:bg-brand-dark disabled:opacity-50">Send</button>
+              </>
+            )}
+          </div>
+        ) : (
+          <form onSubmit={(e) => { e.preventDefault(); ask(text) }} className="flex items-end gap-2.5">
+            <label htmlFor={`ask-${variant}`} className="sr-only">Ask Steppy</label>
+            <textarea ref={box} id={`ask-${variant}`} value={text} rows={text.includes('\n') ? 4 : 1} maxLength={6000} onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(text) } }}
+              placeholder="Ask about a lesson, your code, or opportunities..." className="input max-h-48 min-h-13 flex-1 resize-none rounded-2xl" />
+            <button ref={mic} type="button" onClick={recorder.start} disabled={busy || recorder.state === 'asking'} aria-label="Record a voice note" aria-describedby={`voice-note-${variant}`}
+              className="flex size-13 shrink-0 items-center justify-center rounded-2xl border border-line-dark bg-card hover:bg-pale disabled:opacity-50">
+              <Mic size={22} aria-hidden="true" />
+            </button>
+            <button type="submit" disabled={busy || !text.trim()} aria-label="Send" className="flex size-13 shrink-0 items-center justify-center rounded-2xl bg-brand text-white hover:bg-brand-dark disabled:opacity-50">
+              <Send size={22} aria-hidden="true" />
+            </button>
+          </form>
+        )}
+        <p id={`voice-note-${variant}`} className="mt-1.5 text-xs text-muted">Your recording is turned into text and not saved.</p>
       </div>
     </div>
   )

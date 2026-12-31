@@ -144,6 +144,7 @@ It listens to the video with **faster-whisper** (free and open source, the "smal
 | `SUPABASE_SERVICE_ROLE_KEY` | backend/.env | Render | Supabase > Project Settings > API > service_role (secret) |
 | `FLYER_BUCKET` | backend/.env | Render (`flyers`) | Supabase > Storage: a public bucket named `flyers` |
 | `GROQ_API_KEY`, `GROQ_MODEL`, `GROQ_FALLBACK_MODEL` | backend/.env | Render | console.groq.com |
+| `GROQ_WHISPER_MODEL` (voice notes) | backend/.env | Render | console.groq.com |
 | `GROQ_URL` (optional) | backend/.env | Render | already set to Groq's address; leave it out |
 | `AI_LIMIT_PER_HOUR` | backend/.env | Render (`20`) | your choice |
 | `ALLOWED_ORIGINS` | backend/.env (`http://localhost:5173`) | Render (`https://skillstair.app,https://www.skillstair.app`, already in `render.yaml`) | CORS allows only these website addresses |

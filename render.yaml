@@ -33,3 +33,5 @@ services:
         sync: false
       - key: GROQ_FALLBACK_MODEL
         sync: false
+      - key: GROQ_WHISPER_MODEL
+        sync: false

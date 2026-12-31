@@ -89,6 +89,62 @@ def ask_groq(messages: list, tools: list | None = None):
     raise HTTPException(*problem)
 
 
+# ---------- Voice notes (speech to text) ----------
+
+# The kinds of recording we accept, with the file ending Groq needs: Android Chrome makes webm, iPhone Safari makes mp4
+VOICE_TYPES = {"audio/webm": "webm", "audio/mp4": "mp4", "audio/ogg": "ogg"}
+MAX_VOICE_BYTES = 3_000_000  # 60 seconds of speech is well under this
+NO_WORDS = "We didn't hear any words. Try again closer to the microphone, or type your question."
+VOICE_FAILED = "We couldn't turn your recording into words. Please try again, or type your question."
+# What Whisper tends to "hear" in a quiet recording
+SILENCE_PHRASES = {"", "you", "thank you", "thanks for watching", "bye"}
+voice_times: dict = {}  # user id -> when they sent recordings (in memory only, empty again after a restart)
+
+
+# Does the file really start like the kind of recording it says it is?
+def looks_like_audio(audio: bytes, kind: str):
+    if kind == "audio/webm":
+        return audio.startswith(b"\x1aE\xdf\xa3")
+    if kind == "audio/mp4":
+        return audio[4:8] == b"ftyp"
+    return audio.startswith(b"OggS")
+
+
+# Stops a learner from sending too many recordings in one hour
+def check_voice_limit(user_id: str):
+    since = now() - timedelta(hours=1)
+    recent = [t for t in voice_times.get(user_id, []) if t > since]
+    if len(recent) >= settings.voice_limit_per_hour:
+        raise HTTPException(429, "You've sent lots of voice notes this hour. You can still type your question.")
+    voice_times[user_id] = recent + [now()]
+
+
+# Turns a recording into text with Groq's Whisper model. The audio is only passed on: never saved, never written to the log.
+def transcribe(audio: bytes, kind: str):
+    if not settings.groq_api_key.strip() or not settings.groq_whisper_model.strip():
+        log.warning("Voice notes are not set up: GROQ_API_KEY or GROQ_WHISPER_MODEL is empty")
+        raise HTTPException(503, "Voice notes are not set up yet. Please type your question.")
+    try:
+        response = groq_client.post(
+            settings.groq_url.replace("/chat/completions", "/audio/transcriptions"),
+            headers={"Authorization": f"Bearer {settings.groq_api_key}"},
+            files={"file": (f"voice.{VOICE_TYPES[kind]}", audio, kind)},
+            data={"model": settings.groq_whisper_model, "language": "en", "response_format": "verbose_json"},
+        )
+        response.raise_for_status()
+        answer = response.json()
+        # Whisper says for each part how likely it is that nobody was speaking: those parts are left out
+        parts = answer.get("segments")
+        words = "".join(p["text"] for p in parts if p.get("no_speech_prob", 0) < 0.6) if parts is not None else answer["text"]
+        words = words.strip()
+    except (httpx.HTTPError, KeyError, TypeError, ValueError, AttributeError) as error:
+        status, _ = groq_problem(error)
+        raise HTTPException(status, VOICE_FAILED)
+    if words.lower().strip(" .!?,") in SILENCE_PHRASES:
+        raise HTTPException(422, NO_WORDS)
+    return words[:6000]
+
+
 # The Project Coach's instructions: it knows the project and the current milestone
 def coach_rules(project: Project, track_title: str, step: int):
     steps = "\n".join(f"{i + 1}. {m}" for i, m in enumerate(project.milestones))

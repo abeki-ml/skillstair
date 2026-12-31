@@ -53,6 +53,7 @@ Order of the steps: **0** check, **1** Render, **2** connect `api.skillstair.app
    | `GROQ_API_KEY` | the AI (Steppy, Project Coach) | https://console.groq.com > API Keys |
    | `GROQ_MODEL` | the main AI model name | https://console.groq.com > Docs > Models (copy the exact name; your `backend/.env` already has the one you use) |
    | `GROQ_FALLBACK_MODEL` | the second model, used if the first fails | same list |
+   | `GROQ_WHISPER_MODEL` | turns Ask Steppy voice notes into text, for example `whisper-large-v3-turbo` | same list |
 
    Already filled by `render.yaml` (check they are there, no need to type):
 

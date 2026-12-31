@@ -406,7 +406,7 @@ function rememberUser(id: string) {
 }
 
 // Who is signed in right now, with no waiting (the id of the login, or the one written down on this device)
-const userNow = () => tokenUser || localStorage.getItem('lastUser') || ''
+export const userNow = () => tokenUser || localStorage.getItem('lastUser') || ''
 
 // true = signed in, false = signed out, null = still checking
 export function useLoggedIn() {
@@ -497,6 +497,13 @@ export async function askGuide(message: string, lessonId: number | null, onText:
   const { reply, cards } = await readStream('/api/guide/stream', { message, lesson_id: lessonId, video_time: videoTime }, onText)
   if (!reply.trim()) throw new Error("Steppy didn't get an answer. Try asking again.")
   return { reply: reply.trim(), cards }
+}
+
+// Sends a voice note to our backend and gets back the words in it. The key for the speech service stays on the backend.
+export async function transcribeVoice(audio: Blob): Promise<string> {
+  if (!navigator.onLine) throw new Error("You're offline right now. Connect to send your voice note, or type later.")
+  const result = await call('POST', '/api/guide/transcribe', new File([audio], 'voice-note', { type: audio.type }))
+  return result.text
 }
 
 // Asks the Project Coach and shows the answer while it is being written. An answer that did not arrive whole is an error.

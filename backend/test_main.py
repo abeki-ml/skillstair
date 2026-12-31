@@ -2713,3 +2713,49 @@ def test_cv_table_is_locked_with_row_level_security():
     assert "create policy" not in statements and "disable row level security" not in statements
     assert "cvs" not in [table.name for table in tables_to_make("postgresql")]
     assert "cvs" in [table.name for table in tables_to_make("sqlite")]
+
+
+# Voice notes: signed-in only, checks the type, size and hourly limit, and saves nothing
+def test_voice_note(monkeypatch):
+    import ai, httpx
+    webm = b"\x1aE\xdf\xa3" + b"sound"
+    sent = []
+    heard = {"text": "What is a list?", "segments": [{"text": " What is a list?", "no_speech_prob": 0.01}]}
+
+    # Pretends to be Groq
+    def fake_post(url, **kwargs):
+        sent.append((url, kwargs))
+        return httpx.Response(200, json=heard, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(ai.groq_client, "post", fake_post)
+    monkeypatch.setattr(ai.settings, "groq_api_key", "x")
+    monkeypatch.setattr(ai.settings, "groq_whisper_model", "whisper-test")
+    ai.voice_times.clear()
+    assert TestClient(app).post("/api/guide/transcribe", content=webm, headers={"Content-Type": "audio/webm"}).status_code == 401
+    vic = login_as("mic-learner")
+
+    # Sends one recording
+    def post(audio=webm, kind="audio/webm;codecs=opus"):
+        return vic.post("/api/guide/transcribe", content=audio, headers={"Content-Type": kind})
+
+    assert post().json() == {"text": "What is a list?"}
+    assert sent[0][0].endswith("/audio/transcriptions") and sent[0][1]["data"]["model"] == "whisper-test"
+    assert post(b"\0\0\0\x18ftypmp4 sound", "audio/mp4").status_code == 200  # iPhone
+    assert sent[-1][1]["files"]["file"][0] == "voice.mp4"
+    assert post(kind="video/mp4").status_code == 415
+    assert post(b"not audio").status_code == 400
+    assert post(webm + b"0" * ai.MAX_VOICE_BYTES).status_code == 413
+    assert vic.get("/api/guide").json() == []  # nothing was saved
+
+    heard["segments"] = [{"text": " Thank you.", "no_speech_prob": 0.9}]
+    assert post().status_code == 422 and post().json()["detail"] == ai.NO_WORDS
+
+    monkeypatch.setattr(ai.groq_client, "post", lambda *a, **k: (_ for _ in ()).throw(httpx.ConnectError("down")))
+    assert post().json()["detail"] == ai.VOICE_FAILED
+
+    monkeypatch.setattr(ai.settings, "voice_limit_per_hour", 0)
+    assert post().status_code == 429
+    monkeypatch.setattr(ai.settings, "groq_whisper_model", "")
+    monkeypatch.setattr(ai.settings, "voice_limit_per_hour", 100)
+    assert post().status_code == 503
+    logout()

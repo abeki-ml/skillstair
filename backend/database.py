@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     groq_fallback_model: str = ""
     groq_url: str = "https://api.groq.com/openai/v1/chat/completions"
     ai_limit_per_hour: int = 20
+    groq_whisper_model: str = ""  # turns voice notes into text; empty = voice notes are off
+    voice_limit_per_hour: int = 20
     allowed_origins: str = "http://localhost:5173"  # website addresses that may call this API, separated by commas
 
 

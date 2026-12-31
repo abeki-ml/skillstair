@@ -1464,3 +1464,11 @@ Lesson unlocking: the server enforces the order correctly.
 - The chat is saved only when the whole answer arrived. A cut-off or dropped answer shows an error and keeps the typed message.
 - Same permissions, hourly limit and saved history. The old /coach route stays. No database or library change.
 - Not tried with the real Groq or in a browser.
+
+## Voice notes in Ask Steppy (31 Dec 2026, asked for by Faridat)
+- Mic button on the Guide screen and the floating panel: timer, Cancel or Send, stops at 60 seconds. The chat shows a play button with the words under it.
+- New route POST /api/guide/transcribe (signed in only; webm, mp4 or ogg; 3 MB; 20 an hour, counted in memory). The words then go to Steppy like a typed question.
+- Audio is never saved or logged; it can be replayed only until the page is refreshed. No database or library change.
+- New settings: GROQ_WHISPER_MODEL (empty = voice notes off) and VOICE_LIMIT_PER_HOUR (default 20).
+- Speech is read as English.
+- 138 tests pass, lint and build pass (same 500 kB warning as before). Not tried with the real Groq, a microphone or a phone.

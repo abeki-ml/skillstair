@@ -1188,6 +1188,29 @@ def check_guide_question(body: GuideIn, db: Session, user: Profile):
     return text
 
 
+# Reads a voice note (the recording itself is the request body), for signed-in learners only. It stops reading as soon as it is too big.
+async def read_voice(request: Request, user: Profile = Depends(current_user)):
+    kind = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    if kind not in ai.VOICE_TYPES:
+        raise HTTPException(415, "This kind of recording is not supported. Please type your question.")
+    audio = bytearray()
+    async for piece in request.stream():
+        audio.extend(piece)
+        if len(audio) > ai.MAX_VOICE_BYTES:
+            raise HTTPException(413, "That recording is too big. Try a shorter one.")
+    if not ai.looks_like_audio(bytes(audio), kind):
+        raise HTTPException(400, ai.VOICE_FAILED)
+    return bytes(audio), kind
+
+
+# Turns a voice note into text. The website then sends the words to Ask Steppy like a typed question. Nothing is saved here.
+@app.post("/api/guide/transcribe")
+def transcribe_voice(voice: tuple = Depends(read_voice), user: Profile = Depends(current_user), db: Session = Depends(get_db)):
+    ai.check_limit(db, user)  # no point listening if the learner cannot ask more questions this hour
+    ai.check_voice_limit(user.id)
+    return {"text": ai.transcribe(*voice)}
+
+
 # The saved Guide chat. Each answer comes with the cards of the opportunities it names (only ones still open).
 @app.get("/api/guide")
 def guide_history(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
