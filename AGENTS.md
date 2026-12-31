@@ -11,7 +11,7 @@ AI: Groq (model names and keys go in backend/.env, never in code)
 
 Approved libraries ONLY:
 
-Frontend: react-router-dom, tailwindcss, @tailwindcss/vite, motion (Framer Motion, MIT licence; for animations only, everything else uses CSS/Tailwind), hls.js (Apache-2.0 licence; plays adaptive HLS video on browsers that cannot do it themselves; loaded ONLY when a lesson has an hls_url; asked for in the speed job), lucide-react (icons, ISC licence; added at Faridat's request in the "catchy and memorable" job)
+Frontend: react-router-dom, tailwindcss, @tailwindcss/vite, motion (Framer Motion, MIT licence; for animations only, everything else uses CSS/Tailwind), hls.js (Apache-2.0 licence; plays adaptive HLS video on browsers that cannot do it themselves; loaded ONLY when a lesson has an hls_url; asked for in the speed job), lucide-react (icons, ISC licence; added at Faridat's request in the "catchy and memorable" job), jspdf (MIT; makes the CV's PDF) and @expo-google-fonts/noto-sans (the Noto Sans font files inside that PDF, SIL OFL; both allowed by Faridat in the "CV templates" job and loaded ONLY when a learner taps Download PDF)
 (@supabase/supabase-js was REMOVED in the speed job: it was a third of our JavaScript. api.ts now calls Supabase login and Storage directly with fetch.)
 Backend: fastapi, uvicorn, sqlalchemy, psycopg, pydantic-settings, pyjwt[crypto], httpx, pytest Ask me before adding any other library.
 Files (keep it small)

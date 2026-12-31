@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
+import regularFont from '@expo-google-fonts/noto-sans/400Regular/NotoSans_400Regular.ttf?url'
+import boldFont from '@expo-google-fonts/noto-sans/700Bold/NotoSans_700Bold.ttf?url'
 import { get, send, useGet, type Row } from '../api'
 import { LoadError } from './Welcome'
 
 // CV builder (/cv). Private: only the signed-in learner can load or save it. Nothing is written for the learner.
+// Free libraries for the download: jsPDF (MIT) and the Noto Sans font (SIL Open Font Licence).
 
 type Field = { name: string; label: string; max: number; type?: 'email' | 'tel' | 'url' | 'long' }
 type Section = { key: string; title: string; one: string; most: number; empty: string; fields: Field[] }
@@ -131,85 +134,151 @@ function EntryList({ section, entries, onChange, extra }: { section: Section; en
   )
 }
 
-// A link on the finished CV (only https addresses can be clicked)
-function CvAddress({ address }: { address: string }) {
-  return address.startsWith('https://') ? <a href={address} target="_blank" rel="noreferrer" className="break-all text-link underline">{address}</a> : <span className="break-all">{address}</span>
+// The three CV designs. All are one column of real text with standard headings, so hiring software can read them.
+// Sizes are in PDF points. The same numbers draw the preview and the PDF.
+const TEMPLATES = {
+  classic: { label: 'Classic', about: 'Centred name, lines between sections', centred: true, rule: true, accent: '#0B1533', name: 22, heading: 12.5, text: 10.5, gap: 14, margin: 50 },
+  modern: { label: 'Modern', about: 'Left aligned, orange headings', centred: false, rule: false, accent: '#C2410C', name: 26, heading: 12.5, text: 10.5, gap: 18, margin: 56 },
+  compact: { label: 'Compact', about: 'Smaller text, fits more on a page', centred: false, rule: true, accent: '#0B1533', name: 18, heading: 11, text: 9.5, gap: 9, margin: 40 },
+}
+type TemplateName = keyof typeof TEMPLATES
+const INK = '#0B1533'
+const GREY = '#475467'
+const RULE = '#CBD2E0'
+
+// One paragraph of the CV. An entry (one job, one school) is a few of these.
+type Line = { text: string; bold?: boolean; muted?: boolean; href?: string }
+type Part = { title: string; entries: Line[][] }
+
+// Joins the parts that are not empty
+const join = (parts: string[], mark: string) => parts.map((part) => part.trim()).filter(Boolean).join(mark)
+
+// A line with a web address (only https addresses can be clicked)
+const address = (value: string, before = ''): Line => ({ text: before + value.trim(), href: value.trim().startsWith('https://') ? value.trim() : undefined })
+
+// Turns the CV into its name, contact line and sections. Empty boxes and empty sections are left out.
+function content(cv: Cv) {
+  const list = (key: string) => (cv[key] as Entry[]).filter(filled)
+  const lines = (all: Line[]) => all.filter((line) => line.text.trim())
+  const one = (text: string) => (text ? [[{ text }]] : [])
+  const parts: Part[] = [
+    { title: 'Summary', entries: one(cv.summary.trim()) },
+    { title: 'Education', entries: list('education').map((e) => lines([{ text: join([e.qualification, e.school], ', '), bold: true }, { text: join([e.start, e.end], ' to '), muted: true }, { text: e.details.trim() }])) },
+    { title: 'Experience', entries: list('experience').map((e) => lines([{ text: join([e.role, e.organisation], ', '), bold: true }, { text: join([e.start, e.end], ' to '), muted: true }, { text: e.details.trim() }])) },
+    { title: 'Projects', entries: list('projects').map((p) => lines([{ text: p.title.trim(), bold: true }, address(p.link), { text: p.details.trim() }])) },
+    { title: 'Skills', entries: one(join(list('skills').map((s) => s.name), ', ')) },
+    { title: 'Languages', entries: one(join(list('languages').map((l) => join([l.name, l.level], ': ')), ', ')) },
+    { title: 'Links', entries: list('links').map((l) => [address(l.address, l.label.trim() ? `${l.label.trim()}: ` : '')]) },
+  ]
+  return {
+    name: cv.contact.name.trim(),
+    contact: join([cv.contact.email, cv.contact.phone, cv.contact.location], ' | '),
+    parts: parts.filter((part) => part.entries.length > 0),
+  }
 }
 
-// The finished CV, as it is printed. Empty boxes and empty sections are left out.
-function Paper({ cv }: { cv: Cv }) {
-  const list = (key: string) => (cv[key] as Entry[]).filter(filled)
-  const contact = [cv.contact.email, cv.contact.phone, cv.contact.location].filter((value) => value.trim())
-  const blank = !filled(cv.contact) && !cv.summary.trim() && SECTIONS.every((section) => list(section.key).length === 0)
-  const join = (parts: string[], mark: string) => parts.filter((part) => part.trim()).join(mark)
-  const part = 'flex flex-col gap-3 border-t border-line pt-4'
+// The live preview: an A4 sheet that looks like the PDF (line breaks can differ a little)
+function Paper({ cv, template }: { cv: Cv; template: TemplateName }) {
+  const t = TEMPLATES[template]
+  const { name, contact, parts } = content(cv)
+  // A PDF point as a share of the sheet's width (A4 is 595 points wide), never smaller than 1px so phones can read it
+  const pt = (points: number) => `calc(${points} * max(100cqw / 595, 1px))`
+  const align = t.centred ? 'text-center' : ''
 
-  if (blank) return <p className="card text-muted">Your CV is empty. Fill in a few boxes under Edit, then come back here.</p>
+  if (!name && !contact && parts.length === 0) return <p className="card text-muted">Your CV is empty. Fill in a few boxes and it appears here.</p>
   return (
-    <article className="card flex flex-col gap-5 [overflow-wrap:anywhere] lg:p-10 print:border-0 print:p-0">
-      <header>
-        {cv.contact.name.trim() && <h2 className="h1">{cv.contact.name}</h2>}
-        {contact.length > 0 && <p className="mt-1 text-muted">{contact.join(' · ')}</p>}
-      </header>
-      {cv.summary.trim() && <p className="whitespace-pre-line">{cv.summary}</p>}
-      {list('education').length > 0 && (
-        <section className={part}>
-          <h3 className="h3">Education</h3>
-          {list('education').map((e) => (
-            <div key={e.id} className="break-inside-avoid">
-              <p className="font-semibold">{join([e.qualification, e.school], ', ')}</p>
-              <p className="text-sm text-muted">{join([e.start, e.end], ' to ')}</p>
-              {e.details.trim() && <p className="mt-1 whitespace-pre-line">{e.details}</p>}
-            </div>
-          ))}
-        </section>
-      )}
-      {list('experience').length > 0 && (
-        <section className={part}>
-          <h3 className="h3">Experience</h3>
-          {list('experience').map((e) => (
-            <div key={e.id} className="break-inside-avoid">
-              <p className="font-semibold">{join([e.role, e.organisation], ', ')}</p>
-              <p className="text-sm text-muted">{join([e.start, e.end], ' to ')}</p>
-              {e.details.trim() && <p className="mt-1 whitespace-pre-line">{e.details}</p>}
-            </div>
-          ))}
-        </section>
-      )}
-      {list('projects').length > 0 && (
-        <section className={part}>
-          <h3 className="h3">Projects</h3>
-          {list('projects').map((p) => (
-            <div key={p.id} className="break-inside-avoid">
-              <p className="font-semibold">{p.title}</p>
-              {p.link.trim() && <p className="text-sm"><CvAddress address={p.link.trim()} /></p>}
-              {p.details.trim() && <p className="mt-1 whitespace-pre-line">{p.details}</p>}
-            </div>
-          ))}
-        </section>
-      )}
-      {list('skills').length > 0 && (
-        <section className={part}>
-          <h3 className="h3">Skills</h3>
-          <p>{list('skills').map((s) => s.name).join(' · ')}</p>
-        </section>
-      )}
-      {list('languages').length > 0 && (
-        <section className={part}>
-          <h3 className="h3">Languages</h3>
-          <p>{list('languages').map((l) => join([l.name, l.level], ': ')).join(' · ')}</p>
-        </section>
-      )}
-      {list('links').length > 0 && (
-        <section className={part}>
-          <h3 className="h3">Links</h3>
-          <ul className="flex flex-col gap-1">
-            {list('links').map((l) => <li key={l.id}>{l.label.trim() && <span className="font-semibold">{l.label}: </span>}<CvAddress address={l.address.trim()} /></li>)}
-          </ul>
-        </section>
-      )}
-    </article>
+    <div className="@container">
+      <article className="flex aspect-[210/297] flex-col border border-line bg-white [overflow-wrap:anywhere] print:aspect-auto print:border-0" style={{ padding: `calc(${t.margin} * 100cqw / 595)`, gap: pt(t.gap), color: INK, fontSize: pt(t.text), lineHeight: 1.4 }}>
+        <header className={align}>
+          {name && <h2 className="font-bold" style={{ fontSize: pt(t.name), lineHeight: 1.2 }}>{name}</h2>}
+          {contact && <p style={{ color: GREY }}>{contact}</p>}
+        </header>
+        {parts.map((part) => (
+          <section key={part.title} className="flex flex-col" style={{ gap: pt(t.gap / 2) }}>
+            <h3 className={`font-bold ${align}`} style={{ fontSize: pt(t.heading), color: t.accent, borderBottom: t.rule ? `1px solid ${RULE}` : undefined }}>{part.title}</h3>
+            {part.entries.map((entry, at) => (
+              <div key={at} className="break-inside-avoid">
+                {entry.map((line, n) => (
+                  <p key={n} className={`whitespace-pre-line ${line.bold ? 'font-bold' : ''}`} style={line.muted ? { color: GREY } : undefined}>
+                    {line.href ? <a href={line.href} target="_blank" rel="noreferrer" className="underline">{line.text}</a> : line.text}
+                  </p>
+                ))}
+              </div>
+            ))}
+          </section>
+        ))}
+      </article>
+    </div>
   )
+}
+
+// Fetches a font file and turns it into the text form jsPDF needs
+async function fontData(url: string) {
+  const reply = await fetch(url)
+  if (!reply.ok) throw new Error('Font did not load')
+  const bytes = new Uint8Array(await reply.arrayBuffer())
+  let binary = ''
+  for (let at = 0; at < bytes.length; at += 8192) binary += String.fromCharCode(...bytes.subarray(at, at + 8192))
+  return btoa(binary)
+}
+
+// Draws the CV as an A4 PDF with real (selectable) text and saves it. The PDF library and fonts only load here.
+async function downloadPdf(cv: Cv, template: TemplateName) {
+  const t = TEMPLATES[template]
+  const { name, contact, parts } = content(cv)
+  const [{ jsPDF }, regular, bold] = await Promise.all([import('jspdf'), fontData(regularFont), fontData(boldFont)])
+  const pdf = new jsPDF({ unit: 'pt', format: 'a4', compress: true })
+  pdf.addFileToVFS('regular.ttf', regular)
+  pdf.addFont('regular.ttf', 'noto', 'normal')
+  pdf.addFileToVFS('bold.ttf', bold)
+  pdf.addFont('bold.ttf', 'noto', 'bold')
+  pdf.setProperties({ title: name ? `${name} - CV` : 'CV' })
+
+  const width = pdf.internal.pageSize.getWidth() - t.margin * 2
+  const bottom = pdf.internal.pageSize.getHeight() - t.margin
+  const middle = t.margin + width / 2
+  let y = t.margin // the top of the next line
+
+  // Starts a new page when this much height does not fit on the current one
+  function room(height: number) {
+    if (y + height <= bottom) return
+    pdf.addPage()
+    y = t.margin
+  }
+
+  // Writes one paragraph, wrapped to the page width
+  function write(line: Line, size: number, colour: string, centred = false) {
+    pdf.setFont('noto', line.bold ? 'bold' : 'normal')
+    pdf.setFontSize(size)
+    pdf.setTextColor(colour)
+    for (const row of pdf.splitTextToSize(line.text.normalize('NFC'), width) as string[]) {
+      room(size * 1.4)
+      const x = centred ? middle - pdf.getTextWidth(row) / 2 : t.margin
+      pdf.text(row, x, y, { baseline: 'top' })
+      if (line.href) pdf.link(x, y, pdf.getTextWidth(row), size * 1.4, { url: line.href })
+      y += size * 1.4
+    }
+  }
+
+  if (name) write({ text: name, bold: true }, t.name, INK, t.centred)
+  if (contact) write({ text: contact }, t.text, GREY, t.centred)
+  for (const part of parts) {
+    y += t.gap
+    // A heading is never left alone at the bottom of a page
+    room(t.heading * 1.4 + t.text * 1.4 * 3)
+    write({ text: part.title, bold: true }, t.heading, t.accent, t.centred)
+    if (t.rule) pdf.setDrawColor(RULE).line(t.margin, y, t.margin + width, y)
+    y += t.gap / 2
+    part.entries.forEach((entry, at) => {
+      if (at > 0) y += t.gap / 2
+      // The first lines of an entry stay together
+      room(t.text * 1.4 * Math.min(entry.length, 3))
+      for (const line of entry) write(line, t.text, line.muted ? GREY : INK)
+    })
+  }
+
+  const file = name.replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '')
+  pdf.save(file ? `${file}-CV.pdf` : 'CV.pdf')
 }
 
 // The builder page
@@ -219,6 +288,11 @@ export default function CV() {
   const [cv, setCv] = useState<Cv | null>(null)
   const [dirty, setDirty] = useState(false)
   const [preview, setPreview] = useState(false)
+  const [template, setTemplate] = useState<TemplateName>(() => {
+    const kept = localStorage.getItem('cv-template') ?? ''
+    return kept in TEMPLATES ? (kept as TemplateName) : 'classic'
+  })
+  const [making, setMaking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(false)
   const [problem, setProblem] = useState('')
@@ -285,6 +359,25 @@ export default function CV() {
     setBusy(false)
   }
 
+  // Remembers the chosen design on this device
+  function pick(next: TemplateName) {
+    setTemplate(next)
+    localStorage.setItem('cv-template', next)
+  }
+
+  // Makes the PDF from what is on the screen now, saved or not
+  async function download() {
+    if (!cv) return
+    setMaking(true)
+    setProblem('')
+    try {
+      await downloadPdf(cv, template)
+    } catch {
+      setProblem('We could not make your PDF. Check your internet and try again.')
+    }
+    setMaking(false)
+  }
+
   // Skills and approved projects the learner really earned here, leaving out the ones already on the CV
   const has = (key: string, name: string, value: string) => (cv[key] as Entry[]).some((entry) => entry[name].trim() === value.trim())
   const extras: Record<string, { label: string; add: Entry[] }> = {
@@ -303,21 +396,22 @@ export default function CV() {
   const tab = (on: boolean) => `flex min-h-11 flex-1 items-center justify-center rounded-lg px-5 text-sm font-semibold ${on ? 'bg-card text-ink shadow-card' : 'text-muted hover:text-ink'}`
 
   return (
-    <div className="page-narrow">
+    <div className="page-narrow xl:max-w-6xl">
       <div className="flex flex-col gap-3 print:hidden">
         <div>
           <Link to="/portfolio" className="link text-sm">Back to portfolio</Link>
           <h1 className="h1">Your CV</h1>
           <p className="mt-1 text-muted">Only you can see this. It is not part of your public portfolio.</p>
         </div>
-        <div className="flex w-full gap-1 rounded-xl bg-soft p-1 sm:w-72" role="group" aria-label="Edit or preview">
+        <div className="flex w-full gap-1 rounded-xl bg-soft p-1 sm:w-72 xl:hidden" role="group" aria-label="Edit or preview">
           <button type="button" aria-pressed={!preview} onClick={() => setPreview(false)} className={tab(!preview)}>Edit</button>
           <button type="button" aria-pressed={preview} onClick={() => setPreview(true)} className={tab(preview)}>Preview</button>
         </div>
       </div>
 
-      {!preview && (
-        <div className="flex flex-col gap-4 lg:gap-6 print:hidden">
+      {/* On a wide laptop the boxes and the preview sit side by side; on smaller screens the tabs switch between them */}
+      <div className="xl:grid xl:grid-cols-2 xl:items-start xl:gap-6 print:block">
+        <div className={`flex-col gap-4 lg:gap-6 xl:flex print:hidden ${preview ? 'hidden' : 'flex'}`}>
           <section className="card flex flex-col gap-4" aria-labelledby="cv-contact">
             <h2 id="cv-contact" className="h3">Contact</h2>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -333,18 +427,30 @@ export default function CV() {
             <EntryList key={section.key} section={section} entries={cv[section.key] as Entry[]} extra={extras[section.key]} onChange={(entries) => change({ ...cv, [section.key]: entries })} />
           ))}
         </div>
-      )}
 
-      {/* Always on the page when printing, so printing from Edit gives the CV too */}
-      <div className={preview ? '' : 'hidden print:block'}>
-        <Paper cv={cv} />
+        {/* Always on the page when printing, so printing from Edit gives the CV too */}
+        <div className={`flex-col gap-4 xl:sticky xl:top-0 xl:flex xl:max-h-[calc(100dvh-9rem)] xl:overflow-y-auto print:static print:block print:max-h-none ${preview ? 'flex' : 'hidden'}`}>
+          <fieldset className="print:hidden">
+            <legend className="mb-2 font-semibold">Template</legend>
+            <div className="grid grid-cols-3 gap-2">
+              {(Object.keys(TEMPLATES) as TemplateName[]).map((key) => (
+                <label key={key} className="option justify-center gap-1.5 px-1 font-semibold">
+                  <input type="radio" name="cv-template" checked={template === key} onChange={() => pick(key)} className="radio" />
+                  {TEMPLATES[key].label}
+                </label>
+              ))}
+            </div>
+            <p className="mt-2 text-sm text-muted">{TEMPLATES[template].about}</p>
+          </fieldset>
+          <Paper cv={cv} template={template} />
+        </div>
       </div>
 
       {/* The page's scrolling area has space below (pb-24, lg:pb-32): the negative bottom puts this bar on the very edge */}
       <div className="sticky -bottom-24 z-10 -mx-1 flex flex-col gap-2 border-t border-line bg-page px-1 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:-bottom-32 sm:flex-row sm:items-center sm:justify-between print:hidden">
         <p role="status" className={`text-sm font-semibold ${problem ? 'text-danger-text' : 'text-muted'}`}>{problem || (dirty ? 'You have changes that are not saved.' : saved ? 'Saved.' : '')}</p>
         <div className="flex gap-3 sm:ml-auto">
-          {preview && <button type="button" onClick={() => window.print()} className="btn-outline sm:w-auto sm:px-6">Save as PDF</button>}
+          <button type="button" onClick={download} disabled={making} className="btn-outline sm:w-auto sm:px-6">{making ? 'Making PDF...' : 'Download PDF'}</button>
           <button type="button" onClick={save} disabled={busy || !dirty} className="btn-main sm:w-auto sm:px-8">{busy ? 'Saving...' : 'Save CV'}</button>
         </div>
       </div>

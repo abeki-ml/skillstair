@@ -62,7 +62,7 @@ Screens (`screens/`):
 | `Guide.tsx` | "Ask Steppy": the chat (full screen and the floating panel), starter chips, code blocks with a Copy button, opportunity cards. `App.tsx` shows the orange floating "Ask Steppy" button on the laptop only (on a phone the "Steppy" tab does the same job; the button is hidden on lesson pages, where Ask Steppy is under the video). Steppy's round face is next to his messages and in the header, and he "thinks" while an answer is being written. |
 | `Certificate.tsx` | Your certificate. The same file also shows the public page `/verify/:id`. |
 | `Portfolio.tsx` | Your public portfolio (print to PDF). |
-| `CV.tsx` | The private CV builder (`/cv`): edit, reorder, preview, save as PDF. |
+| `CV.tsx` | The private CV builder (`/cv`): edit, reorder, live preview, 3 templates, A4 PDF download. |
 | `Admin.tsx` | Admin only: add and edit opportunities, upload flyers, score submitted projects. |
 
 ## Backend: `backend/`
@@ -252,5 +252,6 @@ A lesson can have two optional extra fields in `content.json`: `hls_url` (the `m
 
 - **The screen** (`screens/CV.tsx`): loads with `GET /api/cv`, keeps your changes on the screen, and `PUT /api/cv` saves the whole CV at once. Adding, editing, deleting and reordering are only changes to the lists before you save. The sections are in a fixed order.
 - **Nothing is written for you.** "Add my Skillstair skills / projects" copies what you earned (from `GET /api/portfolio`) only when you press it.
+- **Templates and PDF** (same file): `content()` turns your boxes into a name, a contact line and sections of paragraphs. `Paper` draws them as the live preview and `downloadPdf()` draws the same list into an A4 PDF, so the two always hold the same words. `TEMPLATES` holds the only differences between Classic, Modern and Compact (alignment, colour, lines, sizes). The template you pick is remembered on the device (`cv-template` in localStorage).
 - **The backend** (`main.py`, "My CV"): there is no user id in the address. It uses the id from your login, so you only ever get your own CV.
 - **The table** `cvs` (`migrations/006_cv.sql`): you run this file by hand. It turns on row level security with no policy, so Supabase's public keys can read nothing. The backend still can, because it connects as the owner of the table. `create_tables` in `database.py` never makes this table on Supabase.

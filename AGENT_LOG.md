@@ -1444,3 +1444,11 @@ Lesson unlocking: the server enforces the order correctly.
 - Database: new table `cvs`, row level security on, no policy. NOT run on Supabase: Faridat runs `006_cv.sql` by hand; create_tables skips this table on Postgres.
 - Row level security checked on a throwaway Postgres 17 in Docker: the anon and authenticated roles saw 0 rows and could not write.
 - 136 tests pass, lint and build pass (same 500 kB warning as before). Tried in headless Chrome at 375px and 1280px with a throwaway SQLite backend and a fake sign-in. Not tried with a real Supabase login or on a real phone.
+
+## CV templates and PDF download (31 Dec 2026, asked for by Faridat)
+- Live preview (beside the boxes from 1280px, a tab below that), 3 one-column templates (Classic, Modern, Compact) and "Download PDF": A4 with selectable text.
+- New libraries: jspdf (MIT) and @expo-google-fonts/noto-sans (SIL OFL font). They load only on Download; the two font files are about 1.26 MB before compression.
+- Only CV.tsx, package.json, package-lock.json and docs changed. No database or backend change.
+- Tried in headless Chrome (375px and 1280px) with a fake backend and fake sign-in: all 3 PDFs are A4, fonts embedded, text reads back with Yoruba letters and the naira sign. Not tried on a real phone or with real hiring software.
+- Known limit: on a capital with marks both above and below (for example the O with a dot and a grave), the top mark sits close into the letter in the PDF.
+- 136 tests pass, lint and build pass.
