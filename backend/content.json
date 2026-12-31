@@ -742,7 +742,7 @@
               "status": "ready",
               "video_url": "https://videos.skillstair.app/ml-m3-l6.mp4",
               "duration_min": 12,
-              "practice_task": "In a new Colab notebook named house-price-project.ipynb, build the whole project yourself using https://videos.skillstair.app/data/houses.csv: 1) Load and look at the data. 2) Drop the area column and turn city into number columns with pd.get_dummies. 3) Use size_sqm and the four city columns as X, and price_m as y. 4) Split with test_size=0.25 and random_state=42. 5) Train a LinearRegression model. 6) Print the MAE (1 decimal place) and R² (2 decimal places) on the test set. 7) Predict the price of a 200 square metre house in Abuja. 8) In a text cell, write what your model does well and two of its limits. Check your answers: 15 training rows and 5 test rows, MAE 22.7, R² 0.83.",
+              "practice_task": "In a new Colab notebook named house-price-project.ipynb, build the whole project yourself using https://videos.skillstair.app/data/houses.csv: 1) Load and look at the data. 2) Drop the area column and turn city into number columns with pd.get_dummies. 3) Use size_sqm and the four city columns as X, and price_m as y. 4) Split with test_size=0.25 and random_state=42. 5) Train a LinearRegression model. 6) Print the MAE (1 decimal place) and R² (2 decimal places) on the test set. 7) Predict the price of a 200 square metre house in Abuja. 8) In a text cell, write what your model does well and two of its limits. Check your answers: 15 training rows and 5 test rows, MAE 22.7, R² 0.83. Now build your own version with real data in the Build tab.",
               "quiz": [
                 {
                   "question": "Why do we use get_dummies on the city column?",
@@ -1035,7 +1035,7 @@
               "status": "ready",
               "video_url": "https://videos.skillstair.app/ml-m4-l7%20(1).mp4",
               "duration_min": 13,
-              "practice_task": "In a new Colab notebook named churn-project.ipynb, build the whole project yourself using https://videos.skillstair.app/data/churn.csv: 1) Load and look at the data. 2) Count how many customers left and stayed. 3) Turn contract into numbers with pd.get_dummies(df, columns=[\"contract\"], drop_first=True, dtype=int). 4) Split with test_size=0.25, random_state=42, stratify=y. 5) Train LogisticRegression(max_iter=1000, class_weight=\"balanced\"). 6) Use predict_proba and flag customers with a chance of 0.4 or more. 7) Print the confusion matrix, precision and recall (2 decimal places). 8) In a text cell, say what the business should do with flagged customers and two limits of your model. Check your answers: matrix [[46, 30], [15, 34]], precision 0.53, recall 0.69.",
+              "practice_task": "In a new Colab notebook named churn-project.ipynb, build the whole project yourself using https://videos.skillstair.app/data/churn.csv: 1) Load and look at the data. 2) Count how many customers left and stayed. 3) Turn contract into numbers with pd.get_dummies(df, columns=[\"contract\"], drop_first=True, dtype=int). 4) Split with test_size=0.25, random_state=42, stratify=y. 5) Train LogisticRegression(max_iter=1000, class_weight=\"balanced\"). 6) Use predict_proba and flag customers with a chance of 0.4 or more. 7) Print the confusion matrix, precision and recall (2 decimal places). 8) In a text cell, say what the business should do with flagged customers and two limits of your model. Check your answers: matrix [[46, 30], [15, 34]], precision 0.53, recall 0.69. Now build your own version with real data in the Build tab.",
               "quiz": [
                 {
                   "question": "What does churn mean?",
@@ -1161,8 +1161,8 @@
               "order": 3,
               "id": "ml-m5-l3",
               "title": "Reducing dimensions with PCA",
-              "status": "not_ready",
-              "video_url": "",
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m5-l3.mp4",
               "duration_min": 11,
               "practice_task": "In a new Colab notebook named pca-practice.ipynb: 1) Load the wine data with load_wine(as_frame=True). 2) Scale it with StandardScaler. 3) Run PCA(n_components=3) and print the new shape. 4) Print how much of the variation the 3 components keep together, rounded to 2 decimal places. 5) In a text cell, explain why we scale before PCA and one thing we lose when we use PCA. Check your answers: shape (178, 3); the 3 components keep 0.67.",
               "quiz": [
@@ -1202,9 +1202,9 @@
               "order": 4,
               "id": "ml-m5-l4",
               "title": "Finding unusual data (anomaly detection)",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": 11,
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m5-l4%20(1).mp4",
+              "duration_min": 14,
               "practice_task": "In a new Colab notebook named anomaly-practice.ipynb: 1) Make the same payments table as in the lesson. 2) Train IsolationForest with contamination=0.05 and random_state=42 on amount and hour. 3) Count how many payments are flagged (-1). 4) Print the flagged rows. 5) In a text cell, explain why a flagged payment is not proof of fraud. Check your answer: 11 payments are flagged.",
               "quiz": [
                 {
@@ -1249,61 +1249,247 @@
               "order": 1,
               "id": "ml-m6-l1",
               "title": "Feature engineering",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m6-l1.mp4",
+              "duration_min": 9,
+              "practice_task": "In a new Colab notebook named features-practice.ipynb: 1) Make the restaurant data exactly as in the lesson. 2) Add the weekday column with df[\"date\"].dt.dayofweek. 3) Turn weekday into 7 columns with X = pd.get_dummies(df[\"weekday\"], prefix=\"day\", dtype=int) and print X.shape. 4) Use the first 42 rows to train and the last 14 to test, as in the lesson (X.iloc[:42] and X.iloc[42:], with the same rows of df[\"customers\"]). 5) Train a LinearRegression model and print the MAE (1 decimal place) and R² (2 decimal places) on the test days. 6) In a text cell, explain why 7 weekday columns did better than is_weekend. Check your answers: X.shape is (56, 7); MAE 3.0; R² 0.96.",
+              "quiz": [
+                {
+                  "question": "What is feature engineering?",
+                  "options": [
+                    "Deleting the columns a model does not like",
+                    "Buying a faster computer to train models",
+                    "Making new, useful columns from the data you already have"
+                  ],
+                  "answer": 2,
+                  "explanation": "Feature engineering builds better clues, like is_weekend from a date or loan_to_income from two columns."
+                },
+                {
+                  "question": "A restaurant is much busier on Saturdays and Sundays. Which new column would help a model most?",
+                  "options": [
+                    "is_weekend: 1 on Saturday and Sunday, 0 on other days",
+                    "The row number of each day",
+                    "The number of customers on that same day"
+                  ],
+                  "answer": 0,
+                  "explanation": "is_weekend gives the model the weekly pattern directly. The customers that day is the answer itself, so using it would be cheating."
+                },
+                {
+                  "question": "Why can't you use \"meals sold today\" to predict today's customers?",
+                  "options": [
+                    "Because it is a text column",
+                    "Because you would not know it yet when you make the prediction",
+                    "Because linear regression cannot use numbers above 100"
+                  ],
+                  "answer": 1,
+                  "explanation": "Using information from the future is called leakage. Only use what you would know at the moment you predict."
+                }
+              ]
             },
             {
               "order": 2,
               "id": "ml-m6-l2",
               "title": "Cross-validation",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m6-l2.mp4",
+              "duration_min": 8,
+              "practice_task": "In a new Colab notebook named cv-practice.ipynb: 1) Load the handwritten digits data with load_digits(as_frame=True), and set X = digits.data and y = digits.target. Each row is a small picture of a number from 0 to 9, and each of the 64 columns is one pixel. 2) Print X.shape. 3) Run cross_val_score with cv=5 for DecisionTreeClassifier(random_state=42). Print the 5 scores, their mean and their standard deviation, each rounded to 3 decimal places. 4) Do the same for RandomForestClassifier(n_estimators=100, random_state=42). 5) In a text cell, say which model you would choose and why, using both the mean and the spread. Check your answers: X.shape is (1797, 64); tree mean 0.789 and std 0.037; forest mean 0.939 and std 0.021.",
+              "quiz": [
+                {
+                  "question": "Why use cross-validation instead of one train and test split?",
+                  "options": [
+                    "It makes the model train faster",
+                    "It gives a fairer score that depends less on one lucky or unlucky split",
+                    "It means you never need test data"
+                  ],
+                  "answer": 1,
+                  "explanation": "One split can be lucky or unlucky. Cross-validation tests on every fold in turn and averages the scores."
+                },
+                {
+                  "question": "With cv=5, how many times is the model trained?",
+                  "options": [
+                    "Once",
+                    "Twice",
+                    "5 times"
+                  ],
+                  "answer": 2,
+                  "explanation": "Once per round: each of the 5 folds takes a turn as the test while the model trains on the other 4."
+                },
+                {
+                  "question": "Your cross-validation scores are [0.94, 0.78, 0.86, 0.80, 0.97]. What should you report?",
+                  "options": [
+                    "The average and how much the scores spread",
+                    "Only the best score, 0.97",
+                    "Only the first score, 0.94"
+                  ],
+                  "answer": 0,
+                  "explanation": "The average shows how good the model usually is, and the spread shows how much you can trust that number."
+                }
+              ]
             },
             {
               "order": 3,
               "id": "ml-m6-l3",
               "title": "Tuning a model (hyperparameters)",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m6-l3%20(1).mp4",
+              "duration_min": 8,
+              "practice_task": "In a new Colab notebook named tuning-practice.ipynb: 1) Load the wine data with load_wine(as_frame=True). 2) Lock away a final test set with train_test_split(X, y, test_size=0.2, random_state=42, stratify=y) and print both shapes. 3) Run GridSearchCV(DecisionTreeClassifier(random_state=42), {\"max_depth\": [1, 2, 3, 4, None]}, cv=5) on the training data. 4) Print best_params_ and best_score_ (3 decimal places). 5) Print the winner's score on the final test set (3 decimal places). 6) Train a default DecisionTreeClassifier(random_state=42) and print its test score too. 7) In a text cell, say whether tuning helped here, and why that is an honest result. Check your answers: shapes (142, 13) and (36, 13); best max_depth 3 with best_score_ 0.923; tuned test score 0.944; default test score 0.944.",
+              "quiz": [
+                {
+                  "question": "Which of these is a hyperparameter?",
+                  "options": [
+                    "The max_depth you set for a decision tree",
+                    "The slope a linear regression learns",
+                    "The questions a trained tree ends up asking"
+                  ],
+                  "answer": 0,
+                  "explanation": "A hyperparameter is a setting you choose before training. The slope and the tree's questions are learned from the data."
+                },
+                {
+                  "question": "A grid has 3 values of max_depth and 4 values of min_samples_leaf, with cv=5. How many models are trained during the search?",
+                  "options": [
+                    "7",
+                    "12",
+                    "60"
+                  ],
+                  "answer": 2,
+                  "explanation": "3 × 4 = 12 combinations, and each is trained 5 times for the 5 folds: 60. GridSearchCV then retrains the winner once more."
+                },
+                {
+                  "question": "When should you use the final test set?",
+                  "options": [
+                    "After every change, to see if it helped",
+                    "Once, after you have chosen the settings",
+                    "Never, because cross-validation replaces it"
+                  ],
+                  "answer": 1,
+                  "explanation": "Checking the test set while choosing is peeking. Use it once at the end for an honest score."
+                }
+              ]
             },
             {
               "order": 4,
               "id": "ml-m6-l4",
               "title": "Gradient boosting",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m6-l4.mp4",
+              "duration_min": 8,
+              "practice_task": "In a new Colab notebook named boosting-practice.ipynb: 1) Load the wine data with load_wine(as_frame=True). 2) Lock away a final test set with train_test_split(X, y, test_size=0.2, random_state=42, stratify=y). 3) Run cross_val_score with cv=5 on the training data for RandomForestClassifier(n_estimators=100, random_state=42) and for GradientBoostingClassifier(random_state=42). Print each mean and standard deviation (3 decimal places). 4) Train both on the training data and print each score on the final test set (3 decimal places). 5) In a text cell, say which model you would choose for this data and why. Check your answers: forest mean 0.986 and std 0.028, test 1.0; boosting mean 0.958 and std 0.04, test 0.944.",
+              "quiz": [
+                {
+                  "question": "How does gradient boosting train its trees?",
+                  "options": [
+                    "All at once, side by side, and then they vote",
+                    "One after another, each fixing the mistakes left so far",
+                    "It trains just one very deep tree"
+                  ],
+                  "answer": 1,
+                  "explanation": "Boosting builds small trees in a line. Each new tree learns to correct the errors of the trees before it."
+                },
+                {
+                  "question": "What does learning_rate control in gradient boosting?",
+                  "options": [
+                    "How big each tree's correction is",
+                    "How many rows are kept for testing",
+                    "How many columns the data has"
+                  ],
+                  "answer": 0,
+                  "explanation": "A small learning rate takes small, careful steps and usually needs more trees. A big one can overshoot and overfit."
+                },
+                {
+                  "question": "Boosting scores 0.956 and a forest 0.954 in cross-validation, with spreads of about 0.02. What is the honest conclusion?",
+                  "options": [
+                    "Boosting is clearly better",
+                    "The forest is clearly better",
+                    "They are about equally good on this data"
+                  ],
+                  "answer": 2,
+                  "explanation": "A difference of 0.002 is much smaller than the spread, so it could easily be luck."
+                }
+              ]
             },
             {
               "order": 5,
               "id": "ml-m6-l5",
               "title": "Pipelines: clean, repeatable steps",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m6-l5.mp4",
+              "duration_min": 8,
+              "practice_task": "In a new Colab notebook named pipeline-practice.ipynb: 1) Make the loan applicants data and split it exactly as in the lesson. 2) Build the same prepare step (ColumnTransformer with the numbers pipeline and OneHotEncoder). 3) Make a new pipeline with the same prepare step and GradientBoostingClassifier(random_state=42) as the classify step. 4) Run cross_val_score with cv=5 on the training data and print the mean and standard deviation (3 decimal places). 5) Fit it and print the score on the test set (3 decimal places). 6) In a text cell, compare it with the lesson's logistic regression (0.823 in cross-validation, 0.88 on the test) and explain why a simpler model can win. Check your answers: mean 0.753 and std 0.039; test score 0.84.",
+              "quiz": [
+                {
+                  "question": "What does a pipeline do?",
+                  "options": [
+                    "Downloads data from the internet",
+                    "Makes a model train faster on a phone",
+                    "Joins all the steps, like filling gaps, scaling and the model, into one object"
+                  ],
+                  "answer": 2,
+                  "explanation": "A pipeline is a recipe: the same steps, in the same order, every time you fit or predict."
+                },
+                {
+                  "question": "Why is cross-validating a pipeline safer than scaling all the data first?",
+                  "options": [
+                    "It uses more columns",
+                    "Each step learns only from the training folds, so nothing leaks",
+                    "It means you no longer need a test set"
+                  ],
+                  "answer": 1,
+                  "explanation": "Inside each round, the pipeline learns medians and scaling from the training folds only, never from the fold being tested."
+                },
+                {
+                  "question": "What does SimpleImputer(strategy=\"median\") do?",
+                  "options": [
+                    "Fills missing values with the column's median from the training data",
+                    "Deletes every row that has a missing value",
+                    "Scales the numbers so their average is zero"
+                  ],
+                  "answer": 0,
+                  "explanation": "Impute means to fill in. The median is learned from the training data and used for any gap, including in new data."
+                }
+              ]
             },
             {
               "order": 6,
               "id": "ml-m6-l6",
               "title": "Capstone: Credit risk prediction",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m6-l6.mp4",
+              "duration_min": 11,
+              "practice_task": "In a new Colab notebook named capstone-practice.ipynb: 1) Build the made-up applicants data, the split, the preparation steps and the boosting GridSearchCV exactly as in the lesson. 2) Use the tuned search to predict the test applicants: flags = search.predict(X_test). 3) Print the confusion matrix, precision and recall (2 decimal places). 4) Repeat the fairness check: the share flagged in each group, and the share of honest applicants (real == 0) wrongly flagged in each group (2 decimal places). 5) In a text cell, compare with the lesson's baseline: which kind of mistake went down, which went up, and is there still a gap between the groups? Check your answers: matrix [[326, 25], [42, 107]]; precision 0.81, recall 0.72; flagged A 0.22 and B 0.3; honest applicants wrongly flagged A 0.05 and B 0.09. Now build your own version with real data in the Build tab.",
+              "quiz": [
+                {
+                  "question": "Why did the lesson keep the logistic regression instead of gradient boosting?",
+                  "options": [
+                    "Boosting is not allowed for loan decisions",
+                    "It scored about the same and is easier to explain",
+                    "Logistic regression never makes mistakes"
+                  ],
+                  "answer": 1,
+                  "explanation": "Boosting's F1 was 0.732 against 0.743 for the baseline. When scores are close, the simpler, more explainable model is the better choice."
+                },
+                {
+                  "question": "The model never used the group column, yet it wrongly flagged honest people in group B more often. Why?",
+                  "options": [
+                    "The model guessed the group from the applicant's name",
+                    "Group B applied for much smaller loans",
+                    "Area acted as a proxy, because most of group B lives in the east"
+                  ],
+                  "answer": 2,
+                  "explanation": "A column linked to a sensitive one can quietly stand in for it. Removing the sensitive column is not enough; always check for proxies."
+                },
+                {
+                  "question": "What should a lender do with the model's flags?",
+                  "options": [
+                    "Have a person review them, and track mistakes for each group",
+                    "Refuse every flagged applicant automatically",
+                    "Hide the fairness results from customers"
+                  ],
+                  "answer": 0,
+                  "explanation": "Both kinds of mistake hurt real people. A person should review flags, and the lender should measure who pays for the mistakes."
+                }
+              ]
             }
           ]
         },
@@ -1315,61 +1501,247 @@
               "order": 1,
               "id": "ml-m7-l1",
               "title": "Saving and loading a model",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m7-l1.mp4",
+              "duration_min": 8,
+              "practice_task": "In a new Colab notebook named saving-practice.ipynb: 1) Load the wine data with load_wine(as_frame=True) and split it with test_size=0.2, random_state=42, stratify=y. 2) Train RandomForestClassifier(n_estimators=100, random_state=42) and print its test score (3 decimal places). 3) Save it with joblib.dump as wine_model.joblib and print the file size with os.path.getsize. 4) Load it back into a new variable and print the loaded model's test score. 5) Check that every test prediction is the same with (loaded.predict(X_test) == model.predict(X_test)).all(). 6) Write a wine_model_info.json label with the file name, date, features, test score and scikit-learn version. 7) In a text cell, explain why this file is so much bigger than the loan model from the lesson (about 3.6 KB). Check your answers: test score 1.0 before and after loading; the check prints True; the file is about 200 KB (it stores 100 trees), and the exact size may vary with your scikit-learn version.",
+              "quiz": [
+                {
+                  "question": "What does joblib.dump(model, \"loan_model.joblib\") do?",
+                  "options": [
+                    "Deletes the model from memory",
+                    "Trains the model again from scratch",
+                    "Saves the trained model to a file"
+                  ],
+                  "answer": 2,
+                  "explanation": "dump writes the trained model to a file. joblib.load reads it back later, with no retraining."
+                },
+                {
+                  "question": "Why save the whole pipeline instead of only the classifier?",
+                  "options": [
+                    "So new data is filled, scaled and encoded the same way",
+                    "Because pipelines always make smaller files",
+                    "Because classifiers cannot be saved on their own"
+                  ],
+                  "answer": 0,
+                  "explanation": "The pipeline holds every step. Without the preparation steps, raw new data would not be prepared the way the model expects."
+                },
+                {
+                  "question": "Someone you don't know sends you a model file. What should you do?",
+                  "options": [
+                    "Load it right away to test it",
+                    "Don't load it, because model files can run hidden code",
+                    "Rename it to .json and open it"
+                  ],
+                  "answer": 1,
+                  "explanation": "Loading a joblib file can run code inside it. Only load files you made or that come from people you trust."
+                }
+              ]
             },
             {
               "order": 2,
               "id": "ml-m7-l2",
               "title": "Serving a model with FastAPI",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m7-l2.mp4",
+              "duration_min": 9,
+              "practice_task": "In a new Colab notebook named api-practice.ipynb, with loan_model.joblib from Lesson 7.1 in the same folder: 1) Install the tools and write main.py exactly as in the lesson. 2) Add a new endpoint at the end of main.py: @app.get(\"/info\") with a function that returns {\"features\": [\"income\", \"loan\", \"job\"], \"test_accuracy\": 0.88}. 3) Make a TestClient and print the status code and JSON of client.get(\"/info\"). 4) POST an applicant with income 250, loan 400 and job \"pilot\" to /predict and print the JSON. 5) POST {\"income\": 250} to /predict, and print the status code and the name of each missing field. 6) In a text cell, explain why the job \"pilot\" did not crash the model (hint: Lesson 6.5). Check your answers: /info gives 200 and the dictionary; the pilot gets missed_chance 0.26 and flag 0; the last request gives 422, with loan and job missing.",
+              "quiz": [
+                {
+                  "question": "In an API, what is a response?",
+                  "options": [
+                    "The data an app sends to the model",
+                    "The answer that comes back to the app",
+                    "The file where the model is saved"
+                  ],
+                  "answer": 1,
+                  "explanation": "The app sends a request. The API sends back a response, here as JSON with the prediction."
+                },
+                {
+                  "question": "Your API returns status code 422. What does it mean?",
+                  "options": [
+                    "The prediction was very risky",
+                    "Everything worked",
+                    "The request data was wrong, for example a word where a number should be"
+                  ],
+                  "answer": 2,
+                  "explanation": "422 means the request was understood but its data failed the schema check. 200 means OK."
+                },
+                {
+                  "question": "Why do we describe the request with a pydantic BaseModel (a schema)?",
+                  "options": [
+                    "To check each request has the right fields and types before the model sees it",
+                    "To make the model more accurate",
+                    "To save the model to a file"
+                  ],
+                  "answer": 0,
+                  "explanation": "The schema rejects bad data, like missing fields or text instead of numbers, with a clear message instead of a crash."
+                }
+              ]
             },
             {
               "order": 3,
               "id": "ml-m7-l3",
               "title": "Putting your model online",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m7-l3.mp4",
+              "duration_min": 9,
+              "practice_task": "Put your loan API online by following the lesson: 1) Make requirements.txt (with scikit-learn pinned to the version in your loan_model_info.json) and .python-version (the first two numbers from !python --version in Colab). 2) Upload main.py, loan_model.joblib, requirements.txt and .python-version to a new public GitHub repository called loan-model-api. 3) Create a Free web service on Render with the build command pip install -r requirements.txt and the start command uvicorn main:app --host 0.0.0.0 --port $PORT. 4) In a new Colab notebook named deploy-practice.ipynb, use requests to POST {\"loan\": 600, \"job\": \"student\"} to your live /predict and print the status code and JSON. 5) POST {\"income\": \"lots\", \"loan\": 600} and print the status code. 6) Open your address + /docs and try one applicant of your own. Check your answers: the student gets status 200 with missed_chance 0.86 and flag 1; the wrong request gets status 422. If the first request is slow, the free service was asleep: wait about a minute.",
+              "quiz": [
+                {
+                  "question": "What does deploying a model mean?",
+                  "options": [
+                    "Putting it where other people and apps can use it",
+                    "Deleting the training data",
+                    "Training it again with more trees"
+                  ],
+                  "answer": 0,
+                  "explanation": "Deploying moves your API from your own computer to a server with a web address that others can reach."
+                },
+                {
+                  "question": "Why does the start command use --host 0.0.0.0?",
+                  "options": [
+                    "To make the model more accurate",
+                    "So the API accepts requests from outside, not only from the same computer",
+                    "To choose Render's free plan"
+                  ],
+                  "answer": 1,
+                  "explanation": "Without 0.0.0.0, the API would only listen to the server itself, and nobody on the internet could reach it."
+                },
+                {
+                  "question": "Your free Render API takes about a minute to answer the first request. What is the most likely reason?",
+                  "options": [
+                    "The model file is broken",
+                    "Your internet is too fast",
+                    "The free service was asleep and had to wake up"
+                  ],
+                  "answer": 2,
+                  "explanation": "Free web services sleep after 15 minutes without requests and take about a minute to wake."
+                }
+              ]
             },
             {
               "order": 4,
               "id": "ml-m7-l4",
               "title": "Responsible ML: bias and fairness",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m7-l4.mp4",
+              "duration_min": 9,
+              "practice_task": "In a new Colab notebook named fairness-practice.ipynb: 1) Run the lesson's code up to model 2 exactly as shown, in the same order. 2) Try another fix: collect more rural data with more = pd.concat([train, make_students(800, \"rural\")], ignore_index=True), and print more[\"school\"].value_counts(). 3) Train a LogisticRegression on more, using only hours and attendance (like model 1). 4) Print the accuracy for each school type on the test set (2 decimal places). 5) Print the share of students who passed but were guessed 0, for each school type (2 decimal places). 6) In a text cell, compare with model 1 and model 2: who gained, who lost, and which model you would choose and why. Check your answers: 900 city and 900 rural; accuracy city 0.66 and rural 0.83; passers wrongly told fail city 0.26 and rural 0.21.",
+              "quiz": [
+                {
+                  "question": "A model is 68% accurate overall. Why should you still check each group separately?",
+                  "options": [
+                    "An average can hide a group that is served much worse",
+                    "Checking groups makes the model train faster",
+                    "Overall accuracy is always wrong"
+                  ],
+                  "answer": 0,
+                  "explanation": "In the lesson, overall accuracy was 0.68, but rural students got 0.62 and were wrongly told \"fail\" far more often."
+                },
+                {
+                  "question": "Only 100 of 1,000 training students came from rural schools. What problem can this cause?",
+                  "options": [
+                    "The model will run out of memory",
+                    "Rural students will get more accurate guesses",
+                    "The model may not learn the rural pattern, so it makes more mistakes for them"
+                  ],
+                  "answer": 2,
+                  "explanation": "When a group is barely in the training data, the model mostly learns the patterns of the bigger group."
+                },
+                {
+                  "question": "Which of these is a responsible step before using a model to make decisions about people?",
+                  "options": [
+                    "Remove the test set to save time",
+                    "Keep a person in charge and give people a way to appeal",
+                    "Upload everyone's personal data to a public repo"
+                  ],
+                  "answer": 1,
+                  "explanation": "A prediction is not a decision. People should review flags, and anyone affected should be able to challenge a decision."
+                }
+              ]
             },
             {
               "order": 5,
               "id": "ml-m7-l5",
               "title": "Your portfolio: GitHub and a strong README",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m7-l5.mp4",
+              "duration_min": 8,
+              "practice_task": "Turn your loan-model-api repository from Lesson 7.3 into a portfolio project: 1) Run the lesson's code to make README.md from loan_model_info.json, then add the missing sections in your own words, so it has all 7: title and one-line summary; the problem; the data and its licence; your approach; results compared with a baseline; limits and fairness; how to run it, with your live /docs link. 2) Upload README.md to the repository with the commit message \"Add README\". 3) In Colab, use File > Save a copy in GitHub to add your training notebook, with Include a link to Colaboratory ticked. 4) On your GitHub profile, add a photo or picture, your name and a one-line bio, and pin the repository. 5) Ask a friend to read only your README and explain your project back to you in one sentence. Check your answers: your README has all 7 sections; the accuracy (0.88) appears next to the baseline (0.70); there are no passwords, keys or private data in any file; the live /docs link opens; and the repository appears pinned on your profile.",
+              "quiz": [
+                {
+                  "question": "What is the main job of a README?",
+                  "options": [
+                    "To store the trained model",
+                    "To explain the project: the problem, data, results, limits and how to run it",
+                    "To make the notebook run faster"
+                  ],
+                  "answer": 1,
+                  "explanation": "The README is the front page of a project. Many visitors, including employers, read only this page."
+                },
+                {
+                  "question": "Which is the best commit message?",
+                  "options": [
+                    "Add fairness check by group",
+                    "update",
+                    "asdfgh"
+                  ],
+                  "answer": 0,
+                  "explanation": "A good commit message starts with a verb and says exactly what changed."
+                },
+                {
+                  "question": "Your model scored 0.72, only a little better than a simple baseline of 0.70. What should your README do?",
+                  "options": [
+                    "Leave the result out",
+                    "Round it up to 0.95",
+                    "Report it honestly, compare it with the baseline and explain the limits"
+                  ],
+                  "answer": 2,
+                  "explanation": "Honest results with clear limits show real skill. Hidden or changed numbers destroy trust."
+                }
+              ]
             },
             {
               "order": 6,
               "id": "ml-m7-l6",
               "title": "Final review, quiz and certificate",
-              "status": "not_ready",
-              "video_url": "",
-              "duration_min": null,
-              "practice_task": "",
-              "quiz": []
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/ml-m7-l6.mp4",
+              "duration_min": 7,
+              "practice_task": "Get ready for your certificate: 1) Look back at the quick check of each lesson, and redo any you got wrong. 2) Take the final quiz (Learn > Final quiz). Read the explanation for every question you missed. 3) If you scored under 60 percent, review those lessons and take it again: your best score counts. 4) Open your certificate page and check your three steps: lessons finished, final quiz, capstone. 5) Make sure your full name is in your profile. 6) In a notebook or on paper, write the three ideas from this course that surprised you most, and one problem near you that machine learning could help with. Check your answers: to pass the final quiz you need 17 or more of the 28 questions right (60 percent). The certificate needs at least 80 percent of lessons finished, the final quiz passed, and a capstone score of 70 percent or more.",
+              "quiz": [
+                {
+                  "question": "What do you need to earn the Skillstair Machine Learning certificate?",
+                  "options": [
+                    "Only to watch every video",
+                    "At least 80% of lessons, the final quiz at 60% or more, and the capstone at 70% or more",
+                    "A perfect score on the final quiz"
+                  ],
+                  "answer": 1,
+                  "explanation": "All three steps are needed: lessons finished, the final quiz passed, and a reviewed capstone project."
+                },
+                {
+                  "question": "You score 55% on the final quiz. What happens?",
+                  "options": [
+                    "You can retake it, and your best score counts",
+                    "You can never earn the certificate",
+                    "Your score is shown to everyone"
+                  ],
+                  "answer": 0,
+                  "explanation": "Retakes are allowed, and after each try you see the right answers and explanations."
+                },
+                {
+                  "question": "What does someone see when they check your certificate ID?",
+                  "options": [
+                    "Your email and quiz scores",
+                    "Your password",
+                    "Your name, the track and the date"
+                  ],
+                  "answer": 2,
+                  "explanation": "The check shows only your name, the track and the date. Nothing else about you."
+                }
+              ]
             }
           ]
         }
@@ -1378,7 +1750,7 @@
         {
           "order": 1,
           "title": "House price prediction",
-          "unlocks_after": "ml-m3-l5",
+          "unlocks_after": "ml-m3-l6",
           "brief": "A property company wants to estimate what a house will sell for from its features (size, rooms, location, age). Build a model that predicts the sale price and explain which features matter most.",
           "suggested_data": "Kaggle: House Prices - Advanced Regression Techniques (check the licence before use)",
           "milestones": [
@@ -1393,7 +1765,7 @@
         {
           "order": 2,
           "title": "Customer churn prediction",
-          "unlocks_after": "ml-m4-l6",
+          "unlocks_after": "ml-m4-l7",
           "brief": "A telecom company is losing customers. Predict which customers are likely to leave (churn) and recommend who the company should contact first, explaining the cost of each type of mistake.",
           "suggested_data": "Telco Customer Churn sample dataset (IBM, on Kaggle; check the licence before use)",
           "milestones": [
@@ -1408,7 +1780,7 @@
         {
           "order": 3,
           "title": "Credit risk prediction (capstone)",
-          "unlocks_after": "ml-m6-l5",
+          "unlocks_after": "ml-m6-l6",
           "brief": "A lender wants to estimate how likely an applicant is to fail to repay a loan. Build a well-tested model, check that it treats groups fairly, explain its decisions, and serve it as an API.",
           "pass_percent": 70,
           "suggested_data": "Statlog (German Credit Data) from UCI, or Kaggle: Give Me Some Credit (check the licence before use)",
@@ -1429,7 +1801,288 @@
           }
         }
       ],
-      "final_quiz": [],
+      "final_quiz": [
+        {
+          "question": "Which of these is an example of machine learning?",
+          "options": [
+            "A calculator adding two numbers",
+            "An email app that learns from past emails to spot spam",
+            "A light switch turning on a bulb"
+          ],
+          "answer": 1,
+          "explanation": "Machine learning finds patterns in examples. A calculator and a switch only follow fixed rules."
+        },
+        {
+          "question": "In supervised learning, what does the training data include?",
+          "options": [
+            "The correct answers (labels)",
+            "No numbers at all",
+            "Only pictures"
+          ],
+          "answer": 0,
+          "explanation": "Supervised learning learns from examples that come with the right answers."
+        },
+        {
+          "question": "What is the first step of a machine learning project?",
+          "options": [
+            "Deploy the model",
+            "Pick a colour for the charts",
+            "Define the question clearly"
+          ],
+          "answer": 2,
+          "explanation": "A clear question tells you what data you need and which kind of model fits."
+        },
+        {
+          "question": "In Google Colab, what does Shift + Enter do?",
+          "options": [
+            "Deletes the notebook",
+            "Runs the selected cell",
+            "Shares the notebook"
+          ],
+          "answer": 1,
+          "explanation": "Shift + Enter runs the cell, like clicking the play button."
+        },
+        {
+          "question": "What does df.shape tell you?",
+          "options": [
+            "The average of each column",
+            "The names of the columns",
+            "The number of rows and columns"
+          ],
+          "answer": 2,
+          "explanation": "shape is written as (rows, columns)."
+        },
+        {
+          "question": "A feature column has a few missing numbers. What is a common, safe fix?",
+          "options": [
+            "Fill them with the column's median",
+            "Fill them with 1,000,000",
+            "Always delete the whole column"
+          ],
+          "answer": 0,
+          "explanation": "The median is a sensible middle value that one extreme number barely moves."
+        },
+        {
+          "question": "Which chart best shows how the values of one column are spread?",
+          "options": [
+            "A list of column names",
+            "A histogram",
+            "A single number"
+          ],
+          "answer": 1,
+          "explanation": "A histogram splits values into ranges and counts how many fall in each."
+        },
+        {
+          "question": "One house costs far more than all the others. Which measure is least affected by it?",
+          "options": [
+            "The mean",
+            "The maximum",
+            "The median"
+          ],
+          "answer": 2,
+          "explanation": "The median is the middle value, so one huge number barely moves it."
+        },
+        {
+          "question": "Which of these is a regression problem?",
+          "options": [
+            "Predicting tomorrow's temperature",
+            "Deciding if an email is spam",
+            "Grouping songs that sound alike"
+          ],
+          "answer": 0,
+          "explanation": "Regression predicts a number. Spam or not is a category, and grouping is clustering."
+        },
+        {
+          "question": "Why do we keep a test set that the model never sees?",
+          "options": [
+            "To make training faster",
+            "To remove unusual values",
+            "To check how well it works on new data"
+          ],
+          "answer": 2,
+          "explanation": "Testing on unseen data shows whether the model learned a real pattern or just memorised."
+        },
+        {
+          "question": "A house price model has an MAE of 3 (million naira). What does that mean?",
+          "options": [
+            "It is 3 percent accurate",
+            "On average, its guesses are off by about 3 million naira",
+            "It got 3 houses wrong"
+          ],
+          "answer": 1,
+          "explanation": "MAE is the average size of the errors, in the same unit as the target."
+        },
+        {
+          "question": "A model has a tiny training error but a large test error. What is happening?",
+          "options": [
+            "Overfitting",
+            "Underfitting",
+            "The model is perfect"
+          ],
+          "answer": 0,
+          "explanation": "It has memorised the training data and does badly on new data."
+        },
+        {
+          "question": "A model flags 10 payments as fraud, and 6 of them really are fraud. What is its precision?",
+          "options": [
+            "0.4",
+            "0.6",
+            "6"
+          ],
+          "answer": 1,
+          "explanation": "Precision is the share of flagged cases that were truly positive: 6 out of 10."
+        },
+        {
+          "question": "Why can accuracy mislead when one class is rare?",
+          "options": [
+            "Accuracy cannot use numbers",
+            "Accuracy is always below 50 percent",
+            "A model can score high while missing every rare case"
+          ],
+          "answer": 2,
+          "explanation": "Guessing the common class every time gives high accuracy but finds nothing."
+        },
+        {
+          "question": "What is a random forest?",
+          "options": [
+            "Many decision trees whose answers are combined",
+            "One straight line through the data",
+            "A way to fill missing values"
+          ],
+          "answer": 0,
+          "explanation": "A forest trains many trees and combines their answers."
+        },
+        {
+          "question": "You lower the threshold from 0.5 to 0.3. What usually happens?",
+          "options": [
+            "Fewer cases are flagged",
+            "More cases are flagged, so recall tends to rise",
+            "Nothing changes"
+          ],
+          "answer": 1,
+          "explanation": "A lower threshold flags more cases: you catch more, but may get more false alarms."
+        },
+        {
+          "question": "What makes k-means unsupervised?",
+          "options": [
+            "It needs the correct answers",
+            "It only works with text",
+            "It finds groups without any labels"
+          ],
+          "answer": 2,
+          "explanation": "k-means groups rows by similarity, with no answers given."
+        },
+        {
+          "question": "Why do we scale the data before k-means or PCA?",
+          "options": [
+            "So columns with bigger numbers do not take over",
+            "To add labels",
+            "To delete rows"
+          ],
+          "answer": 0,
+          "explanation": "Both use distance or spread, so columns should be on a similar scale."
+        },
+        {
+          "question": "Two PCA components keep 0.55 of the variation. What does that mean?",
+          "options": [
+            "The model is 55 percent accurate",
+            "About 45 percent of the spread is lost",
+            "55 rows were kept"
+          ],
+          "answer": 1,
+          "explanation": "Explained variance says how much of the spread remains; the rest is lost."
+        },
+        {
+          "question": "Isolation Forest gives a payment -1. What should happen next?",
+          "options": [
+            "Block the customer at once",
+            "Delete the row",
+            "A person checks it, because unusual is not proof"
+          ],
+          "answer": 2,
+          "explanation": "-1 means unusual, not wrong. A person checks why."
+        },
+        {
+          "question": "Which of these is feature engineering?",
+          "options": [
+            "Making an is_weekend column from a date",
+            "Buying a faster computer",
+            "Deleting the test set"
+          ],
+          "answer": 0,
+          "explanation": "Feature engineering makes new, useful columns from the data you have."
+        },
+        {
+          "question": "Why use cross-validation?",
+          "options": [
+            "It means you never need a test set",
+            "It gives a fairer score that depends less on one lucky split",
+            "It makes the dataset bigger"
+          ],
+          "answer": 1,
+          "explanation": "Every fold takes a turn as the test, and the scores are averaged."
+        },
+        {
+          "question": "When tuning with GridSearchCV, which data should you use to choose the settings?",
+          "options": [
+            "The final test set",
+            "Any data, it does not matter",
+            "The training data, with cross-validation"
+          ],
+          "answer": 2,
+          "explanation": "Choosing with the test set is peeking. Test the winner once, at the end."
+        },
+        {
+          "question": "A model never used the group column, yet treated that group worse. What is a likely cause?",
+          "options": [
+            "A proxy feature linked to the group",
+            "The model was too accurate",
+            "The random seed"
+          ],
+          "answer": 0,
+          "explanation": "A column like home area can quietly stand in for a sensitive group."
+        },
+        {
+          "question": "Why save the whole pipeline with joblib, not only the classifier?",
+          "options": [
+            "To make the file smaller",
+            "Because classifiers cannot be saved",
+            "So new data gets exactly the same preparation steps"
+          ],
+          "answer": 2,
+          "explanation": "The pipeline holds every step, so raw new data is filled, scaled and encoded the same way."
+        },
+        {
+          "question": "Your API returns status code 422. What does it mean?",
+          "options": [
+            "Everything worked",
+            "The request data was wrong",
+            "The server is asleep"
+          ],
+          "answer": 1,
+          "explanation": "422 means the request was understood but its data failed the schema check."
+        },
+        {
+          "question": "Why pin the scikit-learn version in requirements.txt when you deploy?",
+          "options": [
+            "So the server loads the saved model the same way as your notebook",
+            "To make the API public",
+            "To add more trees to the model"
+          ],
+          "answer": 0,
+          "explanation": "A model saved with one version may not load properly with a very different one."
+        },
+        {
+          "question": "Overall accuracy looks fine, but one group gets far more harmful mistakes. What should you do?",
+          "options": [
+            "Ignore it, because the average is fine",
+            "Report only the average",
+            "Investigate and fix it, and write it down in your README"
+          ],
+          "answer": 2,
+          "explanation": "An average can hide unfairness. Check every group, fix what you can, and be honest about the rest."
+        }
+      ],
       "final_quiz_spec": {
         "questions": 28,
         "per_module": 4,
