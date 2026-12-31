@@ -219,7 +219,7 @@ export function LessonThumb({ title, moduleNumber, lessonNumber, minutes, size =
         </span>
       </>
     )
-  const frame = `thumb group @container relative block aspect-video w-full overflow-hidden bg-[#FAFAF8] text-left text-[#0B1533] ring-1 ring-[#CBD2E0] ${size === 'small' ? 'rounded-lg' : 'rounded-3xl shadow-pop'} ${className}`
+  const frame = `thumb group @container relative block aspect-video w-full overflow-hidden bg-[#FAFAF8] text-left text-[#0B1533] ring-1 ring-[#CBD2E0] ${size === 'small' ? 'rounded-lg' : 'rounded-3xl'} ${className}`
   if (onPlay) {
     return <button type="button" onClick={onPlay} disabled={loading} aria-busy={loading} aria-label={label} className={`${frame} cursor-pointer`}>{inner}</button>
   }
@@ -400,7 +400,7 @@ function TryLesson({ lesson }: { lesson: Row }) {
           {lesson.captions_url && started && <track kind="captions" srcLang="en" label="English" src={lesson.captions_url} />}
         </video>
         <div inert={!covered} className={`absolute inset-0 transition-opacity duration-300 motion-reduce:transition-none ${covered ? '' : 'pointer-events-none opacity-0'}`}>
-          <LessonThumb title={lesson.title} moduleNumber={lesson.module_number} lessonNumber={lesson.lesson_number} minutes={lesson.duration_min} loading={loading} onPlay={play} className="h-full shadow-none!" />
+          <LessonThumb title={lesson.title} moduleNumber={lesson.module_number} lessonNumber={lesson.lesson_number} minutes={lesson.duration_min} loading={loading} onPlay={play} className="h-full" />
         </div>
       </div>
       <figcaption className="text-sm text-muted">{ended ? 'That was Lesson 1. A free account opens the quick check and Lesson 2.' : 'Lesson 1. Watch it now, no account needed.'}</figcaption>

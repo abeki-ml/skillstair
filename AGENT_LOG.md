@@ -1374,3 +1374,8 @@ Lesson unlocking: the server enforces the order correctly.
 - Choose track: flat icons, no tilt, simpler track cards.
 - Home: one next-lesson card, one staircase card, one list of next steps. "Finish in about N weeks" (a guess of 30 minutes a lesson) replaced by the real video time left. Data saver and Sounds moved to Profile; the phone's Admin link moved to the profile menu.
 - Lint and build pass.
+
+## Redesign, step 5: lesson and learn (31 Dec 2026)
+- Lesson: smaller row of video tools, removed the "How this lesson works" block, one plain line under the title, outline shows progress once, flat level-up screen.
+- Learn: progress shown once (no ring), the path is one list instead of many cards, the final quiz scrolls to your score.
+- Lint and build pass.

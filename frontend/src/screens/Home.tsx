@@ -108,7 +108,7 @@ export default function Home() {
       <section className={`card grid gap-6 ${learn.next ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-center lg:gap-10 lg:p-8' : ''}`} aria-label="Continue where you left off">
         {learn.next && (
           <Link to={nextTo} state={{ play: true }} {...hot(nextTo)} tabIndex={-1} aria-hidden="true" className="block lg:order-last">
-            <LessonThumb title={learn.next.title} moduleNumber={learn.next.module_number} lessonNumber={learn.next.lesson_number} minutes={learn.next.duration_min ?? nextMinutes} className="shadow-none!" />
+            <LessonThumb title={learn.next.title} moduleNumber={learn.next.module_number} lessonNumber={learn.next.lesson_number} minutes={learn.next.duration_min ?? nextMinutes} />
           </Link>
         )}
         <div className="flex flex-col gap-4">

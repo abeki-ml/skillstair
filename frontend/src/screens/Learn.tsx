@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
-import { m, useReducedMotion } from 'motion/react'
+import { useReducedMotion } from 'motion/react'
 import { Award, Check, ChevronLeft, ClipboardCheck, Download, Layers, Lock, Play, type LucideIcon } from 'lucide-react'
 import { glue, hot, send, useDownloads, useGet, type Row } from '../api'
 import { LoadError, StairMascot } from './Welcome'
@@ -97,19 +97,6 @@ function Dot({ icon: Glyph, circle }: { icon: LucideIcon; circle: string }) {
   )
 }
 
-// A round progress ring that fills smoothly (it draws the circle line from 0 to the percent)
-function Ring({ percent }: { percent: number }) {
-  return (
-    <div className="relative size-24 shrink-0">
-      <svg viewBox="0 0 100 100" className="size-24 -rotate-90" aria-hidden="true">
-        <circle cx="50" cy="50" r="42" fill="none" className="stroke-line" strokeWidth="10" />
-        <m.circle cx="50" cy="50" r="42" fill="none" stroke="var(--color-accent)" strokeWidth="10" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: percent / 100 }} transition={{ duration: 0.9, delay: 0.15, ease: 'easeOut' }} />
-      </svg>
-      <span className="absolute inset-0 flex items-center justify-center h2">{percent}%</span>
-    </div>
-  )
-}
-
 // A locked lesson in the list: a padlock and the way to open it. Pressing it explains why (it never opens).
 function LockedChapter({ chapter, previousTitle }: { chapter: Row; previousTitle: string }) {
   const [why, setWhy] = useState(false)
@@ -142,31 +129,29 @@ function Path() {
   if (!data) return <div className="grid gap-6 lg:grid-cols-[320px_1fr]" role="status" aria-label="Getting things ready..."><div className="h-96 rounded-3xl skeleton" /><div className="flex flex-col gap-4"><div className="h-32 rounded-3xl skeleton" /><div className="h-32 rounded-3xl skeleton" /><div className="h-32 rounded-3xl skeleton" /></div></div>
   if (!data.track) return <Navigate to="/track" replace />
 
+  const rowClass = 'flex items-start gap-4 p-4 lg:p-5'
   return (
     <div className="page lg:grid lg:grid-cols-[320px_1fr] lg:items-start">
-      <section className="card flex flex-col gap-4 lg:sticky lg:top-10">
+      <section className="card flex flex-col gap-4 lg:sticky lg:top-0">
         <div>
           <p className="eyebrow">Your track</p>
           <h1 className="h1">{data.track.title}</h1>
         </div>
-        <div className="flex items-center gap-4">
-          <Ring percent={data.percent} />
-          <div>
-            <p className="text-[15px] font-semibold">{glue(`${data.done} of ${data.total} lessons`)}</p>
-            <p className="mt-1 text-sm text-muted">{data.needed} lessons needed for your certificate</p>
-          </div>
-        </div>
-        <div className="h-2.5 overflow-hidden rounded-full bg-soft" role="progressbar" aria-valuenow={data.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Lessons finished">
-          <div className="fill h-full rounded-full bg-accent" style={{ width: `${data.percent}%` }} />
-        </div>
         <ModuleStairs modules={data.steps.filter((step: Row) => step.kind === 'module')} height={170} remember={data.track.id} />
-        {data.next && <Link to={`/lesson/${data.next.id}`} {...hot(`/lesson/${data.next.id}`)} className="btn-main">Continue with Lesson {data.next.position}</Link>}
-        <Link to="/track" {...hot('/track')} className="link text-sm">Change track</Link>
+        <div>
+          <div className="h-2 overflow-hidden rounded-full bg-soft" role="progressbar" aria-valuenow={data.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Lessons finished">
+            <div className="fill h-full rounded-full bg-accent" style={{ width: `${data.percent}%` }} />
+          </div>
+          <p className="mt-2 font-semibold">{glue(`${data.done} of ${data.total} lessons`)}</p>
+          <p className="text-sm text-muted">{data.needed} lessons needed for your certificate</p>
+        </div>
+        {data.next && <Link to={`/lesson/${data.next.id}`} {...hot(`/lesson/${data.next.id}`)} className="btn-main">Continue with Lesson {data.next.position}</Link>}
+        <Link to="/track" {...hot('/track')} className="link justify-center text-sm">Change track</Link>
       </section>
 
-      <ol className="relative flex flex-col gap-4 before:absolute before:inset-y-8 before:left-9 lg:before:left-11 before:w-0.5 before:bg-line-dark/60">
-        {data.steps.map((step: Row, n: number) => step.kind === 'project' ? (
-          <li key={`project-${step.id}`} className="card rise relative flex items-start gap-4" style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }}>
+      <ol className="card divide-y divide-line overflow-hidden p-0!">
+        {data.steps.map((step: Row) => step.kind === 'project' ? (
+          <li key={`project-${step.id}`} className={rowClass}>
             <Dot icon={look.project.icon} circle={look.project.circle} />
             <div>
               <p className="eyebrow">Project {step.position}</p>
@@ -176,26 +161,22 @@ function Path() {
             </div>
           </li>
         ) : (
-          <li key={step.title} className={`card rise relative flex items-start gap-4 ${step.status === 'current' ? 'border-brand shadow-lift ring-2 ring-brand' : ''}`} style={{ animationDelay: `${Math.min(n, 2) * 0.05}s` }}>
+          <li key={step.title} className={`${rowClass} ${step.status === 'current' ? 'bg-pale' : ''}`}>
             {step.status === 'current' ? <Dot icon={Play} circle="bg-brand text-white" /> : <Dot icon={look[step.status].icon} circle={look[step.status].circle} />}
             <div className="min-w-0 flex-1">
-              {step.status === 'current' && <p className="eyebrow text-link">In progress</p>}
               <h2 className="h3">{step.title}</h2>
               <p className="text-[15px] text-muted">
-                {step.status === 'current' && data.next ? `Lesson ${data.next.position} · ${data.next.title}` : `${step.done} of ${step.total} lessons${step.status === 'done' ? ' · Completed' : ''}`}
+                {step.status === 'current' && data.next ? `Next: Lesson ${data.next.position} · ${data.next.title}` : `${step.done} of ${step.total} lessons${step.status === 'done' ? ' · Completed' : ''}`}
               </p>
-              <div className="mt-3 h-2 overflow-hidden rounded-full bg-soft" aria-hidden="true">
-                <div className="fill h-full rounded-full bg-accent" style={{ width: `${step.total ? Math.round((step.done / step.total) * 100) : 0}%` }} />
-              </div>
               <details open={step.chapters.some((c: Row) => String(c.id) === justDone)}>
-                <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-link">See lessons</summary>
+                <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-link hover:text-link-dark">See lessons</summary>
                 <ul className="flex flex-col">
                   {step.chapters.map((c: Row) => (
                     <li key={c.id}>
                       {c.open ? (
                         <Link to={`/lesson/${c.id}`} {...hot(`/lesson/${c.id}`)} className="flex min-h-11 items-center gap-2 text-[15px] hover:text-link">
-                          <span className={`w-5 text-link ${String(c.id) === justDone ? 'pop' : ''}`}>{c.done ? <Check size={16} aria-hidden="true" /> : null}</span>{c.position}. {c.title}
-                          {savedIds.has(c.id) && <span className="ml-1 flex items-center text-link" title="Downloaded for offline"><span className="sr-only">Downloaded for offline</span><Download size={14} aria-hidden="true" /><Check size={11} strokeWidth={3.5} aria-hidden="true" /></span>}
+                          <span className={`w-5 text-link ${String(c.id) === justDone ? 'pop' : ''}`}>{c.done ? <Check size={16} aria-label="Done" /> : null}</span>{c.position}. {c.title}
+                          {savedIds.has(c.id) && <span className="ml-1 flex items-center text-link" title="Downloaded for offline"><span className="sr-only">Downloaded for offline</span><Download size={14} aria-hidden="true" /></span>}
                         </Link>
                       ) : (
                         <LockedChapter chapter={c} previousTitle={order[order.findIndex((o: Row) => o.id === c.id) - 1]?.title ?? 'the lesson before it'} />
@@ -207,14 +188,14 @@ function Path() {
             </div>
           </li>
         ))}
-        <li className="card relative flex items-start gap-4">
+        <li className={rowClass}>
           <Dot icon={look.quiz.icon} circle={look.quiz.circle} />
           <div>
             <h2 className="h3">Final quiz</h2>
             <Link to="/learn/quiz" className="link text-sm">Take the final quiz</Link>
           </div>
         </li>
-        <li className="card relative flex items-start gap-4">
+        <li className={rowClass}>
           <Dot icon={look.certificate.icon} circle={look.certificate.circle} />
           <div>
             <h2 className="h3">Certificate</h2>
@@ -233,6 +214,11 @@ function FinalQuiz() {
   const [answers, setAnswers] = useState<Record<number, number>>({})
   const [result, setResult] = useState<Row | null>(null)
   const [problem, setProblem] = useState('')
+  // The score stands at the top: bring it into view when it arrives (the button that was pressed is at the bottom)
+  const banner = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (result) banner.current?.scrollIntoView({ block: 'center' })
+  }, [result])
 
   if (error) return <LoadError text={error} retry={reload} />
   if (!quiz) return <div className="flex flex-col gap-3" role="status" aria-label="Getting things ready..."><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
@@ -270,7 +256,7 @@ function FinalQuiz() {
         <>
           <p className="text-base text-muted">{quiz.questions.length} questions. You need {quiz.pass_percent}% to pass. You can try again, and your best score counts.{quiz.best !== null && ` Best score so far: ${quiz.best}%.`}</p>
           {/* Steppy thinks while you answer, then celebrates a pass or cheers you on (one Steppy, so he hops when his mood changes) */}
-          <div role="status" className={`flex items-center gap-3 rounded-xl p-4 text-lg font-semibold ${!result ? 'bg-pale text-ink' : result.score >= quiz.pass_percent ? 'bg-sky text-accent-text' : 'bg-danger-tint text-danger-text'}`}>
+          <div ref={banner} role="status" className={`flex items-center gap-3 rounded-xl p-4 text-lg font-semibold ${!result ? 'bg-pale text-ink' : result.score >= quiz.pass_percent ? 'bg-sky text-accent-text' : 'bg-danger-tint text-danger-text'}`}>
             <Steppy mood={!result ? 'think' : result.score >= quiz.pass_percent ? 'celebrate' : 'encourage'} size={88} decorative />
             <p>
               {!result && 'Take your time and think about each answer. You can try again, so no stress.'}
@@ -285,7 +271,7 @@ function FinalQuiz() {
                   <legend className="text-lg leading-snug font-semibold">{n + 1}. {q.question}</legend>
                   {q.options.map((option: string, i: number) => (
                     <label key={option} className={`option ${review && i === review.correct_index ? 'border-brand bg-pale' : ''}`}>
-                      <input type="radio" name={`q${q.id}`} checked={answers[q.id] === i} disabled={Boolean(result)} onChange={() => setAnswers({ ...answers, [q.id]: i })} className="size-5 accent-brand" />
+                      <input type="radio" name={`q${q.id}`} checked={answers[q.id] === i} disabled={Boolean(result)} onChange={() => setAnswers({ ...answers, [q.id]: i })} className="radio" />
                       {option}
                     </label>
                   ))}

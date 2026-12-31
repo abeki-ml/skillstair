@@ -34,17 +34,6 @@ function Padlock({ size = 20 }: { size?: number }) {
   )
 }
 
-// Three small steps. The first `lit` steps are burnt orange and the top lit one is a lighter orange (used for the three "how it works" points)
-function StairGlyph({ lit }: { lit: number }) {
-  return (
-    <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true" className="shrink-0">
-      {[0, 1, 2].map((i) => (
-        <rect key={i} x={2 + i * 11} y={22 - i * 10} width="10" height={12 + i * 10} rx="3" className={i + 1 < lit ? 'fill-link' : i + 1 === lit ? 'fill-accent/45' : 'fill-soft'} />
-      ))}
-    </svg>
-  )
-}
-
 // The staircase: one step for each lesson, rising to the right. Orange = climbed, light orange = the next step. The learner (a white dot) hops up to the newest step.
 function Staircase({ done, total, height = 56, climbed = -1 }: { done: number; total: number; height?: number; climbed?: number }) {
   const barHeight = (i: number) => (height * (25 + (75 * (i + 1)) / total)) / 100
@@ -145,7 +134,7 @@ function Celebration({ kind, module, level, onClose, onPath }: { kind: 'module' 
     return (
       <>
         {!calm && <Confetti count={44} />}
-        <m.div role="dialog" aria-modal="true" aria-labelledby="celebration-title" className="fixed inset-0 z-50 overflow-y-auto bg-night bg-[radial-gradient(circle_at_88%_6%,rgb(249_115_22/0.38),transparent_46%),radial-gradient(circle_at_8%_96%,rgb(27_43_92/0.9),transparent_60%)] text-white" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
+        <m.div role="dialog" aria-modal="true" aria-labelledby="celebration-title" className="fixed inset-0 z-50 overflow-y-auto bg-night text-white" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
           <div className="mx-auto flex min-h-full max-w-md flex-col items-center justify-center gap-3 p-6 text-center">
             <div className="flex items-center justify-center gap-4">
               <m.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.1 }}><Steppy mood="climb" size={140} label="Steppy climbing the stairs" /></m.div>
@@ -261,9 +250,6 @@ function Outline({ outline, course, currentId, freshId, justDoneId, onPick }: { 
             <span className="font-semibold">{outline.done} of {outline.total} lessons done</span>
             <span className="font-heading font-semibold text-link">{outline.percent}%</span>
           </div>
-          <div className="h-2.5 overflow-hidden rounded-full bg-soft" role="progressbar" aria-valuenow={outline.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Lessons finished">
-            <div className="h-full origin-left rounded-full bg-accent" style={{ transform: `scaleX(${outline.percent / 100})`, transition: 'transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1)' }} />
-          </div>
         </div>
       </div>
 
@@ -342,7 +328,7 @@ function ChapterBar({ video, chapters, guessLength, onJump }: { video: React.Ref
   const endOf = (i: number) => chapters[i + 1]?.start ?? (total > chapters[i].start ? total : chapters[i].start + 1)
   const now = chapters.reduce((found, c, i) => (time + 0.25 >= c.start ? i : found), 0)
   return (
-    <section aria-label="Video parts" className="-mt-3 flex flex-col gap-1 rounded-2xl border border-line bg-card px-3 pt-2 shadow-card">
+    <section aria-label="Video parts" className="-mt-3 flex flex-col gap-1">
       <div className="flex items-baseline justify-between gap-3">
         <p className="min-w-0 truncate text-sm font-semibold"><span className="text-muted">Part {now + 1} of {chapters.length}: </span>{chapters[now].title}</p>
         <p className="shrink-0 text-sm text-muted tabular-nums">{clockOf(time)}{total ? ` / ${clockOf(total)}` : ''}</p>
@@ -367,10 +353,10 @@ function ChapterBar({ video, chapters, guessLength, onJump }: { video: React.Ref
 
 function Tool({ label, onClick, disabled, icon: Glyph, sub, expanded, pressed }: { label: string; onClick: () => void; disabled?: boolean; icon: LucideIcon; sub?: string; expanded?: boolean; pressed?: boolean }) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} aria-expanded={expanded} aria-pressed={pressed} className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-semibold transition-colors hover:bg-pale active:bg-sky disabled:opacity-50 ${pressed ? 'bg-pale text-accent-text' : ''}`}>
-      <Glyph size={20} aria-hidden="true" />
+    <button type="button" onClick={onClick} disabled={disabled} aria-expanded={expanded} aria-pressed={pressed} className={`flex min-h-11 items-center gap-2 rounded-xl border border-line px-3 text-sm font-semibold hover:border-line-dark hover:bg-pale active:bg-soft disabled:opacity-50 ${pressed ? 'bg-pale text-accent-text' : 'bg-card'}`}>
+      <Glyph size={18} aria-hidden="true" />
       {label}
-      {sub && <span className="text-[11px] font-normal text-muted">{sub}</span>}
+      {sub && <span className="font-normal text-muted">{sub}</span>}
     </button>
   )
 }
@@ -380,7 +366,7 @@ function Tool({ label, onClick, disabled, icon: Glyph, sub, expanded, pressed }:
 function DownloadTool({ downloading, percent, saved, size, disabled, onStart, onCancel, onOpen }: { downloading: boolean; percent: number | null; saved: string | null; size: number | null; disabled: boolean; onStart: () => void; onCancel: () => void; onOpen: () => void }) {
   if (downloading) {
     return (
-      <button type="button" onClick={onCancel} aria-label={`Downloading${percent === null ? '' : `, ${percent} percent`}. Cancel the download`} className="flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl bg-pale text-xs font-semibold text-link">
+      <button type="button" onClick={onCancel} aria-label={`Downloading${percent === null ? '' : `, ${percent} percent`}. Cancel the download`} className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-pale px-3 text-sm font-semibold text-link">
         <span role="progressbar" aria-label="Download progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent ?? undefined} className="relative flex size-9 items-center justify-center">
           <svg viewBox="0 0 36 36" className={`absolute inset-0 -rotate-90 ${percent === null ? 'animate-spin' : ''}`} aria-hidden="true">
             <circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" className="stroke-soft" />
@@ -392,8 +378,8 @@ function DownloadTool({ downloading, percent, saved, size, disabled, onStart, on
       </button>
     )
   }
-  if (saved) return <Tool label="Downloaded" sub={`${saved} · open Downloads`} onClick={onOpen} pressed icon={Download} />
-  return <Tool label="Download for offline" sub={size ? sizeInWords(size) : undefined} onClick={onStart} disabled={disabled} icon={Download} />
+  if (saved) return <Tool label="Downloaded" sub={saved} onClick={onOpen} pressed icon={Download} />
+  return <Tool label="Download" sub={size ? sizeInWords(size) : undefined} onClick={onStart} disabled={disabled} icon={Download} />
 }
 
 // A short phone buzz when the quick check is passed (only on phones that can, and never with "reduce motion")
@@ -804,7 +790,6 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
 
   const hasVideo = Boolean(lesson.video_url || hlsUrl)
   const showQuality = hasLow || streaming
-  const toolCount = 5 + (showQuality ? 1 : 0) + (hasVideo && chapters.length > 0 ? 1 : 0)
   const questions: Row[] = lesson.questions
   const hasQuiz = questions.length > 0
   const { need, right, total } = lesson.quiz
@@ -925,23 +910,15 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
     setBusy('')
   }
 
-  const points = [
-    { title: 'Watch', text: `Watch the video${lesson.duration_min ? ` (about ${lesson.duration_min} min)` : ''}. Go back 10 seconds any time.` },
-    hasQuiz
-      ? { title: 'Check', text: `Get ${need} of ${total} right to pass. Missed? Read the answers and try again, as often as you like.` }
-      : { title: 'Finish', text: 'When the video ends, tap Mark as done.' },
-    { title: 'Climb', text: 'Passing saves your progress, climbs one step and opens the next lesson.' },
-  ]
-
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
         <p className="eyebrow land-hide">{lesson.module} · Lesson {lesson.position} of {lesson.total}</p>
         <h1 className="h1 land-sr">{lesson.title}</h1>
-        <p className="land-hide mt-1 flex flex-wrap items-center gap-2">
-          <span className="chip bg-pale text-link"><Clock size={16} aria-hidden="true" />{lesson.duration_min ? `${lesson.duration_min} min` : 'Video coming soon'}</span>
-          {hasQuiz && <span className="chip bg-pale text-link"><SquareCheckBig size={16} aria-hidden="true" />Quick check</span>}
-          {lesson.done && <span className="chip bg-sky text-accent-text"><Tick draw={justDoneId === lessonId} size={16} />Done</span>}
+        <p className="land-hide flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
+          <span className="flex items-center gap-1.5"><Clock size={16} aria-hidden="true" />{lesson.duration_min ? `${lesson.duration_min} min` : 'Video coming soon'}</span>
+          {hasQuiz && <span className="flex items-center gap-1.5"><SquareCheckBig size={16} aria-hidden="true" />Quick check</span>}
+          {lesson.done && <span className="flex items-center gap-1.5 font-semibold text-accent-text"><Tick draw={justDoneId === lessonId} size={16} />Done</span>}
         </p>
       </header>
 
@@ -957,7 +934,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
       {hasVideo ? (
         <div className="player-box relative">
           <video ref={video} controls={started} playsInline preload={started ? 'metadata' : 'none'} controlsList="nodownload" crossOrigin={hasCaptions ? 'anonymous' : undefined} poster={lesson.code ? `/posters/${lesson.code}.webp` : undefined}
-            src={!started ? undefined : mode === 'mp4' ? videoSrc : mode === 'native' ? nativeSrc : undefined} onLoadedMetadata={restorePlace} onPlaying={() => { setLoading(false); setCovered(false) }} onEnded={() => setEnded(true)} className="aspect-video w-full rounded-3xl bg-black shadow-pop ring-1 ring-night/15">
+            src={!started ? undefined : mode === 'mp4' ? videoSrc : mode === 'native' ? nativeSrc : undefined} onLoadedMetadata={restorePlace} onPlaying={() => { setLoading(false); setCovered(false) }} onEnded={() => setEnded(true)} className="aspect-video w-full rounded-3xl bg-black">
             {hasCaptions && started && <track kind="captions" srcLang="en" label="English" src={lesson.captions_url} />}
           </video>
           <div inert={!covered} className={`absolute inset-0 transition-opacity duration-300 motion-reduce:transition-none ${covered ? '' : 'pointer-events-none opacity-0'}`}>
@@ -982,12 +959,12 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
 
       {hasVideo && chapters.length > 0 && <ChapterBar video={video} chapters={chapters} guessLength={streamLength ?? (lesson.duration_min ? lesson.duration_min * 60 : null)} onJump={jumpTo} />}
 
-      <div className={`relative grid gap-1 rounded-2xl border border-line bg-card p-1.5 shadow-card ${toolCount >= 7 ? 'grid-cols-4 sm:grid-cols-7' : toolCount === 6 ? 'grid-cols-3 sm:grid-cols-6' : 'grid-cols-3 sm:grid-cols-5'}`} role="group" aria-label="Video tools">
+      <div className="relative -mt-2 flex flex-wrap gap-2" role="group" aria-label="Video tools">
         <Tool label="Back 10s" onClick={() => skip(-10)} disabled={!hasVideo} icon={RotateCcw} />
         <Tool label="Forward 10s" onClick={() => skip(10)} disabled={!hasVideo} icon={RotateCw} />
         {showQuality && <Tool label="Quality" sub={level === 'auto' ? 'Auto' : level === 'low' ? '360p' : '720p'} onClick={() => setMenu(menu === 'quality' ? '' : 'quality')} expanded={menu === 'quality'} icon={SlidersHorizontal} />}
         {hasVideo && chapters.length > 0 && <Tool label="Parts" sub={String(chapters.length)} onClick={() => setMenu(menu === 'chapters' ? '' : 'chapters')} expanded={menu === 'chapters'} icon={ListVideo} />}
-        <Tool label="Ask Steppy" sub="about this moment" onClick={askAboutThis} disabled={!hasVideo} icon={MessageCircle} />
+        <Tool label="Ask Steppy" onClick={askAboutThis} disabled={!hasVideo} icon={MessageCircle} />
         <DownloadTool downloading={downloading.has(lessonId)} percent={percent ?? null} saved={savedCopy ? (savedCopy.quality === 'low' ? '360p' : '720p') : null} size={size} disabled={!hasVideo} onStart={startDownload} onCancel={() => cancelDownload(lessonId)} onOpen={() => navigate('/downloads')} />
         <Tool label="Share" onClick={share} icon={Share2} />
         {menu === 'quality' && (
@@ -1020,20 +997,8 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
           </>
         )}
       </div>
-      <p role="status" className="-mt-4 min-h-5 text-center text-sm text-muted">{note}</p>
+      <p role="status" className="-mt-4 min-h-5 text-sm text-muted">{note}</p>
       {saveProblem && <p role="alert" className="-mt-4 rounded-xl bg-danger-tint p-3 text-center text-sm font-semibold text-danger-text">{saveProblem}</p>}
-
-      <section aria-labelledby="how-it-works" className="flex flex-col gap-3">
-        <h2 id="how-it-works" className="eyebrow text-muted">How this lesson works</h2>
-        <ol className="grid grid-cols-3 gap-2 lg:gap-4">
-          {points.map((p, i) => (
-            <li key={p.title} className="flex flex-col gap-2 rounded-2xl border border-line bg-card p-3 shadow-card lg:p-4">
-              <span className="flex items-center gap-2"><StairGlyph lit={i + 1} /><span className="font-heading text-[15px] font-semibold lg:text-base">{p.title}</span></span>
-              <span className="hidden text-sm leading-snug text-muted sm:block">{p.text}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
 
       {hasQuiz && !unlocked && <p className="rounded-2xl bg-pale p-4 text-base text-muted">The quick check opens here when the video ends.</p>}
 
