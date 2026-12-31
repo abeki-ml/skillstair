@@ -70,6 +70,13 @@
       html.dark { background: #0b1220; }
     </style>
     <title>Skillstair: learn machine learning step by step</title>
+    <!-- A learner's own website (/p/name) carries no Skillstair name or icon, not even while it loads. (/portfolio/edit is our own form.) -->
+    <script>
+      if (/^\/(p|portfolio)\/(?!edit\/?$)./.test(location.pathname)) {
+        document.title = 'Portfolio'
+        document.querySelector('link[rel="icon"]').href = 'data:,'
+      }
+    </script>
     <!-- What a shared link looks like in WhatsApp, LinkedIn and X. The picture is the poster of Lesson 1 (made by tools/make_posters.py).
          These tags are the same for every page, because link previews are made by robots that do not run our JavaScript. -->
     <meta name="description" content="Learn machine learning one small step at a time: short video lessons, a friendly helper called Steppy and three real projects for your portfolio." />

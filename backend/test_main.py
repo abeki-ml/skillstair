@@ -3010,7 +3010,7 @@ def test_portfolio_public_page_and_preview(monkeypatch):
     shot = upload(client).json()["path"]
     client.put("/api/my-portfolio", json={
         "headline": "Draft headline", "remote": True, "skills": [{"name": "Excel"}, {"name": "excel"}, {"name": ""}],
-        "languages": [{"name": "", "level": ""}], "projects": [{"title": ""}, {"title": "Own work", "screenshot": shot}],
+        "languages": [{"name": "", "level": ""}], "projects": [{"title": ""}, {"title": "Own work", "screenshot": shot}, {"title": "Own work!"}, {"result": "No title"}],
         "approved": {first["id"]: {"result": "It worked", "title": "Renamed"}, "999999": {"result": "Never approved"}}})
 
     preview = client.get("/api/my-portfolio/preview").json()
@@ -3026,7 +3026,8 @@ def test_portfolio_public_page_and_preview(monkeypatch):
     reviewed = [p for p in page["projects"] if p["reviewed"]]
     assert [p["title"] for p in reviewed] == [p["title"] for p in mine["auto"]["projects"]] and reviewed[0]["result"] == "It worked"
     own = [p for p in page["projects"] if not p["reviewed"]]
-    assert [p["title"] for p in own] == ["Own work"] and own[0]["screenshot"].startswith("https://")
+    assert [p["title"] for p in own] == ["Own work", "Own work!", ""] and own[0]["screenshot"].startswith("https://")
+    assert [p["key"] for p in own] == ["own-work", "own-work-2", "project"]  # every project page has its own address
     assert [s.lower() for s in page["skills"]].count("excel") == 1
     # My own page now learns my link name and that I have published
     private = client.get("/api/portfolio").json()

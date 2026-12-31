@@ -1,46 +1,79 @@
-import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { ChevronDown, Download } from 'lucide-react'
-import { hot, send, useGet, type Row } from '../api'
-import { Avatar, LoadError, Logo } from './Welcome'
+import { useEffect, useRef, useState } from 'react'
+import { Link, Navigate, useNavigationType, useParams } from 'react-router-dom'
+import { Download, Menu, X } from 'lucide-react'
+import { get, hot, isNetworkProblem, send, useGet, type Row } from '../api'
+import { Avatar, LoadError } from './Welcome'
 import type { Cv } from './CV'
 
-// Portfolio. /portfolio is mine (with the public switch). /p/their-name (and the older /portfolio/ID) is the public website.
+// Portfolio. /portfolio is mine (with the public switch). /p/their-name (and the older /portfolio/ID) is the learner's own website:
+// Home, Projects, one page per project, About and Contact. It carries the learner's name only, no Skillstair branding.
 // The details a learner types are edited in PortfolioForm.tsx (/portfolio/edit).
 export default function Portfolio() {
   const { id, slug } = useParams()
-  if (id || slug) return <Public path={slug ? `/api/p/${slug}` : `/api/portfolio/${id}`} />
+  if (slug) return <Public key={slug} path={`/api/p/${slug}`} />
+  if (id) return <Public key={id} path={`/api/portfolio/${id}`} />
   return <Mine />
 }
 
 // A grey shape of the page while it loads
 function Loading() {
-  return <div className="m-5 flex flex-col gap-3" role="status" aria-label="Getting things ready..."><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-40 rounded-3xl skeleton" /><div className="h-24 rounded-2xl skeleton" /></div>
+  return <div className="m-5 flex flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-40 rounded-3xl skeleton" /><div className="h-24 rounded-2xl skeleton" /></div>
 }
 
-// Somebody's public website
+// The year in the footer
+const YEAR = new Date().getFullYear()
+
+// Picture links from the backend work for one hour, so an answer is replaced before then
+const PICTURES_LAST_MS = 50 * 60 * 1000
+
+// Somebody's public website. The backend is asked again on every page, so a portfolio made private closes at the next click.
 function Public({ path }: { path: string }) {
-  const { data: page, error, reload } = useGet(path)
-  const name: string = page?.name ?? ''
+  const rest = useParams()['*']
+  const [shown, setShown] = useState<{ page?: Row; at?: number; error?: string }>({})
+  const [attempt, setAttempt] = useState(0)
+
   useEffect(() => {
-    if (!name) return
+    let stopped = false
+    get(path)
+      .then((fresh: Row) => {
+        // The first answer is kept while moving around, so pictures are not downloaded again
+        if (!stopped) setShown((old) => (old.page && Date.now() - old.at! < PICTURES_LAST_MS ? old : { page: fresh, at: Date.now() }))
+      })
+      .catch((err: Error) => {
+        // No internet: keep what is on the screen. Anything else (private, taken down): remove it.
+        if (!stopped) setShown((old) => (old.page && isNetworkProblem(err) ? old : { error: err.message }))
+      })
+    return () => {
+      stopped = true
+    }
+  }, [path, rest, attempt])
+
+  if (shown.error) return <div className="page-narrow p-5"><LoadError text={shown.error} retry={() => setAttempt(attempt + 1)} /></div>
+  if (!shown.page) return <Loading />
+  return <Site page={shown.page} />
+}
+
+// The browser tab shows the learner's name and initials. Both are put back when the visitor leaves the website.
+function useOwnTab(title: string, name: string) {
+  useEffect(() => {
+    if (!title) return
     const before = document.title
-    document.title = `${name} | Portfolio`
+    document.title = title
     return () => {
       document.title = before
     }
+  }, [title])
+  useEffect(() => {
+    const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
+    if (!icon || !name) return
+    const before = icon.href
+    const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0].toUpperCase()).join('')
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0B1533"/><text x="32" y="43" font-family="sans-serif" font-size="30" font-weight="700" text-anchor="middle" fill="#fff">${initials.replace(/[<>&]/g, '')}</text></svg>`
+    icon.href = `data:image/svg+xml,${encodeURIComponent(svg)}`
+    return () => {
+      icon.href = before
+    }
   }, [name])
-  if (error) return <div className="page-narrow p-5"><LoadError text={error} retry={reload} /><Link to="/" className="link">Go to Skillstair</Link></div>
-  if (!page) return <Loading />
-  return (
-    <>
-      <Site page={page} link={window.location.href.split(/[?#]/)[0]} />
-      <footer className="flex flex-wrap items-center justify-center gap-x-4 border-t border-line px-5 py-6 text-sm text-muted">
-        <Link to="/" aria-label="Skillstair home" className="flex min-h-11 items-center"><Logo /></Link>
-        <Link to="/signup" className="link">Start learning free</Link>
-      </footer>
-    </>
-  )
 }
 
 // Is this a web address that may be a link?
@@ -84,52 +117,81 @@ function cvOf(page: Row, link: string): Cv {
   }
 }
 
-// One part of the website: its name on the left (laptop) or on top (phone)
-function Part({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+// One titled part of a page. Nothing on the page is above it, so the line is left off for the first one.
+function Part({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="grid scroll-mt-16 gap-4 border-t border-line py-10 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-10 lg:py-14">
-      <h2 id={`${id}-title`} className="h2">{title}</h2>
+    <section className="grid gap-4 border-t border-line py-10 first:border-t-0 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-10 lg:py-14">
+      <h2 className="h2">{title}</h2>
       <div className="min-w-0">{children}</div>
     </section>
   )
 }
 
-// One project: the picture and the main line are always there, the rest opens
-function ProjectEntry({ project }: { project: Row }) {
-  const facts = ([['The brief', project.brief], ['Problem', project.problem], ['Data', project.data], ['Method', project.method], ['Result', project.result], ['Work handed in', project.work]] as const)
+// A link to another page of the website. Inside the builder's preview it only switches the preview.
+function To({ to, go, className, label, current, children }: { to: string; go: Go; className?: string; label?: string; current?: boolean; children: React.ReactNode }) {
+  const mark = current ? 'page' : undefined
+  if (go.preview) return <button type="button" onClick={() => go.preview!(to)} className={className} aria-label={label} aria-current={mark}>{children}</button>
+  return <Link to={to ? `${go.base}/${to}` : go.base} className={className} aria-label={label} aria-current={mark}>{children}</Link>
+}
+type Go = { base: string; preview?: (to: string) => void }
+
+// Project cards: the picture (when there is one), the name and one line
+function ProjectCards({ projects, go }: { projects: Row[]; go: Go }) {
+  return (
+    <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {projects.map((project) => {
+        const line = project.result || project.problem || project.brief
+        return (
+          <li key={project.key} className="flex">
+            <To to={`projects/${project.key}`} go={go} className="flex w-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-line bg-card text-left lift-card">
+              {project.screenshot && <img src={project.screenshot} alt="" loading="lazy" decoding="async" className="aspect-video w-full bg-pale object-cover" />}
+              <span className="flex flex-col gap-2 p-5">
+                <span className="h3">{project.title || 'Project'}</span>
+                {line && <span className="line-clamp-3 text-muted">{line}</span>}
+                {project.tools && <span className="text-sm text-muted">{project.tools}</span>}
+              </span>
+            </To>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+// The page of one project, with a link to the next one
+function ProjectPage({ project, next, go }: { project: Row; next: Row; go: Go }) {
+  const facts = ([['The brief', project.brief], ['Problem', project.problem], ['Data', project.data], ['Method', project.method], ['Result', project.result], ['Tools', project.tools], ['Work', project.work]] as const)
     .filter(([, value]) => value)
   const links = ([['View code', project.code_link], ['Open live version', project.live_link]] as const).filter(([, value]) => value)
-  const line = project.result || project.problem || project.brief
   return (
-    <li className={`grid overflow-hidden rounded-3xl border border-line bg-card ${project.screenshot ? 'md:grid-cols-[2fr_3fr] md:items-start' : ''}`}>
-      {project.screenshot && <img src={project.screenshot} alt={`Screenshot of ${project.title || 'this project'}`} loading="lazy" decoding="async" className="aspect-video w-full bg-pale object-cover md:h-full" />}
-      <div className="flex min-w-0 flex-col items-start gap-2 p-5 lg:p-6">
-        <h3 className="h3">{project.title || 'Project'}</h3>
-        {project.reviewed && <p className="rounded-full bg-accent-tint px-3 py-1 text-sm font-semibold text-accent-text">Reviewed by Skillstair{project.capstone && ' · Capstone'}</p>}
-        {line && <p className="line-clamp-3 text-muted">{line}</p>}
-        {project.tools && <p className="text-sm text-muted">{project.tools}</p>}
-        {(facts.length > 0 || links.length > 0) && (
-          <details className="group w-full">
-            <summary className="link cursor-pointer list-none gap-1 [&::-webkit-details-marker]:hidden">
-              Project details<span className="sr-only"> of {project.title}</span><ChevronDown size={18} aria-hidden="true" className="group-open:rotate-180" />
-            </summary>
-            <dl className="flex flex-col gap-3 border-t border-line pt-4">
-              {facts.map(([label, value]) => (
-                <div key={label}>
-                  <dt className="text-sm font-semibold">{label}</dt>
-                  <dd className="whitespace-pre-line text-muted">{isWeb(value) ? <a href={value} target="_blank" rel="noreferrer nofollow" className="link break-all">{short(value)}</a> : value}</dd>
-                </div>
-              ))}
-            </dl>
-            {links.length > 0 && (
-              <p className="mt-2 flex flex-wrap gap-x-5">
-                {links.map(([label, value]) => <a key={label} href={value} target="_blank" rel="noreferrer nofollow" className="link">{label}</a>)}
-              </p>
-            )}
-          </details>
+    <article className="flex flex-col gap-8 py-10 lg:py-14">
+      <div className="flex flex-col items-start gap-4">
+        <To to="projects" go={go} className="link cursor-pointer text-sm">All projects</To>
+        <h1 className="display">{project.title || 'Project'}</h1>
+        {links.length > 0 && (
+          <p className="flex w-full flex-col gap-3 sm:flex-row">
+            {links.map(([label, value], at) => <a key={label} href={value} target="_blank" rel="noreferrer nofollow" className={`${at === 0 ? 'btn-main' : 'btn-outline'} sm:w-auto sm:px-6`}>{label}</a>)}
+          </p>
         )}
       </div>
-    </li>
+      {project.screenshot && <img src={project.screenshot} alt={`Picture of ${project.title || 'this project'}`} className="max-h-[32rem] w-full rounded-2xl border border-line bg-pale object-contain" />}
+      {facts.length > 0 && (
+        <dl>
+          {facts.map(([label, value]) => (
+            <div key={label} className="grid gap-2 border-t border-line py-6 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-10">
+              <dt className="h3">{label}</dt>
+              <dd className="max-w-[65ch] whitespace-pre-line">{isWeb(value) ? <a href={value} target="_blank" rel="noreferrer nofollow" className="link break-all">{short(value)}</a> : value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {next.key !== project.key && (
+        <To to={`projects/${next.key}`} go={go} className="flex min-h-16 cursor-pointer flex-col items-start gap-1 rounded-2xl border border-line bg-card p-5 text-left lift-card">
+          <span className="text-sm text-muted">Next project</span>
+          <span className="h3">{next.title || 'Project'}</span>
+        </To>
+      )}
+    </article>
   )
 }
 
@@ -142,17 +204,44 @@ function Entries({ items }: { items: { title: string; meta: string; text: string
           {item.title && <h3 className="font-semibold">{item.title}</h3>}
           {item.meta && <p className="text-sm text-muted">{item.meta}</p>}
           {item.text && <p className="max-w-[65ch] whitespace-pre-line text-muted">{item.text}</p>}
-          {item.href && <a href={item.href} target="_blank" rel="noreferrer nofollow" className="link w-fit text-sm">Check this certificate</a>}
+          {item.href && <a href={item.href} target="_blank" rel="noreferrer nofollow" className="link w-fit text-sm">View certificate<span className="sr-only">: {item.title}</span></a>}
         </li>
       ))}
     </ul>
   )
 }
 
-// The website itself: the public page, and the preview inside the builder. "link" = its public address.
-export function Site({ page, link, preview }: { page: Row; link: string; preview?: boolean }) {
+// A list of ways to get in touch
+function Contacts({ items }: { items: { label: string; value: string; href: string }[] }) {
+  return (
+    <ul className="flex flex-col divide-y divide-line">
+      {items.map((c, at) => (
+        <li key={at} className="flex flex-col py-2 first:pt-0 sm:flex-row sm:items-center sm:gap-6">
+          <span className="w-28 shrink-0 text-sm text-muted">{c.label}</span>
+          <a href={c.href} target="_blank" rel="noreferrer nofollow" className="link min-w-0 break-all">{c.value}</a>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+// The website itself: the public pages, and the preview inside the builder (which passes its "link", the public address).
+// The page shown comes from the address (in the preview, from its own menu).
+export function Site({ page, link, preview }: { page: Row; link?: string; preview?: boolean }) {
+  const { slug, id, '*': rest = '' } = useParams()
+  const [previewAt, setPreviewAt] = useState('')
+  const [open, setOpen] = useState(false) // the menu on phones
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
+  const main = useRef<HTMLElement>(null)
+  const moved = useRef('')
+  const arrival = useNavigationType()
+
+  const base = slug ? `/p/${slug}` : `/portfolio/${id}`
+  const go: Go = { base, preview: preview ? (to) => { setPreviewAt(to); setOpen(false) } : undefined }
+  const at = (preview ? previewAt : rest).replace(/\/+$/, '')
+  const [section, key = ''] = at.split('/')
+
   const years = (e: Row) => join([e.start, e.end], ' to ')
   const work = (list: Row[]) => list.map((e) => ({ title: e.role || e.organisation, meta: join([e.role ? e.organisation : '', years(e)], ' · '), text: e.details }))
   const experience = work(page.experience)
@@ -161,115 +250,171 @@ export function Site({ page, link, preview }: { page: Row; link: string; preview
   const certificates = [
     ...(page.certificate_id ? [{ title: `${page.track} certificate`.trim(), meta: `Skillstair · ${page.certificate_id}`, text: '', href: `/verify/${page.certificate_id}` }] : []),
     ...page.certificates.map((c: Row) => ({ title: c.name, meta: join([c.issuer, c.year], ' · '), text: '', href: c.link })),
-    ...page.awards.map((a: Row) => ({ title: a.title, meta: join(['Award', a.year], ' · '), text: a.details })),
   ]
-  const contacts = [
+  const awards = page.awards.map((a: Row) => ({ title: a.title, meta: a.year, text: a.details }))
+  const direct = [
     { label: 'Email', value: page.email, href: `mailto:${page.email}` },
     { label: 'Phone', value: page.phone, href: `tel:${page.phone.replace(/[^\d+]/g, '')}` },
     { label: 'WhatsApp', value: page.whatsapp, href: whatsappLink(page.whatsapp) },
+  ].filter((c) => c.value)
+  const others = [
     { label: 'LinkedIn', value: short(page.linkedin), href: page.linkedin },
     { label: 'GitHub', value: short(page.github), href: page.github },
-    ...page.links.filter((l: Row) => l.address).map((l: Row) => ({ label: l.label || 'Website', value: short(l.address), href: l.address })),
+    ...page.links.map((l: Row) => ({ label: l.label || 'Website', value: short(l.address), href: l.address })),
   ].filter((c) => c.value)
-  const languages = page.languages.map((l: Row) => join([l.name, l.level], ': '))
-  const about = Boolean(page.story)
-  const skills = page.skills.length > 0 || languages.length > 0
-  const background = experience.length + volunteering.length + education.length > 0
-  const menu = [
-    { id: 'about', label: 'About', show: about },
-    { id: 'projects', label: 'Projects', show: page.projects.length > 0 },
-    { id: 'skills', label: 'Skills', show: skills },
-    { id: 'experience', label: experience.length + volunteering.length > 0 ? 'Experience' : 'Education', show: background },
-    { id: 'certificates', label: 'Certificates', show: certificates.length > 0 },
-    { id: 'contact', label: 'Contact', show: contacts.length > 0 },
-  ].filter((item) => item.show)
+  const contacts = [...direct, ...others]
   const wanted = join([page.role_wanted, page.work_types.join(', ')], ' · ')
+  const languages = page.languages.map((l: Row) => join([l.name, l.level], ': '))
+  const projects: Row[] = page.projects
+  const hasAbout = Boolean(page.story) || page.skills.length + languages.length + experience.length + volunteering.length + education.length + certificates.length + awards.length > 0
+  const hasContact = contacts.length > 0 || Boolean(wanted)
 
-  // Makes the CV PDF from this page's words. The PDF code only loads now.
+  // A page with nothing on it is not in the menu and cannot be opened
+  const menu = [
+    { to: '', label: 'Home', show: true },
+    { to: 'projects', label: 'Projects', show: projects.length > 0 },
+    { to: 'about', label: 'About', show: hasAbout },
+    { to: 'contact', label: 'Contact', show: hasContact },
+  ].filter((item) => item.show)
+  const here = menu.find((item) => item.to === section)
+  const found = key ? projects.findIndex((p) => p.key === key) : -1
+  const project = section === 'projects' && found >= 0 ? projects[found] : null
+  const missing = !here || (key !== '' && !project)
+
+  const title = project?.title || (section ? here?.label : '')
+  useOwnTab(preview ? '' : join([title ?? '', page.name], ' | '), preview ? '' : page.name)
+
+  // A new page starts at the top (Back keeps your place), the phone menu closes, and screen readers are moved to the new page
+  useEffect(() => {
+    if (preview || moved.current === at) return
+    moved.current = at
+    setOpen(false)
+    if (arrival !== 'POP') window.scrollTo({ top: 0, behavior: 'instant' })
+    main.current?.focus({ preventScroll: true })
+  }, [at, preview, arrival])
+
+  // Makes the CV PDF from this website's words. The PDF code only loads now.
   async function downloadCv() {
     setBusy(true)
     setProblem('')
     try {
       const { downloadPdf } = await import('./CV')
-      await downloadPdf(cvOf(page, link), 'classic')
+      await downloadPdf(cvOf(page, link ?? `${window.location.origin}${base}`), 'classic')
     } catch {
       setProblem("We couldn't make the PDF. Check your internet and try again.")
     }
     setBusy(false)
   }
 
+  if (missing && !preview) return <Navigate to={section === 'projects' && projects.length > 0 ? `${base}/projects` : base} replace />
+
+  // One menu entry, used by the laptop bar and the phone list
+  const entry = (item: { to: string; label: string }) => (
+    <li key={item.to}>
+      <To to={item.to} go={go} current={item.to === section} className={`flex min-h-11 w-full cursor-pointer items-center border-b-2 px-3 text-sm font-semibold ${item.to === section ? 'border-brand text-ink' : 'border-transparent text-muted hover:text-ink'}`}>{item.label}</To>
+    </li>
+  )
+
   return (
-    <div className="[overflow-wrap:anywhere]">
-      <header className="mx-auto flex w-full max-w-5xl flex-col-reverse items-start gap-6 px-5 py-10 sm:flex-row sm:items-center sm:justify-between lg:py-20">
-        <div className="flex min-w-0 flex-col items-start gap-3">
-          <h1 className="display">{page.name}</h1>
-          <p className="lead">{page.headline || (page.track && `${page.track} learner`)}</p>
-          {page.city && <p className="text-muted">{page.city}</p>}
-          {wanted && <p><span className="font-semibold">Open to work:</span> <span className="text-muted">{wanted}</span></p>}
-          <div className="mt-3 flex w-full flex-col gap-3 sm:flex-row">
-            {contacts.length > 0 && <a href="#contact" className="btn-main sm:w-auto sm:px-8">Contact me</a>}
-            <button type="button" onClick={downloadCv} disabled={busy} className={`${contacts.length > 0 ? 'btn-outline' : 'btn-main'} sm:w-auto sm:px-6`}>
-              <Download size={18} aria-hidden="true" />{busy ? 'Making your PDF...' : 'Download CV'}
-            </button>
-          </div>
-          {problem && <p role="alert" className="text-sm font-semibold text-danger-text">{problem}</p>}
+    <div className={`flex flex-col [overflow-wrap:anywhere] ${preview ? '' : 'min-h-dvh'}`}>
+      <header className={`border-b border-line bg-page ${preview ? 'rounded-t-3xl' : 'sticky top-0 z-10 pt-[env(safe-area-inset-top)]'}`}>
+        <div className="mx-auto flex min-h-16 w-full max-w-5xl items-center justify-between gap-4 px-5">
+          <To to="" go={go} className="flex min-h-11 min-w-0 cursor-pointer items-center text-left font-heading text-lg font-semibold">{page.name}</To>
+          {menu.length > 1 && (
+            <>
+              <nav aria-label="Pages" className="hidden shrink-0 sm:block"><ul className="flex">{menu.map(entry)}</ul></nav>
+              <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? 'Close menu' : 'Open menu'} className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-line-dark sm:hidden">
+                {open ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
+              </button>
+            </>
+          )}
         </div>
-        <span className="shrink-0 sm:hidden"><Avatar name={page.name} url={page.avatar_url} size={96} /></span>
-        <span className="hidden shrink-0 sm:block"><Avatar name={page.name} url={page.avatar_url} size={176} /></span>
+        {open && <nav aria-label="Pages" className="border-t border-line px-2 py-2 sm:hidden"><ul className="flex flex-col">{menu.map(entry)}</ul></nav>}
       </header>
 
-      {menu.length > 1 && (
-        <nav aria-label="Sections" className={`border-t border-line bg-page ${preview ? '' : 'sticky top-0 z-10 border-b'}`}>
-          <ul className="mx-auto flex w-full max-w-5xl overflow-x-auto px-2">
-            {menu.map((item) => (
-              <li key={item.id}><a href={`#${item.id}`} className="flex min-h-12 items-center px-3 text-sm font-semibold whitespace-nowrap text-muted hover:text-ink">{item.label}</a></li>
-            ))}
-          </ul>
-        </nav>
-      )}
-
-      <div className="mx-auto w-full max-w-5xl px-5">
-        {about && <Part id="about" title="About"><p className="max-w-[65ch] text-lg leading-relaxed whitespace-pre-line">{page.story}</p></Part>}
-        {page.projects.length > 0 && (
-          <Part id="projects" title="Projects">
-            <ul className="flex flex-col gap-5">{page.projects.map((project: Row, at: number) => <ProjectEntry key={at} project={project} />)}</ul>
-          </Part>
-        )}
-        {skills && (
-          <Part id="skills" title="Skills">
-            <ul className="flex flex-wrap gap-2">
-              {page.skills.map((skill: string) => <li key={skill} className="rounded-full border border-line-dark px-3 py-1.5 text-sm">{skill}</li>)}
-            </ul>
-            {languages.length > 0 && <p className={page.skills.length > 0 ? 'mt-4 text-muted' : 'text-muted'}><span className="font-semibold text-ink">Languages:</span> {languages.join(', ')}</p>}
-          </Part>
-        )}
-        {background && (
-          <Part id="experience" title={experience.length + volunteering.length > 0 ? (education.length > 0 ? 'Experience and education' : 'Experience') : 'Education'}>
-            <div className="flex flex-col gap-10">
-              {experience.length > 0 && <Entries items={experience} />}
-              {([['Volunteering', volunteering], ['Education', education]] as const).filter(([, items]) => items.length > 0).map(([label, items]) => (
-                <div key={label} className="flex flex-col gap-4">
-                  <p className="eyebrow">{label}</p>
-                  <Entries items={items} />
+      <main ref={main} tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-5 outline-none">
+        {(section === '' || missing) && (
+          <>
+            <div className="flex flex-col-reverse items-start gap-6 py-10 sm:flex-row sm:items-center sm:justify-between lg:py-20">
+              <div className="flex min-w-0 flex-col items-start gap-3">
+                <h1 className="display">{page.headline || page.name}</h1>
+                {page.story && <p className="lead line-clamp-4 whitespace-pre-line">{page.story}</p>}
+                {page.city && <p className="text-muted">{page.city}</p>}
+                <div className="mt-3 flex w-full flex-col gap-3 sm:flex-row">
+                  {projects.length > 0 && <To to="projects" go={go} className="btn-main cursor-pointer sm:w-auto sm:px-8">View my projects</To>}
+                  <button type="button" onClick={downloadCv} disabled={busy} className={`${projects.length > 0 ? 'btn-outline' : 'btn-main'} sm:w-auto sm:px-6`}>
+                    <Download size={18} aria-hidden="true" />{busy ? 'Making your PDF...' : 'Download CV'}
+                  </button>
                 </div>
-              ))}
+                {problem && <p role="alert" className="text-sm font-semibold text-danger-text">{problem}</p>}
+              </div>
+              <span className="shrink-0 sm:hidden"><Avatar name={page.name} url={page.avatar_url} size={96} /></span>
+              <span className="hidden shrink-0 sm:block"><Avatar name={page.name} url={page.avatar_url} size={192} /></span>
             </div>
-          </Part>
+            {projects.length > 0 && (
+              <section className="flex flex-col gap-5 border-t border-line py-10 lg:py-14">
+                <div className="flex flex-wrap items-center justify-between gap-x-4">
+                  <h2 className="h2">Projects</h2>
+                  {projects.length > 3 && <To to="projects" go={go} className="link cursor-pointer">All {projects.length} projects</To>}
+                </div>
+                <ProjectCards projects={projects.slice(0, 3)} go={go} />
+              </section>
+            )}
+            {hasContact && (
+              <div className="border-t border-line">
+                <Part title="Contact">
+                  {wanted && <p className="mb-4"><span className="font-semibold">Open to work:</span> <span className="text-muted">{wanted}</span></p>}
+                  <Contacts items={contacts} />
+                </Part>
+              </div>
+            )}
+          </>
         )}
-        {certificates.length > 0 && <Part id="certificates" title="Certificates"><Entries items={certificates} /></Part>}
-        {contacts.length > 0 && (
-          <Part id="contact" title="Contact">
-            <ul className="flex flex-col divide-y divide-line">
-              {contacts.map((c, at) => (
-                <li key={at} className="flex flex-col py-2 first:pt-0 sm:flex-row sm:items-center sm:gap-6">
-                  <span className="w-28 shrink-0 text-sm text-muted">{c.label}</span>
-                  <a href={c.href} target="_blank" rel="noreferrer nofollow" className="link min-w-0 break-all">{c.value}</a>
-                </li>
-              ))}
-            </ul>
-          </Part>
+
+        {!missing && section === 'projects' && (project
+          ? <ProjectPage project={project} next={projects[(found + 1) % projects.length]} go={go} />
+          : (
+            <div className="flex flex-col gap-6 py-10 lg:py-14">
+              <h1 className="display">Projects</h1>
+              <ProjectCards projects={projects} go={go} />
+            </div>
+          ))}
+
+        {!missing && section === 'about' && (
+          <div className="py-10 lg:py-14">
+            <h1 className="display">About me</h1>
+            <div className="mt-4">
+              {page.story && <Part title="My story"><p className="max-w-[65ch] text-lg leading-relaxed whitespace-pre-line">{page.story}</p></Part>}
+              {page.skills.length > 0 && (
+                <Part title="Skills">
+                  <ul className="flex flex-wrap gap-2">
+                    {page.skills.map((skill: string) => <li key={skill} className="rounded-lg border border-line-dark px-3 py-1.5 text-sm">{skill}</li>)}
+                  </ul>
+                </Part>
+              )}
+              {experience.length > 0 && <Part title="Experience"><Entries items={experience} /></Part>}
+              {volunteering.length > 0 && <Part title="Volunteering"><Entries items={volunteering} /></Part>}
+              {education.length > 0 && <Part title="Education"><Entries items={education} /></Part>}
+              {certificates.length > 0 && <Part title="Certificates"><Entries items={certificates} /></Part>}
+              {awards.length > 0 && <Part title="Awards"><Entries items={awards} /></Part>}
+              {languages.length > 0 && <Part title="Languages"><p>{languages.join(', ')}</p></Part>}
+            </div>
+          </div>
         )}
-      </div>
+
+        {!missing && section === 'contact' && (
+          <div className="py-10 lg:py-14">
+            <h1 className="display">Contact me</h1>
+            <div className="mt-4">
+              {direct.length > 0 && <Part title="Contact details"><Contacts items={direct} /></Part>}
+              {others.length > 0 && <Part title="Other links"><Contacts items={others} /></Part>}
+              {wanted && <Part title="Open to work"><p>{wanted}</p></Part>}
+            </div>
+          </div>
+        )}
+      </main>
+
+      <footer className="border-t border-line px-5 py-6 text-center text-sm text-muted">{page.name} · {YEAR}</footer>
     </div>
   )
 }

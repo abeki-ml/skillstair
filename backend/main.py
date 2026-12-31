@@ -1697,9 +1697,9 @@ def portfolio_row(db: Session, user_id: str, needed: bool = True):
 
 
 # A link name from a person's name: "Adébáyọ̀ Ọlá" becomes "adebayo-ola"
-def slug_of(name: str):
+def slug_of(name: str, fallback: str = "learner"):
     plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
-    return re.sub(r"[^a-z0-9]+", "-", plain).strip("-")[:36].strip("-") or "learner"
+    return re.sub(r"[^a-z0-9]+", "-", plain).strip("-")[:36].strip("-") or fallback
 
 
 # A link name nobody has used: the name itself, else name-2, name-3 ...
@@ -1961,6 +1961,16 @@ def public_projects(db: Session, owner: Profile, copy: dict, images: dict):
         own = {"title": entry["title"], "screenshot": images.get(entry["screenshot"], ""), **{name: entry[name] for name in words}}
         if any(own.values()):
             shown.append({"reviewed": False, "brief": "", "work": "", "capstone": False, **own})
+    # Each project gets its own page: /p/name/projects/<key>. Two projects with one title get -2, -3 ...
+    used = set()
+    for project in shown:
+        base = slug_of(project["title"], "project")
+        key, number = base, 1
+        while key in used:
+            number += 1
+            key = f"{base}-{number}"
+        used.add(key)
+        project["key"] = key
     return shown
 
 

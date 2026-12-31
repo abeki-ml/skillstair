@@ -1540,3 +1540,10 @@ Lesson unlocking: the server enforces the order correctly.
 - The backend sends only what the public page shows (no ids or file names). New GET /api/my-portfolio/preview. Removed a second /api/portfolio route that hid the newer one. Pictures are now shrunk to about 300 KB; visitors to a public portfolio no longer preload every screen.
 - No database change, no new library.
 - 153 tests pass, lint and build pass (same 500 kB warning). Headless Chrome with a temporary database (360 and 1280px): no errors, no sideways scroll, CV downloads. No screenshots; not looked at by eye, not tried with real Supabase pictures or on a real phone.
+
+## Portfolio as a multi-page personal website (31 Dec 2026, asked for by Faridat)
+- /p/name is now Home, Projects, one page per project, About and Contact (old /portfolio/ID links too), with the same header (menu button on phones) and footer. The builder preview has the same pages.
+- No Skillstair logo, links, "Reviewed by Skillstair" or favicon on it; the tab shows the learner's name. Kept: the Skillstair certificate, because it is the learner's own.
+- The backend is asked again on every page, so a private portfolio closes at once. Only backend change: a "key" for each project's address.
+- Not done: the link preview in WhatsApp or LinkedIn still shows Skillstair (needs a Cloudflare Worker file; waiting for Faridat).
+- No database or library change. No screenshots.

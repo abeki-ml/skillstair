@@ -410,9 +410,9 @@ export default function App() {
       <Route path="/profile" element={<Profile />} />
       <Route path="/downloads" element={<Downloads />} />
       <Route path="/portfolio" element={<Portfolio />} />
-      <Route path="/portfolio/:id" element={<Portfolio />} />
+      <Route path="/portfolio/:id/*" element={<Portfolio />} />
       <Route path="/portfolio/edit" element={<PortfolioForm />} />
-      <Route path="/p/:slug" element={<Portfolio />} />
+      <Route path="/p/:slug/*" element={<Portfolio />} />
       <Route path="/cv" element={<CV />} />
       <Route path="/admin" element={<Admin />} />
     </Routes>
@@ -436,19 +436,19 @@ export default function App() {
           {pathname !== '/downloads' && <Link to="/downloads" {...hot('/downloads')} className="flex min-h-11 items-center underline">Open your downloads</Link>}
         </div>
       )}
-      {newRelease && (
+      {newRelease && !isSharedPortfolio(pathname) && (
         <div role="status" className="flex shrink-0 flex-wrap items-center justify-center gap-x-3 bg-pale px-4 py-1 text-sm font-semibold text-link print:hidden">
           New version ready.
           <button type="button" onClick={applyUpdate} className="flex min-h-11 items-center underline">Refresh</button>
         </div>
       )}
-      {loggedIn && viewingAsLearner() && (
+      {loggedIn && viewingAsLearner() && !isSharedPortfolio(pathname) && (
         <div role="status" className="flex shrink-0 flex-wrap items-center justify-center gap-x-3 bg-brand px-4 py-1 text-sm font-semibold text-white print:hidden">
           <span className="flex items-center gap-2"><Eye size={16} aria-hidden="true" />You're viewing Skillstair as a learner. Lessons open in order and admin tools are hidden.</span>
           <button type="button" onClick={() => setViewAsLearner(false)} className="flex min-h-11 items-center underline">Back to admin view</button>
         </div>
       )}
-      {loggedIn && profile?.test_mode && (
+      {loggedIn && profile?.test_mode && !isSharedPortfolio(pathname) && (
         <div role="status" className="flex shrink-0 flex-wrap items-center justify-center gap-x-4 bg-brand px-4 py-1 text-sm font-semibold text-white print:hidden">
           <span className="flex items-center gap-2"><FlaskConical size={16} aria-hidden="true" />{profile.test_mode === 'complete' ? 'Test mode: showing everything as finished.' : 'Test mode: no progress is saved.'}</span>
           <button type="button" onClick={() => setTestMode('complete')} disabled={profile.test_mode === 'complete'} className="flex min-h-11 items-center underline disabled:no-underline disabled:opacity-70">Complete everything</button>
