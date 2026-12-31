@@ -169,6 +169,12 @@ function ProfileMenu({ name, photo, onLeave, placement, adminAccount }: { name: 
             <Download size={18} aria-hidden="true" />
             Downloads
           </Link>
+          {adminAccount && !viewingAsLearner() && placement === 'down' && (
+            <Link to="/admin" {...hot('/admin')} role="menuitem" onClick={() => setOpen(false)} className={row}>
+              <Shield size={18} aria-hidden="true" />
+              Admin
+            </Link>
+          )}
           {adminAccount && (
             <button type="button" role="menuitemcheckbox" aria-checked={viewingAsLearner()} onClick={() => setViewAsLearner(!viewingAsLearner())} className={row}>
               <Eye size={18} aria-hidden="true" />

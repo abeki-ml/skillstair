@@ -1368,3 +1368,9 @@ Lesson unlocking: the server enforces the order correctly.
 - Removed the six animated demos, the mock Home screen (made-up streak, XP, progress), example opportunities, scroll effects and slogans. Removed "CV coming soon" (the app already has it).
 - Now: headline with the real Lesson 1 video, four steps, a real question, the certificate sample, real listings only, questions.
 - Page title no longer says "get hired". Lint and build pass.
+
+## Redesign, steps 3 and 4: sign up, choose track, Home (31 Dec 2026)
+- Sign up: removed the made-up "3 of 7 lessons" cards, the slogan and the looping animation. The Terms/Privacy line shows only once LEGAL_LINKS in api.ts has both links.
+- Choose track: flat icons, no tilt, simpler track cards.
+- Home: one next-lesson card, one staircase card, one list of next steps. "Finish in about N weeks" (a guess of 30 minutes a lesson) replaced by the real video time left. Data saver and Sounds moved to Profile; the phone's Admin link moved to the profile menu.
+- Lint and build pass.

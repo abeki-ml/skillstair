@@ -4,23 +4,6 @@ import { BellRing, BookOpen, BrainCircuit, Bot, ChartColumn, Check, ChevronLeft,
 import { changeAll, glue, goalChoices, hoursButton, hourChoices, send, useGet, type Row } from '../api'
 import { LoadError, Logo } from './Welcome'
 
-// Makes a card lean a little toward the mouse. Only on a laptop with a mouse, and never with "reduce motion".
-function lean() {
-  const allowed = () => window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1024px) and (prefers-reduced-motion: no-preference)').matches
-  return {
-    onPointerMove(e: React.PointerEvent<HTMLElement>) {
-      if (e.pointerType !== 'mouse' || !allowed()) return
-      const box = e.currentTarget.getBoundingClientRect()
-      const x = (e.clientX - box.left) / box.width - 0.5
-      const y = (e.clientY - box.top) / box.height - 0.5
-      e.currentTarget.style.transform = `perspective(800px) rotateX(${(-y * 5).toFixed(2)}deg) rotateY(${(x * 5).toFixed(2)}deg)`
-    },
-    onPointerLeave(e: React.PointerEvent<HTMLElement>) {
-      e.currentTarget.style.transform = ''
-    },
-  }
-}
-
 // The look of one tap-to-choose button (used for goals and hours, here and on the Profile page)
 const chipClass = (on: boolean) => `min-h-11 rounded-xl border-2 px-4 text-[15px] font-semibold ${on ? 'border-brand bg-pale text-link' : 'border-line bg-card text-ink hover:border-line-dark'}`
 
@@ -63,12 +46,12 @@ export function Toast({ toast }: { toast: { ok: boolean; text: string } | null }
 const trackIcons: Record<string, typeof Layers> = { 'machine-learning': BrainCircuit, 'digital-marketing-ai': Megaphone, 'data-analysis': ChartColumn, 'ai-automation-agents': Workflow, 'ai-engineering': Cpu }
 const fallbackIcon = Layers
 
-// The orange square with the track's picture (grey when the track is not open yet)
-function TrackIcon({ id, soon, size = 'lg' }: { id: string; soon?: boolean; size?: 'lg' | 'md' }) {
+// The square with the track's picture (grey when the track is not open yet)
+function TrackIcon({ id, soon }: { id: string; soon?: boolean }) {
   const Icon = trackIcons[id] ?? (id.includes('bot') ? Bot : fallbackIcon)
   return (
-    <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-2xl ${size === 'lg' ? 'size-14' : 'size-12'} ${soon ? 'bg-soft text-link' : 'bg-linear-to-br from-brand to-night text-white shadow-md shadow-brand/30'}`}>
-      <Icon size={size === 'lg' ? 28 : 24} strokeWidth={1.9} />
+    <span aria-hidden="true" className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${soon ? 'bg-soft text-muted' : 'bg-sky text-accent-text'}`}>
+      <Icon size={24} />
     </span>
   )
 }
@@ -174,53 +157,43 @@ function NotifySheet({ track, already, onClose, onSaved }: { track: Row; already
   )
 }
 
-// One track that is open: a rich card with real numbers. Tapping it chooses it (orange border and a tick).
-function OpenTrackCard({ track, on, wide, recommended, onPick }: { track: Row; on: boolean; wide: boolean; recommended: boolean; onPick: () => void }) {
+// One track that is open: real numbers and the projects. Tapping it chooses it (orange border and a tick).
+function OpenTrackCard({ track, on, wide, onPick }: { track: Row; on: boolean; wide: boolean; onPick: () => void }) {
   return (
-    <button type="button" aria-pressed={on} onClick={onPick} {...lean()} className={`tilt rise lift relative flex w-full flex-col gap-4 rounded-3xl border-2 p-5 text-left shadow-card transition-colors active:scale-[0.99] sm:p-6 ${wide ? 'lg:col-span-2 lg:grid lg:grid-cols-[1.05fr_1fr] lg:gap-x-10' : ''} ${on ? 'border-brand bg-pale' : 'border-line bg-card hover:border-line-dark'}`}>
-      <span className="flex flex-col gap-4">
-        <span className="flex items-start justify-between gap-3">
-          <TrackIcon id={track.id} />
-          {/* The tick: empty ring when not chosen, an orange circle with a tick when chosen */}
-          <span aria-hidden="true" className={`flex size-7 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${on ? 'border-brand bg-brand text-white' : 'border-line-dark bg-card'}`}>{on && <Check size={16} strokeWidth={3.5} />}</span>
-        </span>
-        <span className="flex flex-col gap-2">
-          {recommended && <span className="w-fit rounded-full bg-sky px-3 py-1 text-[13px] font-semibold text-accent-text">Recommended for beginners</span>}
+    <button type="button" aria-pressed={on} onClick={onPick} className={`flex w-full flex-col gap-4 rounded-3xl border-2 bg-card p-5 text-left transition-colors sm:p-6 ${wide ? 'lg:col-span-2' : ''} ${on ? 'border-brand' : 'border-line hover:border-line-dark'}`}>
+      <span className="flex items-start gap-4">
+        <TrackIcon id={track.id} />
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="h2">{track.title}</span>
           <span className="text-base leading-normal text-muted">{track.summary}</span>
         </span>
+        {/* The tick: empty ring when not chosen, an orange circle with a tick when chosen */}
+        <span aria-hidden="true" className={`flex size-7 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-brand bg-brand text-white' : 'border-line-dark'}`}>{on && <Check size={16} strokeWidth={3.5} />}</span>
       </span>
-      <span className="flex flex-col gap-4">
-        <span className="grid gap-2.5 rounded-2xl bg-wash p-4 sm:grid-cols-2">
-          {track.lessons > 0 && <Fact icon={BookOpen}>{track.lessons} lessons</Fact>}
-          {track.minutes > 0 && <Fact icon={Clock}>About {hoursAndMinutes(track.minutes)} of lessons</Fact>}
-          {track.level && <span className="sm:col-span-2"><Fact icon={Gauge}>{track.level}</Fact></span>}
-        </span>
-        {track.projects.length > 0 && (
-          <span className="flex flex-col gap-2">
-            <span className="eyebrow">You will build {track.projects.length} {track.projects.length === 1 ? 'project' : 'projects'}</span>
-            {track.projects.map((title: string, i: number) => (
-              <span key={title} className="flex items-center gap-2.5 text-[15px] font-semibold"><span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-sky text-xs text-accent-text">{i + 1}</span>{glue(title)}</span>
-            ))}
-          </span>
-        )}
+      <span className="flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-4">
+        {track.lessons > 0 && <Fact icon={BookOpen}>{track.lessons} lessons</Fact>}
+        {track.minutes > 0 && <Fact icon={Clock}>About {hoursAndMinutes(track.minutes)} of lessons</Fact>}
+        {track.level && <Fact icon={Gauge}>{track.level}</Fact>}
         {track.device && <Fact icon={Laptop}>{track.device}</Fact>}
       </span>
+      {track.projects.length > 0 && (
+        <span className="flex flex-col gap-1">
+          <span className="eyebrow">You will build</span>
+          {track.projects.map((title: string, i: number) => <span key={title} className="text-[15px]">{i + 1}. {glue(title)}</span>)}
+        </span>
+      )}
     </button>
   )
 }
 
-// One track that is not open yet: a calmer card with a "Coming soon" tag. Tapping it opens the sheet, so it still feels alive.
+// One track that is not open yet: a smaller row with "Coming soon". Tapping it opens the sheet.
 function SoonCard({ track, told, onOpen }: { track: Row; told: boolean; onOpen: () => void }) {
   return (
-    <button type="button" onClick={onOpen} aria-haspopup="dialog" className="tilt rise lift flex w-full items-center gap-4 rounded-3xl border-2 border-line bg-card p-4 text-left shadow-card transition-colors active:scale-[0.99] hover:border-line-dark sm:p-5">
-      <TrackIcon id={track.id} soon size="md" />
+    <button type="button" onClick={onOpen} aria-haspopup="dialog" className="lift-card flex w-full items-center gap-4 rounded-3xl border border-line bg-card p-4 text-left">
+      <TrackIcon id={track.id} soon />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          <span className="h3">{track.title}</span>
-          <span className="rounded-full bg-soft px-2.5 py-0.5 text-[13px] font-semibold text-muted">Coming soon</span>
-        </span>
-        <span className="text-[15px] leading-snug text-muted">{told ? "You asked us to tell you. We'll let you know!" : track.summary || 'Tap to hear when it is ready.'}</span>
+        <span className="h3">{track.title}</span>
+        <span className="text-[15px] leading-snug text-muted">{told ? "We'll let you know when it opens." : track.summary || 'Tap to hear when it is ready.'}</span>
       </span>
       {told ? <Check size={22} aria-hidden="true" className="shrink-0 text-link" /> : <ChevronRight size={22} aria-hidden="true" className="shrink-0 text-muted" />}
     </button>
@@ -249,7 +222,6 @@ export default function ChooseTrack() {
   const open = tracks.filter((t: { status: string }) => t.status === 'active')
   const soon = tracks.filter((t: { status: string }) => t.status !== 'active')
   const told: string[] = me.notify_tracks ?? []
-  const recommendedId = open.find((t: Row) => String(t.level).toLowerCase().startsWith('beginner'))?.id // the first open track that says Beginner
   const chosen = tracks.find((t: { id: string }) => t.id === (picked || open[0]?.id))
 
   const unanswered = { goal: !me.goal, hours: !me.hours_per_week }
@@ -315,7 +287,7 @@ export default function ChooseTrack() {
         <p className="eyebrow">Step {number} of {total}</p>
         {step === 'track' && <><h1 className="h1">What do you want to learn first?</h1><p className="mt-1.5 max-w-xl text-base leading-normal text-muted">Pick one track to start with. You learn one at a time, and you can change it later.</p></>}
         {step === 'goal' && <><h1 className="h1">What do you want to reach?</h1><p className="mt-1.5 text-[15px] leading-normal text-muted">Steppy uses this to give you better advice. Tap one, or skip for now.</p></>}
-        {step === 'hours' && <><h1 className="h1">How many hours a week can you study?</h1><p className="mt-1.5 text-[15px] leading-normal text-muted">We use it to tell you how long the course could take. Tap one, or skip for now.</p></>}
+        {step === 'hours' && <><h1 className="h1">How many hours a week can you study?</h1><p className="mt-1.5 text-[15px] leading-normal text-muted">Steppy uses this to give you better advice. Tap one, or skip for now.</p></>}
       </div>
 
       {step === 'goal' && <GoalChoices value={goal} onChange={setGoal} />}
@@ -324,7 +296,7 @@ export default function ChooseTrack() {
       {step === 'track' && (
         <div className="mt-1.5 flex flex-col gap-8">
           <div role="group" aria-label="Open tracks" className="grid gap-4 lg:grid-cols-2">
-            {open.map((t: Row) => <OpenTrackCard key={t.id} track={t} on={t.id === chosen?.id} wide={open.length === 1} recommended={t.id === recommendedId} onPick={() => setPicked(t.id)} />)}
+            {open.map((t: Row) => <OpenTrackCard key={t.id} track={t} on={t.id === chosen?.id} wide={open.length === 1} onPick={() => setPicked(t.id)} />)}
           </div>
           {soon.length > 0 && (
             <section aria-labelledby="soon-heading" className="flex flex-col gap-3">

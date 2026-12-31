@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BookCheck, Camera, Flame, Moon, Pencil, Smartphone, Sun, Zap } from 'lucide-react'
-import { hot, removePhoto, savePhoto, saveProfile, setTheme, useGet, useTheme, useToast, whoAmI, xpOf, type Row } from '../api'
+import { hot, playChime, removePhoto, savePhoto, saveProfile, setTheme, soundIsOn, useGet, useTheme, useToast, whoAmI, xpOf, type Row } from '../api'
 import { GoalChoices, HoursChoices, Toast } from './ChooseTrack'
 import { Avatar, LoadError } from './Welcome'
 
@@ -54,7 +54,25 @@ function LookPreview({ value }: { value: 'system' | 'light' | 'dark' }) {
   )
 }
 
+// One on/off setting: its name, one line about it, and the switch
+function Switch({ id, label, hint, on, onToggle }: { id: string; label: string; hint: string; on: boolean; onToggle: () => void }) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <div>
+        <p id={id} className="font-semibold">{label}</p>
+        <p className="text-sm text-muted">{hint}</p>
+      </div>
+      <button type="button" role="switch" aria-checked={on} aria-labelledby={id} onClick={onToggle} className="flex h-11 w-14 shrink-0 items-center justify-center">
+        <span aria-hidden="true" className={`relative block h-8 w-14 rounded-full border-2 ${on ? 'border-brand bg-brand' : 'border-line-dark bg-soft'}`}>
+          <span className={`absolute top-0.5 left-0.5 size-6 rounded-full bg-card shadow transition-transform ${on ? 'translate-x-6' : ''}`} />
+        </span>
+      </button>
+    </div>
+  )
+}
+
 export default function Profile() {
+  const [sound, setSound] = useState(soundIsOn())
   const { theme: look } = useTheme()
   const { data: me, error, reload } = useGet('/api/me')
   const { data: tracks } = useGet('/api/tracks')
@@ -148,6 +166,26 @@ export default function Profile() {
       setNameProblem((err as Error).message)
     }
     setNameBusy(false)
+  }
+
+  // Data saver: saved in the profile, and in this browser for the video player (put back if saving fails)
+  async function toggleSaver() {
+    const before = Boolean(me?.data_saver)
+    localStorage.setItem('dataSaver', before ? '0' : '1')
+    try {
+      await saveProfile({ data_saver: !before })
+      show({ ok: true, text: 'Saved' })
+    } catch {
+      localStorage.setItem('dataSaver', before ? '1' : '0')
+      show({ ok: false, text: "We couldn't save that. Try again?" })
+    }
+  }
+
+  // Sounds: kept on this device only. Turning them on plays the chime once.
+  function toggleSound() {
+    localStorage.setItem('sound', sound ? '0' : '1')
+    setSound(!sound)
+    if (!sound) playChime()
   }
 
   // Saves a goal or study hours at once, with the "Saved" message
@@ -253,6 +291,8 @@ export default function Profile() {
 
       <section className="card rise flex flex-col gap-3" aria-labelledby="settings-title" style={{ animationDelay: '0.05s' }}>
         <h2 id="settings-title" className="h3">Settings</h2>
+        <Switch id="saver-label" label="Data saver" hint="Watch lessons in 360p to use less data (when a lesson has that video)." on={Boolean(me.data_saver)} onToggle={toggleSaver} />
+        <Switch id="sound-label" label="Sounds" hint="A soft chime when you pass a quick check." on={sound} onToggle={toggleSound} />
         <fieldset className="flex flex-col gap-2">
           <legend className="text-base font-semibold">Appearance</legend>
           <p className="text-sm text-muted">System follows your phone or computer (the default). It is remembered on this device.</p>
@@ -284,7 +324,7 @@ export default function Profile() {
         </fieldset>
         <fieldset className="flex flex-col gap-2">
           <legend className="text-base font-semibold">Hours per week</legend>
-          <p className="text-sm text-muted">{me.hours_per_week ? 'It decides the "finish in about" line on Home. Tap again to clear.' : 'Tell us how long you can study each week, and Home will show how long the course could take.'}</p>
+          <p className="text-sm text-muted">{me.hours_per_week ? 'Steppy uses it to give you better advice. Tap again to clear.' : 'Tell us how long you can study each week, so Steppy can give better advice.'}</p>
           <HoursChoices value={me.hours_per_week ?? null} onChange={(hours) => saveChoice({ hours_per_week: hours })} />
         </fieldset>
       </section>

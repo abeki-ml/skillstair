@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Check, ChevronLeft, Eye, EyeOff } from 'lucide-react'
+import { ChevronLeft, Eye, EyeOff } from 'lucide-react'
 import { CODE_LENGTH, LEGAL_LINKS, MAX_CODES, PASSWORD_MIN, RESEND_SECONDS, checkCode, finishReturn, googleReturn, googleSignIn, hasLogin, recoveryLink, resendCode, resetPassword, returnProblem, send, setNewPassword, signIn, signUp, signedOutForSafety, suggestEmail, useLoggedIn, type AuthProblem } from '../api'
 import { Steppy } from '../components/Steppy'
 import { Logo } from './Welcome'
@@ -96,38 +96,6 @@ function strengthOf(password: string) {
   if (/\d/.test(password)) points++
   if (/[^A-Za-z0-9]/.test(password)) points++
   return points >= 4 ? { steps: 3, label: 'Strong password' } : points === 3 ? { steps: 2, label: 'Good password' } : { steps: 1, label: 'Weak: add numbers or more letters' }
-}
-
-// The staircase with Steppy hopping up it, cheering at the top and hopping back down (the movement is in index.css: .hop-rider).
-// Five steps, the top one orange. scale makes the whole picture smaller (the phone header uses 0.4). It is only decoration, and it stops moving while the tab is hidden.
-function HopStairs({ scale }: { scale: number }) {
-  const [paused, setPaused] = useState(false)
-  const heights = [40, 72, 104, 136, 168]
-
-  // Pauses the hopping while the tab is hidden, and plays it again when the tab is back
-  useEffect(() => {
-    function check() {
-      setPaused(document.hidden)
-    }
-    document.addEventListener('visibilitychange', check)
-    return () => document.removeEventListener('visibilitychange', check)
-  }, [])
-
-  return (
-    <div aria-hidden="true" data-paused={paused ? '1' : '0'} className="pointer-events-none relative shrink-0" style={{ width: 336 * scale, height: 264 * scale }}>
-      <div className="absolute bottom-0 left-0 flex items-end gap-1 origin-bottom-left" style={{ width: 336, height: 264, transform: `scale(${scale})` }}>
-        {heights.map((height, i) => (
-          <div key={height} style={{ height }} className={`w-16 rounded-t-lg border-t-4 pt-1.5 text-center font-heading text-xs font-semibold ${i === 4 ? 'border-accent bg-accent text-accent-ink' : 'border-ink/20 bg-ink/15 text-muted'}`}>
-            {i + 1}
-          </div>
-        ))}
-        <div className="hop-rider absolute bottom-0 left-0 z-10 h-24 w-[87px]">
-          <Steppy mood="climb" decorative still className="hop-climb absolute inset-0 h-full w-full" />
-          <Steppy mood="celebrate" decorative still className="hop-cheer absolute inset-0 h-full w-full" />
-        </div>
-      </div>
-    </div>
-  )
 }
 
 // Sign up, sign in (email and password), Continue with Google, the 6-digit sign-up code, reset password, and "choose a new password" (after the reset email)
@@ -389,59 +357,27 @@ export default function SignUp() {
     googleSignIn()
   }
 
-  const legal = (words: string, link: string) => (link ? <Link to={link} className="link font-semibold">{words}</Link> : <b className="font-semibold text-ink">{words}</b>)
-
   return (
-    <div className="min-h-screen bg-page lg:grid lg:grid-cols-2 lg:p-4">
-      {/* Laptop: a rounded warm panel (cream to peach, soft orange glow): logo, headline, two small floating cards, and the staircase with Steppy hopping up it.
-          Everything sits inside the panel (it is cut off at its edge), so nothing can reach the form. */}
-      <div className="warm hidden lg:flex lg:min-h-[calc(100vh-2rem)] lg:flex-col lg:rounded-3xl lg:p-12">
+    <div className="min-h-screen bg-page lg:grid lg:grid-cols-2">
+      {/* Laptop: a calm side panel with what Skillstair is and Steppy */}
+      <div className="hidden border-r border-line bg-wash lg:flex lg:flex-col lg:justify-between lg:gap-8 lg:p-12">
         <Link to="/" aria-label="Skillstair home" className="flex min-h-11 w-fit items-center"><Logo /></Link>
-        <div className="mt-14 flex max-w-md flex-col gap-3">
-          <h2 className="font-heading text-[40px] leading-[1.1] font-semibold tracking-tight">Every expert started on step one.</h2>
-          <p className="text-lg leading-snug text-muted">One skill. Three real projects. One small step at a time.</p>
+        <div className="flex max-w-md flex-col gap-3">
+          <Steppy mood="wave" size={120} decorative />
+          <h2 className="font-heading text-[32px] leading-tight font-semibold tracking-tight">Learn one skill and build three real projects.</h2>
+          <p className="lead">Short video lessons, a quick check after each one, and a certificate anyone can verify.</p>
         </div>
-        {/* The bottom row: two small cards (they drift up and down very slowly, not at all with "reduce motion") and the staircase */}
-        <div className="mt-auto flex items-end justify-between gap-6 pt-10">
-          <div aria-hidden="true" className="hidden w-60 shrink-0 flex-col gap-4 pb-2 xl:flex">
-            <div className="float-y rounded-2xl bg-card p-4 text-ink shadow-pop">
-              <p className="text-xs font-bold tracking-widest text-link uppercase">Module 1 · Foundations</p>
-              <p className="mt-1 text-[15px] font-semibold">3 of 7 lessons</p>
-              <div className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-soft"><div className="h-full w-3/7 rounded-full bg-accent" /></div>
-            </div>
-            <div className="float-y ml-6 flex items-center gap-3 rounded-2xl bg-card p-4 text-ink shadow-pop" style={{ animationDelay: '-3s' }}>
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-tint text-accent-text"><Check size={22} /></span>
-              <p className="text-[15px] leading-snug font-semibold">Step complete! Lesson 4 is now open</p>
-            </div>
-          </div>
-          <div className="ml-auto"><HopStairs scale={1} /></div>
-        </div>
+        <p className="text-sm text-muted">Free to start.</p>
       </div>
 
-      {/* Phone and tablet: a short warm header (logo, headline, the little staircase with Steppy); the form sheet overlaps it by 24px */}
-      <div className="warm lg:hidden">
-        <div className="flex items-center justify-between gap-2 px-3 pt-[max(0.25rem,env(safe-area-inset-top))]">
-          <Link to="/" className="flex min-h-11 items-center gap-1 px-2 text-sm font-semibold text-ink hover:underline">
-            <ChevronLeft size={20} aria-hidden="true" />
-            Back
-          </Link>
-        </div>
-        <div className="flex items-end justify-between gap-3 px-5 pb-10">
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <Logo />
-            <p className="max-w-[11rem] font-heading text-xl leading-tight font-semibold tracking-tight">Every expert started on step one.</p>
-          </div>
-          <HopStairs scale={0.4} />
-        </div>
-      </div>
-
-      <main className="relative -mt-6 flex flex-col rounded-t-3xl bg-page lg:mt-0 lg:justify-center lg:rounded-none">
-        <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-5 py-6 sm:px-0 lg:py-6">
-          <div className="hidden items-center justify-between lg:flex">
+      <main className="flex flex-col lg:justify-center">
+        <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-5 pt-[max(0.5rem,env(safe-area-inset-top))] pb-8 sm:px-0 lg:py-10">
+          <div className="flex items-center justify-between gap-3">
             <Link to="/" className="-ml-2.5 flex min-h-11 items-center gap-1 px-2.5 text-sm font-semibold text-muted hover:text-link">
               <ChevronLeft size={20} aria-hidden="true" />
               Back
             </Link>
+            <span className="lg:hidden"><Logo /></span>
           </div>
 
       {signingIn ? (
@@ -451,7 +387,7 @@ export default function SignUp() {
         </div>
       ) : card === 'google' ? (
         <div className="flex flex-col gap-5">
-          <div role="alert" className="flex flex-col gap-4 rounded-3xl border border-line bg-sky p-5">
+          <div role="alert" className="flex flex-col gap-4 rounded-3xl border border-line bg-card p-5">
             <div>
               <h1 className="h2">{cancelled ? 'Google sign-in was cancelled' : "We couldn't sign you in with Google"}</h1>
               <p className="mt-2 text-base leading-normal text-muted">{cancelled ? 'No problem. You can try again, or use your email instead.' : 'Something went wrong on the way back from Google. Try again, or use your email instead.'}</p>
@@ -462,7 +398,7 @@ export default function SignUp() {
         </div>
       ) : card === 'exists' ? (
         <div className="flex flex-col gap-5">
-          <div role="status" className="flex flex-col gap-4 rounded-3xl border border-line bg-sky p-5">
+          <div role="status" className="flex flex-col gap-4 rounded-3xl border border-line bg-card p-5">
             <div>
               <h1 className="h2">You may already have an account</h1>
               <p className="mt-2 text-base leading-normal text-muted">
@@ -576,7 +512,7 @@ export default function SignUp() {
         </button>
       </form>
 
-      {mode === 'up' && <p className="text-center text-[13px] leading-normal text-muted">By signing up, you agree to our {legal('Terms', LEGAL_LINKS.terms)} and {legal('Privacy Policy', LEGAL_LINKS.privacy)}.</p>}
+      {mode === 'up' && LEGAL_LINKS.terms && LEGAL_LINKS.privacy && <p className="text-center text-[13px] leading-normal text-muted">By signing up, you agree to our <Link to={LEGAL_LINKS.terms} className="link">Terms</Link> and <Link to={LEGAL_LINKS.privacy} className="link">Privacy Policy</Link>.</p>}
       {mode === 'reset' && <p className="text-center text-sm"><button type="button" onClick={() => pick('in')} className="min-h-11 font-semibold text-link">Back to sign in</button></p>}
         </>
       )}
