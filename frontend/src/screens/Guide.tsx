@@ -164,7 +164,7 @@ function GuideChat({ variant, lessonId, prefill, onJump }: { variant: 'page' | '
     box.current?.focus()
   }
 
-  const bubble = (role: string) => `max-w-[92%] px-4 py-3.5 text-base leading-snug shadow-card ${role === 'user' ? 'self-end rounded-3xl rounded-br-md bg-brand text-white' : 'min-w-0 max-w-full rounded-3xl rounded-bl-md border border-line bg-card'}`
+  const bubble = (role: string) => `max-w-[92%] px-4 py-3.5 text-base leading-snug ${role === 'user' ? 'self-end rounded-3xl rounded-br-md bg-brand text-white' : 'min-w-0 max-w-full rounded-3xl rounded-bl-md border border-line bg-card'}`
 
   // A message from Steppy: his face stands next to the bubble (he is thinking while an answer is being written)
   const fromSteppy = (key: string | number, thinking: boolean, body: React.ReactNode) => (
@@ -204,11 +204,11 @@ function GuideChat({ variant, lessonId, prefill, onJump }: { variant: 'page' | '
         <div ref={end} className={variant === 'page' ? 'scroll-mb-56' : ''} />
       </div>
 
-      <div className={`group/ask ${variant === 'panel' ? 'border-t border-line bg-card p-3' : 'sticky -bottom-21 z-10 flex flex-col gap-3 rounded-3xl border border-line bg-card/95 p-3 shadow-lg backdrop-blur-sm lg:-bottom-16'}`}>
+      <div className={`group/ask ${variant === 'panel' ? 'border-t border-line bg-card p-3' : 'sticky -bottom-21 z-10 flex flex-col gap-3 rounded-3xl border border-line bg-card p-3 lg:-bottom-16'}`}>
         {problem && <p role="alert" className="mb-2 rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{problem}</p>}
-        <div className="mb-2.5 flex flex-wrap gap-2 max-sm:group-focus-within/ask:hidden" role="group" aria-label="Starter questions">
+        <div className="mb-2.5 flex gap-2 overflow-x-auto pb-1 max-sm:group-focus-within/ask:hidden sm:flex-wrap" role="group" aria-label="Starter questions">
           {chips.map((c) => (
-            <button key={c.text} type="button" onClick={() => pick(c)} disabled={busy} className="min-h-11 shrink-0 rounded-full border border-line-dark bg-card px-4 text-[15px] font-semibold shadow-card hover:bg-pale disabled:opacity-50">{c.text}</button>
+            <button key={c.text} type="button" onClick={() => pick(c)} disabled={busy} className="min-h-11 shrink-0 rounded-full border border-line-dark bg-card px-4 text-sm font-semibold hover:bg-pale disabled:opacity-50">{c.text}</button>
           ))}
         </div>
         <form onSubmit={(e) => { e.preventDefault(); ask(text) }} className="flex items-end gap-2.5">
@@ -238,7 +238,7 @@ export function GuidePanel({ onClose, lessonId, prefill }: { onClose: () => void
     <>
       <m.div className="fixed inset-0 z-40 bg-night/50 lg:hidden" onClick={onClose} aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} />
       <m.div role="dialog" aria-label="Ask Steppy" className="fixed inset-x-0 bottom-0 z-50 flex h-[88dvh] flex-col rounded-t-3xl bg-card shadow-pop lg:inset-x-auto lg:right-6 lg:bottom-6 lg:h-170 lg:max-h-[calc(100dvh-3rem)] lg:w-110 lg:rounded-3xl lg:border lg:border-line" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: 'easeOut' }}>
-        <div className="flex items-center justify-between gap-3 rounded-t-3xl border-b border-line bg-linear-to-br from-pale to-card px-4 py-3">
+        <div className="flex items-center justify-between gap-3 rounded-t-3xl border-b border-line px-4 py-3">
           <div className="flex items-center gap-3">
             <Steppy mood="avatar" size={52} decorative />
             <div>
@@ -260,13 +260,9 @@ export function GuidePanel({ onClose, lessonId, prefill }: { onClose: () => void
 export default function Guide() {
   return (
     <div className="page-narrow flex-1 -mb-20 lg:-mb-16">
-      <div className="flex items-center gap-4">
-        <Steppy mood="avatar" size={56} decorative />
-        <div>
-          <p className="eyebrow">Your helper</p>
-          <h1 className="h1">Ask Steppy</h1>
-          <p className="mt-1 text-base text-muted">I can help with lessons, code, where to start and real opportunities.</p>
-        </div>
+      <div>
+        <h1 className="h1">Ask Steppy</h1>
+        <p className="mt-1 text-muted">Lessons, code, where to start and real opportunities.</p>
       </div>
       <GuideChat variant="page" lessonId={null} />
     </div>

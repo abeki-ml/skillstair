@@ -1388,3 +1388,6 @@ Lesson unlocking: the server enforces the order correctly.
 ## Redesign, step 7: opportunities and detail (31 Dec 2026)
 - List: a Type menu and two switches instead of nine pills; "nothing matches" now says so and offers "Clear filters".
 - Detail: facts in one list, Share says "Link copied", the Save button has words. Lint and build pass.
+
+## Redesign, step 8: Guide (31 Dec 2026)
+- Smaller header, starter questions in one scrolling row on phones, flat chat panel. Lint and build pass.
