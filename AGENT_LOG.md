@@ -1630,3 +1630,10 @@ Lesson unlocking: the server enforces the order correctly.
 - Marking did not change: the page still sends the option's original number. The lock (80% of the lessons first) and the hidden answers after a failed final quiz are as before. No change to content.json, the backend or the libraries.
 - `shuffleQuiz` and `newSeed` in api.ts, used by Lesson.tsx and Learn.tsx. New test: shuffled right answers score full marks and wrong ones zero, for both quizzes.
 - 156 tests pass (UTC time), lint and build pass (same 500 kB warning). Not clicked through in a browser.
+
+## Randomly chosen quiz questions (1 Jan 2027, asked for by Faridat)
+- A quick check shows 3 questions chosen at random from the lesson's list (all of them if it has 3 or fewer). The final quiz shows `final_quiz_spec.questions` (28) chosen at random from its 44. Every "Try again" chooses again, on the learner's own device. Questions and options are still mixed.
+- Marking counts only the questions shown: 2 of 3 passes a quick check, 60% passes the final quiz, the best score counts, and a failed final quiz shows no answers. Too few or too many answers, or questions of another quiz, are refused.
+- `seed.py` saves the number 28 in the track's rules, so the final quiz shows all 44 until seed.py is run again. No database change, no new library, content.json not changed by this job.
+- The landing page's quick check demo shows the first 3 questions.
+- New test: randomly chosen, shuffled quizzes are marked correctly (30 tries of each quiz). 156 tests pass (UTC time), lint and build pass. Not clicked through in a browser.

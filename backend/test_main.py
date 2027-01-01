@@ -230,11 +230,11 @@ def test_real_lessons_3_4_5_unlock_in_order():
     assert pass_quiz(nia, ids["ml-m1-l3"])["passed"]
     assert (state()[ids["ml-m1-l4"]], state()[ids["ml-m1-l5"]]) == (True, False)
     l4 = nia.get(f"/api/chapters/{ids['ml-m1-l4']}").json()
-    assert l4["video_url"].endswith("ml-m1-l4.mp4") and len(l4["questions"]) == 3
+    assert l4["video_url"].endswith("ml-m1-l4.mp4") and l4["quiz"]["total"] == 3 <= len(l4["questions"])
     assert nia.get(f"/api/chapters/{ids['ml-m1-l5']}").status_code == 403  # locked until lesson 4 is passed
     assert pass_quiz(nia, ids["ml-m1-l4"])["passed"]
     l5 = nia.get(f"/api/chapters/{ids['ml-m1-l5']}").json()
-    assert l5["video_url"].endswith("ml-m1-l5.mp4") and len(l5["questions"]) == 3 and l5["practice_task"]
+    assert l5["video_url"].endswith("ml-m1-l5.mp4") and l5["quiz"]["total"] == 3 <= len(l5["questions"]) and l5["practice_task"]
     logout()
 
 
@@ -296,10 +296,10 @@ def prepare_chapters():
         return [c.id for c in first]
 
 
-# The answers for a chapter's quick check: every right, or the first `wrong` of them wrong
+# The answers for one try of a chapter's quick check (its first 3 questions): every right, or the first `wrong` of them wrong
 def answers_for(chapter_id, wrong=0):
     with SessionLocal() as db:
-        questions = db.query(QuizQuestion).filter_by(chapter_id=chapter_id).order_by(QuizQuestion.position).all()
+        questions = db.query(QuizQuestion).filter_by(chapter_id=chapter_id).order_by(QuizQuestion.position).limit(3).all()
         return {q.id: (q.correct + 1) % len(q.options) if i < wrong else q.correct for i, q in enumerate(questions)}
 
 
@@ -1086,7 +1086,7 @@ def test_admin_event_and_grant_types():
 # ---------- Stage 8: final quiz, certificate, portfolio ----------
 
 
-# Adds 4 final quiz questions to the test database (the right answer is always option 0)
+# Makes sure the test database has a final quiz, and returns the ids of the questions for ONE try (as many as content.json asks for)
 def add_final_quiz():
     seed()
     with SessionLocal() as db:
@@ -1094,7 +1094,8 @@ def add_final_quiz():
             for i in range(4):
                 db.add(QuizQuestion(track_id="machine-learning", chapter_id=None, position=i + 1, question=f"Question {i + 1}?", options=["right", "wrong"], correct=0))
             db.commit()
-        return [q.id for q in db.query(QuizQuestion).filter_by(chapter_id=None).order_by(QuizQuestion.position)]
+        ids = [q.id for q in db.query(QuizQuestion).filter_by(chapter_id=None, track_id="machine-learning").order_by(QuizQuestion.position)]
+        return ids[:db.get(Track, "machine-learning").rules["final_quiz_questions"]]
 
 
 # The right answer to every final quiz question
@@ -1124,7 +1125,7 @@ def test_final_quiz():
         last = db.query(Chapter).filter_by(track_id="machine-learning").order_by(Chapter.position.desc()).first().code
     finish_up_to("wendy", last)
     quiz = wendy.get("/api/final-quiz").json()
-    assert len(quiz["questions"]) == len(ids) and "correct" not in quiz["questions"][0] and quiz["best"] is None
+    assert quiz["size"] == len(ids) <= len(quiz["questions"]) and "correct" not in quiz["questions"][0] and quiz["best"] is None
     right = right_answers(ids)
     wrong = {i: (right[i] + 1) % 2 for i in ids}
     assert wendy.post("/api/final-quiz", json={"answers": wrong}).json()["score"] == 0
@@ -2502,9 +2503,8 @@ def test_capstone_retry_final_quiz_lock_and_certificate_name():
             db.add(ProjectProgress(user_id="rita", project_id=capstone_id, milestone=number, status="reviewed" if number == last else "done", submission="x", score=40 if number == last else None))
         db.commit()
 
-    questions = rita.get("/api/final-quiz").json()["questions"]
     assert rita.post("/api/final-quiz", json={"answers": {}}).status_code == 400
-    wrong = rita.post("/api/final-quiz", json={"answers": {q["id"]: 1 for q in questions}}).json()
+    wrong = rita.post("/api/final-quiz", json={"answers": {i: 1 for i in ids}}).json()
     assert wrong["score"] < 60 and wrong["review"] == []
 
     url = f"/api/projects/{capstone_id}/milestones/{last}"
@@ -3217,43 +3217,68 @@ console.log(JSON.stringify([
     assert shown == ["q,a"] * 4
 
 
-# Shuffled quizzes: the real shuffle of the website mixes real questions, the learner taps the right (or a wrong) option where it now stands, and the backend marks it correctly
-def test_shuffled_answers_are_marked_correctly(tmp_path):
+# Random quizzes: the website's real code mixes ALL the questions and takes the first few, the learner taps the right (or a wrong) option where it now stands, and the backend marks it correctly
+def test_random_shuffled_quiz_is_marked_correctly(tmp_path):
     one, _, _ = prepare_chapters()
-    final_ids = add_final_quiz()
+    add_final_quiz()
+    # Both quizzes get extra questions, so there are always more than the 3 and the 28 that are shown
     with SessionLocal() as db:
+        for i in range(4):
+            for chapter_id in (one, None):
+                db.add(QuizQuestion(track_id="machine-learning", chapter_id=chapter_id, position=100 + i, question=f"Extra {i}?", options=["no", "never", "yes"], correct=2, explanation="Because."))
+        db.commit()
         last = db.query(Chapter).filter_by(track_id="machine-learning").order_by(Chapter.position.desc()).first().code
+        correct = {q.id: q.correct for q in db.query(QuizQuestion).filter_by(track_id="machine-learning")}
+    clear_static()
     finish_up_to("shuffler", last)
     learner = login_as("shuffler")
-    quick = learner.get(f"/api/chapters/{one}").json()["questions"]
-    final = learner.get("/api/final-quiz").json()["questions"]
+    lesson, final_quiz = learner.get(f"/api/chapters/{one}").json(), learner.get("/api/final-quiz").json()
+    quick, final = lesson["questions"], final_quiz["questions"]
+    assert lesson["quiz"] == {"need": 2, "right": None, "total": 3} and len(quick) >= 7
+    assert final_quiz["size"] == 28 < len(final)
+
     source = (Path(__file__).parent.parent / "frontend" / "src" / "api.ts").read_text(encoding="utf-8")
     start = source.index("export function shuffleQuiz(")
     function = source[start:source.index("\n}\n", start) + 3]
     tries = run_typescript(tmp_path, "type Row = Record<string, any>\n" + function + f"""
 const seeds = [5, 5, ...Array.from({{ length: 28 }}, (_, i) => 1 + i * 7654321)]
-console.log(JSON.stringify([{json.dumps(quick)}, {json.dumps(final)}].map((quiz) => seeds.map((seed) => shuffleQuiz(quiz, seed)))))
+console.log(JSON.stringify([[{json.dumps(quick)}, 3], [{json.dumps(final)}, 28]].map(([quiz, size]) => seeds.map((seed) => shuffleQuiz(quiz as Row[], seed as number).slice(0, size as number)))))
 """)
-    right = {**answers_for(one), **right_answers(final_ids)}
-    for original, shuffles, send_to in ((quick, tries[0], f"/api/chapters/{one}/quiz"), (final, tries[1], "/api/final-quiz")):
-        right_text = {q["id"]: q["options"][right[q["id"]]] for q in original}
-        assert shuffles[0] == shuffles[1]  # the same seed gives the same order, so nothing moves while answering
-        # Nothing is lost or doubled, and both the questions and the options really move
-        for quiz in shuffles:
-            assert sorted(q["id"] for q in quiz) == sorted(q["id"] for q in original)
+    for original, size, shown, send_to in ((quick, 3, tries[0], f"/api/chapters/{one}/quiz"), (final, 28, tries[1], "/api/final-quiz")):
+        right_text = {q["id"]: q["options"][correct[q["id"]]] for q in original}
+        assert shown[0] == shown[1]  # the same seed gives the same quiz, so nothing moves while answering
+        for quiz in shown:
+            assert len({q["id"] for q in quiz}) == size  # the right number of questions, none twice
             assert all(sorted(q["order"]) == list(range(len(q["options"]))) for q in quiz)
-        assert len({tuple(q["id"] for q in quiz) for quiz in shuffles}) > 1
-        places = {[q["options"][i] for i in q["order"]].index(right_text[q["id"]]) for quiz in shuffles for q in quiz}
-        assert len(places) > 1
+        # Different questions are chosen, every question gets its turn, and the right option really moves
+        assert len({frozenset(q["id"] for q in quiz) for quiz in shown}) > 5
+        assert {q["id"] for quiz in shown for q in quiz} == {q["id"] for q in original}
+        assert len({[q["options"][i] for i in q["order"]].index(right_text[q["id"]]) for quiz in shown for q in quiz}) > 1
         # What the learner sees on the screen -> the number that is sent -> the mark
-        for quiz in shuffles:
+        for quiz in shown:
             good = {q["id"]: next(i for i in q["order"] if q["options"][i] == right_text[q["id"]]) for q in quiz}
             bad = {q["id"]: next(i for i in q["order"] if q["options"][i] != right_text[q["id"]]) for q in quiz}
             failed, passed = learner.post(send_to, json={"answers": bad}).json(), learner.post(send_to, json={"answers": good}).json()
             if original is final:
-                assert passed["score"] == 100 and failed["score"] == 0 and failed["review"] == []  # a failed final quiz still shows no answers
+                assert passed["score"] == 100 and {r["id"] for r in passed["review"]} == set(good)
+                assert failed["score"] == 0 and failed["review"] == []  # a failed final quiz still shows no answers
             else:
-                assert passed["quiz"]["right"] == len(quiz) and failed["quiz"]["right"] == 0
+                assert passed["passed"] and passed["quiz"]["right"] == 3 and not failed["passed"] and failed["quiz"]["right"] == 0
+                # Only the questions that were answered show their right answer
+                assert {q["id"] for q in passed["questions"] if q["correct_index"] is not None} == set(good)
+                # 2 of 3 right is still a pass
+                one_wrong = next(iter(good))
+                assert learner.post(send_to, json={"answers": {**good, one_wrong: bad[one_wrong]}}).json()["passed"]
+    # Too few or too many answers, or a question of another quiz, are refused
+    everything = {q["id"]: correct[q["id"]] for q in quick}
+    two = dict(list(everything.items())[:2])
+    for answers in (two, everything, {**two, final[0]["id"]: 0}):
+        assert learner.post(f"/api/chapters/{one}/quiz", json={"answers": answers}).status_code == 400
+    assert learner.post("/api/final-quiz", json={"answers": {q["id"]: correct[q["id"]] for q in final}}).status_code == 400
+    assert learner.get("/api/final-quiz").json()["best"] == 100
+    with SessionLocal() as db:
+        db.query(QuizQuestion).filter(QuizQuestion.track_id == "machine-learning", QuizQuestion.position >= 100).delete()
+        db.commit()
     logout()
 
 

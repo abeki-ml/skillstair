@@ -3,7 +3,7 @@ import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { Captions, Check, ChevronLeft, ClipboardCheck, Clock, Download, ListVideo, Lock, MessageCircle, RotateCcw, RotateCw, Share2, SlidersHorizontal, SquareCheckBig, X, type LucideIcon } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import type Hls from 'hls.js'
-import { XP_PER_LESSON, XP_PER_MODULE, askAboutMoment, cancelDownload, changeAll, clockOf, downloadLesson, hot, markWatched, newSeed, onJumpVideo, playChime, prefetch, restore, send, shuffleQuiz, sizeInWords, snapshot, stairsOf, useDownloads, useGet, useTitle, useOnline, wasWatched, type Row, type Stair } from '../api'
+import { XP_PER_LESSON, XP_PER_MODULE, answersTo, askAboutMoment, cancelDownload, changeAll, clockOf, downloadLesson, hot, markWatched, newSeed, onJumpVideo, playChime, prefetch, restore, send, shuffleQuiz, sizeInWords, snapshot, stairsOf, useDownloads, useGet, useTitle, useOnline, wasWatched, type Row, type Stair } from '../api'
 import { Confetti, CountUp, ModuleStairs } from './Learn'
 import { Steppy } from '../components/Steppy'
 import { LessonThumb, LoadError, MentorLink } from './Welcome'
@@ -510,7 +510,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
   const video = useRef<HTMLVideoElement>(null)
   const [ended, setEnded] = useState(() => wasWatched(lesson.id as number)) // watched to the end before (for example offline)
   const [answers, setAnswers] = useState<Record<number, number>>({})
-  const [seed, setSeed] = useState(newSeed) // decides the order of the questions and options
+  const [seed, setSeed] = useState(newSeed) // decides which questions are shown, and the order of them and their options
   const [retry, setRetry] = useState(false)
   const [problem, setProblem] = useState('')
   const [note, setNote] = useState('')
@@ -765,11 +765,14 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
 
   const hasVideo = Boolean(lesson.video_url || hlsUrl)
   const showQuality = hasLow || streaming
-  const questions = shuffleQuiz(lesson.questions, seed)
-  const hasQuiz = questions.length > 0
+  const hasQuiz = lesson.questions.length > 0
   const { need, right, total } = lesson.quiz
   const attempted = right !== null
   const reviewing = attempted && !retry
+  // The whole list is mixed and the first ones are taken, so every try and every device gets its own choice. A result shows the questions that were answered.
+  const mixed = shuffleQuiz(lesson.questions, seed)
+  const questions = reviewing ? mixed.filter((q) => q.chosen !== null) : mixed.slice(0, total)
+  const given = answersTo(questions, answers) // this try's answers so far
   const unlocked = !hasVideo || ended || lesson.done || attempted || lesson.test_mode // test_mode: an admin in Test mode
   const passed = hasQuiz && lesson.done
   // Only when we know the lesson's project: without it (the page is still loading) the sentence stays as plain text
@@ -837,7 +840,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
     }
     setBusy('checking')
     try {
-      const result = await send('POST', `/api/chapters/${lessonId}/quiz`, { answers })
+      const result = await send('POST', `/api/chapters/${lessonId}/quiz`, { answers: given })
       changeAll('/api/chapters/', (c) => (c.id === lessonId ? { ...c, questions: result.questions, quiz: result.quiz } : c))
       if (result.passed) {
         showFinished(lessonId)
@@ -857,7 +860,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
     setBusy('')
   }
 
-  // Clears the answers for another try, with the questions and options in a new order
+  // Clears the answers for another try, with newly chosen questions in a new order
   function tryAgain() {
     setAnswers({})
     setSeed(newSeed())
@@ -1006,16 +1009,16 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
               <legend className="mb-2.5 font-heading text-base leading-snug font-semibold"><span className="mr-2 text-link">{n + 1}.</span>{q.question}</legend>
               {q.order.map((i: number) => {
                 const option: string = q.options[i] // i = the option's original number, the one the backend marks
-                const picked = reviewing ? q.chosen === i : answers[q.id] === i
+                const ticked = reviewing ? q.chosen === i : answers[q.id] === i
                 const base = 'flex min-h-12 items-center gap-3 rounded-2xl border-2 px-4 py-2 text-base'
-                const style = !reviewing ? 'option' : i === q.correct_index ? `${base} border-brand bg-pale ${checked && picked ? 'bounce' : ''}` : picked ? `${base} border-danger-text bg-danger-tint ${checked ? 'shake' : ''}` : `${base} border-line bg-card opacity-70`
+                const style = !reviewing ? 'option' : i === q.correct_index ? `${base} border-brand bg-pale ${checked && ticked ? 'bounce' : ''}` : ticked ? `${base} border-danger-text bg-danger-tint ${checked ? 'shake' : ''}` : `${base} border-line bg-card opacity-70`
                 return (
                   <label key={option} className={style}>
-                    <input type="radio" name={`q${q.id}`} checked={picked} disabled={reviewing} onChange={() => setAnswers({ ...answers, [q.id]: i })} className="radio" />
+                    <input type="radio" name={`q${q.id}`} checked={ticked} disabled={reviewing} onChange={() => setAnswers({ ...answers, [q.id]: i })} className="radio" />
                     <span className="flex-1">
                       {option}
                       {reviewing && i === q.correct_index && <span className="flex items-center gap-1 text-sm font-semibold text-link"><Check size={16} aria-hidden="true" />Right answer</span>}
-                      {reviewing && picked && i !== q.correct_index && <span className="flex items-center gap-1 text-sm font-semibold text-danger-text"><X size={16} aria-hidden="true" />Your answer</span>}
+                      {reviewing && ticked && i !== q.correct_index && <span className="flex items-center gap-1 text-sm font-semibold text-danger-text"><X size={16} aria-hidden="true" />Your answer</span>}
                     </span>
                   </label>
                 )
@@ -1029,8 +1032,8 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
           ))}
           {!reviewing && (
             <div className="flex flex-col gap-2">
-              <p className="small text-center text-muted" role="status">{Object.keys(answers).length} of {total} answered</p>
-              <button type="button" disabled={Object.keys(answers).length < total || busy === 'checking' || Boolean(lesson.pending)} onClick={check} className="btn-main h-14 text-base">{busy === 'checking' ? 'Checking...' : 'Check my answers'}</button>
+              <p className="small text-center text-muted" role="status">{Object.keys(given).length} of {total} answered</p>
+              <button type="button" disabled={Object.keys(given).length < total || busy === 'checking' || Boolean(lesson.pending)} onClick={check} className="btn-main h-14 text-base">{busy === 'checking' ? 'Checking...' : 'Check my answers'}</button>
             </div>
           )}
           {reviewing && !passed && <button type="button" onClick={tryAgain} className="btn-main h-13">Try again</button>}

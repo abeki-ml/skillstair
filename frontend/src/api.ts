@@ -1151,6 +1151,14 @@ export function shuffleQuiz(questions: Row[], seed: number): Row[] {
   return mix(questions).map((q) => ({ ...q, order: mix(q.options.map((_: string, i: number) => i)) }))
 }
 
+// A quick check shows this many questions (the same number as QUICK_CHECK_SIZE in the backend). A lesson may have more.
+export const QUICK_CHECK_SIZE = 3
+
+// Keeps only the answers to the questions on the screen (the list can change while the page is open, for example when new questions were added)
+export function answersTo(questions: Row[], answers: Record<number, number>): Record<number, number> {
+  return Object.fromEntries(questions.filter((q) => q.id in answers).map((q) => [q.id, answers[q.id]]))
+}
+
 // The public course file for the first page (no login needed): lessons, quiz questions (without answers), practice tasks and project titles. Null until it has loaded (or if it cannot).
 export function usePublicCourse() {
   const [file, setFile] = useState<Row | null>(courseFile)
@@ -1177,6 +1185,7 @@ function placeholderFor(path: string): Saved | null {
   const id = Number(found[1])
   const lessons: Row[] = courseFile.tracks.find((t: Row) => t.id === learn.track?.id)?.lessons ?? []
   const index = lessons.findIndex((l) => l.id === id)
+  const quizSize = Math.min(QUICK_CHECK_SIZE, lessons[index]?.questions.length ?? 0)
   const modules: Row[] = learn.steps.filter((step: Row) => step.kind === 'module')
   const mine = modules.flatMap((step) => step.chapters).find((c: Row) => c.id === id)
   let value: Saved | null = null
@@ -1188,7 +1197,7 @@ function placeholderFor(path: string): Saved | null {
       video_url: lesson.video_url, video_url_low: lesson.video_url_low, captions_url: lesson.captions_url, hls_url: lesson.hls_url ?? '', chapters: lesson.chapters ?? [], duration_min: lesson.duration_min, practice_task: lesson.practice_task,
       done: false, pending: true,
       questions: lesson.questions.map((q: Row) => ({ ...q, chosen: null, correct_index: null, explanation: null })),
-      quiz: { need: Math.ceil((lesson.questions.length * 2) / 3), right: null, total: lesson.questions.length },
+      quiz: { need: Math.ceil((quizSize * 2) / 3), right: null, total: quizSize },
       next_id: lessons[index + 1]?.id ?? null, previous_id: lessons[index - 1]?.id ?? null,
       outline: {
         done: learn.done, total: learn.total, percent: learn.percent,

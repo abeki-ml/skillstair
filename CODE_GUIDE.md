@@ -284,4 +284,10 @@ A lesson can have two optional extra fields in `content.json`: `hls_url` (the `m
 ## Quizzes in a new order every time (1 Jan 2027)
 - `newSeed()` in `api.ts` picks a random number. `shuffleQuiz(questions, seed)` uses it to mix the questions, and gives each question an `order`, for example `[2, 0, 1]`: show option 2 first, then 0, then 1. The same seed always gives the same order, so nothing moves while the learner answers.
 - `Lesson.tsx` (quick check) and `Learn.tsx` (final quiz) pick a seed when they open and a new one on "Try again".
-- The options keep their original numbers, and that number is what is sent. So the backend marks it as before and knows nothing about the shuffle.
+- The options keep their original numbers, and that number is what is sent. So the backend does not need to know about the shuffle.
+
+## Quizzes with randomly chosen questions (1 Jan 2027)
+- The backend sends ALL the questions of a quiz (without answers) and how many to show: `quiz.total` for a quick check (3, or all if the lesson has fewer: `QUICK_CHECK_SIZE`), `size` for the final quiz (`final_quiz_spec.questions` in `content.json`, which `seed.py` saves in the track's `rules`).
+- The page mixes the whole list with `shuffleQuiz` and takes the first ones. "Try again" picks a new seed, so it chooses again. The choice is random, so some questions can come back.
+- `answered_questions` in `main.py` checks that exactly the right number of questions of this quiz was answered. The score and the pass mark count only those.
+- After a quick check, only the questions that were answered come back with the right answer and explanation (`review_of`). The page shows those.

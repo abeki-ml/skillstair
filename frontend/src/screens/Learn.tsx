@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { m, useReducedMotion } from 'motion/react'
 import { Award, Check, ChevronLeft, ClipboardCheck, Download, Layers, Lock, Play, type LucideIcon } from 'lucide-react'
-import { glue, hot, newSeed, send, shuffleQuiz, stairsOf, useDownloads, useGet, type Row, type Stair } from '../api'
+import { answersTo, glue, hot, newSeed, send, shuffleQuiz, stairsOf, useDownloads, useGet, type Row, type Stair } from '../api'
 import { LoadError, StairMascot } from './Welcome'
 import { Steppy } from '../components/Steppy'
 
@@ -258,7 +258,7 @@ function Path() {
 function FinalQuiz() {
   const { data: quiz, error, reload } = useGet('/api/final-quiz')
   const [answers, setAnswers] = useState<Record<number, number>>({})
-  const [seed, setSeed] = useState(newSeed) // decides the order of the questions and options
+  const [seed, setSeed] = useState(newSeed) // decides which questions are shown, and the order of them and their options
   const [result, setResult] = useState<Row | null>(null)
   const [problem, setProblem] = useState('')
   // The score stands at the top: bring it into view when it arrives (the button that was pressed is at the bottom)
@@ -270,19 +270,23 @@ function FinalQuiz() {
   if (error) return <LoadError text={error} retry={reload} />
   if (!quiz) return <div className="flex flex-col gap-3" role="status" aria-label="Getting things ready..."><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
 
+  // This try's questions: the whole list is mixed and the first ones are taken, so every try and every device gets its own choice
+  const questions = shuffleQuiz(quiz.questions, seed).slice(0, quiz.size)
+  const picked = answersTo(questions, answers)
+
   // Sends the answers to be marked
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     setProblem('')
     try {
-      setResult(await send('POST', '/api/final-quiz', { answers }))
+      setResult(await send('POST', '/api/final-quiz', { answers: picked }))
       reload()
     } catch (err) {
       setProblem((err as Error).message)
     }
   }
 
-  // Clears the answers for another try, with the questions and options in a new order
+  // Clears the answers for another try, with newly chosen questions in a new order
   function retake() {
     setResult(null)
     setAnswers({})
@@ -302,7 +306,7 @@ function FinalQuiz() {
         <p className="card text-muted">The final quiz is coming soon.</p>
       ) : (
         <>
-          <p className="text-base text-muted">{quiz.questions.length} questions. You need {quiz.pass_percent}% to pass. You can try again, and your best score counts.{quiz.best !== null && ` Best score so far: ${quiz.best}%.`}</p>
+          <p className="text-base text-muted">{questions.length} questions. You need {quiz.pass_percent}% to pass. You can try again, and your best score counts.{quiz.best !== null && ` Best score so far: ${quiz.best}%.`}</p>
           {/* Steppy thinks while you answer, then celebrates a pass or cheers you on (one Steppy, so he hops when his mood changes) */}
           <div ref={banner} role="status" className={`flex items-center gap-3 rounded-xl p-4 text-base font-semibold ${!result ? 'bg-pale text-ink' : result.score >= quiz.pass_percent ? 'bg-sky text-accent-text' : 'bg-danger-tint text-danger-text'}`}>
             <Steppy mood={!result ? 'think' : result.score >= quiz.pass_percent ? 'celebrate' : 'encourage'} size={88} decorative />
@@ -312,7 +316,7 @@ function FinalQuiz() {
             </p>
           </div>
           <form onSubmit={submit} className="flex flex-col gap-4">
-            {shuffleQuiz(quiz.questions, seed).map((q, n) => {
+            {questions.map((q, n) => {
               const review = result?.review.find((r: Row) => r.id === q.id)
               return (
                 <fieldset key={q.id} className="card flex flex-col gap-2.5 p-5">
@@ -332,7 +336,7 @@ function FinalQuiz() {
             {result ? (
               <button type="button" onClick={retake} className="btn-main h-13">Try again</button>
             ) : (
-              <button type="submit" disabled={Object.keys(answers).length < quiz.questions.length} className="btn-main h-13">See my score</button>
+              <button type="submit" disabled={Object.keys(picked).length < questions.length} className="btn-main h-13">See my score</button>
             )}
           </form>
         </>

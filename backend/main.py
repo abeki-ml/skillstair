@@ -568,19 +568,35 @@ def pass_mark(total: int):
     return ceil(total * 2 / 3)
 
 
+# A quick check shows this many questions. A lesson may have more: the learner's device picks which ones, and picks again on every try.
+QUICK_CHECK_SIZE = 3
+
+
+# Returns the questions this learner was shown (the ones they answered). Stops when the answers are not exactly `size` real questions of this quiz.
+def answered_questions(questions: list, answers: dict[int, int], size: int):
+    shown = [q for q in questions if q.id in answers]
+    if len(shown) != size or len(answers) != size or any(not 0 <= answers[q.id] < len(q.options) for q in shown):
+        raise HTTPException(400, "Answer every question first, then check.")
+    return shown
+
+
 # The questions of one chapter, with the learner's last answers (the right answers show only after an attempt)
 def quiz_for(db: Session, user: Profile, chapter: Chapter):
     attempt = db.query(QuizAttempt).filter_by(user_id=user.id, chapter_id=chapter.id).first()
     return review_of(chapter_questions(db, chapter.id), attempt.answers if attempt else {})
 
 
-# The questions with the learner's saved answers, and the score (works on rows already in memory)
+# ALL the questions of a quick check (the device picks from them), and the score. Only the questions answered in the last try carry the answer and the explanation.
 def review_of(questions: list, saved: dict):
-    tried = bool(questions) and all(str(q.id) in saved for q in questions)
-    review = [{"id": q.id, "question": q.question, "options": q.options, "chosen": saved.get(str(q.id)) if tried else None,
-               "correct_index": q.correct if tried else None, "explanation": q.explanation if tried else None} for q in questions]
-    right = sum(q.correct == saved[str(q.id)] for q in questions) if tried else None
-    return review, {"need": pass_mark(len(questions)), "right": right, "total": len(questions)}
+    size = min(QUICK_CHECK_SIZE, len(questions))
+    shown = [q for q in questions if str(q.id) in saved]
+    if not size or len(shown) != size:
+        shown = []  # not tried yet
+    tried = {q.id for q in shown}
+    review = [{"id": q.id, "question": q.question, "options": q.options, "chosen": saved[str(q.id)] if q.id in tried else None,
+               "correct_index": q.correct if q.id in tried else None, "explanation": q.explanation if q.id in tried else None} for q in questions]
+    right = sum(q.correct == saved[str(q.id)] for q in shown) if tried else None
+    return review, {"need": pass_mark(size), "right": right, "total": size}
 
 
 # One chapter: video, quick check (with the last result) and practice task. The transcript is NOT sent to the browser: only Ask Steppy reads it (on the server).
@@ -634,17 +650,16 @@ def submit_quiz(chapter_id: int, body: QuizIn, user: Profile = Depends(current_u
     questions = chapter_questions(db, chapter.id)
     if not questions:
         raise HTTPException(400, "This lesson doesn't have a quick check.")
-    if {q.id for q in questions} != set(body.answers) or any(not 0 <= body.answers[q.id] < len(q.options) for q in questions):
-        raise HTTPException(400, "Answer every question first, then check.")
-    right = sum(q.correct == body.answers[q.id] for q in questions)
+    shown = answered_questions(questions, body.answers, min(QUICK_CHECK_SIZE, len(questions)))
+    right = sum(q.correct == body.answers[q.id] for q in shown)
     attempt = db.query(QuizAttempt).filter_by(user_id=user.id, chapter_id=chapter.id).first()
     if not attempt or test_mode_of(user):
         attempt = QuizAttempt(user_id=user.id, track_id=chapter.track_id, chapter_id=chapter.id, answers={})
         if not test_mode_of(user):
             db.add(attempt)
     attempt.answers = {str(qid): chosen for qid, chosen in body.answers.items()}
-    attempt.score = round(right / len(questions) * 100)
-    passed = right >= pass_mark(len(questions))
+    attempt.score = round(right / len(shown) * 100)
+    passed = right >= pass_mark(len(shown))
     first_pass = passed and chapter.id not in done
     if not test_mode_of(user):
         if first_pass:
@@ -1279,6 +1294,11 @@ def final_questions(db: Session, track_id: str):
     return db.query(QuizQuestion).filter_by(track_id=track_id, chapter_id=None).order_by(QuizQuestion.position).all()
 
 
+# How many questions one final quiz shows (final_quiz_spec.questions in content.json), or all of them when that is not set
+def final_quiz_size(track: Track, questions: list):
+    return min(track.rules.get("final_quiz_questions") or len(questions), len(questions))
+
+
 # The best final quiz score of a learner (None if they never tried)
 def best_quiz_score(db: Session, user: Profile):
     if test_mode_of(user) == "complete":
@@ -1296,7 +1316,7 @@ def final_quiz_lessons_left(db: Session, user: Profile, track: Track):
     return max(0, need - len(done & {c.id for c in chapters}))
 
 
-# The final quiz (without the answers) and the learner's best score
+# The final quiz: ALL its questions (without the answers), how many of them to show ("size"; the learner's device picks which), and the best score
 @app.get("/api/final-quiz")
 def get_final_quiz(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
     track = db.get(Track, user.track_id) if user.track_id else None
@@ -1304,7 +1324,7 @@ def get_final_quiz(user: Profile = Depends(current_user), db: Session = Depends(
         raise HTTPException(400, "Pick a track first, then we can go on.")
     left = final_quiz_lessons_left(db, user, track)
     questions = [] if left else [{"id": q.id, "question": q.question, "options": q.options} for q in final_questions(db, track.id)]
-    return {"lessons_left": left, "questions": questions, "pass_percent": track.rules.get("final_quiz_pass_percent", 60), "best": best_quiz_score(db, user)}
+    return {"lessons_left": left, "questions": questions, "size": final_quiz_size(track, questions), "pass_percent": track.rules.get("final_quiz_pass_percent", 60), "best": best_quiz_score(db, user)}
 
 
 # Marks the final quiz and saves the try. The right answers are shown only for a passing try. Retakes are allowed; the best score counts.
@@ -1316,10 +1336,9 @@ def submit_final_quiz(body: QuizIn, user: Profile = Depends(current_user), db: S
     track = db.get(Track, user.track_id)
     if final_quiz_lessons_left(db, user, track):
         raise HTTPException(403, "Finish more lessons first. Then the final quiz opens.")
-    if any(q.id not in body.answers for q in questions):
-        raise HTTPException(400, "Answer every question first, then check.")
-    review = [{"id": q.id, "chosen": body.answers.get(q.id), "correct_index": q.correct, "explanation": q.explanation, "correct": body.answers.get(q.id) == q.correct} for q in questions]
-    score = round(sum(r["correct"] for r in review) / len(questions) * 100)
+    shown = answered_questions(questions, body.answers, final_quiz_size(track, questions))
+    review = [{"id": q.id, "chosen": body.answers.get(q.id), "correct_index": q.correct, "explanation": q.explanation, "correct": body.answers.get(q.id) == q.correct} for q in shown]
+    score = round(sum(r["correct"] for r in review) / len(shown) * 100)
     best = best_quiz_score(db, user)
     if not test_mode_of(user):
         db.add(QuizAttempt(user_id=user.id, track_id=user.track_id, answers={str(k): v for k, v in body.answers.items()}, score=score))
@@ -1435,9 +1454,9 @@ def sample_question(db: Session = Depends(get_db)):
     question = chapter and db.query(QuizQuestion).filter_by(chapter_id=chapter.id).order_by(QuizQuestion.position).first()
     if not question:
         raise HTTPException(404, "There's no sample question yet.")
-    # "demo_answers": the right option of each question of this ONE lesson's quick check, in order, so the first page's demo can answer it the way a learner would.
+    # "demo_answers": the right option of the first 3 questions of this ONE lesson's quick check, in order, so the first page's demo can answer it the way a learner would.
     # It is only this free sample lesson; every other lesson's answers stay protected.
-    everything = db.query(QuizQuestion).filter_by(chapter_id=chapter.id).order_by(QuizQuestion.position).all()
+    everything = db.query(QuizQuestion).filter_by(chapter_id=chapter.id).order_by(QuizQuestion.position).limit(QUICK_CHECK_SIZE).all()
     return {"lesson": chapter.title, "track": db.get(Track, chapter.track_id).title, "question": question.question, "options": question.options,
             "correct": question.correct, "explanation": question.explanation, "demo_answers": [q.correct for q in everything]}
 

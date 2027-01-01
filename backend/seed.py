@@ -86,7 +86,9 @@ def seed():
     with SessionLocal() as db:
         for t in content["tracks"]:
             fields = {k: t.get(k, "") for k in ("title", "status", "level", "device", "summary")}
-            upsert(db, Track, {"id": t["slug"]}, {**fields, "rules": t.get("certificate_rules", {})})
+            # How many questions one final quiz shows is kept with the track's other rules
+            rules = {**t.get("certificate_rules", {}), "final_quiz_questions": t.get("final_quiz_spec", {}).get("questions")}
+            upsert(db, Track, {"id": t["slug"]}, {**fields, "rules": rules})
 
             position = 0
             for module in t.get("modules", []):

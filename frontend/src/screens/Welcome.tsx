@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, use
 import { createPortal } from 'react-dom'
 import { ArrowRight, Award, Menu, X, ChevronDown, ChevronLeft, ChevronRight, Mic, BookOpen, Briefcase, CalendarDays, Check, ClipboardCheck, Clock, Download, GraduationCap, House, Layers, Lock, LockOpen, Maximize, MessageCircle, MousePointer2, Pause, Play, Plus, RotateCcw, RotateCw, Search, Send, Share2, SquareCheckBig, Volume2, type LucideIcon } from 'lucide-react'
 import { m, useReducedMotion } from 'motion/react'
-import { LEGAL_LINKS, glue, useGet, useInView, useLoggedIn, usePublicCourse, type Row } from '../api'
+import { LEGAL_LINKS, QUICK_CHECK_SIZE, glue, useGet, useInView, useLoggedIn, usePublicCourse, type Row } from '../api'
 import { Steppy, SteppySays } from '../components/Steppy'
 
 // Questions people ask before they start. Only true answers.
@@ -640,7 +640,7 @@ function MiniStairs({ done, total, standing }: { done: number; total: number; st
 function QuizDemo({ facts, sample }: { facts: Facts; sample: Row }) {
   const lesson = facts.lessons[0]
   const next = facts.lessons[1]
-  const questions: Row[] = lesson.questions
+  const questions: Row[] = lesson.questions.slice(0, QUICK_CHECK_SIZE)
   const picks: number[] = sample.demo_answers ?? []
   const right: number = picks[0] ?? sample.correct
   return (
