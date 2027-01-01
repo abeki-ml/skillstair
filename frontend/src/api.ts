@@ -13,6 +13,15 @@ export const XP_PER_LESSON = 10
 export const XP_PER_MODULE = 50
 export const xpOf = (lessonsDone: number, modulesDone: number) => lessonsDone * XP_PER_LESSON + modulesDone * XP_PER_MODULE
 
+// What the staircase needs to know about the modules of a track: how many lessons are done, out of how many. Works with the modules of the path
+// (/api/learn: "chapters") and with the lesson page's outline ("lessons"). The first unfinished module is the current one.
+export function stairsOf(modules: Row[]): Stair[] {
+  const counts = modules.map((mod) => ({ done: mod.done as number, total: (mod.chapters ?? mod.lessons).length as number }))
+  const current = counts.findIndex((mod) => mod.done < mod.total)
+  return counts.map((mod, i) => ({ ...mod, status: mod.done === mod.total ? 'done' : i === current ? 'current' : 'next' }))
+}
+export type Stair = { done: number; total: number; status: 'done' | 'current' | 'next' }
+
 // ---------- Look: light or dark (kept on this device) ----------
 
 export type Theme = 'system' | 'light' | 'dark'

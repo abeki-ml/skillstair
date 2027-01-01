@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
-import { useReducedMotion } from 'motion/react'
+import { m, useReducedMotion } from 'motion/react'
 import { Award, Check, ChevronLeft, ClipboardCheck, Download, Layers, Lock, Play, type LucideIcon } from 'lucide-react'
-import { glue, hot, send, useDownloads, useGet, type Row } from '../api'
+import { glue, hot, send, stairsOf, useDownloads, useGet, type Row, type Stair } from '../api'
 import { LoadError, StairMascot } from './Welcome'
 import { Steppy } from '../components/Steppy'
 
@@ -36,40 +36,83 @@ export function CountUp({ value, start }: { value: number; start?: number }) {
   return <span>{shown}</span>
 }
 
-// The staircase: one step for each module. Finished steps are orange, the current step glows, the next ones are grey.
-// Steppy stands on the current step. If "from" is a lower step, he starts there and hops up to the current one.
-export function ModuleStairs({ modules, height = 120, from, remember }: { modules: Row[]; height?: number; from?: number; remember?: string }) {
-  const count = modules.length
+// A number that counts up from the last value this device saw (kept on the device) to the real one
+export function Tally({ value, name }: { value: number; name: string }) {
+  const [from] = useState(() => Number(localStorage.getItem(`seen:${name}`) ?? value))
+  useEffect(() => {
+    localStorage.setItem(`seen:${name}`, String(value))
+  }, [value, name])
+  return <CountUp value={value} start={from} />
+}
+
+// Colours of the confetti: Skillstair orange, white and peach (they show on the navy level-up screen and on the dark cover)
+const confettiColours = ['#F97316', '#FFFFFF', '#FFEDD5', '#FDBA74', '#F97316']
+
+// A short confetti burst from the middle of the screen: for a finished module and for the certificate. It cannot be clicked, screen readers skip it,
+// and with "reduce motion" there is none.
+export function Confetti() {
+  const calm = useReducedMotion()
+  if (calm) return null
+  const count = 44
+  const pieces = Array.from({ length: count }, (_, i) => {
+    const angle = (i / count) * Math.PI * 2 + (i % 3) * 0.2
+    const distance = 120 + (i % 5) * 42
+    return { x: Math.cos(angle) * distance, y: Math.sin(angle) * distance - 60, spin: (i % 2 ? 1 : -1) * (180 + i * 20), colour: confettiColours[i % confettiColours.length], wide: i % 2 === 0 }
+  })
+  return (
+    <div aria-hidden="true" className="pointer-events-none fixed overflow-hidden print:hidden inset-0 z-[60] flex items-center justify-center">
+      {pieces.map((p, i) => (
+        <m.span key={i} className={`absolute rounded-sm ${p.wide ? 'h-2 w-3.5' : 'size-2.5'}`} style={{ backgroundColor: p.colour }}
+          initial={{ opacity: 1, x: 0, y: 0, rotate: 0, scale: 1 }} animate={{ opacity: 0, x: p.x, y: p.y + 130, rotate: p.spin, scale: 0.6 }} transition={{ duration: 0.95, ease: 'easeOut' }} />
+      ))}
+    </div>
+  )
+}
+
+// The staircase: one stair (a "step") for each module of the track, however many there are. Each lesson fills its stair a bit more: 1 / (lessons in the module).
+// Steppy stands on the current stair. When it is full he hops to the next one; when every stair is full he stays on the top one and celebrates.
+// "from" = where to start the movement, in stairs (2.75 = on the third stair, which is three quarters full).
+// "remember" = a name: the movement starts from what the learner last saw under that name on this device.
+export function ModuleStairs({ stairs, height = 120, from, remember }: { stairs: Stair[]; height?: number; from?: number; remember?: string }) {
+  const count = stairs.length
   const head = 62 // room above the top step for Steppy
-  const current = Math.max(modules.findIndex((mod) => mod.status !== 'done'), 0)
-  const standing = modules.every((mod) => mod.status === 'done') ? count - 1 : current
-  // Where the block was when the learner last looked at this staircase (a finished module makes it hop from there)
-  const [start] = useState(() => from ?? (remember ? Number(localStorage.getItem(`stairs:${remember}`) ?? standing) : standing))
-  const [at, setAt] = useState(Math.min(start, count - 1))
+  const current = stairs.findIndex((stair) => stair.status === 'current')
+  const allDone = current === -1
+  const standing = allDone ? count - 1 : current
+  const climbed = allDone ? count : standing + stairs[standing].done / stairs[standing].total
+  const [start] = useState(() => from ?? (remember ? Number(localStorage.getItem(`stairs:${remember}`) ?? climbed) : climbed))
+  const startStair = Math.min(Math.floor(start), count - 1)
+  const [moved, setMoved] = useState(false) // false = still drawn as it was last time; true = as it is now (the browser animates the change)
+  const at = moved ? standing : startStair
   const calm = useReducedMotion()
   useEffect(() => {
-    const frame = requestAnimationFrame(() => setAt(standing))
-    if (remember) localStorage.setItem(`stairs:${remember}`, String(standing))
+    const frame = requestAnimationFrame(() => setMoved(true))
+    if (remember) localStorage.setItem(`stairs:${remember}`, String(climbed))
     return () => cancelAnimationFrame(frame)
-  }, [standing, remember])
+  }, [climbed, remember])
   if (count === 0) return null
   const stepHeight = (i: number) => Math.round((height - head) * (0.35 + (0.65 * i) / Math.max(count - 1, 1)))
-  const move = calm ? 'none' : 'transform 0.55s cubic-bezier(0.3, 1.4, 0.5, 1)'
-  const done = modules.filter((mod) => mod.status === 'done').length
+  // How full a stair is, from 0 to 1
+  const full = (i: number) => (!moved && i === startStair && start < count ? Math.min(start - i, stairs[i].done / stairs[i].total) : stairs[i].done / stairs[i].total)
+  // The stair fills first (0.35 seconds), then Steppy hops (0.55 seconds)
+  const move = calm ? 'none' : 'transform 0.55s cubic-bezier(0.3, 1.4, 0.5, 1) 0.35s'
+  const done = stairs.filter((stair) => stair.status === 'done').length
   // Only as tall as it needs to be: the top step, or Steppy's head when he stands high
-  const tall = Math.max(stepHeight(count - 1) + 4, stepHeight(Math.max(standing, Math.min(start, count - 1))) + head)
+  const tall = Math.max(stepHeight(count - 1) + 4, stepHeight(Math.max(standing, startStair)) + head)
   return (
-    <div className="relative" style={{ height: tall }} role="img" aria-label={`${done} of ${count} steps climbed`}>
+    <div className="relative" style={{ height: tall }} role="img" aria-label={`${done} of ${count} steps climbed${allDone ? '' : `. ${stairs[standing].done} of ${stairs[standing].total} lessons done on this step`}`}>
       <div className="absolute inset-x-0 bottom-0 flex items-end gap-1" style={{ height: height - head + 4 }}>
-        {modules.map((mod, i) => (
-          <div key={i} className={`relative flex flex-1 items-start justify-center rounded-t-lg pt-1.5 font-heading text-sm font-semibold ${mod.status === 'done' ? 'bg-brand text-white' : mod.status === 'current' || i === standing ? 'bg-pale text-link ring-2 ring-brand' : 'bg-soft text-muted'}`} style={{ height: stepHeight(i) }}>
-            {i + 1}
+        {stairs.map((stair, i) => (
+          <div key={i} className={`relative flex min-w-0 flex-1 items-start justify-center overflow-hidden rounded-t-lg pt-1.5 font-heading text-sm font-semibold ${stair.status === 'done' ? 'bg-pale text-white' : i === standing ? 'bg-pale text-link ring-2 ring-brand' : 'bg-soft text-muted'}`} style={{ height: stepHeight(i) }}>
+            <div className="absolute inset-0 origin-bottom bg-brand" style={{ transform: `scaleY(${full(i)})`, transition: calm ? 'none' : 'transform 0.35s ease-out' }} />
+            {/* On a part-filled stair the number has its own light background, so it stays readable */}
+            <span className={`relative ${stair.done > 0 && stair.status !== 'done' ? 'min-w-5 rounded-md bg-card text-center text-link' : ''}`}>{i + 1}</span>
           </div>
         ))}
       </div>
-      <div className="absolute bottom-0 left-0 flex justify-center" style={{ width: `${100 / count}%`, transform: `translateX(${at * 100}%)`, transition: move }}>
+      <div className="pointer-events-none absolute bottom-0 left-0 flex justify-center" style={{ width: `${100 / count}%`, transform: `translateX(${at * 100}%)`, transition: move }}>
         <div style={{ transform: `translateY(${-stepHeight(at) + 2}px)`, transition: move }}>
-          <div key={at} className={at !== start && !calm ? 'hop' : ''}><StairMascot /></div>
+          <div key={at} className={at !== startStair && !calm ? 'hop' : ''}><StairMascot mood={allDone ? 'celebrate' : 'wave'} className={count > 7 ? 'h-10' : undefined} /></div>
         </div>
       </div>
     </div>
@@ -139,7 +182,7 @@ function Path() {
           <p className="eyebrow">Your track</p>
           <h1 className="h1">{data.track.title}</h1>
         </div>
-        <ModuleStairs modules={data.steps.filter((step: Row) => step.kind === 'module')} height={170} remember={data.track.id} />
+        <ModuleStairs stairs={stairsOf(data.steps.filter((step: Row) => step.kind === 'module'))} height={170} remember={data.track.id} />
         <div>
           <div className="h-2 overflow-hidden rounded-full bg-soft" role="progressbar" aria-valuenow={data.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Lessons finished">
             <div className="fill h-full rounded-full bg-accent" style={{ width: `${data.percent}%` }} />

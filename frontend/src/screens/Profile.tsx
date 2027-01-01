@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Camera, Moon, Pencil, Smartphone, Sun } from 'lucide-react'
 import { hot, playChime, removePhoto, savePhoto, saveProfile, setTheme, soundIsOn, useGet, useTheme, useToast, whoAmI, xpOf, type Row } from '../api'
 import { GoalChoices, HoursChoices, Toast } from './ChooseTrack'
+import { Tally } from './Learn'
 import { Avatar, LoadError } from './Welcome'
 
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -238,7 +239,7 @@ export default function Profile() {
             )}
             {email && <p className="text-base text-muted [overflow-wrap:anywhere]">{email}</p>}
             <p className="text-base text-muted">{track ? `${track.title} learner` : 'No track chosen yet'}{since && ` · Member since ${since}`}</p>
-            {learn?.track && <p className="text-base font-semibold">{learn.done} lessons done · {learn.streak}-day streak · {xpOf(learn.done, learn.steps.filter((step: Row) => step.kind === 'module' && step.status === 'done').length)} XP</p>}
+            {learn?.track && <p className="text-base font-semibold">{learn.done} lessons done · {learn.streak}-day streak · <Tally value={xpOf(learn.done, learn.steps.filter((step: Row) => step.kind === 'module' && step.status === 'done').length)} name={`xp:${me.id}`} /> XP</p>}
 
             <div className="mt-1 flex flex-wrap justify-center gap-2 sm:justify-start">
               {preview ? (

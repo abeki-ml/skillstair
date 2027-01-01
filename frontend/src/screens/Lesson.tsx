@@ -3,8 +3,8 @@ import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { Captions, Check, ChevronLeft, ClipboardCheck, Clock, Download, ListVideo, Lock, MessageCircle, RotateCcw, RotateCw, Share2, SlidersHorizontal, SquareCheckBig, X, type LucideIcon } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import type Hls from 'hls.js'
-import { XP_PER_LESSON, XP_PER_MODULE, askAboutMoment, cancelDownload, changeAll, clockOf, downloadLesson, hot, markWatched, onJumpVideo, playChime, prefetch, restore, send, sizeInWords, snapshot, useDownloads, useGet, useTitle, useOnline, wasWatched, type Row } from '../api'
-import { CountUp, ModuleStairs } from './Learn'
+import { XP_PER_LESSON, XP_PER_MODULE, askAboutMoment, cancelDownload, changeAll, clockOf, downloadLesson, hot, markWatched, onJumpVideo, playChime, prefetch, restore, send, sizeInWords, snapshot, stairsOf, useDownloads, useGet, useTitle, useOnline, wasWatched, type Row, type Stair } from '../api'
+import { Confetti, CountUp, ModuleStairs } from './Learn'
 import { Steppy } from '../components/Steppy'
 import { LessonThumb, LoadError, MentorLink } from './Welcome'
 
@@ -34,26 +34,6 @@ function Padlock({ size = 20 }: { size?: number }) {
   )
 }
 
-// The staircase: one step for each lesson, rising to the right. Orange = climbed, light orange = the next step. The learner (a white dot) hops up to the newest step.
-function Staircase({ done, total, height = 56, climbed = -1 }: { done: number; total: number; height?: number; climbed?: number }) {
-  const barHeight = (i: number) => (height * (25 + (75 * (i + 1)) / total)) / 100
-  const standing = Math.min(Math.max(done - 1, 0), total - 1)
-  return (
-    <div className="relative" style={{ height: height + 12 }} role="img" aria-label={`${done} of ${total} steps climbed`}>
-      <div className="absolute inset-x-0 bottom-0 flex items-end" style={{ height }}>
-        {Array.from({ length: total }, (_, i) => (
-          <div key={i} className="px-px" style={{ width: `${100 / total}%`, height: barHeight(i) }}>
-            <div className={`h-full rounded-t-sm ${i < done ? 'bg-accent' : i === done ? 'bg-accent/45' : 'bg-soft'} ${i === climbed ? 'climb' : ''}`} />
-          </div>
-        ))}
-      </div>
-      <div className="absolute bottom-0 left-0 flex justify-center" style={{ width: `${100 / total}%`, transform: `translateX(${standing * 100}%)`, transition: 'transform 0.5s cubic-bezier(0.3, 1.3, 0.5, 1)' }}>
-        <span className="block size-3.5 rounded-full border-2 border-white bg-night shadow-sm shadow-night/40" style={{ transform: `translateY(${-barHeight(standing) - 2}px)`, transition: 'transform 0.5s cubic-bezier(0.3, 1.3, 0.5, 1)' }} />
-      </div>
-    </div>
-  )
-}
-
 // The badge for a finished module: the Skillstair blocks, built one by one, with the orange block last
 function Badge({ size = 104 }: { size?: number }) {
   const origin = { transformBox: 'fill-box' as const, transformOrigin: 'center' }
@@ -74,45 +54,21 @@ function Badge({ size = 104 }: { size?: number }) {
   )
 }
 
-// Colours of the confetti: Skillstair orange, white and peach (they show on the navy level-up screen and on the dark cover)
-const confettiColours = ['#F97316', '#FFFFFF', '#FFEDD5', '#FDBA74', '#F97316']
-
-// A short confetti burst from the middle of the screen (more pieces for the whole course). It cannot be clicked and is hidden from screen readers.
-function Confetti({ count }: { count: number }) {
-  const pieces = Array.from({ length: count }, (_, i) => {
-    const angle = (i / count) * Math.PI * 2 + (i % 3) * 0.2
-    const distance = 120 + (i % 5) * 42
-    return { x: Math.cos(angle) * distance, y: Math.sin(angle) * distance - 60, spin: (i % 2 ? 1 : -1) * (180 + i * 20), colour: confettiColours[i % confettiColours.length], wide: i % 2 === 0 }
-  })
-  return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center">
-      {pieces.map((p, i) => (
-        <m.span key={i} className={`absolute rounded-sm ${p.wide ? 'h-2 w-3.5' : 'size-2.5'}`} style={{ backgroundColor: p.colour }}
-          initial={{ opacity: 1, x: 0, y: 0, rotate: 0, scale: 1 }} animate={{ opacity: 0, x: p.x, y: p.y + 130, rotate: p.spin, scale: 0.6 }} transition={{ duration: 0.95, ease: 'easeOut' }} />
-      ))}
-    </div>
-  )
-}
-
-// What the level-up screen shows about a finished module
-type LevelUp = { step: number; steps: number; xp: number; modules: Row[]; from: number; track: string }
+// What the level-up screen shows about a finished module ("last" = there is no next step: every module is done)
+type LevelUp = { step: number; last: boolean; xp: number; stairs: Stair[]; from: number; track: string }
 
 // The big moment: the level-up screen for a finished module, or "you reached the top" for the whole course
 function Celebration({ kind, module, level, onClose, onPath }: { kind: 'module' | 'course'; module: string; level?: LevelUp; onClose: () => void; onPath: () => void }) {
-  const calm = useReducedMotion()
   const close = useRef<HTMLButtonElement>(null)
-  const [top, setTop] = useState(false)
   const [shared, setShared] = useState('')
   const course = kind === 'course'
 
   useEffect(() => {
     close.current?.focus()
     const chime = window.setTimeout(() => playChime(true), 600)
-    const timer = window.setTimeout(() => setTop(true), 350)
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
     return () => {
-      window.clearTimeout(timer)
       window.clearTimeout(chime)
       window.removeEventListener('keydown', onKey)
     }
@@ -120,7 +76,7 @@ function Celebration({ kind, module, level, onClose, onPath }: { kind: 'module' 
 
   // Opens the phone share menu, or copies the Skillstair link on a laptop
   async function share() {
-    const text = `I just climbed to Step ${level?.step} of ${level?.track} on Skillstair!`
+    const text = level?.last ? `I just reached the top step of ${level.track} on Skillstair!` : `I just climbed to Step ${level?.step} of ${level?.track} on Skillstair!`
     if (navigator.share) {
       await navigator.share({ title: 'Skillstair', text, url: window.location.origin }).catch(() => undefined)
     } else {
@@ -133,18 +89,18 @@ function Celebration({ kind, module, level, onClose, onPath }: { kind: 'module' 
   if (!course && level) {
     return (
       <>
-        {!calm && <Confetti count={44} />}
+        <Confetti />
         <m.div role="dialog" aria-modal="true" aria-labelledby="celebration-title" className="fixed inset-0 z-50 overflow-y-auto bg-night text-white" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
           <div className="mx-auto flex min-h-full max-w-md flex-col items-center justify-center gap-3 p-6 text-center">
             <div className="flex items-center justify-center gap-4">
               <m.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.1 }}><Steppy mood="climb" size={140} label="Steppy climbing the stairs" /></m.div>
               <Badge size={84} />
             </div>
-            <p className="rounded-2xl bg-card px-4 py-2 font-semibold text-ink shadow-sm shadow-night/20">Module done! You climbed a step.</p>
+            <p className="rounded-2xl bg-card px-4 py-2 font-semibold text-ink shadow-sm shadow-night/20">{level.last ? 'Module done! Every step is full.' : 'Module done! You climbed a step.'}</p>
             <p className="text-xs font-semibold text-onnavy">Level up</p>
-            <h2 id="celebration-title" className="font-heading text-title font-semibold">You climbed to Step {level.step}!</h2>
+            <h2 id="celebration-title" className="font-heading text-title font-semibold">{level.last ? 'You reached the top step!' : `You climbed to Step ${level.step}!`}</h2>
             <p className="text-base text-onnavy">You finished “{module}”.</p>
-            <div className="mt-1 w-full max-w-xs"><ModuleStairs modules={level.modules} height={150} from={level.from} /></div>
+            <div className="mt-1 w-full max-w-xs"><ModuleStairs stairs={level.stairs} height={150} from={level.from} /></div>
             <p className="rounded-full bg-accent px-6 py-2 font-heading text-section font-semibold text-accent-ink">+<CountUp value={level.xp} start={0} /> XP</p>
             <p className="text-sm text-onnavy">{XP_PER_LESSON} XP for each lesson, and {XP_PER_MODULE} XP for finishing the module.</p>
             {shared && <p role="status" className="text-sm font-semibold">{shared}</p>}
@@ -160,12 +116,11 @@ function Celebration({ kind, module, level, onClose, onPath }: { kind: 'module' 
 
   return (
     <>
-      {!calm && <Confetti count={64} />}
       <m.div className="fixed inset-0 z-50 flex items-end justify-center bg-night/55 p-4 sm:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
         <m.div role="dialog" aria-modal="true" aria-labelledby="celebration-title" className="flex w-full max-w-md flex-col items-center gap-3 rounded-3xl bg-card p-6 text-center shadow-xl" initial={{ opacity: 0, y: 40, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.35, ease: 'easeOut' }}>
           <p className="eyebrow">Course complete</p>
           <m.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.1 }}><Steppy mood="climb" className="h-40 lg:h-52" label="Steppy climbing to the top of the stairs" /></m.div>
-          <div className="w-full max-w-xs"><Staircase done={top ? 12 : 0} total={12} height={84} /></div>
+          <div className="w-full max-w-xs">{level && <ModuleStairs stairs={level.stairs} height={150} />}</div>
           <h2 id="celebration-title" className="font-heading text-title font-semibold">You reached the top!</h2>
           <p className="text-base text-muted">{`You climbed every step of ${module}. Next, finish your projects.`}</p>
           <div className="mt-2 flex w-full flex-col gap-2 sm:flex-row-reverse">
@@ -232,7 +187,6 @@ function Outline({ outline, course, currentId, freshId, justDoneId, onPick }: { 
     if (hidden || box.scrollTop === 0) box.scrollTop += top - box.clientHeight / 2 + row.offsetHeight / 2
   }, [currentId])
   const order: Row[] = outline.modules.flatMap((mod: Row) => mod.lessons) // every lesson in order (to name the lesson before a locked one)
-  const climbedIndex = justDoneId === null ? -1 : order.findIndex((l: Row) => l.id === justDoneId)
 
   return (
     <div className="flex flex-col gap-5 p-4 lg:p-5">
@@ -244,12 +198,13 @@ function Outline({ outline, course, currentId, freshId, justDoneId, onPick }: { 
           <p className="eyebrow">Your climb</p>
           <h2 className="font-heading text-base leading-snug font-semibold">{course}</h2>
         </div>
-        <Staircase done={outline.done} total={outline.total} climbed={climbedIndex} />
+        <ModuleStairs stairs={stairsOf(outline.modules)} height={150} />
         <div>
           <div className="mb-1.5 flex items-baseline justify-between text-base">
             <span className="font-semibold">{outline.done} of {outline.total} lessons done</span>
             <span className="font-heading font-semibold text-link">{outline.percent}%</span>
           </div>
+          <div className="h-2 overflow-hidden rounded-full bg-soft" aria-hidden="true"><div className="h-full origin-left rounded-full bg-accent transition-transform duration-500" style={{ transform: `scaleX(${outline.percent / 100})` }} /></div>
         </div>
       </div>
 
@@ -509,7 +464,7 @@ export function PracticeText({ text, saveKey }: { text: string; saveKey?: string
             <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-soft" aria-hidden="true">
               <div className="h-full origin-left rounded-full bg-accent" style={{ transform: `scaleX(${doneCount / steps.length})`, transition: 'transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1)' }} />
             </div>
-            <span className="small font-semibold text-muted">{doneCount} of {steps.length} steps done</span>
+            <span className="small font-semibold text-muted">{doneCount} of {steps.length} done</span>
           </div>
           <ol className="flex flex-col gap-2">
             {steps.map((step, i) => (
@@ -1023,7 +978,6 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
 
       {hasQuiz && !unlocked && <p className="rounded-2xl bg-pale p-4 text-base text-muted">The quick check opens here when the video ends.</p>}
 
-      {hasQuiz && passed && right >= need && checked && !calm && <Confetti key={misses} count={36} />}
       {hasQuiz && unlocked && (
         <section className="card flex flex-col gap-6" aria-label="Quick check">
           <div className="flex items-center gap-3">
@@ -1172,25 +1126,28 @@ function LessonPage({ id }: { id: number }) {
     setFreshId(null)
   }
 
-  // A finished module gets its badge first. If that was also the last module, the "top of the stairs" moment follows.
+  // Going to another lesson before the level-up screen shows: it stays away, so it never gets in the way of the next lesson
+  const waiting = useRef(0)
+  useEffect(() => () => window.clearTimeout(waiting.current), [id])
+
+  // A finished module gets its badge first. If the whole course is done too, the "top of the stairs" moment follows.
   function celebrate(result: Row) {
-    if (result.module_done) {
-      // Which step this module is, and the XP it earned (10 per lesson + 50 bonus). The statuses are the staircase after this module.
-      const list: Row[] = outline?.modules ?? []
-      const index = Math.max(list.findIndex((mod) => mod.title === result.module), 0)
-      const level: LevelUp = {
-        step: Math.min(index + 2, list.length), steps: list.length, from: index, track: data?.course ?? '',
-        xp: (list[index]?.lessons.length ?? 0) * XP_PER_LESSON + XP_PER_MODULE,
-        modules: list.map((_: Row, i: number) => ({ status: i <= index ? 'done' : i === index + 1 ? 'current' : 'locked' })),
-      }
-      window.setTimeout(() => setCelebration({ kind: 'module', module: result.module, thenCourse: result.course_done, level }), 1100)
-    }
-    else if (result.course_done) window.setTimeout(() => setCelebration({ kind: 'course', module: data?.course, thenCourse: false }), 1100)
+    if (!result.module_done) return
+    // Which step this module is, and the XP it earned (10 per lesson + 50 bonus). The stairs are drawn as they are after this module;
+    // the movement starts just before its last lesson, so the stair fills up and then Steppy hops.
+    const list: Row[] = outline?.modules ?? []
+    const index = Math.max(list.findIndex((mod) => mod.title === result.module), 0)
+    const lessons: number = list[index]?.lessons.length ?? 1
+    const stairs = stairsOf(list.map((mod, i) => (i === index ? { ...mod, done: lessons } : mod)))
+    const next = stairs.findIndex((stair) => stair.status === 'current')
+    const level: LevelUp = { step: next + 1, last: next === -1, from: index + (lessons - 1) / lessons, track: data?.course ?? '', xp: lessons * XP_PER_LESSON + XP_PER_MODULE, stairs }
+    window.clearTimeout(waiting.current)
+    waiting.current = window.setTimeout(() => setCelebration({ kind: 'module', module: result.module, thenCourse: result.course_done, level }), 1100)
   }
 
   // Closes the celebration, and shows the course moment next if the badge was the last one
   function closeCelebration() {
-    setCelebration(celebration?.thenCourse ? { kind: 'course', module: data?.course, thenCourse: false } : null)
+    setCelebration(celebration?.thenCourse ? { kind: 'course', module: data?.course, thenCourse: false, level: celebration.level } : null)
   }
 
   // Goes to the next lesson, or back to the path after the last one

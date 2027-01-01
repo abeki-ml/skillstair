@@ -43,8 +43,8 @@ export function LoadError({ text, retry }: { text: string; retry: () => void }) 
 }
 
 // The little Steppy who stands on a step of a staircase (every staircase uses it: Home, Learn, the level-up screen and the first page)
-export function StairMascot({ className = 'h-10 lg:h-14' }: { className?: string }) {
-  return <Steppy mood="wave" className={className} decorative />
+export function StairMascot({ className = 'h-10 lg:h-14', mood = 'wave' }: { className?: string; mood?: 'wave' | 'celebrate' }) {
+  return <Steppy mood={mood} className={className} decorative />
 }
 
 // Slides up and fades in when scrolled into view; a bigger number waits a little longer (cards rise one after another)
@@ -645,7 +645,7 @@ function QuizDemo({ facts, sample }: { facts: Facts; sample: Row }) {
   const right: number = picks[0] ?? sample.correct
   return (
     <Demo
-      label="Demo: the quick check. A pointer picks an answer and presses Check my answers. A banner says You passed and the next lesson opens, and the staircase climbs one step."
+      label="Demo: the quick check. A pointer picks an answer and presses Check my answers. A banner says You passed and the next lesson opens, and the lesson count goes up by one."
       title={`Lesson ${lesson.position}`} app={lessonApp(facts, lesson)} length={10} rest={8} screen="h-96 sm:h-112"
       scroll={(t, size) => ramp(t, 3.0, 3.9) * Math.max(0, size.content - size.screen)}
       layer={(t) => {
@@ -1027,7 +1027,7 @@ function AskDemo({ sample }: { sample: Row }) {
 // the words on one side and a gradient panel with a demo of the real app on the other
 const how: { title: React.ReactNode; text: string; Mock: (props: { facts: Facts; sample: Row }) => React.ReactNode }[] = [
   { title: <>Watch a short lesson</>, text: 'Every lesson is a short video. Watch it on your phone or your laptop, or download it and watch with no internet.', Mock: WatchDemo },
-  { title: <>Pass the quick check</>, text: 'Answer three questions. Get 2 right and the next lesson opens, your staircase climbs one step and Steppy cheers. Not yet? Try again as often as you like.', Mock: QuizDemo },
+  { title: <>Pass the quick check</>, text: 'Answer three questions. Get 2 right and the next lesson opens, your step fills up a little and Steppy cheers. Finish every lesson in a module to climb to the next step. Not yet? Try again as often as you like.', Mock: QuizDemo },
   { title: <>Practise what you learned</>, text: 'Each lesson has a short practice task. Tick off the steps as you go. Some lessons lead straight into a project.', Mock: PracticeDemo },
   { title: <>Build your portfolio and CV</>, text: 'Build three projects with the AI coach. Share your portfolio with a link, and write your CV in the CV builder.', Mock: BuildDemo },
   { title: <ScrollWords text="Earn your certificate" />, text: "Finish the lessons, pass the final quiz and get all 3 projects approved. Your certificate has its own ID and a QR code, so anyone can check it's real. Try the design below with your own name.", Mock: CertificatePreview },

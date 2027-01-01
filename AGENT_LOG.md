@@ -1616,3 +1616,11 @@ Lesson unlocking: the server enforces the order correctly.
 - Landing page: real certificate rules in the questions, "quick check" wording, "Go to my lessons" when signed in. "Chapters finished" is "Lessons finished" on the certificate page.
 - Portfolio buttons stay on one line each; suggestions on the Ask Steppy page go away once a chat has started (they stay in the floating panel); every page has its own tab name.
 - 155 tests pass (UTC time), lint and build pass (same 500 kB warning). Checked in headless Chrome with fake TEST data, signed in and out; buttons at 360, 640, 850, 1030 and 1280px. Steppy's real answers were not tried (that needs the live AI).
+
+## Light animations: one stair per module (1 Jan 2027, asked for by Faridat)
+- The staircase is the same on Home, Learn, the lesson page and the level-up screen: one stair per module, counted from the track's data. Passing a quick check for the first time fills the stair by 1 / (lessons in the module); a full stair makes Steppy hop (0.9 seconds with the fill). On the last module he stays on top and celebrates. The lesson page's old staircase (one step per lesson) is gone, and its outline has a progress bar.
+- Confetti: one burst for a finished module and one when the certificate is claimed. The burst after every quick check, and the second one for the whole course, are gone.
+- If the learner opens another lesson before the level-up screen shows, it no longer appears over that lesson.
+- Buttons press down a little (not on the landing page, which has its own press). XP counts up on Profile too, as on Home. "Reduce motion" now also stops fades.
+- Words: "steps" are modules only. The practice checklist says "2 of 9 done". Landing page: only the words about the staircase changed.
+- No new library, no backend change. 155 tests pass (UTC time), lint and build pass (same 500 kB warning). Checked in headless Chrome with fake TEST data at 360, 390 and 1280px, with 4, 7 and 10 stairs. Not tried on a real phone.

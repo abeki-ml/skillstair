@@ -1,21 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowRight, ChevronRight, Megaphone, X } from 'lucide-react'
-import { glue, hot, send, useToast, useGet, warmUp, xpOf, type Row } from '../api'
-import { CountUp, ModuleStairs } from './Learn'
+import { glue, hot, send, stairsOf, useToast, useGet, warmUp, xpOf, type Row } from '../api'
+import { ModuleStairs, Tally } from './Learn'
 import { LessonThumb, LoadError } from './Welcome'
 import { Toast } from './ChooseTrack'
 
 const days = ['M', 'T', 'W', 'T', 'F']
-
-// A number that counts up from the last value this device saw (kept on the device) to the real one
-function Tally({ value, name }: { value: number; name: string }) {
-  const [from] = useState(() => Number(localStorage.getItem(`seen:${name}`) ?? value))
-  useEffect(() => {
-    localStorage.setItem(`seen:${name}`, String(value))
-  }, [value, name])
-  return <CountUp value={value} start={from} />
-}
 
 // Says "Good morning", "Good afternoon" or "Good evening", by the hour in Lagos (Africa/Lagos), wherever the phone is
 function greeting() {
@@ -136,7 +127,7 @@ export default function Home() {
             <h2 className="h3">Step {Math.min(stairs.filter((mod: Row) => mod.status === 'done').length + 1, stairs.length)} of {stairs.length}</h2>
             <Link to="/learn" {...hot('/learn')} className="link gap-1">See the path<ArrowRight size={16} aria-hidden="true" /></Link>
           </div>
-          <ModuleStairs modules={stairs} height={170} remember={learn.track.id} />
+          <ModuleStairs stairs={stairsOf(stairs)} height={170} remember={learn.track.id} />
           <div className="flex items-center justify-between gap-3 border-t border-line pt-4">
             <p className="text-sm text-muted">{days_done} of 5 study days this week</p>
             <div className="flex gap-1.5" role="img" aria-label={`Studied ${days_done} of 5 days this week`}>

@@ -362,7 +362,13 @@ body {
 
   /* Hover and press: colour changes only. A card that is a link gets a darker edge. */
   :is(.btn-main, .btn-light, .btn-outline) {
-    transition: background-color 0.15s ease-out, border-color 0.15s ease-out;
+    transition: background-color 0.15s ease-out, border-color 0.15s ease-out, scale 0.1s ease-out;
+  }
+  /* A tap presses the button down a little (the landing page has its own press) */
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.btn-main, .btn-light, .btn-outline):active:not(:disabled, .landing *) {
+      scale: 0.97;
+    }
   }
   .lift-card {
     transition: border-color 0.15s ease-out, background-color 0.15s ease-out;
@@ -389,13 +395,9 @@ body {
   .wobble {
     animation: wobble 0.6s ease-in-out 0.5s;
   }
-  /* A right answer bounces gently; a new step grows up from the ground */
+  /* A right answer bounces gently */
   .bounce {
     animation: bounce 0.45s ease-out;
-  }
-  .climb {
-    transform-origin: bottom;
-    animation: climb 0.5s ease-out both;
   }
   /* Loading placeholders: a soft box with a light shimmer sweeping across it (transform only) */
   .skeleton {
@@ -416,7 +418,7 @@ body {
   }
 
   .hop {
-    animation: hop 0.55s ease-out;
+    animation: hop 0.55s ease-out 0.35s;
   }
   /* Steppy: a gentle bob, a hop when his mood changes, and the eyes that close for a blink (the blink is switched by Steppy.tsx) */
   .steppy-bob {
@@ -455,11 +457,6 @@ body {
 @keyframes bounce {
   40% { transform: scale(1.025); }
   70% { transform: scale(0.99); }
-}
-@keyframes climb {
-  0% { transform: scaleY(0.4); }
-  70% { transform: scaleY(1.12); }
-  100% { transform: scaleY(1); }
 }
 @keyframes wobble {
   25% { transform: rotate(-14deg); }

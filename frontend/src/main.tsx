@@ -1,10 +1,13 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
-import { LazyMotion, MotionConfig, domAnimation } from 'motion/react'
+import { LazyMotion, MotionConfig, MotionGlobalConfig, domAnimation } from 'motion/react'
 import './index.css'
 import App from './App.tsx'
 import { keepFieldInView, registerOffline, watchWebVitals } from './api'
+
+// "Reduce motion" on this device: everything drawn by the motion library appears at once, fades too (index.css does the same for the CSS animations)
+MotionGlobalConfig.skipAnimations = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -3,6 +3,7 @@ import { BadgeCheck, Check, Copy, Download, ExternalLink, ShieldAlert } from 'lu
 import { Link, useParams } from 'react-router-dom'
 import { send, useGet, useTitle, type Row } from '../api'
 import { LoadError } from './Welcome'
+import { Confetti } from './Learn'
 
 /* ------------------------------------------------------------------------------------------------
    THE CERTIFICATE DRAWING
@@ -411,6 +412,7 @@ export default function Certificate() {
   const { id } = useParams()
   const { data, error, reload } = useGet(id ? `/api/verify/${id}` : '/api/certificate')
   const [problem, setProblem] = useState('')
+  const [party, setParty] = useState(false) // true right after the learner gets the certificate: confetti, once
   useTitle(id ? 'Check a certificate' : 'Your certificate')
 
   // A public check of an ID we do not know
@@ -438,6 +440,7 @@ export default function Certificate() {
     try {
       setProblem('')
       await send('POST', '/api/certificate')
+      setParty(true)
       reload()
     } catch (err) {
       setProblem((err as Error).message)
@@ -496,6 +499,7 @@ export default function Certificate() {
 
   return (
     <div className="page-narrow lg:max-w-4xl">
+      {party && cert && <Confetti />}
       <div className="print:hidden">
         <h1 className="h1">Your certificate</h1>
         {!cert && <p className="mt-1 text-muted">{data.earned ? 'You met all the rules. Get your certificate now.' : 'Meet all the rules and your certificate shows up here.'}</p>}
