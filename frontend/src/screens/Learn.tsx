@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { m, useReducedMotion } from 'motion/react'
 import { Award, Check, ChevronLeft, ClipboardCheck, Download, Layers, Lock, Play, type LucideIcon } from 'lucide-react'
-import { glue, hot, send, stairsOf, useDownloads, useGet, type Row, type Stair } from '../api'
+import { glue, hot, newSeed, send, shuffleQuiz, stairsOf, useDownloads, useGet, type Row, type Stair } from '../api'
 import { LoadError, StairMascot } from './Welcome'
 import { Steppy } from '../components/Steppy'
 
@@ -258,6 +258,7 @@ function Path() {
 function FinalQuiz() {
   const { data: quiz, error, reload } = useGet('/api/final-quiz')
   const [answers, setAnswers] = useState<Record<number, number>>({})
+  const [seed, setSeed] = useState(newSeed) // decides the order of the questions and options
   const [result, setResult] = useState<Row | null>(null)
   const [problem, setProblem] = useState('')
   // The score stands at the top: bring it into view when it arrives (the button that was pressed is at the bottom)
@@ -281,10 +282,11 @@ function FinalQuiz() {
     }
   }
 
-  // Clears the answers for another try
+  // Clears the answers for another try, with the questions and options in a new order
   function retake() {
     setResult(null)
     setAnswers({})
+    setSeed(newSeed())
   }
 
   return (
@@ -310,15 +312,16 @@ function FinalQuiz() {
             </p>
           </div>
           <form onSubmit={submit} className="flex flex-col gap-4">
-            {quiz.questions.map((q: Row, n: number) => {
+            {shuffleQuiz(quiz.questions, seed).map((q, n) => {
               const review = result?.review.find((r: Row) => r.id === q.id)
               return (
                 <fieldset key={q.id} className="card flex flex-col gap-2.5 p-5">
                   <legend className="float-left text-base leading-snug font-semibold">{n + 1}. {q.question}</legend>
-                  {q.options.map((option: string, i: number) => (
-                    <label key={option} className={`option ${review && i === review.correct_index ? 'border-brand bg-pale' : ''}`}>
+                  {/* i = the option's original number, the one the backend marks */}
+                  {q.order.map((i: number) => (
+                    <label key={i} className={`option ${review && i === review.correct_index ? 'border-brand bg-pale' : ''}`}>
                       <input type="radio" name={`q${q.id}`} checked={answers[q.id] === i} disabled={Boolean(result)} onChange={() => setAnswers({ ...answers, [q.id]: i })} className="radio" />
-                      {option}
+                      {q.options[i]}
                     </label>
                   ))}
                   {review && <p className="text-sm text-muted">{review.correct ? 'Right. ' : 'Not quite. '}{review.explanation}</p>}

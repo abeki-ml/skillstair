@@ -1624,3 +1624,9 @@ Lesson unlocking: the server enforces the order correctly.
 - Buttons press down a little (not on the landing page, which has its own press). XP counts up on Profile too, as on Home. "Reduce motion" now also stops fades.
 - Words: "steps" are modules only. The practice checklist says "2 of 9 done". Landing page: only the words about the staircase changed.
 - No new library, no backend change. 155 tests pass (UTC time), lint and build pass (same 500 kB warning). Checked in headless Chrome with fake TEST data at 360, 390 and 1280px, with 4, 7 and 10 stairs. Not tried on a real phone.
+
+## Quizzes in a new order every time (1 Jan 2027, asked for by Faridat)
+- The questions and the options of every quick check and of the final quiz are mixed on the learner's own device each time the quiz opens, and again on every "Try again". The order stays still while answering and while reading the result.
+- Marking did not change: the page still sends the option's original number. The lock (80% of the lessons first) and the hidden answers after a failed final quiz are as before. No change to content.json, the backend or the libraries.
+- `shuffleQuiz` and `newSeed` in api.ts, used by Lesson.tsx and Learn.tsx. New test: shuffled right answers score full marks and wrong ones zero, for both quizzes.
+- 156 tests pass (UTC time), lint and build pass (same 500 kB warning). Not clicked through in a browser.

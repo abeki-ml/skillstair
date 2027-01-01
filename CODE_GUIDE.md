@@ -280,3 +280,8 @@ A lesson can have two optional extra fields in `content.json`: `hls_url` (the `m
 - **Steppy's facts** say "Whole track finished: yes/no" and mark each track "ready to start" or "coming soon, cannot be started yet". With no lesson open, "this lesson" is the next lesson to finish (the same one as Continue on Home).
 - **Public portfolio:** `getShared` in `api.ts` asks for it as soon as the page opens, without waiting for the login or the screen's code. The backend reads the link name, owner and portfolio in one question, keeps one connection to Supabase Storage open (`storage_client`) and reuses picture links for 9 minutes (`kept_links`).
 - **CV:** the CV and the learner's Skillstair work are asked for at the same time, once each.
+
+## Quizzes in a new order every time (1 Jan 2027)
+- `newSeed()` in `api.ts` picks a random number. `shuffleQuiz(questions, seed)` uses it to mix the questions, and gives each question an `order`, for example `[2, 0, 1]`: show option 2 first, then 0, then 1. The same seed always gives the same order, so nothing moves while the learner answers.
+- `Lesson.tsx` (quick check) and `Learn.tsx` (final quiz) pick a seed when they open and a new one on "Try again".
+- The options keep their original numbers, and that number is what is sent. So the backend marks it as before and knows nothing about the shuffle.

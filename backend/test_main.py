@@ -3186,16 +3186,26 @@ def test_ai_failures_are_not_charged(monkeypatch):
     logout()
 
 
+# Runs a piece of the frontend's TypeScript and gives back the JSON it prints. Skips the test when node or the frontend's packages are missing.
+def run_typescript(tmp_path, text):
+    import shutil, subprocess
+    frontend = Path(__file__).parent.parent / "frontend"
+    if not shutil.which("node") or not (frontend / "node_modules").exists():
+        pytest.skip("needs node and the frontend's packages")
+    script = tmp_path / "script.ts"
+    script.write_text(text, encoding="utf-8")
+    # Vite (already in the frontend) turns the TypeScript into JavaScript, then node runs it
+    convert = "import{readFileSync}from'fs';import{transformWithOxc}from'vite';console.log((await transformWithOxc(readFileSync(process.argv[1],'utf8'),'script.ts')).code)"
+    code = subprocess.run(["node", "--input-type=module", "-e", convert, str(script)], cwd=frontend, capture_output=True, text=True, check=True).stdout
+    return json.loads(subprocess.run(["node", "--input-type=module", "-e", code], capture_output=True, text=True, check=True).stdout)
+
+
 # The coach chat on the project page never shows a message twice, before or after the server's list catches up
 def test_coach_chat_shows_each_message_once(tmp_path):
-    import shutil, subprocess
-    if not shutil.which("node") or not (Path(__file__).parent.parent / "frontend" / "node_modules").exists():
-        pytest.skip("needs node and the frontend's packages")
     source = (Path(__file__).parent.parent / "frontend" / "src" / "screens" / "Project.tsx").read_text(encoding="utf-8")
     start = source.index("function chatToShow(")
     function = source[start:source.index("\n}\n", start) + 3]
-    script = tmp_path / "chat.ts"
-    script.write_text(function + """
+    shown = run_typescript(tmp_path, function + """
 const q = { role: 'user', content: 'q' }, a = { role: 'assistant', content: 'a' }
 console.log(JSON.stringify([
   chatToShow([], [q, a], null),          // answered, the server's list is still old
@@ -3203,13 +3213,48 @@ console.log(JSON.stringify([
   chatToShow([q], [], { before: [], question: 'q', reply: 'a' }), // refreshed while the answer was arriving
   chatToShow([q], [q, a], null),         // a list fetched in the middle of the answer
 ].map((list) => list.map((m) => m.content).join())))
-""", encoding="utf-8")
-    # Vite (already in the frontend) turns the TypeScript into JavaScript, then node runs it
-    convert = "import{readFileSync}from'fs';import{transformWithOxc}from'vite';console.log((await transformWithOxc(readFileSync(process.argv[1],'utf8'),'chat.ts')).code)"
-    frontend = Path(__file__).parent.parent / "frontend"
-    code = subprocess.run(["node", "--input-type=module", "-e", convert, str(script)], cwd=frontend, capture_output=True, text=True, check=True).stdout
-    result = subprocess.run(["node", "--input-type=module", "-e", code], capture_output=True, text=True, check=True)
-    assert json.loads(result.stdout) == ["q,a"] * 4
+""")
+    assert shown == ["q,a"] * 4
+
+
+# Shuffled quizzes: the real shuffle of the website mixes real questions, the learner taps the right (or a wrong) option where it now stands, and the backend marks it correctly
+def test_shuffled_answers_are_marked_correctly(tmp_path):
+    one, _, _ = prepare_chapters()
+    final_ids = add_final_quiz()
+    with SessionLocal() as db:
+        last = db.query(Chapter).filter_by(track_id="machine-learning").order_by(Chapter.position.desc()).first().code
+    finish_up_to("shuffler", last)
+    learner = login_as("shuffler")
+    quick = learner.get(f"/api/chapters/{one}").json()["questions"]
+    final = learner.get("/api/final-quiz").json()["questions"]
+    source = (Path(__file__).parent.parent / "frontend" / "src" / "api.ts").read_text(encoding="utf-8")
+    start = source.index("export function shuffleQuiz(")
+    function = source[start:source.index("\n}\n", start) + 3]
+    tries = run_typescript(tmp_path, "type Row = Record<string, any>\n" + function + f"""
+const seeds = [5, 5, ...Array.from({{ length: 28 }}, (_, i) => 1 + i * 7654321)]
+console.log(JSON.stringify([{json.dumps(quick)}, {json.dumps(final)}].map((quiz) => seeds.map((seed) => shuffleQuiz(quiz, seed)))))
+""")
+    right = {**answers_for(one), **right_answers(final_ids)}
+    for original, shuffles, send_to in ((quick, tries[0], f"/api/chapters/{one}/quiz"), (final, tries[1], "/api/final-quiz")):
+        right_text = {q["id"]: q["options"][right[q["id"]]] for q in original}
+        assert shuffles[0] == shuffles[1]  # the same seed gives the same order, so nothing moves while answering
+        # Nothing is lost or doubled, and both the questions and the options really move
+        for quiz in shuffles:
+            assert sorted(q["id"] for q in quiz) == sorted(q["id"] for q in original)
+            assert all(sorted(q["order"]) == list(range(len(q["options"]))) for q in quiz)
+        assert len({tuple(q["id"] for q in quiz) for quiz in shuffles}) > 1
+        places = {[q["options"][i] for i in q["order"]].index(right_text[q["id"]]) for quiz in shuffles for q in quiz}
+        assert len(places) > 1
+        # What the learner sees on the screen -> the number that is sent -> the mark
+        for quiz in shuffles:
+            good = {q["id"]: next(i for i in q["order"] if q["options"][i] == right_text[q["id"]]) for q in quiz}
+            bad = {q["id"]: next(i for i in q["order"] if q["options"][i] != right_text[q["id"]]) for q in quiz}
+            failed, passed = learner.post(send_to, json={"answers": bad}).json(), learner.post(send_to, json={"answers": good}).json()
+            if original is final:
+                assert passed["score"] == 100 and failed["score"] == 0 and failed["review"] == []  # a failed final quiz still shows no answers
+            else:
+                assert passed["quiz"]["right"] == len(quiz) and failed["quiz"]["right"] == 0
+    logout()
 
 
 # A learner (not an admin) who finished ONLY the last lesson: 1 of 41 everywhere, never "finished"

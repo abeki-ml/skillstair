@@ -3,7 +3,7 @@ import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { Captions, Check, ChevronLeft, ClipboardCheck, Clock, Download, ListVideo, Lock, MessageCircle, RotateCcw, RotateCw, Share2, SlidersHorizontal, SquareCheckBig, X, type LucideIcon } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import type Hls from 'hls.js'
-import { XP_PER_LESSON, XP_PER_MODULE, askAboutMoment, cancelDownload, changeAll, clockOf, downloadLesson, hot, markWatched, onJumpVideo, playChime, prefetch, restore, send, sizeInWords, snapshot, stairsOf, useDownloads, useGet, useTitle, useOnline, wasWatched, type Row, type Stair } from '../api'
+import { XP_PER_LESSON, XP_PER_MODULE, askAboutMoment, cancelDownload, changeAll, clockOf, downloadLesson, hot, markWatched, newSeed, onJumpVideo, playChime, prefetch, restore, send, shuffleQuiz, sizeInWords, snapshot, stairsOf, useDownloads, useGet, useTitle, useOnline, wasWatched, type Row, type Stair } from '../api'
 import { Confetti, CountUp, ModuleStairs } from './Learn'
 import { Steppy } from '../components/Steppy'
 import { LessonThumb, LoadError, MentorLink } from './Welcome'
@@ -510,6 +510,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
   const video = useRef<HTMLVideoElement>(null)
   const [ended, setEnded] = useState(() => wasWatched(lesson.id as number)) // watched to the end before (for example offline)
   const [answers, setAnswers] = useState<Record<number, number>>({})
+  const [seed, setSeed] = useState(newSeed) // decides the order of the questions and options
   const [retry, setRetry] = useState(false)
   const [problem, setProblem] = useState('')
   const [note, setNote] = useState('')
@@ -764,7 +765,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
 
   const hasVideo = Boolean(lesson.video_url || hlsUrl)
   const showQuality = hasLow || streaming
-  const questions: Row[] = lesson.questions
+  const questions = shuffleQuiz(lesson.questions, seed)
   const hasQuiz = questions.length > 0
   const { need, right, total } = lesson.quiz
   const attempted = right !== null
@@ -856,9 +857,10 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
     setBusy('')
   }
 
-  // Clears the answers for another try (nothing is shuffled)
+  // Clears the answers for another try, with the questions and options in a new order
   function tryAgain() {
     setAnswers({})
+    setSeed(newSeed())
     setRetry(true)
     setChecked(false)
   }
@@ -1002,7 +1004,8 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
           {questions.map((q, n) => (
             <fieldset key={q.id} className="flex flex-col gap-2.5">
               <legend className="mb-2.5 font-heading text-base leading-snug font-semibold"><span className="mr-2 text-link">{n + 1}.</span>{q.question}</legend>
-              {q.options.map((option: string, i: number) => {
+              {q.order.map((i: number) => {
+                const option: string = q.options[i] // i = the option's original number, the one the backend marks
                 const picked = reviewing ? q.chosen === i : answers[q.id] === i
                 const base = 'flex min-h-12 items-center gap-3 rounded-2xl border-2 px-4 py-2 text-base'
                 const style = !reviewing ? 'option' : i === q.correct_index ? `${base} border-brand bg-pale ${checked && picked ? 'bounce' : ''}` : picked ? `${base} border-danger-text bg-danger-tint ${checked ? 'shake' : ''}` : `${base} border-line bg-card opacity-70`

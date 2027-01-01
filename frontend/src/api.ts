@@ -1126,6 +1126,31 @@ export function playChime(big = false) {
   }
 }
 
+// A new random number that decides the order of a quiz. Every device picks its own, and picks a new one for every try.
+export function newSeed() {
+  return 1 + Math.floor(Math.random() * 2147483645)
+}
+
+// Mixes the questions of a quiz, and the options inside each question. The same seed always gives the same order, so nothing moves while the learner is answering.
+// The options themselves stay where they are: `order` says which one to show first, second, third... (for example [2, 0, 1]).
+// So the learner's answer is still the option's ORIGINAL number, which is what the backend marks.
+export function shuffleQuiz(questions: Row[], seed: number): Row[] {
+  let dice = seed
+  // Goes from the last place to the first and swaps each one with a random place before it (or itself)
+  function mix<T>(list: T[]): T[] {
+    const mixed = [...list]
+    for (let last = mixed.length - 1; last > 0; last--) {
+      dice = (dice * 16807) % 2147483647 // the next "random" number made from the one before
+      const other = dice % (last + 1)
+      const kept = mixed[last]
+      mixed[last] = mixed[other]
+      mixed[other] = kept
+    }
+    return mixed
+  }
+  return mix(questions).map((q) => ({ ...q, order: mix(q.options.map((_: string, i: number) => i)) }))
+}
+
 // The public course file for the first page (no login needed): lessons, quiz questions (without answers), practice tasks and project titles. Null until it has loaded (or if it cannot).
 export function usePublicCourse() {
   const [file, setFile] = useState<Row | null>(courseFile)
