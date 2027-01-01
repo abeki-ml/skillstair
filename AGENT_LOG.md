@@ -1606,3 +1606,13 @@ Lesson unlocking: the server enforces the order correctly.
 - Admin: buttons of an opportunity stay on one line on a laptop, filters side by side and labels beside their values on phones, "Not added" stays on one line.
 - 14 screens and index.css, CODE_GUIDE.md. No backend, database, library or colour change.
 - 153 tests pass (UTC time), lint and build pass (same 500 kB warning). Measured again at 360, 390, 768, 1280 and 1440px: nothing visible is cut or overflowing. Not looked at: the level-up pop-up. Not tried on a real phone.
+
+## Twelve fixes (1 Jan 2027, asked for by Faridat)
+- Unknown addresses: there was no route for them. Now "Page not found" with a button to Home, signed in or not.
+- "Track finished" at 1 of 41: Steppy was given the right count, but also a quick-check result for Lesson 41 and nothing that said the track was not finished. Now the facts say it, and the rules say to use only them. The admin box "Where learners stop" did treat the last lesson as the whole track: fixed. `/api/learn` and the certificate also counted lessons of other tracks: fixed.
+- Steppy's rules: never suggest a "coming soon" track; "this lesson" is the learner's current lesson.
+- Slow /p and /cv: each request waited for the one before it (login renewal, then code, then data; on /cv also /api/me first, and the portfolio was asked for twice), and every public portfolio opened a new connection to Supabase Storage for its picture links. Now they run at the same time, the connection is reused and links are kept for 9 minutes. The live speed was not measured, because this is not deployed. Render's free plan still sleeps after 15 minutes without visitors, and the first visit then waits for it to wake up.
+- Locks: already right (Project 1 after Lesson 18, Project 2 after 25, capstone after 35). Added a test for a learner who is not an admin.
+- Landing page: real certificate rules in the questions, "quick check" wording, "Go to my lessons" when signed in. "Chapters finished" is "Lessons finished" on the certificate page.
+- Portfolio buttons stay on one line each; suggestions on the Ask Steppy page go away once a chat has started (they stay in the floating panel); every page has its own tab name.
+- 155 tests pass (UTC time), lint and build pass (same 500 kB warning). Checked in headless Chrome with fake TEST data, signed in and out; buttons at 360, 640, 850, 1030 and 1280px. Steppy's real answers were not tried (that needs the live AI).

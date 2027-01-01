@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowDown, ArrowUp, ChevronLeft, Plus, Trash2 } from 'lucide-react'
 import regularFont from '@expo-google-fonts/noto-sans/400Regular/NotoSans_400Regular.ttf?url'
 import boldFont from '@expo-google-fonts/noto-sans/700Bold/NotoSans_700Bold.ttf?url'
-import { get, reviewCv, send, useGet, type Row } from '../api'
+import { get, reviewCv, send, userNow, type Row } from '../api'
 import { LoadError } from './Welcome'
 
 // CV builder (/cv). Private: only the signed-in learner can load or save it.
@@ -523,8 +523,7 @@ function Reviewer({ cv, onChange }: { cv: Cv; onChange: (cv: Cv) => void }) {
 
 // The builder page
 export default function CV() {
-  const { data: me } = useGet('/api/me')
-  const { data: earned } = useGet('/api/portfolio')
+  const [earned, setEarned] = useState<Row | null>(null) // the learner's Skillstair work (name, skills, projects, certificate)
   const [cv, setCv] = useState<Cv | null>(null)
   const [dirty, setDirty] = useState(false)
   const [preview, setPreview] = useState(false)
@@ -538,7 +537,7 @@ export default function CV() {
   const [problem, setProblem] = useState('')
   const [loadProblem, setLoadProblem] = useState('')
   const [attempt, setAttempt] = useState(0)
-  const user: string = me?.id ?? ''
+  const user = userNow() // known at once, so the CV does not wait for another answer first
 
   // Loads the CV once (always fresh from the backend, never an old remembered answer), or brings back the unsaved changes.
   // Then adds what is new from Skillstair (fillIn); that still has to be saved.
@@ -551,6 +550,7 @@ export default function CV() {
     Promise.all([request, get('/api/portfolio').catch(() => null)]).then(
       ([data, work]) => {
         if (gone) return
+        setEarned(work as Row | null)
         const added = work ? fillIn(data, work as Row) : null
         if (added) unsaved = { user, cv: added }
         setCv(added ?? data)

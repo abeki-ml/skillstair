@@ -483,6 +483,35 @@ async function call(method: string, path: string, body?: unknown) {
 // Reads from the backend. send() also tells the memory that something changed.
 export const get = (path: string) => call('GET', path)
 
+// ---------- Somebody's public portfolio (/p/name and /portfolio/ID) ----------
+
+// Asks for a public portfolio. Anyone may see it, so it does not wait for the login, and with no login token in it the browser can ask at once
+// (a request with a token needs a second "may I?" request first).
+async function askShared(path: string): Promise<Row> {
+  let response: Response
+  try {
+    response = await fetch(API + path)
+  } catch {
+    throw new Error(navigator.onLine ? NETWORK_PROBLEM : OFFLINE_PROBLEM)
+  }
+  const answer = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(typeof answer.detail === 'string' ? answer.detail : 'Hmm, something went wrong. Try again in a moment.')
+  return answer
+}
+
+// When the page was opened on a portfolio, it is asked for right now, while the code of the screen is still on its way
+const openedOn = /^\/(p|portfolio)\/([^/]+)/.exec(window.location.pathname)
+const openedPath = openedOn && openedOn[2] !== 'edit' ? `/api/${openedOn[1]}/${openedOn[2]}` : ''
+let early = openedPath ? askShared(openedPath) : null
+early?.catch(() => undefined) // the screen shows the problem
+
+// A public portfolio for its screen: the early answer the first time, and a fresh one after that
+export function getShared(path: string) {
+  const first = path === openedPath ? early : null
+  early = null
+  return first ?? askShared(path)
+}
+
 // Sends a change to the backend (save, submit, mark done). When it worked, the main screens are refreshed quietly.
 export async function send(method: string, path: string, body?: unknown) {
   const result = await call(method, path, body)
@@ -1223,6 +1252,15 @@ tokenReady
     else dataFor(window.location.pathname).forEach(prefetch)
   })
   .catch(() => undefined)
+
+// ---------- The name on the browser tab ----------
+
+// Shows "Name · Skillstair" on the browser tab while a screen is open (an empty name changes nothing)
+export function useTitle(name: string) {
+  useEffect(() => {
+    if (name) document.title = `${name} · Skillstair`
+  }, [name])
+}
 
 // ---------- Screens ask for data here ----------
 

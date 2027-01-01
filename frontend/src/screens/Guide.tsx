@@ -369,11 +369,12 @@ function GuideChat({ variant, lessonId, prefill, onJump }: { variant: 'page' | '
 
       <div className={`group/ask ${variant === 'panel' ? 'border-t border-line bg-card p-3' : 'sticky -bottom-21 z-10 flex flex-col gap-3 rounded-3xl border border-line bg-card p-3 lg:-bottom-16'}`}>
         {problem && <p role="alert" className="mb-2 rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{problem}</p>}
-        <div className="mb-2.5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] max-sm:group-focus-within/ask:hidden sm:flex-wrap" role="group" aria-label="Starter questions">
+        {/* On the Ask Steppy page the suggestions are only there to start a chat */}
+        {(variant === 'panel' || (history?.length === 0 && !pending)) && <div className="mb-2.5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] max-sm:group-focus-within/ask:hidden sm:flex-wrap" role="group" aria-label="Starter questions">
           {chips.map((c) => (
             <button key={c.text} type="button" onClick={() => pick(c)} disabled={busy} className="min-h-11 shrink-0 rounded-full border border-line-dark bg-card px-4 text-sm font-semibold hover:bg-pale disabled:opacity-50">{c.text}</button>
           ))}
-        </div>
+        </div>}
         {recording ? (
           <div role="group" aria-label="Voice note" className="flex flex-wrap items-center justify-end gap-2.5">
             <p role="status" className="mr-auto flex min-h-11 items-center gap-2 font-semibold">

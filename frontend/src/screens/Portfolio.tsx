@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigationType, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, ChevronRight, Download } from 'lucide-react'
-import { get, hot, isNetworkProblem, send, useGet, type Row } from '../api'
+import { getShared, hot, isNetworkProblem, send, useGet, type Row } from '../api'
 import { Avatar, LoadError } from './Welcome'
 import type { Cv } from './CV'
 
@@ -52,7 +52,7 @@ function Public({ path }: { path: string }) {
 
   useEffect(() => {
     let stopped = false
-    get(path)
+    getShared(path)
       .then((fresh: Row) => {
         // The first answer is kept while moving around, so pictures are not downloaded again
         if (!stopped) setShown((old) => (old.page && Date.now() - old.at! < PICTURES_LAST_MS ? old : { page: fresh, at: Date.now() }))
@@ -675,11 +675,11 @@ function Mine() {
         <p className="hidden text-sm text-muted print:block">{page.public ? link : 'Made with Skillstair'}</p>
       </article>
 
-      <div className="flex flex-col gap-3 sm:flex-row print:hidden">
-        <Link to="/portfolio/edit" {...hot('/portfolio/edit')} className="btn-main sm:w-auto sm:px-8">{page.published ? 'Edit portfolio' : 'Create portfolio'}</Link>
-        <Link to="/cv" {...hot('/cv')} className="btn-outline sm:w-auto sm:px-8">Build your CV</Link>
-        <button type="button" onClick={() => window.print()} className="btn-outline sm:w-auto sm:px-8">Save portfolio as PDF</button>
-        {empty && <Link to="/learn" className="btn-outline sm:w-auto sm:px-8">Continue learning</Link>}
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap print:hidden">
+        <Link to="/portfolio/edit" {...hot('/portfolio/edit')} className="btn-main whitespace-nowrap sm:w-auto sm:px-6">{page.published ? 'Edit portfolio' : 'Create portfolio'}</Link>
+        <Link to="/cv" {...hot('/cv')} className="btn-outline whitespace-nowrap sm:w-auto sm:px-6">Build your CV</Link>
+        <button type="button" onClick={() => window.print()} className="btn-outline whitespace-nowrap sm:w-auto sm:px-6">Save portfolio as PDF</button>
+        {empty && <Link to="/learn" className="btn-outline whitespace-nowrap sm:w-auto sm:px-6">Continue learning</Link>}
       </div>
 
       <section className="flex flex-col gap-3 border-t border-line pt-5 print:hidden" aria-label="Public link">

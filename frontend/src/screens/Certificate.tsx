@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useState } from 'react'
 import { BadgeCheck, Check, Copy, Download, ExternalLink, ShieldAlert } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
-import { send, useGet, type Row } from '../api'
+import { send, useGet, useTitle, type Row } from '../api'
 import { LoadError } from './Welcome'
 
 /* ------------------------------------------------------------------------------------------------
@@ -411,9 +411,7 @@ export default function Certificate() {
   const { id } = useParams()
   const { data, error, reload } = useGet(id ? `/api/verify/${id}` : '/api/certificate')
   const [problem, setProblem] = useState('')
-  useEffect(() => {
-    document.title = id ? 'Check a certificate · Skillstair' : 'Your certificate · Skillstair'
-  }, [id])
+  useTitle(id ? 'Check a certificate' : 'Your certificate')
 
   // A public check of an ID we do not know
   if (id && error) {

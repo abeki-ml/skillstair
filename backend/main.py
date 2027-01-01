@@ -1,3 +1,4 @@
+from collections import Counter
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
 import io
@@ -508,6 +509,7 @@ def learn(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
         return {"track": None}
     track = get_track(db, user.track_id)
     chapters, done, open_ids = chapter_state(db, user)
+    mine = done & {c.id for c in chapters}  # finished lessons of THIS track only
     days = study_days(db, user)
     monday = date.today() - timedelta(days=date.today().weekday())
     nxt = next((c for c in chapters if c.id not in done), None)
@@ -534,9 +536,9 @@ def learn(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
 
     return {
         "track": {"id": track.id, "title": track.title},
-        "done": len(done), "total": len(chapters),
+        "done": len(mine), "total": len(chapters),
         "needed": ceil(len(chapters) * track.rules.get("chapters_done_percent", 80) / 100),
-        "percent": percent_of(len(done), len(chapters)),
+        "percent": percent_of(len(mine), len(chapters)),
         "streak": streak_of(days),
         "studied_today": date.today() in days,
         "week": [monday + timedelta(days=i) in days for i in range(5)],
@@ -1134,22 +1136,23 @@ def guide_context(db: Session, user: Profile, recent_questions: list, lesson_id:
     if lesson_id:
         chosen = next((c for c in chapters if c.id == lesson_id and c.id in open_ids), None)
     on_now = chosen is not None
+    finished = len(done & {c.id for c in chapters})
     lesson = chosen or next((c for c in chapters if c.id in open_ids and c.id not in done), None)
     titles = {c.id: c.title for c in chapters}
     attempts = db.query(QuizAttempt).filter(QuizAttempt.user_id == user.id, QuizAttempt.chapter_id.is_not(None)).order_by(QuizAttempt.id.desc()).limit(6).all()
     quizzes = "; ".join(f"{tidy(titles[a.chapter_id], 60)}: {a.score}%" for a in attempts if a.chapter_id in titles) or "none yet"
     projects = "; ".join(f"{tidy(p['title'], 50)} ({p['status']})" for p in list_projects(user=user, db=db)) if track else "none"
-    tracks = "; ".join(f"{t['title']} ({'active' if t['status'] == 'active' else 'coming soon'})" for t in list_tracks(db))
+    tracks = "; ".join(f"{t['title']} ({'ready to start' if t['status'] == 'active' else 'coming soon, cannot be started yet'})" for t in list_tracks(db))
     opportunities = guide_opportunities(db, recent_questions)
     learner = (f"Name: {tidy(user.full_name.split()[0] if user.full_name else 'not given', 30)}. Goal: {tidy(user.goal, 200) or 'not given'}. "
                f"Hours per week: {user.hours_per_week or 'not given'}. Track: {track.title if track else 'none chosen yet'}. "
-               f"Lessons done: {len(done & {c.id for c in chapters})} of {len(chapters)}. Quick-check results: {quizzes}. Projects: {projects}.")
+               f"Lessons done: {finished} of {len(chapters)}. Whole track finished: {'yes' if chapters and finished == len(chapters) else 'no'}. Quick-check results: {quizzes}. Projects: {projects}.")
 
     # Tries a long version first and shrinks it until it fits
     for transcript_chars, description_chars, how_many in ((1200, 120, 10), (500, 80, 8), (0, 0, 5), (0, 0, 2)):
         lines = [f"<learner>\n{learner}\n</learner>"]
         if lesson:
-            text = (f"{'The lesson the learner has open now' if on_now else 'The learner next lesson (not opened yet)'}: {tidy(lesson.title, 100)} "
+            text = (f"{'The lesson the learner has open now' if on_now else "The learner's current lesson (the next one to finish)"}: Lesson {lesson.position}, {tidy(lesson.title, 100)} "
                     f"(module: {tidy(lesson.module, 60)}). Practice task: {tidy(lesson.practice_task, 300) or 'none'}.")
             if transcript_chars and lesson.transcript:
                 text += f"\nLesson transcript: {tidy(lesson.transcript, transcript_chars)}"
@@ -1352,13 +1355,13 @@ def certificate_status(db: Session, user: Profile):
         raise HTTPException(400, "Pick a track first, then we can go on.")
     rules = track.rules
     chapters, done, _ = chapter_state(db, user)
-    percent = round(len(done) / len(chapters) * 100) if chapters else 0
+    percent = round(len(done & {c.id for c in chapters}) / len(chapters) * 100) if chapters else 0
     quiz, capstone = best_quiz_score(db, user), capstone_score(db, user)
     projects = track_projects(db, user.track_id)
     approved = sum(is_approved(final_row(db, user, p), p) for p in projects)
     checks = [
         {"label": "Projects approved", "value": approved, "need": len(projects), "count": True},
-        {"label": "Chapters finished", "value": percent, "need": rules.get("chapters_done_percent", 80)},
+        {"label": "Lessons finished", "value": percent, "need": rules.get("chapters_done_percent", 80)},
         {"label": "Final quiz passed", "value": quiz, "need": rules.get("final_quiz_pass_percent", 60)},
         {"label": "Capstone project", "value": capstone, "need": rules.get("capstone_pass_percent", 70)},
     ]
@@ -1465,11 +1468,11 @@ def portfolio_of(db: Session, user: Profile):
     for c in chapters:
         modules.setdefault(c.module, []).append(c.id in done)
     projects = []
-    for p in db.query(Project).filter_by(track_id=user.track_id).order_by(Project.position):
+    for p in track_projects(db, user.track_id):
         last = my_project_rows(db, user).get(p.id, {}).get(len(p.milestones) - 1)
         if is_approved(last, p):
             projects.append({"id": str(p.id), "title": p.title, "brief": p.brief, "submission": last.submission, "capstone": p.marking is not None, "score": last.score})
-    track = db.get(Track, user.track_id) if user.track_id else None
+    track = get_track(db, user.track_id)
     # In "complete" Test mode there is no certificate code to link to (the certificate is only a sample)
     cert = None if test_mode_of(user) == "complete" else db.query(Certificate).filter_by(user_id=user.id).first()
     return {"id": user.id, "name": user.full_name, "avatar_url": user.avatar_url, "track": track.title if track else "", "public": user.portfolio_public,
@@ -1755,13 +1758,20 @@ def first_draft(db: Session, user: Profile):
 # ---- Pictures ----
 
 
+# One connection to Supabase Storage is kept open and used again (opening a new one for every call made public portfolios slow)
+storage_client = httpx.Client(timeout=30, limits=httpx.Limits(max_keepalive_connections=5, keepalive_expiry=60))
+# Picture links made in the last 9 minutes: {the files: (when, the links)}. A visitor who opens the next page gets the same links at once.
+LINKS_KEPT_FOR = 9 * 60
+kept_links: dict = {}
+
+
 # Calls Supabase Storage with the secret service key (only the backend has it)
 def storage_request(method: str, path: str, **parts):
     key = settings.supabase_service_role_key
     if not key:
         raise HTTPException(503, "Picture upload isn't ready yet. Please try again later.")
     headers = {"apikey": key, "Authorization": f"Bearer {key}", **parts.pop("headers", {})}
-    response = httpx.request(method, f"{settings.supabase_url.rstrip('/')}/storage/v1/{path}", headers=headers, timeout=30, **parts)
+    response = storage_client.request(method, f"{settings.supabase_url.rstrip('/')}/storage/v1/{path}", headers=headers, **parts)
     response.raise_for_status()
     return response
 
@@ -1770,12 +1780,20 @@ def storage_request(method: str, path: str, **parts):
 def signed_urls(paths: list):
     if not paths:
         return {}
+    clock_now = time.monotonic()
+    for key in [key for key, (made, _) in list(kept_links.items()) if clock_now - made > LINKS_KEPT_FOR]:
+        kept_links.pop(key, None)
+    if tuple(paths) in kept_links:
+        return kept_links[tuple(paths)][1]
     try:
         answer = storage_request("POST", f"object/sign/{PORTFOLIO_BUCKET}", json={"expiresIn": 3600, "paths": paths}).json()
     except (HTTPException, httpx.HTTPError, ValueError):
         return {}
     base = f"{settings.supabase_url.rstrip('/')}/storage/v1"
-    return {item["path"]: base + item["signedURL"] for item in answer if item.get("signedURL")}
+    links = {item["path"]: base + item["signedURL"] for item in answer if item.get("signedURL")}
+    if len(links) == len(set(paths)):
+        kept_links[tuple(paths)] = (clock_now, links)
+    return links
 
 
 # Every picture a draft or a published copy uses
@@ -1951,7 +1969,7 @@ def public_projects(db: Session, owner: Profile, copy: dict, images: dict):
     details = copy["details"]
     words = ("problem", "data", "method", "result", "tools", "code_link", "live_link")
     # Copies published before projects carried their id are matched by title
-    ids = {p.title: str(p.id) for p in db.query(Project).filter_by(track_id=owner.track_id)} if any("id" not in p for p in copy["projects"]) else {}
+    ids = {p.title: str(p.id) for p in track_projects(db, owner.track_id)} if any("id" not in p for p in copy["projects"]) else {}
     shown = []
     for project in copy["projects"]:
         extra = details["approved"].get(project.get("id") or ids.get(project["title"], ""), {})
@@ -2029,13 +2047,14 @@ def public_portfolio(user_id: str, db: Session = Depends(get_db)):
 # The readable link, /p/their-name (old names lead to the same person)
 @app.get("/api/p/{slug}")
 def public_portfolio_by_name(slug: str, db: Session = Depends(get_db)):
+    # The link name, its owner and their portfolio in ONE question to the database (three questions one after the other were slower)
     try:
-        found = db.get(PortfolioSlug, slug.lower()[:60])
+        found = (db.query(Profile, Portfolio).join(PortfolioSlug, PortfolioSlug.user_id == Profile.id).outerjoin(Portfolio, Portfolio.user_id == Profile.id)
+                 .filter(PortfolioSlug.slug == slug.lower()[:60]).first())
     except ProgrammingError:
         db.rollback()
         found = None
-    owner = db.get(Profile, found.user_id) if found else None
-    return shown_portfolio(db, owner, portfolio_row(db, owner.id, needed=False) if owner else None)
+    return shown_portfolio(db, *(found or (None, None)))
 
 
 # Admin: take a portfolio down (hidden on every link) or put it back
@@ -2214,17 +2233,20 @@ def admin_dashboard(admin: Profile = Depends(admin_user), db: Session = Depends(
     questions = {chapter_id: count for chapter_id, count in db.query(QuizQuestion.chapter_id, func.count(QuizQuestion.id)).filter(QuizQuestion.chapter_id.is_not(None)).group_by(QuizQuestion.chapter_id)}
     attempts = [(chapter_id, score) for chapter_id, score in db.query(QuizAttempt.chapter_id, QuizAttempt.score).filter(QuizAttempt.chapter_id.is_not(None)) if questions.get(chapter_id)]
     passed = sum(score >= pass_mark(questions[chapter_id]) for chapter_id, score in attempts)
-    # Where learners stop: the last lesson each learner finished, when it is not the last lesson of their track
+    # Where learners stop: the furthest lesson each learner finished, when they have not finished EVERY lesson of that track (the real count, not the last lesson)
     chapters = {c.id: c for c in db.query(Chapter)}
-    last_position = {track_id: position for track_id, position in db.query(Chapter.track_id, func.max(Chapter.position)).group_by(Chapter.track_id)}
+    lessons_in = Counter(c.track_id for c in chapters.values())
+    finished_in: Counter = Counter()
     furthest: dict = {}
     for user_id, chapter_id in db.query(ChapterProgress.user_id, ChapterProgress.chapter_id):
         chapter = chapters.get(chapter_id)
+        if chapter:
+            finished_in[(user_id, chapter.track_id)] += 1
         if chapter and (user_id not in furthest or chapter.position > furthest[user_id].position):
             furthest[user_id] = chapter
     stops: dict = {}
-    for chapter in furthest.values():
-        if chapter.position < last_position.get(chapter.track_id, 0):
+    for user_id, chapter in furthest.items():
+        if finished_in[(user_id, chapter.track_id)] < lessons_in[chapter.track_id]:
             stops[chapter.id] = stops.get(chapter.id, 0) + 1
     where_stop = [{"title": chapters[cid].title, "module": chapters[cid].module, "learners": count} for cid, count in sorted(stops.items(), key=lambda item: -item[1])[:6]]
     return {"learners": db.query(Profile).count(), "new_today": sum(1 for m in joined if m and m.date() == today), "new_week": sum(1 for m in joined if m and m.date() > today - timedelta(days=7)),

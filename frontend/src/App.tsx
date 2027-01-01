@@ -1,7 +1,7 @@
-import { Suspense, use, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react'
+import { Suspense, use, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactElement } from 'react'
 import { BookOpen, Briefcase, Check, ChevronUp, Download, Eye, FlaskConical, House, Layers, LogOut, MessageCircle, Moon, Shield, Smartphone, Sun, WifiOff, type LucideIcon } from 'lucide-react'
-import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
-import { applyUpdate, deleteAllDownloads, hot, screenChanged, onAskMoment, setScreenLoader, setTheme, setViewAsLearner, setTestMode, signOut, testMode, useDownloads, viewingAsLearner, useGet, useLoggedIn, useOnline, useTheme, useUpdateAvailable, type Theme } from './api'
+import { Link, NavLink, Navigate, Route, Routes, matchPath, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
+import { applyUpdate, deleteAllDownloads, hot, screenChanged, onAskMoment, setScreenLoader, setTheme, setViewAsLearner, setTestMode, signOut, testMode, useDownloads, viewingAsLearner, useGet, useLoggedIn, useOnline, useTheme, useTitle, useUpdateAvailable, type Theme } from './api'
 import Welcome, { Avatar, LegalPage, PosterPage } from './screens/Welcome'
 import { Steppy } from './components/Steppy'
 
@@ -190,7 +190,7 @@ function ProfileMenu({ name, photo, onLeave, placement, adminAccount }: { name: 
           {adminAccount && !viewingAsLearner() && (
             <button type="button" role="menuitemcheckbox" aria-checked={testMode() !== ''} onClick={() => setTestMode(testMode() ? '' : 'on')} className={row}>
               <FlaskConical size={18} aria-hidden="true" />
-              <span className="flex min-w-0 flex-1 flex-col leading-tight"><span>Test mode</span><span className="text-xs font-normal text-muted">{testMode() ? 'On: no progress is saved' : 'Open quizzes without watching'}</span></span>
+              <span className="flex min-w-0 flex-1 flex-col leading-tight"><span>Test mode</span><span className="text-xs font-normal text-muted">{testMode() ? 'On: no progress is saved' : 'Open quick checks without watching'}</span></span>
               <span aria-hidden="true" className={`flex h-6 w-10 shrink-0 items-center rounded-full p-0.5 ${testMode() ? 'bg-brand' : 'bg-line-dark'}`}><span className={`size-5 rounded-full bg-white shadow transition-transform ${testMode() ? 'translate-x-4' : ''}`} /></span>
             </button>
           )}
@@ -370,6 +370,68 @@ function useKeepScroll(pathname: string) {
   }, [pathname, kind])
 }
 
+// Every address of the app and its screen. An address that is not in this list shows "Page not found".
+const routes: { path: string; screen: ReactElement }[] = [
+  { path: '/', screen: <Welcome /> },
+  { path: '/signup', screen: <SignUp /> },
+  { path: '/terms', screen: <LegalPage kind="terms" /> },
+  { path: '/privacy', screen: <LegalPage kind="privacy" /> },
+  { path: '/track', screen: <ChooseTrack /> },
+  { path: '/home', screen: <Home /> },
+  { path: '/learn', screen: <Learn /> },
+  { path: '/learn/quiz', screen: <Learn /> },
+  { path: '/lesson/:id', screen: <Lesson /> },
+  { path: '/build', screen: <Build /> },
+  { path: '/project/:id', screen: <Project /> },
+  { path: '/opportunities', screen: <Opportunities /> },
+  { path: '/opportunities/:id', screen: <OpportunityDetail /> },
+  { path: '/guide', screen: <Guide /> },
+  { path: '/certificate', screen: <Certificate /> },
+  { path: '/verify/:id', screen: <Certificate /> },
+  { path: '/profile', screen: <Profile /> },
+  { path: '/downloads', screen: <Downloads /> },
+  { path: '/portfolio', screen: <Portfolio /> },
+  { path: '/portfolio/:id/*', screen: <Portfolio /> },
+  { path: '/portfolio/edit', screen: <PortfolioForm /> },
+  { path: '/p/:slug/*', screen: <Portfolio /> },
+  { path: '/cv', screen: <CV /> },
+  { path: '/admin', screen: <Admin /> },
+]
+
+// The name on the browser tab. Screens that are about one thing (a lesson, a project, an opportunity, a certificate) write their own name,
+// and a public portfolio shows its owner's name.
+const titles: Record<string, string> = {
+  '/signup': 'Sign in or sign up',
+  '/terms': 'Terms of use',
+  '/privacy': 'Privacy Policy',
+  '/track': 'Choose your track',
+  '/home': 'Home',
+  '/learn': 'Learn',
+  '/learn/quiz': 'Final quiz',
+  '/build': 'Build',
+  '/opportunities': 'Opportunities',
+  '/guide': 'Ask Steppy',
+  '/profile': 'Your profile',
+  '/downloads': 'Downloads',
+  '/portfolio': 'Your portfolio',
+  '/portfolio/edit': 'Edit your portfolio',
+  '/cv': 'Your CV',
+  '/admin': 'Admin',
+}
+const FIRST_PAGE_TITLE = 'Skillstair: learn machine learning step by step'
+
+// "Page not found": for an address we do not have
+function NotFound({ loggedIn }: { loggedIn: boolean }) {
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center gap-4 p-5 text-center">
+      <Steppy mood="think" size={120} decorative />
+      <h1 className="h1">Page not found</h1>
+      <p className="text-muted">We don't have a page at this address. Check the link, or go back to Home.</p>
+      <Link to={loggedIn ? '/home' : '/'} className="btn-main sm:w-auto sm:px-10">Go to Home</Link>
+    </main>
+  )
+}
+
 // Routes, and who may see what
 export default function App() {
   const { pathname } = useLocation()
@@ -378,6 +440,11 @@ export default function App() {
   const newRelease = useUpdateAvailable()
   useKeepScroll(pathname)
   useEffect(() => screenChanged(pathname), [pathname])
+  const known = routes.some(({ path }) => matchPath(path, pathname))
+  useTitle(known ? titles[pathname] ?? '' : 'Page not found')
+  useEffect(() => {
+    if (pathname === '/') document.title = FIRST_PAGE_TITLE
+  }, [pathname])
   // The server says whether Test mode really is on (it is only ever on for an admin)
   const { data: profile } = useGet(loggedIn ? '/api/me' : null)
 
@@ -391,37 +458,16 @@ export default function App() {
   const pages = (
     <Suspense fallback={<div className="min-h-[60vh]" aria-busy="true" />}>
     <Routes>
-      <Route path="/" element={<Welcome />} />
-      <Route path="/signup" element={<SignUp />} />
-      <Route path="/terms" element={<LegalPage kind="terms" />} />
-      <Route path="/privacy" element={<LegalPage kind="privacy" />} />
-      <Route path="/track" element={<ChooseTrack />} />
-      <Route path="/home" element={<Home />} />
-      <Route path="/learn" element={<Learn />} />
-      <Route path="/learn/quiz" element={<Learn />} />
-      <Route path="/lesson/:id" element={<Lesson />} />
-      <Route path="/build" element={<Build />} />
-      <Route path="/project/:id" element={<Project />} />
-      <Route path="/opportunities" element={<Opportunities />} />
-      <Route path="/opportunities/:id" element={<OpportunityDetail />} />
-      <Route path="/guide" element={<Guide />} />
-      <Route path="/certificate" element={<Certificate />} />
-      <Route path="/verify/:id" element={<Certificate />} />
-      <Route path="/profile" element={<Profile />} />
-      <Route path="/downloads" element={<Downloads />} />
-      <Route path="/portfolio" element={<Portfolio />} />
-      <Route path="/portfolio/:id/*" element={<Portfolio />} />
-      <Route path="/portfolio/edit" element={<PortfolioForm />} />
-      <Route path="/p/:slug/*" element={<Portfolio />} />
-      <Route path="/cv" element={<CV />} />
-      <Route path="/admin" element={<Admin />} />
+      {routes.map(({ path, screen }) => <Route key={path} path={path} element={screen} />)}
     </Routes>
     </Suspense>
   )
 
   // The page tools/make_posters.py photographs: one lesson's thumbnail and nothing else (open to everyone, it only shows what the first page shows)
   if (pathname.startsWith('/poster/')) return <PosterPage code={decodeURIComponent(pathname.slice('/poster/'.length))} />
-  if (loggedIn === null) return <p className="p-5 text-muted">Getting things ready...</p>
+  // (a public portfolio does not wait for the login: anyone may see it)
+  if (loggedIn === null && !isSharedPortfolio(pathname)) return <p className="p-5 text-muted">Getting things ready...</p>
+  if (!known) return <NotFound loggedIn={Boolean(loggedIn)} />
   // Anyone not signed in who opens a private page is asked to sign in first (and is brought back to the page afterwards)
   if (!loggedIn && !isPublic(pathname)) return <Navigate to="/signup" state={{ from: pathname }} replace />
 

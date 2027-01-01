@@ -39,7 +39,7 @@ Saving works the same way in the other direction. For example, "Check my answers
 | File | What it does |
 |---|---|
 | `main.tsx` | Starts React and turns on the router. |
-| `App.tsx` | All the routes. Sends logged-out people to the sign-in page (they come back to the page they wanted afterwards). Draws the laptop sidebar and the phone tab bar. |
+| `App.tsx` | All the routes, in one list called `routes`; an address that is not in it shows "Page not found" (`NotFound`). `titles` holds the browser tab name of each page (lessons, projects and opportunities write their own with `useTitle`). Sends logged-out people to the sign-in page (they come back to the page they wanted afterwards). Draws the laptop sidebar and the phone tab bar. |
 | `index.css` | Colours, fonts, and the shared look for cards, buttons and inputs. Also the small motion helpers: `.rise` (slide up), `.pop`, `.fill` (bar grows), `.shake`, `.wobble`, `.shine`, `.lift` (hover). They only move transform and opacity, and stop when the phone has "reduce motion" on. |
 | `api.ts` | Every call to the backend, plus sign up / sign in / sign out with Supabase. |
 
@@ -273,3 +273,10 @@ A lesson can have two optional extra fields in `content.json`: `hls_url` (the `m
 - **Link names:** `portfolio_slugs` keeps every name a learner had, so old links work and nobody else can take them.
 - **Pictures:** the backend checks them, redraws them with Pillow (no location data), and stores them in the private `portfolio` bucket under the learner's id. Pages get links that last one hour. Removed or replaced pictures are deleted once neither draft nor published uses them.
 - **The tables** (`migrations/007_portfolio.sql`): you run this by hand. Row level security is on with no policy.
+
+## Progress and fast public pages (1 Jan 2027)
+
+- **Progress is always a count.** `/api/learn`, the certificate, Steppy's facts (`guide_context`) and the admin box "Where learners stop" count the finished lessons of the track. Finishing the last lesson alone is 1 lesson, not the whole track.
+- **Steppy's facts** say "Whole track finished: yes/no" and mark each track "ready to start" or "coming soon, cannot be started yet". With no lesson open, "this lesson" is the next lesson to finish (the same one as Continue on Home).
+- **Public portfolio:** `getShared` in `api.ts` asks for it as soon as the page opens, without waiting for the login or the screen's code. The backend reads the link name, owner and portfolio in one question, keeps one connection to Supabase Storage open (`storage_client`) and reuses picture links for 9 minutes (`kept_links`).
+- **CV:** the CV and the learner's Skillstair work are asked for at the same time, once each.

@@ -945,7 +945,7 @@ def test_guide_context_stays_small(monkeypatch):
         assert len(context) <= main.CONTEXT_LIMIT and len(found) >= 2
         assert "Gina" in context and "Hours per week: 6" in context and "Machine Learning" in context
         assert "What is machine learning?" in context  # the lesson that is open
-        assert "Coming soon" not in context and "(coming soon)" in context  # the tracks list says which are coming soon
+        assert "Coming soon" not in context and "(coming soon, cannot be started yet)" in context  # the tracks list says which are coming soon
         assert "<" not in context.replace("<learner>", "").replace("</learner>", "").replace("<lesson>", "").replace("</lesson>", "").replace("<tracks>", "").replace("</tracks>", "").replace("<opportunities>", "").replace("</opportunities>", "")
     seed()  # puts the real (empty) transcript back
 
@@ -2888,7 +2888,7 @@ def fake_storage(monkeypatch):
         def raise_for_status(self):
             pass
 
-    def request(method, url, headers, timeout, json=None, content=None):
+    def request(method, url, headers, timeout=None, json=None, content=None):
         assert headers["Authorization"] == "Bearer service-key"
         path = url.split("/storage/v1/")[1]
         if path == "object/sign/portfolio":
@@ -2904,7 +2904,8 @@ def fake_storage(monkeypatch):
         return Answer()
 
     monkeypatch.setattr(main.settings, "supabase_service_role_key", "service-key")
-    monkeypatch.setattr(main.httpx, "request", request)
+    monkeypatch.setattr(main.storage_client, "request", request)
+    main.kept_links.clear()
     return files
 
 
@@ -3209,3 +3210,66 @@ console.log(JSON.stringify([
     code = subprocess.run(["node", "--input-type=module", "-e", convert, str(script)], cwd=frontend, capture_output=True, text=True, check=True).stdout
     result = subprocess.run(["node", "--input-type=module", "-e", code], capture_output=True, text=True, check=True)
     assert json.loads(result.stdout) == ["q,a"] * 4
+
+
+# A learner (not an admin) who finished ONLY the last lesson: 1 of 41 everywhere, never "finished"
+def test_only_the_last_lesson_is_not_the_whole_track():
+    import main
+    seed()
+    with SessionLocal() as db:
+        db.query(ChapterProgress).delete()  # the admin box shows the top 6 lessons only, so the learners of other tests must not fill it
+        chapters = db.query(Chapter).filter_by(track_id="machine-learning").order_by(Chapter.position).all()
+        last, first, total = chapters[-1], chapters[0], len(chapters)
+        other = db.query(Chapter).filter(Chapter.track_id != "machine-learning").first()
+        db.add(Profile(id="last-only", full_name="Last Only", track_id="machine-learning"))
+        db.add(Profile(id="all-done", full_name="All Done", track_id="machine-learning"))
+        db.flush()
+        db.add(ChapterProgress(user_id="last-only", chapter_id=last.id))
+        if other:
+            db.add(ChapterProgress(user_id="last-only", chapter_id=other.id))  # a lesson of another track does not count here
+        db.add(QuizAttempt(user_id="last-only", track_id="machine-learning", chapter_id=last.id, score=100))
+        db.commit()
+        facts, _ = main.guide_context(db, db.get(Profile, "last-only"), [], None)
+        assert f"Lessons done: 1 of {total}. Whole track finished: no." in facts
+        assert f"current lesson (the next one to finish): Lesson 1, {first.title}" in facts
+        last_title = last.title
+    learner = login_as("last-only")
+    learn = learner.get("/api/learn").json()
+    assert learn["done"] == 1 and learn["percent"] == 2 and learn["next"]["position"] == 1
+    assert next(c for c in learner.get("/api/certificate").json()["checks"] if c["label"] == "Lessons finished")["value"] == 2
+
+    # The admin box: last-only is stopped part-way; somebody with every lesson is not
+    boss = login_as("boss-stop", admin=True)
+    stopped = lambda: sum(s["learners"] for s in boss.get("/api/admin/dashboard").json()["where_stop"] if s["title"] == last_title)
+    assert stopped() == 1
+    with SessionLocal() as db:
+        db.add_all([ChapterProgress(user_id="all-done", chapter_id=c.id) for c in db.query(Chapter).filter_by(track_id="machine-learning")])
+        db.commit()
+        facts, _ = main.guide_context(db, db.get(Profile, "all-done"), [], None)
+        assert f"Lessons done: {total} of {total}. Whole track finished: yes." in facts
+    assert stopped() == 1
+    logout()
+
+
+# What the first page promises: Project 1 opens after Lesson 18, then 25, and the capstone after 35. Lessons open one by one for a learner who is not an admin.
+def test_locks_match_the_first_page():
+    seed()
+    with SessionLocal() as db:
+        db.add(Profile(id="lock-check", full_name="Lock Check", track_id="machine-learning"))
+        db.flush()
+        places = {c.code: c.position for c in db.query(Chapter).filter_by(track_id="machine-learning")}
+        ids = {c.position: c.id for c in db.query(Chapter).filter_by(track_id="machine-learning")}
+        assert [places[p.unlock_after] for p in db.query(Project).filter_by(track_id="machine-learning").order_by(Project.position)] == [18, 25, 35]
+        db.add_all([ChapterProgress(user_id="lock-check", chapter_id=ids[n]) for n in range(1, 18)])
+        db.commit()
+    learner = login_as("lock-check")
+    project = learner.get("/api/projects").json()[0]
+    assert project["status"] == "locked" and "Lesson\u00a018" in project["unlock_text"]
+    assert learner.get(f"/api/chapters/{ids[18]}").status_code == 200 and learner.get(f"/api/chapters/{ids[19]}").status_code == 403
+    with SessionLocal() as db:
+        db.add(ChapterProgress(user_id="lock-check", chapter_id=ids[18]))
+        db.commit()
+    assert [p["status"] for p in learner.get("/api/projects").json()] == ["open", "locked", "locked"]
+    # Lesson 19 waits until Project 1 is sent
+    assert learner.get(f"/api/chapters/{ids[19]}").status_code == 403
+    logout()

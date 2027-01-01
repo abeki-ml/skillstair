@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowRight, Check, ChevronLeft } from 'lucide-react'
-import { askCoach, hot, send, useGet, type Row } from '../api'
+import { askCoach, hot, send, useGet, useTitle, type Row } from '../api'
 import { Steppy } from '../components/Steppy'
 import { LoadError } from './Welcome'
 
@@ -15,6 +15,7 @@ function chatToShow(saved: Row[], answered: Row[], pending: { before: Row[]; que
 export default function Project() {
   const { id } = useParams()
   const { data: project, error, reload } = useGet(`/api/projects/${id}`)
+  useTitle(project?.title ?? 'Project')
   const [chat, setChat] = useState<Row[]>([]) // the whole chat as it was after the last answer
   const [text, setText] = useState('')
   const [work, setWork] = useState('')

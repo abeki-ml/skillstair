@@ -11,8 +11,8 @@ const faqs = [
   { q: 'Is it really free?', a: 'Yes. Everything here is free right now.' },
   { q: "I've never coded before. Can I do this?", a: 'Yes. We start from the very beginning and go one small step at a time.' },
   { q: 'Can I learn on my phone?', a: 'Yes. Skillstair works on any phone, and you can download lessons to watch offline.' },
-  { q: 'What if I fail a quiz?', a: 'No stress. Retake it as many times as you like. Get 2 out of 3 right to move on.' },
-  { q: 'Do I get a certificate?', a: 'Yes, when you finish the track.' },
+  { q: 'What if I fail a quick check?', a: 'No stress. Retake it as many times as you like. Get 2 out of 3 right to move on.' },
+  { q: 'Do I get a certificate?', a: 'Yes, when you finish at least 80% of the lessons, score 60% or more in the final quiz, get all 3 projects approved and score 70% or more on the last one, the capstone.' },
 ]
 
 // "Talk to a mentor": a quiet link to WhatsApp, with the reply hours. Shows nothing until the backend says a mentor number is set.
@@ -677,7 +677,7 @@ function QuizDemo({ facts, sample }: { facts: Facts; sample: Row }) {
                 <span className={`relative flex size-9 shrink-0 items-center justify-center rounded-xl ${open ? 'bg-pale text-link' : 'bg-soft text-muted'}`}><Play size={16} fill="currentColor" strokeWidth={0} aria-hidden="true" /></span>
                 <span className="relative min-w-0 flex-1">
                   <span className="block text-base leading-snug font-semibold">{next.title}</span>
-                  <span className="block text-xs text-muted">{next.duration_min} min{next.questions.length > 0 && ' · Quiz'}</span>
+                  <span className="block text-xs text-muted">{next.duration_min} min{next.questions.length > 0 && ' · Quick check'}</span>
                 </span>
                 <span className="relative flex shrink-0 items-center">{open ? <span className="text-xs font-semibold text-link">Open</span> : <Lock size={18} className="text-muted" aria-hidden="true" />}</span>
               </div>
@@ -1162,7 +1162,7 @@ function TryQuestion() {
               </p>
               <p className="leading-relaxed text-muted">{q.explanation}</p>
               <p className="font-heading text-base font-semibold">Want more? It's free to start.</p>
-              <Link to="/signup" className="btn-main">Start learning free</Link>
+              <StartButton className="btn-main" />
               <button type="button" onClick={() => { setPicked(null); setChecked(false) }} className="link self-start">Try again</button>
             </div>
           )}
@@ -1212,7 +1212,7 @@ function TryLesson() {
         <div className="card flex flex-col gap-3 lg:p-6">
           <h3 className="h2">{ended ? 'Nice one! That was Lesson 1.' : 'Like what you see?'}</h3>
           <p className="leading-relaxed text-muted">To take the quick check, save your progress or open Lesson&nbsp;2, you'll need a free account. It only takes a minute.</p>
-          <Link to="/signup" className="btn-main">Start learning free</Link>
+          <StartButton className="btn-main" />
         </div>
       </div>
     </Section>
@@ -1247,9 +1247,16 @@ function HeroWords({ words, tail }: { words: string[]; tail: string[] }) {
   )
 }
 
+// The main button of the first page: "Start learning free", or "Go to my lessons" for somebody who is already signed in
+function StartButton({ text = 'Start learning free', className }: { text?: string; className: string }) {
+  const loggedIn = useLoggedIn()
+  return <Link to={loggedIn ? '/learn' : '/signup'} className={className}>{loggedIn ? 'Go to my lessons' : text}</Link>
+}
+
 // The phone menu of the first page (under 768px wide): a button with three lines opens a panel that slides in from the right with the page links, "Sign in" and the
 // main button. It closes with the X, by tapping outside it, or with Escape; Tab stays inside while it is open, and the focus goes back to the button when it closes.
 function PhoneMenu() {
+  const loggedIn = useLoggedIn()
   const [open, setOpen] = useState(false)
   const opener = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
@@ -1308,9 +1315,9 @@ function PhoneMenu() {
               <a href="#how" onClick={() => setOpen(false)} className={row}>How it works</a>
               <a href="#opportunities" onClick={() => setOpen(false)} className={row}>Opportunities</a>
               <a href="#faq" onClick={() => setOpen(false)} className={row}>FAQ</a>
-              <Link to="/signup?mode=in" className={row}>Sign in</Link>
+              {!loggedIn && <Link to="/signup?mode=in" className={row}>Sign in</Link>}
             </nav>
-            <Link to="/signup" className="btn-main mt-auto h-14">Start learning free</Link>
+            <StartButton className="btn-main mt-auto h-14" />
           </div>
         </div>,
         document.body,
@@ -1341,7 +1348,7 @@ const TERMS: LegalPart[] = [
     'use Steppy or the Project Coach for anything except learning and careers',
   ], 'There are limits on how often you can use the AI features. We may pause an account that breaks these Terms.'],
   ['Honest project work',
-    'Projects and quizzes must be your own work. You may ask Steppy or the Coach for help, but do not hand in work that someone else made. Do not invent experience or results on your CV or portfolio. We may reject a project that is not yours.'],
+    'Projects, quick checks and the final quiz must be your own work. You may ask Steppy or the Coach for help, but do not hand in work that someone else made. Do not invent experience or results on your CV or portfolio. We may reject a project that is not yours.'],
   ['Certificates',
     'A certificate shows that you completed the steps of a Skillstair track. It is not a school or government qualification, and it does not promise you a job or an admission.',
     'Anyone who has your certificate ID or link can check it. They see your name, track, date, skills and the titles of your approved projects. We may remove a certificate that was earned dishonestly.'],
@@ -1364,7 +1371,7 @@ const PRIVACY: LegalPart[] = [
   ['What we collect', [
     'Account: your name, email and password. The sign-in service stores the password in scrambled form. If you use Google, we get your name, email and profile photo.',
     'Your choices: track, goal, study hours, settings and profile photo.',
-    'Learning: finished lessons, quiz answers and scores, project work, certificate, saved opportunities and requests to be told about new tracks.',
+    'Learning: finished lessons, quick check and final quiz answers and scores, project work, certificate, saved opportunities and requests to be told about new tracks.',
     'Chats: your questions to Steppy and the Project Coach, and their answers.',
     'What you write and upload: your CV, portfolio details and pictures. This can include your phone, email, WhatsApp, city, education and work. Location data is removed from portfolio pictures.',
     'Technical: the services that run Skillstair keep ordinary logs, such as your IP address, the time and the page or request. We also record when you reach the AI question limit.',
@@ -1383,7 +1390,7 @@ const PRIVACY: LegalPart[] = [
   ], 'These companies may process your information outside Nigeria.',
     'The people who run Skillstair can see learner accounts, progress and project work, and can reach the database to run the service.'],
   ['AI and voice',
-    'When you ask Steppy, Groq receives your question, recent messages, your first name, goal, study hours, track, progress and quiz results, and lesson information. The Project Coach sends your recent messages about that project.',
+    'When you ask Steppy, Groq receives your question, recent messages, your first name, goal, study hours, track, progress and quick check results, and lesson information. The Project Coach sends your recent messages about that project.',
     '"Check my CV" sends your CV writing and the job advert you paste. We try to remove your name, email, phone and links first, but we cannot promise to catch everything.',
     'A voice note is sent to Groq to be turned into words. Skillstair does not save the recording. The words are saved as part of your chat.',
     'Do not type passwords or private details into the chat.'],
@@ -1433,6 +1440,7 @@ export function LegalPage({ kind }: { kind: 'terms' | 'privacy' }) {
 
 // The first page: what Skillstair is, how it works, and where to start
 export default function Welcome() {
+  const loggedIn = useLoggedIn()
   // The top bar is a little see-through with a soft blur; after a small scroll it gets slimmer and gains a thin line
   const [small, setSmall] = useState(false)
   useEffect(() => {
@@ -1454,8 +1462,8 @@ export default function Welcome() {
             <a href="#faq" className="flex min-h-11 items-center hover:text-link">Questions</a>
           </nav>
           <div className="hidden items-center gap-2 md:flex">
-            <Link to="/signup?mode=in" className="link px-3 text-base whitespace-nowrap">Sign in</Link>
-            <Link to="/signup" className="btn-main h-11 min-h-11 w-auto px-5 text-base whitespace-nowrap">Start free</Link>
+            {!loggedIn && <Link to="/signup?mode=in" className="link px-3 text-base whitespace-nowrap">Sign in</Link>}
+            <StartButton text="Start free" className="btn-main h-11 min-h-11 w-auto px-5 text-base whitespace-nowrap" />
           </div>
           <PhoneMenu />
         </div>
@@ -1466,8 +1474,8 @@ export default function Welcome() {
           <h1 className="display max-w-3xl"><HeroWords words={['Learn', 'machine', 'learning,', 'one', 'small', 'step']} tail={['at', 'a', 'time.']} /></h1>
           <p className="lead hero-fade mt-3 text-balance" style={{ '--d': '0.5s' } as React.CSSProperties}>Short video lessons, a friendly helper called Steppy and three real projects for your portfolio. Free to start, and it works on your phone.</p>
           <div className="hero-fade mt-6 flex w-full flex-col gap-3 sm:w-auto sm:flex-row" style={{ '--d': '0.62s' } as React.CSSProperties}>
-            <Link to="/signup" className="btn-main sm:w-auto sm:px-8">Start learning free</Link>
-            <Link to="/signup?mode=in" className="btn-outline sm:w-auto sm:px-6">I have an account</Link>
+            <StartButton className="btn-main sm:w-auto sm:px-8" />
+            {!loggedIn && <Link to="/signup?mode=in" className="btn-outline sm:w-auto sm:px-6">I have an account</Link>}
           </div>
         </div>
         <div className="wrap mt-10 lg:mt-12">
@@ -1506,7 +1514,7 @@ export default function Welcome() {
           <m.div {...reveal()}>
             <Fluid className="flex flex-col items-start gap-6 rounded-3xl p-8 text-white shadow-lift lg:flex-row lg:items-center lg:justify-between lg:p-14">
               <h2 className="max-w-xl font-heading text-title font-semibold tracking-tight"><ScrollWords text="Ready for your first step? It's free to start." /></h2>
-              <Link to="/signup" className="btn-light lg:w-auto lg:px-8">Start learning free</Link>
+              <StartButton className="btn-light lg:w-auto lg:px-8" />
             </Fluid>
           </m.div>
         </div>
@@ -1519,7 +1527,7 @@ export default function Welcome() {
             <a href="#how" className="flex min-h-11 items-center hover:text-white">How it works</a>
             <a href="#opportunities" className="flex min-h-11 items-center hover:text-white">Opportunities</a>
             <a href="#faq" className="flex min-h-11 items-center hover:text-white">Questions</a>
-            <Link to="/signup?mode=in" className="flex min-h-11 items-center hover:text-white">Sign in</Link>
+            {!loggedIn && <Link to="/signup?mode=in" className="flex min-h-11 items-center hover:text-white">Sign in</Link>}
             <Link to={LEGAL_LINKS.terms} className="flex min-h-11 items-center hover:text-white">Terms</Link>
             <Link to={LEGAL_LINKS.privacy} className="flex min-h-11 items-center hover:text-white">Privacy</Link>
           </nav>

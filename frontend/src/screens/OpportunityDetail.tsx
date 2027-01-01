@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Award, Bookmark, Briefcase, CalendarDays, ChevronLeft, ExternalLink, GraduationCap, Share2 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { send, useGet } from '../api'
+import { send, useGet, useTitle } from '../api'
 import { LoadError } from './Welcome'
 
 // A picture for each kind of opportunity, used when there is no flyer
@@ -12,6 +12,7 @@ const typeIcons: Record<string, LucideIcon> = { Job: Briefcase, Internship: Grad
 export default function OpportunityDetail() {
   const { id } = useParams()
   const { data: o, error, reload } = useGet(`/api/opportunities/${id}`)
+  useTitle(o?.title ?? 'Opportunity')
   const { data: tracks } = useGet('/api/tracks')
   const [saved, setSaved] = useState<boolean | null>(null)
   const [problem, setProblem] = useState('')

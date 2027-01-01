@@ -3,7 +3,7 @@ import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { Captions, Check, ChevronLeft, ClipboardCheck, Clock, Download, ListVideo, Lock, MessageCircle, RotateCcw, RotateCw, Share2, SlidersHorizontal, SquareCheckBig, X, type LucideIcon } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import type Hls from 'hls.js'
-import { XP_PER_LESSON, XP_PER_MODULE, askAboutMoment, cancelDownload, changeAll, clockOf, downloadLesson, hot, markWatched, onJumpVideo, playChime, prefetch, restore, send, sizeInWords, snapshot, useDownloads, useGet, useOnline, wasWatched, type Row } from '../api'
+import { XP_PER_LESSON, XP_PER_MODULE, askAboutMoment, cancelDownload, changeAll, clockOf, downloadLesson, hot, markWatched, onJumpVideo, playChime, prefetch, restore, send, sizeInWords, snapshot, useDownloads, useGet, useTitle, useOnline, wasWatched, type Row } from '../api'
 import { CountUp, ModuleStairs } from './Learn'
 import { Steppy } from '../components/Steppy'
 import { LessonThumb, LoadError, MentorLink } from './Welcome'
@@ -191,7 +191,7 @@ function LessonRow({ lesson, previousTitle, current, fresh, justDone, saved, onP
       </span>
       <span className="relative min-w-0 flex-1">
         <span className={`block text-base leading-snug lg:text-sm ${current ? 'font-bold' : 'font-semibold'}`}>{lesson.title}</span>
-        <span className="block text-xs text-muted">{lesson.minutes ? `${lesson.minutes} min` : 'Coming soon'}{lesson.has_quiz && ' · Quiz'}</span>
+        <span className="block text-xs text-muted">{lesson.minutes ? `${lesson.minutes} min` : 'Coming soon'}{lesson.has_quiz && ' · Quick check'}</span>
         {locked && <span className="block text-xs text-muted">Finish the lesson above first</span>}
       </span>
       <span className="relative flex shrink-0 items-center">
@@ -1119,6 +1119,7 @@ function LessonPage({ id }: { id: number }) {
   const navigate = useNavigate()
   // keepPrevious: while the next lesson loads, the current one stays on screen
   const { data, error, switching, reload } = useGet(`/api/chapters/${id}`, true)
+  useTitle(data?.title ?? 'Lesson')
   const [sheet, setSheet] = useState(false)
   const [justDoneId, setJustDoneId] = useState<number | null>(null)
   const [freshId, setFreshId] = useState<number | null>(null)
