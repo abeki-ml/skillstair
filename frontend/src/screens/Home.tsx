@@ -80,8 +80,7 @@ export default function Home() {
   const chapters: Row[] = stairs.flatMap((mod: Row) => mod.chapters)
   const nextMinutes: number | null = learn.next ? chapters.find((c) => c.id === learn.next.id)?.duration_min ?? null : null
   const blocker: Row | null = learn.next?.project ?? null // the next lesson waits for this project to be sent
-  const waiting = Boolean(learn.next) && !blocker && learn.next.ready === false // the next lesson has no video yet
-  const nextTo = waiting ? '/learn' : blocker ? `/project/${blocker.id}` : learn.next ? `/lesson/${learn.next.id}` : '/certificate'
+  const nextTo = blocker ? `/project/${blocker.id}` : learn.next ? `/lesson/${learn.next.id}` : '/certificate'
   const minutesLeft: number = chapters.filter((c) => !c.done).reduce((sum, c) => sum + (c.duration_min ?? 0), 0)
   const days_done = learn.week.filter(Boolean).length
   const row = 'flex min-h-16 items-center justify-between gap-4 px-4 py-3 hover:bg-pale lg:px-6'
@@ -101,7 +100,7 @@ export default function Home() {
       <section className={`card grid gap-6 ${learn.next ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-center lg:gap-10 lg:p-8' : ''}`} aria-label="Continue where you left off">
         {learn.next && (
           <Link to={nextTo} state={{ play: true }} {...hot(nextTo)} tabIndex={-1} aria-hidden="true" className="block lg:order-last">
-            <LessonThumb title={learn.next.title} moduleNumber={learn.next.module_number} lessonNumber={learn.next.lesson_number} minutes={learn.next.duration_min ?? nextMinutes} soon={waiting} />
+            <LessonThumb title={learn.next.title} moduleNumber={learn.next.module_number} lessonNumber={learn.next.lesson_number} minutes={learn.next.duration_min ?? nextMinutes} />
           </Link>
         )}
         <div className="flex flex-col gap-4">
@@ -109,7 +108,6 @@ export default function Home() {
             <p className="eyebrow">{learn.next ? `${learn.track.title} · ${learn.next.module}` : learn.track.title}</p>
             <h2 className="h2 mt-1">{learn.next ? learn.next.title : 'You finished every lesson'}</h2>
             {blocker && <p className="mt-1 text-muted">Send your project "{blocker.title}" to open this lesson.</p>}
-            {waiting && <p className="mt-1 text-muted">You're up to date. This lesson is releasing soon.</p>}
           </div>
           <div>
             <div className="h-2 overflow-hidden rounded-full bg-soft">
@@ -118,7 +116,7 @@ export default function Home() {
             <p className="mt-2 text-sm text-muted">{glue(`${learn.done} of ${learn.total} lessons`)}{learn.next && minutesLeft > 0 && ` · ${videoTime(minutesLeft)} of video left`}</p>
           </div>
           <Link to={nextTo} {...hot(nextTo)} className="btn-main h-13 lg:w-auto lg:self-start lg:px-10">
-            {blocker ? 'Start your project' : waiting ? 'See your path' : learn.next ? (learn.done === 0 ? 'Start lesson 1' : 'Continue') : 'See your certificate'}
+            {blocker ? 'Start your project' : learn.next ? (learn.done === 0 ? 'Start lesson 1' : 'Continue') : 'See your certificate'}
           </Link>
         </div>
       </section>

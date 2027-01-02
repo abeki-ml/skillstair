@@ -206,13 +206,15 @@ def list_tracks(db: Session = Depends(get_db)):
     def load():
         # The total time is only given when EVERY lesson of the track has a length (otherwise the sum would be too small and untrue)
         lessons = {track_id: (count, int(minutes or 0) if timed == count else 0) for track_id, count, timed, minutes in db.query(Chapter.track_id, func.count(Chapter.id), func.count(Chapter.duration_min), func.sum(Chapter.duration_min)).group_by(Chapter.track_id)}
+        modules = dict(db.query(Chapter.track_id, func.count(func.distinct(Chapter.module))).group_by(Chapter.track_id).all())
+        videos = dict(db.query(Chapter.track_id, func.count(Chapter.id)).filter(or_(Chapter.video_url != "", Chapter.hls_url != "")).group_by(Chapter.track_id).all())
         projects: dict[str, list[str]] = {}
         for project in db.query(Project).order_by(Project.track_id, Project.position):
             projects.setdefault(project.track_id, []).append(project.title)
         rows = []
         for t in db.query(Track).order_by(Track.status, Track.title):
             row = {c: getattr(t, c) for c in ("id", "title", "status", "level", "device", "summary")}
-            row.update({"lessons": lessons.get(t.id, (0, 0))[0], "minutes": lessons.get(t.id, (0, 0))[1], "projects": projects.get(t.id, [])})
+            row.update({"modules": modules.get(t.id, 0), "videos": videos.get(t.id, 0), "lessons": lessons.get(t.id, (0, 0))[0], "minutes": lessons.get(t.id, (0, 0))[1], "projects": projects.get(t.id, [])})
             rows.append(row)
         return rows
     return static("tracks", load)
@@ -403,12 +405,25 @@ def chapter_state(db: Session, user: Profile):
 
 
 # Learners go in order: a chapter opens when the one before it is done, and after a project lesson the project must be sent too (approval is not needed).
+# A chapter with no video and no quick check yet has nothing to finish, so it does not hold the next one back.
 # A finished chapter always stays open. Admins may open every chapter (unless they chose "View as learner").
 def open_ids_of(db: Session, user: Profile, chapters: list, done: set):
     if is_admin_now(user):
         return {c.id for c in chapters}
     waiting = waiting_on_project(db, user, chapters, done)
-    return {c.id for i, c in enumerate(chapters) if c.id in done or i == 0 or (chapters[i - 1].id in done and c.id not in waiting)}
+    open_ids: set = set()
+    before = None  # the chapter before this one
+    for c in chapters:
+        passed = before is None or before.id in done or (before.id in open_ids and nothing_to_finish(db, before))
+        if c.id in done or (passed and c.id not in waiting):
+            open_ids.add(c.id)
+        before = c
+    return open_ids
+
+
+# True when a chapter has no video and no quick check yet
+def nothing_to_finish(db: Session, chapter: Chapter):
+    return not has_video(chapter) and chapter.id not in quiz_chapter_ids(db)
 
 
 # The lessons that wait for a project to be sent: {chapter id: the project}. It is the lesson right after the project's lesson.
@@ -421,6 +436,8 @@ def waiting_on_project(db: Session, user: Profile, chapters: list, done: set):
         if project.marking is not None or was_sent(final_row(db, user, project)):
             continue
         at = next((i for i, c in enumerate(chapters) if c.code == project.unlock_after), None)
+        if at is not None and chapters[at].id not in done and nothing_to_finish(db, chapters[at]):
+            continue  # the project lesson cannot be finished yet, so its project cannot be sent yet either
         if at is not None and at + 1 < len(chapters) and chapters[at + 1].id not in done:
             waiting[chapters[at + 1].id] = project
     return waiting
@@ -451,7 +468,7 @@ def percent_of(done: int, total: int):
     return (done * 200 + total) // (total * 2) if total else 0
 
 
-# True when the lesson has a video to watch (without one the website says "Releasing soon")
+# True when the lesson has a video to watch (without one the website shows the Skillstair poster in its place)
 def has_video(chapter: Chapter):
     return bool(chapter.video_url or chapter.hls_url)
 
@@ -692,7 +709,7 @@ def mark_done(chapter_id: int, user: Profile = Depends(current_user), db: Sessio
         if chapter_questions(db, chapter.id):
             raise HTTPException(400, "Pass the quick check first. Then you can finish this lesson.")
         if not chapter.video_url:
-            raise HTTPException(400, "This lesson is releasing soon. You can finish it when its video is here.")
+            raise HTTPException(400, "This lesson has no video to finish yet.")
         if not test_mode_of(user):
             db.add(ChapterProgress(user_id=user.id, chapter_id=chapter.id))
             db.commit()
@@ -1459,10 +1476,18 @@ def verify_certificate(certificate_id: str, db: Session = Depends(get_db)):
 # ---------- Public (no login): used by the first page ----------
 
 
+LANDING_TRACK = "machine-learning"  # the first page is about this track (Welcome.tsx uses the same one)
+
+
+# The lesson the first page shows: lesson 1 of the landing track (or of the first open track, if that one is not open)
+def landing_lesson(db: Session):
+    return db.query(Chapter).join(Track, Track.id == Chapter.track_id).filter(Track.status == "active").order_by(Track.id != LANDING_TRACK, Track.id, Chapter.position).first()
+
+
 # One real quick-check question (the first question of lesson 1 of the first open track), so a visitor can try it before signing up. Nothing is saved.
 @app.get("/api/public/sample-question")
 def sample_question(db: Session = Depends(get_db)):
-    chapter = db.query(Chapter).join(Track, Track.id == Chapter.track_id).filter(Track.status == "active").order_by(Track.id, Chapter.position).first()
+    chapter = landing_lesson(db)
     question = chapter and db.query(QuizQuestion).filter_by(chapter_id=chapter.id).order_by(QuizQuestion.position).first()
     if not question:
         raise HTTPException(404, "There's no sample question yet.")
@@ -1477,7 +1502,7 @@ def sample_question(db: Session = Depends(get_db)):
 # Only the title, the video and the captions are given. Never a quick check or its answers, never another lesson (there is no way to ask for one).
 @app.get("/api/public/first-lesson")
 def first_lesson(db: Session = Depends(get_db)):
-    chapter = db.query(Chapter).join(Track, Track.id == Chapter.track_id).filter(Track.status == "active").order_by(Track.id, Chapter.position).first()
+    chapter = landing_lesson(db)
     if not chapter:
         raise HTTPException(404, "Lesson 1 isn't ready yet.")
     module_number, lesson_number = numbers_of(track_chapters(db, chapter.track_id))[chapter.id]

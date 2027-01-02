@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Check, ChevronLeft } from 'lucide-react'
 import { changeAll, glue, goalChoices, hot, hoursButton, hourChoices, send, useCourse, useGet, type Row } from '../api'
 import { LoadError, Logo } from './Welcome'
 
@@ -62,54 +62,79 @@ function TrackProgress({ done, total }: { done: number; total: number }) {
   )
 }
 
-// One track in the list: level, title, one line about it, and progress. The whole card is a link to the track's curriculum.
-// wide = the card fills both columns on a laptop (so the grid never ends with a gap).
-function TrackCard({ track, done, mine, told, wide }: { track: Row; done: number; mine: boolean; told: boolean; wide: boolean }) {
-  const open = track.status === 'active'
+// The track drawn as a staircase, like the Skillstair logo: one step for each module, filled as far as the learner has climbed.
+// full = how full each step is, from 0 to 1.
+function TrackSteps({ full }: { full: number[] }) {
   return (
-    <Link to={`/track?open=${track.id}`} className={`lift-card group flex flex-col gap-5 rounded-3xl border border-line bg-card p-5 lg:p-6 ${wide ? 'lg:col-span-2' : ''}`}>
-      <span className="flex flex-1 items-start justify-between gap-4">
-        <span className="flex min-w-0 flex-col gap-1.5">
-          {(mine || track.level) && <span className="text-sm text-muted">{mine && <span className="font-semibold text-link">Your track</span>}{mine && track.level && ' · '}{track.level}</span>}
-          <span className="h2">{track.title}</span>
-          <span className="lead">{track.summary || "We're still planning what this track covers."}</span>
+    <span aria-hidden="true" className="flex h-14 w-32 shrink-0 items-end gap-1 lg:h-16 lg:w-full">
+      {full.map((part, i) => (
+        <span key={i} className="relative min-w-0 flex-1 overflow-hidden rounded-sm bg-line" style={{ height: `${25 + (75 * i) / Math.max(full.length - 1, 1)}%` }}>
+          <span className="absolute inset-0 origin-bottom bg-accent" style={{ transform: `scaleY(${part})` }} />
         </span>
-        <ChevronRight size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-muted group-hover:text-link" />
+      ))}
+    </span>
+  )
+}
+
+// The first sentence of a track's summary: one line for the list (the track's own page shows all of it)
+const firstSentence = (text: string) => /^.*?[.!?](?=\s|$)/.exec(text)?.[0] ?? text
+
+// One track in the catalogue: title and one line, then level and size, then the staircase with the learner's progress.
+// The whole card is a link. On a laptop the three parts stand in columns, so the tracks are easy to compare.
+// path = the learner's own progress (only for the track they are studying).
+function TrackCard({ track, done, path, mine, told }: { track: Row; done: number; path: Row | null; mine: boolean; told: boolean }) {
+  const open = track.status === 'active'
+  // Their own track: the real steps. Another track: its lessons are finished in order, so the steps fill from the left.
+  const full: number[] = path
+    ? path.steps.filter((step: Row) => step.kind === 'module').map((step: Row) => step.done / step.total)
+    : Array.from({ length: track.modules ?? 0 }, (_, i) => Math.min(Math.max((done / track.lessons) * track.modules - i, 0), 1))
+  const words = !open ? (told ? "We'll let you know" : 'Not open yet') : done === 0 ? 'Not started' : done >= track.lessons ? 'All lessons done' : `${done} of ${count(track.lessons, 'lesson')}`
+  return (
+    <Link to={`/track?open=${track.id}`} className="lift-card group grid gap-4 rounded-3xl border border-line bg-card p-5 lg:grid-cols-[minmax(0,1fr)_13rem_10rem] lg:items-center lg:gap-10 lg:px-7 lg:py-6">
+      <span className="flex min-w-0 flex-col gap-1.5">
+        {mine && <span className="text-sm font-semibold text-link">Your track</span>}
+        <span className="h2 group-hover:text-link">{track.title}</span>
+        {track.summary && <span className="lead">{firstSentence(track.summary)}</span>}
       </span>
-      {open && track.lessons > 0 ? <TrackProgress done={done} total={track.lessons} /> : (
-        <span className="border-t border-line pt-3.5 text-sm text-muted">Releasing soon{track.lessons > 0 && ` · ${count(track.lessons, 'lesson')}`}{told && " · We'll let you know"}</span>
-      )}
+      <span className="flex flex-col gap-0.5 text-sm text-muted">
+        {track.lessons > 0 && <span className="font-semibold text-ink">{track.modules > 0 && `${count(track.modules, 'module')}, `}{count(track.lessons, 'lesson')}</span>}
+        {track.level && <span>{track.level}</span>}
+      </span>
+      <span className="flex items-end justify-between gap-4 border-t border-line pt-4 lg:flex-col lg:items-stretch lg:gap-2 lg:border-0 lg:pt-0">
+        <span className="text-sm text-muted lg:order-last">{words}</span>
+        {full.length > 0 && <TrackSteps full={full} />}
+      </span>
     </Link>
   )
 }
 
-// Grey boxes in the shape of the track list while it loads
+// Grey boxes in the shape of the catalogue while it loads
 function TracksSkeleton() {
   return (
     <div role="status" aria-label="Getting the tracks ready..." className="mx-auto flex max-w-5xl flex-col gap-4 px-5 pt-20 lg:pt-24">
       <div className="h-8 w-2/3 max-w-sm rounded-xl skeleton" />
-      <div className="mt-2 grid gap-4 lg:grid-cols-2"><div className="h-44 rounded-3xl skeleton lg:col-span-2" />{[1, 2, 3, 4].map((n) => <div key={n} className="h-40 rounded-3xl skeleton" />)}</div>
+      <div className="h-5 w-full max-w-md rounded-xl skeleton" />
+      {[1, 2, 3, 4, 5].map((n) => <div key={n} className="h-64 rounded-3xl skeleton lg:h-34" />)}
     </div>
   )
 }
 
-// One lesson of the curriculum: number, title, and its length or "Releasing soon".
+// One lesson of the curriculum: number, title, and its length when it is known.
 // It is a link only when the learner can really open it (`state` comes from their own path); every other lesson is a line to read.
 function CurriculumRow({ lesson, state }: { lesson: Row; state?: Row }) {
-  const ready = Boolean(lesson.video_url || lesson.hls_url)
   const body = (
     <>
       <span className="w-6 shrink-0 text-sm text-muted tabular-nums">{state?.done ? <Check size={18} role="img" aria-label="Done" className="text-link" /> : lesson.position}</span>
-      <span className={`min-w-0 flex-1 text-base ${ready ? 'text-ink group-hover:text-link' : 'text-muted'}`}>{lesson.title}</span>
-      <span className="shrink-0 text-sm text-muted">{!ready ? 'Releasing soon' : lesson.duration_min ? `${lesson.duration_min} min` : ''}</span>
+      <span className="min-w-0 flex-1 text-base group-hover:text-link">{lesson.title}</span>
+      {lesson.duration_min > 0 && <span className="shrink-0 text-sm text-muted">{lesson.duration_min} min</span>}
     </>
   )
   const look = 'flex min-h-12 items-center gap-3 py-2.5'
-  if (state?.done || (ready && state?.open)) return <Link to={`/lesson/${lesson.id}`} {...hot(`/lesson/${lesson.id}`)} className={`group ${look}`}>{body}</Link>
+  if (state?.open) return <Link to={`/lesson/${lesson.id}`} {...hot(`/lesson/${lesson.id}`)} className={`group ${look}`}>{body}</Link>
   return <div className={look}>{body}</div>
 }
 
-// The whole curriculum: every module with all its lessons, also the ones without a video yet
+// The whole curriculum: every module with all its lessons
 function Curriculum({ track, path, course }: { track: Row; path: Row | null; course: ReturnType<typeof useCourse> }) {
   const { file, failed, retry } = course
   if (track.lessons === 0) {
@@ -132,12 +157,11 @@ function Curriculum({ track, path, course }: { track: Row; path: Row | null; cou
   }
   // What this learner may open (only known for the track they are studying)
   const states = new Map<number, Row>((path?.steps ?? []).filter((step: Row) => step.kind === 'module').flatMap((step: Row) => step.chapters).map((c: Row) => [c.id, c]))
-  const ready = lessons.filter((l) => l.video_url || l.hls_url).length
   return (
     <section aria-labelledby="curriculum-heading" className="flex flex-col gap-8">
       <div>
         <h2 id="curriculum-heading" className="h2">Curriculum</h2>
-        <p className="mt-1 text-base text-muted">{count(modules.length, 'module')}, {count(lessons.length, 'lesson')}{ready < lessons.length && `. ${ready} ${ready === 1 ? 'is' : 'are'} ready, and the rest are releasing soon`}.</p>
+        <p className="mt-1 text-base text-muted">{count(modules.length, 'module')}, {count(lessons.length, 'lesson')}</p>
       </div>
       {modules.map((module, i) => (
         <section key={module.title} aria-labelledby={`module-${i}`}>
@@ -191,7 +215,7 @@ function TrackPage({ track, path, mine, studying, told, busy, error, onStart }: 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start lg:gap-x-14">
       <header className="lg:col-span-2">
-        {(mine || !open) && <p className={`mb-1 text-sm font-semibold ${mine ? 'text-link' : 'text-muted'}`}>{mine ? 'Your track' : 'Releasing soon'}</p>}
+        {(mine || !open) && <p className={`mb-1 text-sm font-semibold ${mine ? 'text-link' : 'text-muted'}`}>{mine ? 'Your track' : 'Not open yet'}</p>}
         <h1 className="h1">{track.title}</h1>
         {track.summary && <p className="lead mt-1.5">{track.summary}</p>}
       </header>
@@ -250,9 +274,9 @@ export default function ChooseTrack() {
   if (!tracks || !me || (!learn && !learnError)) return <TracksSkeleton />
   const told: string[] = me.notify_tracks ?? []
   const mine: string = me.track_id ?? learn?.track?.id ?? ''
-  // The learner's own track first, then the open ones, then those with a curriculum, then the rest
+  // The learner's own track first, then the open ones, then those with a curriculum, then the rest. In each group, the track with the most videos comes first.
   const rank = (t: Row) => (t.id === mine ? 0 : t.status === 'active' ? 1 : t.lessons > 0 ? 2 : 3)
-  const list: Row[] = [...(tracks as Row[])].sort((a, b) => rank(a) - rank(b))
+  const list: Row[] = [...(tracks as Row[])].sort((a, b) => rank(a) - rank(b) || (b.videos ?? 0) - (a.videos ?? 0))
   const chosen: Row | undefined = list.find((t) => t.id === openId)
 
   const unanswered = { goal: !me.goal, hours: !me.hours_per_week }
@@ -331,8 +355,8 @@ export default function ChooseTrack() {
 
       {step === 'track' && !chosen && (
         list.length > 0 ? (
-          <div className="mt-3 grid gap-4 lg:grid-cols-2">
-            {list.map((t, i) => <TrackCard key={t.id} track={t} mine={t.id === mine} done={t.id === mine ? learn?.done ?? 0 : learn?.done_by_track?.[t.id] ?? 0} told={told.includes(t.id)} wide={i === 0 && list.length % 2 === 1} />)}
+          <div className="mt-3 flex flex-col gap-3 lg:gap-4">
+            {list.map((t) => <TrackCard key={t.id} track={t} mine={t.id === mine} done={t.id === mine ? learn?.done ?? 0 : learn?.done_by_track?.[t.id] ?? 0} path={t.id === mine && learn?.steps ? learn : null} told={told.includes(t.id)} />)}
           </div>
         ) : <p className="lead mt-3">There are no tracks to show right now. Please come back later.</p>
       )}

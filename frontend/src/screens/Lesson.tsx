@@ -137,17 +137,16 @@ function Celebration({ kind, module, level, onClose, onPath }: { kind: 'module' 
 function LessonRow({ lesson, previousTitle, current, fresh, justDone, saved, onPick }: { lesson: Row; previousTitle: string; current: boolean; fresh: boolean; justDone: boolean; saved: boolean; onPick: () => void }) {
   const [why, setWhy] = useState(false)
   const done = lesson.state === 'done'
-  const unreleased = lesson.ready === false && !done // no video yet
-  const locked = lesson.state === 'locked' && !unreleased
+  const locked = lesson.state === 'locked'
   const body = (
     <>
       {fresh && <m.span aria-hidden="true" className="absolute inset-0 rounded-xl bg-sky" initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ duration: 1.8, delay: 0.5 }} />}
-      <span className={`relative w-[72px] shrink-0 rounded-lg ${current ? 'ring-2 ring-brand' : ''} ${locked || unreleased ? 'opacity-45 grayscale' : ''}`}>
+      <span className={`relative w-[72px] shrink-0 rounded-lg ${current ? 'ring-2 ring-brand' : ''} ${locked ? 'opacity-45 grayscale' : ''}`}>
         <LessonThumb size="small" title={lesson.title} moduleNumber={lesson.module_number} lessonNumber={lesson.lesson_number} minutes={lesson.minutes} />
       </span>
       <span className="relative min-w-0 flex-1">
         <span className={`block text-base leading-snug lg:text-sm ${current ? 'font-bold' : 'font-semibold'}`}>{lesson.title}</span>
-        <span className="block text-xs text-muted">{unreleased ? 'Releasing soon' : lesson.minutes ? `${lesson.minutes} min` : 'Video lesson'}{lesson.has_quiz && ' · Quick check'}</span>
+        <span className="block text-xs text-muted">{lesson.minutes ? `${lesson.minutes} min` : `Lesson ${lesson.position}`}{lesson.has_quiz && ' · Quick check'}</span>
         {locked && <span className="block text-xs text-muted">Finish the lesson above first</span>}
       </span>
       <span className="relative flex shrink-0 items-center">
@@ -155,14 +154,12 @@ function LessonRow({ lesson, previousTitle, current, fresh, justDone, saved, onP
         {done && <span className="flex size-6 items-center justify-center rounded-full bg-brand text-white"><span className="sr-only">Done</span><Tick draw={justDone} size={13} /></span>}
         {!done && current && <span className="rounded-full bg-brand px-2.5 py-0.5 text-xs font-bold text-white">Now</span>}
         {!done && !current && locked && !fresh && <span className="text-muted"><span className="sr-only">Locked</span><Lock size={18} aria-hidden="true" /></span>}
-        {!done && !current && fresh && !unreleased && <span className="text-accent-text"><span className="sr-only">Just opened</span><Padlock size={20} /></span>}
-        {!done && !current && !locked && !fresh && !unreleased && <span className="text-xs font-semibold text-link">Open</span>}
+        {!done && !current && fresh && <span className="text-accent-text"><span className="sr-only">Just opened</span><Padlock size={20} /></span>}
+        {!done && !current && !locked && !fresh && <span className="text-xs font-semibold text-link">Open</span>}
       </span>
     </>
   )
   const style = `relative flex min-h-14 w-full items-center gap-3 rounded-2xl px-2.5 py-2 text-left ${current ? 'bg-pale ring-2 ring-brand' : ''}`
-  // A lesson with no video yet is only a line to read: there is nothing to open
-  if (unreleased) return <div aria-current={current ? 'page' : undefined} className={style}>{body}</div>
   // A locked lesson never opens. Pressing it explains why.
   if (locked) {
     return (
@@ -321,7 +318,7 @@ function Tool({ label, onClick, disabled, icon: Glyph, sub, expanded, pressed }:
 
 // The download button. Three looks: "Download for offline"; a progress circle with a Cancel button while it downloads;
 // and "Downloaded" (it opens the Downloads page). percent is null while the file size is not known.
-function DownloadTool({ downloading, percent, saved, size, disabled, onStart, onCancel, onOpen }: { downloading: boolean; percent: number | null; saved: string | null; size: number | null; disabled: boolean; onStart: () => void; onCancel: () => void; onOpen: () => void }) {
+function DownloadTool({ downloading, percent, saved, size, onStart, onCancel, onOpen }: { downloading: boolean; percent: number | null; saved: string | null; size: number | null; onStart: () => void; onCancel: () => void; onOpen: () => void }) {
   if (downloading) {
     return (
       <button type="button" onClick={onCancel} aria-label={`Downloading${percent === null ? '' : `, ${percent} percent`}. Cancel the download`} className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-pale px-3 text-sm font-semibold text-link">
@@ -337,7 +334,7 @@ function DownloadTool({ downloading, percent, saved, size, disabled, onStart, on
     )
   }
   if (saved) return <Tool label="Downloaded" sub={saved} onClick={onOpen} pressed icon={Download} />
-  return <Tool label="Download" sub={size ? sizeInWords(size) : undefined} onClick={onStart} disabled={disabled} icon={Download} />
+  return <Tool label="Download" sub={size ? sizeInWords(size) : undefined} onClick={onStart} icon={Download} />
 }
 
 // A short phone buzz when the quick check is passed (only on phones that can, and never with "reduce motion")
@@ -741,7 +738,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
   // The CC button: turns captions on or off and remembers it. With no caption file (or one that did not load) it says why instead.
   function toggleCaptions() {
     if (!hasCaptions || captionsBroken) {
-      setCaptionHint(hasCaptions ? "We couldn't load the captions. Try again later." : 'Captions for this lesson are coming soon.')
+      setCaptionHint(hasCaptions ? "We couldn't load the captions. Try again later." : 'This lesson has no captions.')
       window.setTimeout(() => setCaptionHint(''), 4000)
       return
     }
@@ -899,7 +896,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
       <header className="flex flex-col gap-2">
         <p className="eyebrow land-hide">{lesson.module} · Lesson {lesson.position} of {lesson.total}</p>
         <h1 className="h1 land-sr">{lesson.title}</h1>
-        <p className="land-hide flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
+        <p className="land-hide flex flex-wrap items-center gap-x-3 gap-y-1 text-muted empty:hidden">
           {hasVideo && Boolean(lesson.duration_min) && <span className="flex items-center gap-1.5"><Clock size={16} aria-hidden="true" />{lesson.duration_min} min</span>}
           {hasQuiz && <span className="flex items-center gap-1.5"><SquareCheckBig size={16} aria-hidden="true" />Quick check</span>}
           {lesson.done && <span className="flex items-center gap-1.5 font-semibold text-accent-text"><Tick draw={justDoneId === lessonId} size={16} />Done</span>}
@@ -926,37 +923,31 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
           </div>
           {started && !covered && (
             <button type="button" onClick={toggleCaptions} aria-pressed={captionsOn && hasCaptions && !captionsBroken}
-              aria-label={!hasCaptions ? 'Captions are coming soon for this lesson' : captionsBroken ? 'Captions are not available' : captionsOn ? 'Captions are on. Turn them off' : 'Captions are off. Turn them on'}
+              aria-label={!hasCaptions ? 'This lesson has no captions' : captionsBroken ? 'Captions are not available' : captionsOn ? 'Captions are on. Turn them off' : 'Captions are off. Turn them on'}
               className={`absolute top-3 right-3 z-1 flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3.5 text-sm font-semibold shadow-lg ${captionsOn && hasCaptions && !captionsBroken ? 'bg-brand text-white' : 'border-2 border-white bg-black/75 text-white hover:bg-black'} ${!hasCaptions || captionsBroken ? 'opacity-70' : ''}`}>
               <Captions size={20} aria-hidden="true" />
               CC
-              <span className="sr-only">{!hasCaptions ? 'coming soon' : captionsBroken ? 'not available' : captionsOn ? 'on' : 'off'}</span>
+              <span className="sr-only">{!hasCaptions ? 'not available' : captionsBroken ? 'not available' : captionsOn ? 'on' : 'off'}</span>
             </button>
           )}
           {captionHint && <p role="status" className="absolute top-16 right-3 left-3 z-1 ml-auto max-w-xs rounded-xl bg-black/85 px-3 py-2 text-sm font-semibold text-white">{captionHint}</p>}
         </div>
       ) : (
         <div className="player-box relative">
-          <LessonThumb title={lesson.title} moduleNumber={lesson.module_number} lessonNumber={lesson.lesson_number} minutes={lesson.duration_min} soon />
+          <LessonThumb title={lesson.title} moduleNumber={lesson.module_number} lessonNumber={lesson.lesson_number} minutes={lesson.duration_min} poster />
         </div>
-      )}
-      {!hasVideo && !lesson.done && (
-        <section aria-labelledby="soon-heading" className="flex flex-col gap-1">
-          <h2 id="soon-heading" className="h2">This lesson is releasing soon</h2>
-          <p className="lead">We're still making the video. Your place is saved, and the lesson will open right here when it's ready.</p>
-        </section>
       )}
 
       {hasVideo && chapters.length > 0 && <ChapterBar video={video} chapters={chapters} guessLength={streamLength ?? (lesson.duration_min ? lesson.duration_min * 60 : null)} onJump={jumpTo} />}
 
-      {hasVideo && (
+      {/* Without a video only Share is useful, so the other tools stay away */}
       <div className="relative -mt-2 flex flex-wrap gap-2" role="group" aria-label="Video tools">
-        <Tool label="Back 10s" onClick={() => skip(-10)} disabled={!hasVideo} icon={RotateCcw} />
-        <Tool label="Forward 10s" onClick={() => skip(10)} disabled={!hasVideo} icon={RotateCw} />
-        {showQuality && <Tool label="Quality" sub={level === 'auto' ? 'Auto' : level === 'low' ? '360p' : '720p'} onClick={() => setMenu(menu === 'quality' ? '' : 'quality')} expanded={menu === 'quality'} icon={SlidersHorizontal} />}
+        {hasVideo && <Tool label="Back 10s" onClick={() => skip(-10)} icon={RotateCcw} />}
+        {hasVideo && <Tool label="Forward 10s" onClick={() => skip(10)} icon={RotateCw} />}
+        {hasVideo && showQuality && <Tool label="Quality" sub={level === 'auto' ? 'Auto' : level === 'low' ? '360p' : '720p'} onClick={() => setMenu(menu === 'quality' ? '' : 'quality')} expanded={menu === 'quality'} icon={SlidersHorizontal} />}
         {hasVideo && chapters.length > 0 && <Tool label="Parts" sub={String(chapters.length)} onClick={() => setMenu(menu === 'chapters' ? '' : 'chapters')} expanded={menu === 'chapters'} icon={ListVideo} />}
-        <Tool label="Ask Steppy" onClick={askAboutThis} disabled={!hasVideo} icon={MessageCircle} />
-        <DownloadTool downloading={downloading.has(lessonId)} percent={percent ?? null} saved={savedCopy ? (savedCopy.quality === 'low' ? '360p' : '720p') : null} size={size} disabled={!hasVideo} onStart={startDownload} onCancel={() => cancelDownload(lessonId)} onOpen={() => navigate('/downloads')} />
+        {hasVideo && <Tool label="Ask Steppy" onClick={askAboutThis} icon={MessageCircle} />}
+        {hasVideo && <DownloadTool downloading={downloading.has(lessonId)} percent={percent ?? null} saved={savedCopy ? (savedCopy.quality === 'low' ? '360p' : '720p') : null} size={size} onStart={startDownload} onCancel={() => cancelDownload(lessonId)} onOpen={() => navigate('/downloads')} />}
         <Tool label="Share" onClick={share} icon={Share2} />
         {menu === 'quality' && (
           <>
@@ -988,7 +979,6 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
           </>
         )}
       </div>
-      )}
       <p role="status" className="-mt-4 min-h-5 text-sm text-muted">{note}</p>
       {saveProblem && <p role="alert" className="-mt-4 rounded-xl bg-danger-tint p-3 text-center text-sm font-semibold text-danger-text">{saveProblem}</p>}
 
@@ -1173,8 +1163,8 @@ function LessonPage({ id }: { id: number }) {
   }
 
   const hasQuiz = ready && data.questions.length > 0
-  // No video and no quick check yet: nothing to finish here, so the main button goes back to the path
-  const unreleased = ready && !data.video_url && !data.hls_url && !hasQuiz && !data.done && !data.test_mode
+  // No video and no quick check: there is nothing to finish here, so Continue simply goes on (the lesson is not counted as done)
+  const nothingToFinish = ready && !data.video_url && !data.hls_url && !hasQuiz && !data.done && !data.test_mode
   const blockedHint = hasQuiz
     ? `Pass the quick check (${data.quiz.need} of ${data.quiz.total} right) to continue.`
     : 'Watch the video, then tap Mark as done.'
@@ -1233,7 +1223,7 @@ function LessonPage({ id }: { id: number }) {
 
         <div className="shrink-0 border-t border-line bg-card px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <div className="mx-auto max-w-4xl lg:px-4">
-            {ready && !data.done && !data.test_mode && !unreleased && <p className="land-hide mb-2 text-center text-sm text-muted">{blockedHint}</p>}
+            {ready && !data.done && !data.test_mode && !nothingToFinish && <p className="land-hide mb-2 text-center text-sm text-muted">{blockedHint}</p>}
             <div className="flex gap-3">
               {lead && !lead.needed && nextId ? (
                 <button type="button" onClick={goOn} className="btn-outline h-13 w-2/5 sm:w-48">Continue</button>
@@ -1244,10 +1234,10 @@ function LessonPage({ id }: { id: number }) {
               )}
               {lead ? (
                 <Link to={`/project/${lead.id}`} {...hot(`/project/${lead.id}`)} className="btn-main h-13 flex-1">Start your project</Link>
-              ) : unreleased ? (
+              ) : nothingToFinish && (!nextId || nextState === 'locked') ? (
                 <Link to="/learn" {...hot('/learn')} className="btn-main h-13 flex-1">Back to the path</Link>
               ) : (
-                <button type="button" disabled={!ready || !(data.done || data.test_mode)} onClick={goOn} className="btn-main h-13 flex-1">{ready && !nextId ? 'Finish course' : 'Continue'}</button>
+                <button type="button" disabled={!ready || !(data.done || data.test_mode || nothingToFinish)} onClick={goOn} className="btn-main h-13 flex-1">{ready && !nextId ? 'Finish course' : 'Continue'}</button>
               )}
             </div>
           </div>

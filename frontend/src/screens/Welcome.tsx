@@ -205,8 +205,8 @@ function ThumbLogo() {
 }
 
 // The lesson's thumbnail. size "big": the full design. size "small": for lists (just the ribbons and a small play button).
-// With onPlay it is one big button ("Play Module 2 · Lesson 3: title"); `loading` shows a spinner while the video starts; `soon` says the video is not ready yet.
-export function LessonThumb({ title, moduleNumber, lessonNumber, minutes, size = 'big', onPlay, loading = false, soon = false, className = '' }: { title: string; moduleNumber?: number; lessonNumber?: number; minutes?: number | null; size?: 'big' | 'small'; onPlay?: () => void; loading?: boolean; soon?: boolean; className?: string }) {
+// With onPlay it is one big button ("Play Module 2 · Lesson 3: title"); `loading` shows a spinner while the video starts; `poster` is the same picture with no play button, for a lesson with no video.
+export function LessonThumb({ title, moduleNumber, lessonNumber, minutes, size = 'big', onPlay, loading = false, poster = false, className = '' }: { title: string; moduleNumber?: number; lessonNumber?: number; minutes?: number | null; size?: 'big' | 'small'; onPlay?: () => void; loading?: boolean; poster?: boolean; className?: string }) {
   const kicker = thumbKicker(moduleNumber, lessonNumber)
   const label = `${loading ? 'Starting' : 'Play'} ${kicker}: ${title}${minutes ? `, ${minutes} minutes` : ''}`
   // Long titles get a little smaller so they always fit (never cut off)
@@ -232,7 +232,7 @@ export function LessonThumb({ title, moduleNumber, lessonNumber, minutes, size =
           <span className="flex min-h-0 flex-1 items-center justify-center py-[0.8cqw]">
             <span className="max-w-[64cqw] font-heading leading-[1.12] font-bold tracking-tight text-balance text-[#0B1533]" style={{ fontSize: `max(14px, ${titleSize}cqw)` }}>{glue(title)}</span>
           </span>
-          {soon ? <span className="rounded-full bg-white px-[1.8em] py-[0.7em] text-[length:max(13px,2cqw)] font-semibold text-night shadow-card ring-1 ring-[#CBD2E0]">Releasing soon</span> : disc}
+          {!poster && disc}
           <span className="thumb-foot mt-[1.8cqw] flex w-full items-center justify-between text-[length:max(13px,1.9cqw)] font-semibold">
             <span className="flex items-center gap-[0.45em] text-[#475467]">{minutes ? <><Clock aria-hidden="true" className="size-[1.2em]" />{minutes}&nbsp;min</> : null}</span>
             <ThumbLogo />
@@ -250,7 +250,8 @@ export function LessonThumb({ title, moduleNumber, lessonNumber, minutes, size =
 // The page tools/make_posters.py photographs: /poster/<lesson id> shows ONE lesson's thumbnail at 1280 x 720, nothing else. It reads the public course file.
 export function PosterPage({ code }: { code: string }) {
   const course = usePublicCourse()
-  const lessons: Row[] = (course?.tracks ?? []).flatMap((t: Row) => (t.status === 'active' ? t.lessons : []))
+  // Only the lesson's own track: two tracks can have a module with the same name
+  const lessons: Row[] = (course?.tracks ?? []).find((t: Row) => t.status === 'active' && t.lessons.some((l: Row) => l.code === code))?.lessons ?? []
   const lesson = lessons.find((l) => l.code === code)
   if (!lesson) return <p className="p-6" data-poster-ready={course ? 'missing' : undefined}>{course ? "We can't find that lesson." : 'Loading...'}</p>
   const modules = [...new Set(lessons.map((l) => l.module))]
@@ -551,7 +552,9 @@ const BUILD_SENTENCE = 'Now build your own version with real data in the Build t
 type Facts = { lessons: Row[]; total: number; projects: Row[]; track: string }
 function useFacts(): Facts | null {
   const course = usePublicCourse()
-  const track: Row | undefined = course?.tracks?.find((t: Row) => t.status === 'active' && t.lessons?.length)
+  // The first page is about Machine Learning (the backend's LANDING_TRACK is the same); another open track only if that one is closed
+  const open: Row[] = (course?.tracks ?? []).filter((t: Row) => t.status === 'active' && t.lessons?.length)
+  const track: Row | undefined = open.find((t) => t.id === 'machine-learning') ?? open[0]
   if (!track) return null
   const projectLessons: Row[] = track.lessons.filter((l: Row) => l.practice_task?.includes(BUILD_SENTENCE))
   return { lessons: track.lessons, total: track.lessons.length, track: track.title, projects: (track.projects ?? []).map((p: Row, i: number) => ({ ...p, unlockAt: projectLessons[i]?.position })) }

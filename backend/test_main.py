@@ -118,6 +118,9 @@ def seed():
                     "duration_min": lesson["duration_min"], "practice_task": lesson["practice_task"], "transcript": lesson.get("transcript", ""),
                     "video_url_low": "", "captions_url": ""})
                 save_quiz(db, t["slug"], chapter.id, lesson["quiz"])
+        # Four made-up tracks that are not open and have no lessons, so the tests do not depend on which real tracks are open
+        for slug in ("sample-soon", "sample-soon-2", "sample-soon-3", "sample-soon-4"):
+            upsert(db, Track, {"id": slug}, {"title": slug, "status": "coming_soon", "level": "", "device": "", "summary": "", "rules": {}})
         db.commit()
     clear_static()
 
@@ -156,7 +159,7 @@ def test_seed_loads_content_once():
     ml = next(t for t in content if t["slug"] == "machine-learning")
     sample_lessons = [lesson for module in SAMPLE_COURSE["modules"] for lesson in module["lessons"]]
     with SessionLocal() as db:
-        assert db.query(Track).count() == len(content) + 1
+        assert db.query(Track).count() == len(content) + 5
         assert db.query(Track).filter_by(status="active").count() == sum(t["status"] == "active" for t in content) + 1
         assert db.query(Chapter).filter_by(track_id="machine-learning").count() == sum(len(module["lessons"]) for module in ml["modules"])
         assert db.query(Chapter).filter_by(track_id="sample-course").count() == 3
@@ -276,7 +279,7 @@ def test_choose_track():
     seed()
     client = login_as("u1")
     assert client.put("/api/me/track", json={"track_id": "machine-learning"}).json()["track_id"] == "machine-learning"
-    assert client.put("/api/me/track", json={"track_id": "data-analysis"}).status_code == 400
+    assert client.put("/api/me/track", json={"track_id": "sample-soon"}).status_code == 400
     assert client.put("/api/me/track", json={"track_id": "nope"}).status_code == 404
     assert client.get("/api/me").json()["track_id"] == "machine-learning"
     logout()
@@ -2019,10 +2022,11 @@ def test_track_list_has_real_details():
     tracks = {t["id"]: t for t in client.get("/api/tracks").json()}
     sample = tracks["sample-course"]
     assert sample["lessons"] == 3 and sample["minutes"] == 10 and sample["projects"] == []
-    soon = tracks["data-analysis"]
+    soon = tracks["sample-soon"]
     assert soon["status"] == "coming_soon" and soon["lessons"] == 0 and soon["minutes"] == 0 and soon["projects"] == []
     ml = tracks["machine-learning"]
     assert ml["lessons"] > 0 and len(ml["projects"]) == 3
+    assert (sample["modules"], soon["modules"]) == (1, 0) and ml["modules"] == 7 and ml["videos"] > 0 and sample["videos"] == 0
 
 
 # The path says which lessons have a video ("ready") and how many lessons the learner finished in every track
@@ -2050,6 +2054,30 @@ def test_path_says_which_lessons_are_ready():
     logout()
 
 
+# A lesson with no video and no quick check has nothing to finish, so the next one opens too. A lesson with a quick check still holds the next one back.
+def test_empty_lessons_do_not_hold_the_next_one_back():
+    seed()
+    with SessionLocal() as db:
+        upsert(db, Track, {"id": "sample-empty"}, {"title": "Sample empty", "status": "active", "level": "", "device": "", "summary": "", "rules": {}})
+        ids = [upsert(db, Chapter, {"code": f"empty-{n}"}, {"track_id": "sample-empty", "module": "One", "position": n, "title": f"Lesson {n}", "video_url": "", "duration_min": 0,
+                                                             "practice_task": "", "transcript": "", "video_url_low": "", "captions_url": ""}).id for n in (1, 2, 3, 4)]
+        save_quiz(db, "sample-empty", ids[2], [{"question": "Q?", "options": ["a", "b"], "answer": 0}])
+        db.commit()
+    clear_static()
+    client = login_as("empty1")
+    client.put("/api/me/track", json={"track_id": "sample-empty"})
+    path = client.get("/api/learn").json()
+    assert [c["open"] for c in path["steps"][0]["chapters"]] == [True, True, True, False]
+    assert client.get(f"/api/chapters/{ids[1]}").status_code == 200
+    assert client.post(f"/api/chapters/{ids[0]}/done").status_code == 400 and path["done"] == 0  # open, but never counted as done
+    assert client.post(f"/api/chapters/{ids[2]}/quiz", json={"answers": {str(client.get(f"/api/chapters/{ids[2]}").json()["questions"][0]["id"]): 0}}).json()["passed"] is True
+    assert client.get(f"/api/chapters/{ids[3]}").status_code == 200
+    with SessionLocal() as db:  # close the made-up track again, so no other test meets it
+        db.get(Track, "sample-empty").status = "coming_soon"
+        db.commit()
+    logout()
+
+
 # The total time is left out (0) while some lesson has no length yet, so the card never shows a time that is too small
 def test_track_minutes_only_when_every_lesson_has_a_length():
     seed()
@@ -2067,16 +2095,16 @@ def test_track_minutes_only_when_every_lesson_has_a_length():
 def test_notify_me_saves_once():
     seed()
     logout()
-    assert TestClient(app).post("/api/tracks/data-analysis/notify").status_code == 401
+    assert TestClient(app).post("/api/tracks/sample-soon/notify").status_code == 401
     client = login_as("notify1")
-    first = client.post("/api/tracks/data-analysis/notify")
+    first = client.post("/api/tracks/sample-soon/notify")
     assert first.status_code == 200 and first.json() == {"saved": True, "already": False}
-    again = client.post("/api/tracks/data-analysis/notify")
+    again = client.post("/api/tracks/sample-soon/notify")
     assert again.status_code == 200 and again.json() == {"saved": True, "already": True}
-    client.post("/api/tracks/ai-engineering/notify")
-    assert client.get("/api/me").json()["notify_tracks"] == ["data-analysis", "ai-engineering"]
+    client.post("/api/tracks/sample-soon-2/notify")
+    assert client.get("/api/me").json()["notify_tracks"] == ["sample-soon", "sample-soon-2"]
     with SessionLocal() as db:
-        assert db.query(TrackInterest).filter_by(user_id="notify1", track_id="data-analysis").count() == 1
+        assert db.query(TrackInterest).filter_by(user_id="notify1", track_id="sample-soon").count() == 1
     assert client.post("/api/tracks/machine-learning/notify").status_code == 400
     assert client.post("/api/tracks/nope/notify").status_code == 404
     logout()
@@ -2086,15 +2114,15 @@ def test_notify_me_saves_once():
 def test_admin_sees_notify_counts():
     seed()
     for name in ("notify2", "notify3"):
-        login_as(name).post("/api/tracks/ai-automation-agents/notify")
-        login_as(name).post("/api/tracks/ai-automation-agents/notify")
+        login_as(name).post("/api/tracks/sample-soon-3/notify")
+        login_as(name).post("/api/tracks/sample-soon-3/notify")
     learner = login_as("notify2")
     assert learner.get("/api/admin/interest").status_code == 403
     admin = login_as("adm-notify", admin=True)
     rows = admin.get("/api/admin/interest").json()
     by_track = {row["track_id"]: row["count"] for row in rows}
-    assert by_track["ai-automation-agents"] >= 2
-    assert "machine-learning" not in by_track and "data-analysis" in by_track
+    assert by_track["sample-soon-3"] >= 2
+    assert "machine-learning" not in by_track and "sample-soon" in by_track
     assert rows[0]["count"] >= rows[-1]["count"]
     logout()
 
@@ -2459,7 +2487,7 @@ def test_check_limit_records_the_hit(monkeypatch):
 def test_admin_sees_who_wants_to_be_notified():
     seed()
     with SessionLocal() as db:
-        upcoming = db.query(Track).filter(Track.status != "active").first()
+        upcoming = db.get(Track, "sample-soon-4")
         assert upcoming
         db.add(Profile(id="waiter", full_name="Wale Waiter"))
         db.flush()
