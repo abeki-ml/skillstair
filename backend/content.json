@@ -2403,7 +2403,7 @@
     {
       "slug": "digital-marketing-ai",
       "title": "Social Media & Digital Marketing",
-      "status": "coming_soon",
+      "status": "active",
       "level": "Beginner, no experience needed",
       "device": "Phone only, no laptop needed",
       "summary": "Learn to create content, grow real pages and get paid clients, all from your phone. No code, no laptop.",
@@ -2455,6 +2455,36 @@
                   ],
                   "answer": 2,
                   "explanation": "You can start with just a phone and steady effort; no laptop or degree is required."
+                },
+                {
+                  "question": "A food seller posts her meal on WhatsApp status and gets orders. This is an example of:",
+                  "options": [
+                    "Digital marketing",
+                    "A paid TV advert",
+                    "Door-to-door selling"
+                  ],
+                  "answer": 0,
+                  "explanation": "Using the internet and a phone to get a business noticed and chosen is digital marketing."
+                },
+                {
+                  "question": "Why is now a good time to start digital marketing?",
+                  "options": [
+                    "Businesses have stopped using phones",
+                    "Short video and AI tools let one person do a lot",
+                    "It now needs a big team"
+                  ],
+                  "answer": 1,
+                  "explanation": "Short video and AI mean one person with a phone can do what a team used to."
+                },
+                {
+                  "question": "What can you start digital marketing with?",
+                  "options": [
+                    "Only an expensive laptop",
+                    "A shop in a busy market",
+                    "Just a phone, data and consistency"
+                  ],
+                  "answer": 2,
+                  "explanation": "You can begin with a phone and steady effort; no laptop or shop needed."
                 }
               ]
             },
@@ -2496,6 +2526,36 @@
                   ],
                   "answer": 1,
                   "explanation": "Two strong pages beat five empty ones; focus where your audience already is."
+                },
+                {
+                  "question": "Instagram is especially good for:",
+                  "options": [
+                    "Showing your brand with photos and short videos",
+                    "Searching for services",
+                    "Sending private documents"
+                  ],
+                  "answer": 0,
+                  "explanation": "Instagram suits visual businesses like fashion, food and beauty."
+                },
+                {
+                  "question": "Which platform reaches the widest mix of people, including older customers?",
+                  "options": [
+                    "TikTok only",
+                    "Facebook",
+                    "None of them"
+                  ],
+                  "answer": 1,
+                  "explanation": "Facebook reaches a broad audience and is strong for local selling."
+                },
+                {
+                  "question": "The same post idea can be:",
+                  "options": [
+                    "Used only once, ever",
+                    "Posted only on one app",
+                    "Shaped differently for each platform"
+                  ],
+                  "answer": 2,
+                  "explanation": "Same message, different shape: a photo for Instagram, a video for TikTok, a chat on WhatsApp."
                 }
               ]
             },
@@ -2537,6 +2597,36 @@
                   ],
                   "answer": 0,
                   "explanation": "Consistency makes a business look professional and easy to recognise."
+                },
+                {
+                  "question": "What is the bio formula?",
+                  "options": [
+                    "Who you help + what you do + where + a call to action",
+                    "Your full life story",
+                    "Just your favourite colour"
+                  ],
+                  "answer": 0,
+                  "explanation": "A strong bio says who you help, what you do, where, and one clear next step."
+                },
+                {
+                  "question": "A good profile picture is:",
+                  "options": [
+                    "A blurry group photo",
+                    "A clean logo or clear photo, the same on every platform",
+                    "A different image on each app"
+                  ],
+                  "answer": 1,
+                  "explanation": "A clear, consistent picture makes you recognisable and professional."
+                },
+                {
+                  "question": "Which is the stronger bio?",
+                  "options": [
+                    "Welcome to my page",
+                    "Hello everyone",
+                    "Affordable ankara styles in Ilorin. Order on WhatsApp."
+                  ],
+                  "answer": 2,
+                  "explanation": "It says what you sell, where, and what to do next."
                 }
               ]
             },
@@ -2578,6 +2668,36 @@
                   ],
                   "answer": 2,
                   "explanation": "Listening to real comments shows you exactly what the audience cares about."
+                },
+                {
+                  "question": "The three questions to find an audience are:",
+                  "options": [
+                    "Who is it for, what do they want, and where are they",
+                    "What colour, what size, what price",
+                    "Who, what, when only"
+                  ],
+                  "answer": 0,
+                  "explanation": "Those three questions define any audience."
+                },
+                {
+                  "question": "A customer picture describes:",
+                  "options": [
+                    "Every possible customer at once",
+                    "One real person, not a faceless crowd",
+                    "Only the business owner"
+                  ],
+                  "answer": 1,
+                  "explanation": "Describing one person makes your posts speak clearly to the right people."
+                },
+                {
+                  "question": "Instead of guessing forever, you should:",
+                  "options": [
+                    "Wait until it is perfect",
+                    "Never post anything",
+                    "Start posting and learn from who actually engages"
+                  ],
+                  "answer": 2,
+                  "explanation": "Your real audience shows itself through who likes, comments and buys."
                 }
               ]
             },
@@ -2619,6 +2739,36 @@
                   ],
                   "answer": 0,
                   "explanation": "The four kinds are teach, show, tell and sell."
+                },
+                {
+                  "question": "The four kinds of posts are:",
+                  "options": [
+                    "Teach, show, tell and sell",
+                    "Copy, paste, repeat and stop",
+                    "Like, follow, share and comment"
+                  ],
+                  "answer": 0,
+                  "explanation": "Rotate teach, show, tell and sell so you never run out of ideas."
+                },
+                {
+                  "question": "A 'teach' post does what?",
+                  "options": [
+                    "Only asks people to buy",
+                    "Shares a tip or answers a common question",
+                    "Shows nothing useful"
+                  ],
+                  "answer": 1,
+                  "explanation": "Teaching builds trust because people see you know your work."
+                },
+                {
+                  "question": "How often should you make a direct sales post?",
+                  "options": [
+                    "Every single post",
+                    "Never at all",
+                    "Some of the time, not every time"
+                  ],
+                  "answer": 2,
+                  "explanation": "Mostly give value, and sell some of the time, or people tune out."
                 }
               ]
             }
@@ -2666,6 +2816,36 @@
                   ],
                   "answer": 0,
                   "explanation": "If every post only sells, people tune out; give value first and sell some of the time."
+                },
+                {
+                  "question": "Where do your content pillars come from?",
+                  "options": [
+                    "What your audience cares about and what your business offers",
+                    "Whatever is trending abroad",
+                    "Random guesses each day"
+                  ],
+                  "answer": 0,
+                  "explanation": "Pillars sit where your audience's interests and your business overlap."
+                },
+                {
+                  "question": "A content bank is:",
+                  "options": [
+                    "A bank account for your business",
+                    "A set of post ideas written under each pillar, ready to use",
+                    "A place to store photos only"
+                  ],
+                  "answer": 1,
+                  "explanation": "Writing several ideas per pillar gives you weeks of posts ready."
+                },
+                {
+                  "question": "Turning pillars into a week means:",
+                  "options": [
+                    "Posting everything on one day",
+                    "Never planning ahead",
+                    "Giving each posting day a pillar"
+                  ],
+                  "answer": 2,
+                  "explanation": "Assign each day a pillar so you never decide on the spot."
                 }
               ]
             },
@@ -3034,17 +3214,1353 @@
     {
       "slug": "data-analysis",
       "title": "Data Analysis",
-      "status": "coming_soon"
+      "status": "active",
+      "level": "Beginner, no experience needed",
+      "device": "Laptop recommended (Google Sheets works on a phone to start)",
+      "summary": "Turn raw data into clear answers. Learn spreadsheets, data cleaning, Python and dashboards, and build a portfolio that gets you hired or paid.",
+      "certificate_rules": {
+        "chapters_done_percent": 80,
+        "final_quiz_pass_percent": 60,
+        "capstone_pass_percent": 70
+      },
+      "modules": [
+        {
+          "order": 1,
+          "title": "Foundations of data analysis",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "da-m1-l1",
+              "title": "What data analysis is and who needs it",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 2,
+              "id": "da-m1-l2",
+              "title": "The analyst's workflow: question, collect, clean, analyse, present",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 3,
+              "id": "da-m1-l3",
+              "title": "Types of data: numbers, categories and dates",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "da-m1-l4",
+              "title": "The tools: Sheets, Python and dashboards",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 5,
+              "id": "da-m1-l5",
+              "title": "Asking good questions of data",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        },
+        {
+          "order": 2,
+          "title": "Spreadsheets with Google Sheets",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "da-m2-l1",
+              "title": "Getting around a spreadsheet",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 2,
+              "id": "da-m2-l2",
+              "title": "Sorting and filtering",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 3,
+              "id": "da-m2-l3",
+              "title": "Essential formulas: SUM, AVERAGE, IF, COUNTIF",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "da-m2-l4",
+              "title": "Lookups: VLOOKUP and XLOOKUP",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 5,
+              "id": "da-m2-l5",
+              "title": "Pivot tables",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 6,
+              "id": "da-m2-l6",
+              "title": "Simple charts",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        },
+        {
+          "order": 3,
+          "title": "Cleaning real data",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "da-m3-l1",
+              "title": "Why messy data is the real job",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 2,
+              "id": "da-m3-l2",
+              "title": "Removing duplicates and blanks",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 3,
+              "id": "da-m3-l3",
+              "title": "Fixing formats: dates, text and numbers",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "da-m3-l4",
+              "title": "Splitting and combining columns",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 5,
+              "id": "da-m3-l5",
+              "title": "Project guide: clean and analyse a messy sheet",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        },
+        {
+          "order": 4,
+          "title": "Python for data with pandas",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "da-m4-l1",
+              "title": "Why Python, and setting up Colab",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 2,
+              "id": "da-m4-l2",
+              "title": "NumPy in one lesson: arrays and why pandas is built on it",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 3,
+              "id": "da-m4-l3",
+              "title": "Loading data and looking at it (read_csv, head, info)",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "da-m4-l4",
+              "title": "Selecting and filtering rows and columns",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 5,
+              "id": "da-m4-l5",
+              "title": "Grouping and summarising with groupby",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 6,
+              "id": "da-m4-l6",
+              "title": "Charts with Python",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        },
+        {
+          "order": 5,
+          "title": "Finding insights and telling the story",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "da-m5-l1",
+              "title": "Descriptive stats: mean, median and spread",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 2,
+              "id": "da-m5-l2",
+              "title": "Spotting trends and patterns",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 3,
+              "id": "da-m5-l3",
+              "title": "Correlation, and why it isn't causation",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "da-m5-l4",
+              "title": "Turning analysis into one clear message",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 5,
+              "id": "da-m5-l5",
+              "title": "Project guide: analyse a dataset and write findings",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        },
+        {
+          "order": 6,
+          "title": "Dashboards, reporting and getting work",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "da-m6-l1",
+              "title": "Building a simple dashboard (Sheets or Looker Studio)",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 2,
+              "id": "da-m6-l2",
+              "title": "Designing clear charts: do's and don'ts",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 3,
+              "id": "da-m6-l3",
+              "title": "Writing a report people understand",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "da-m6-l4",
+              "title": "Building your data portfolio",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 5,
+              "id": "da-m6-l5",
+              "title": "Getting clients and junior roles",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 6,
+              "id": "da-m6-l6",
+              "title": "Capstone guide: full analysis, dashboard and report",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        }
+      ],
+      "projects": [
+        {
+          "order": 1,
+          "title": "Clean and analyse a messy sheet",
+          "unlocks_after": "da-m3-l5",
+          "brief": "You're given a messy spreadsheet of real-looking business data. Clean it, explore it, and answer a few clear questions with tables and a chart.",
+          "suggested_data": "A messy sales or customer CSV (provided, or from Kaggle; check the licence)",
+          "milestones": [
+            "Understand the questions to answer",
+            "Remove duplicates, blanks and format errors",
+            "Explore the data (5 findings)",
+            "Summarise with pivot tables",
+            "Make one clear chart",
+            "Write up the answers and submit"
+          ]
+        },
+        {
+          "order": 2,
+          "title": "Analyse a dataset and write findings",
+          "unlocks_after": "da-m5-l5",
+          "brief": "Take a real dataset, analyse it in Python or Sheets, and write a short, clear set of findings a non-technical person could understand.",
+          "suggested_data": "A public dataset that interests you (check the licence)",
+          "milestones": [
+            "Pick a dataset and a question",
+            "Clean and prepare it",
+            "Group, summarise and find patterns",
+            "Make 2-3 clear charts",
+            "Write the findings in plain English",
+            "Submit the notebook or sheet and the write-up"
+          ]
+        },
+        {
+          "order": 3,
+          "title": "Full analysis, dashboard and report (capstone)",
+          "unlocks_after": "da-m6-l6",
+          "brief": "Do an end-to-end analysis: a real question, cleaned data, insights, a simple dashboard, and a short report with a recommendation.",
+          "suggested_data": "A real dataset relevant to a business or cause you care about",
+          "milestones": [
+            "Define the question and find data",
+            "Clean and analyse it",
+            "Build a simple dashboard",
+            "Write a clear report with a recommendation",
+            "Add it to your portfolio",
+            "Submit everything"
+          ]
+        }
+      ],
+      "final_quiz": [],
+      "final_quiz_spec": {
+        "questions": 24,
+        "per_module": 4,
+        "pass_percent": 60,
+        "retakes": "allowed, best score counts"
+      }
     },
     {
       "slug": "ai-automation-agents",
       "title": "AI Automation & Agents",
-      "status": "coming_soon"
+      "status": "active",
+      "level": "Beginner, no experience needed",
+      "device": "Laptop recommended (some no-code tools work on a phone)",
+      "summary": "Build automations and AI agents that do real work for businesses, starting with no-code. Learn to build, sell and deliver automation as a service.",
+      "certificate_rules": {
+        "chapters_done_percent": 80,
+        "final_quiz_pass_percent": 60,
+        "capstone_pass_percent": 70
+      },
+      "modules": [
+        {
+          "order": 1,
+          "title": "Foundations of AI automation",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "aa-m1-l1",
+              "title": "What AI automation is and why businesses need it",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 2,
+              "id": "aa-m1-l2",
+              "title": "Automations vs AI agents: the difference",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 3,
+              "id": "aa-m1-l3",
+              "title": "Where automation saves real time (business examples)",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "aa-m1-l4",
+              "title": "The tools landscape: Zapier, Make, n8n and AI APIs",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 5,
+              "id": "aa-m1-l5",
+              "title": "Thinking in triggers, actions and steps",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        },
+        {
+          "order": 2,
+          "title": "Your first no-code automations",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "aa-m2-l1",
+              "title": "Setting up your automation tool",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 2,
+              "id": "aa-m2-l2",
+              "title": "Triggers and actions explained",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 3,
+              "id": "aa-m2-l3",
+              "title": "Build: save form responses to a sheet automatically",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "aa-m2-l4",
+              "title": "Build: send a welcome email or WhatsApp on sign-up",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 5,
+              "id": "aa-m2-l5",
+              "title": "Connecting apps: keys and permissions, made simple",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 6,
+              "id": "aa-m2-l6",
+              "title": "Testing, errors and fixing automations",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        },
+        {
+          "order": 3,
+          "title": "Adding AI to your automations",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "aa-m3-l1",
+              "title": "Adding an AI step to an automation",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 2,
+              "id": "aa-m3-l2",
+              "title": "Writing clear instructions the AI follows reliably",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 3,
+              "id": "aa-m3-l3",
+              "title": "Build: auto-summarise incoming emails",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "aa-m3-l4",
+              "title": "Build: sort and draft replies to messages with AI",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 5,
+              "id": "aa-m3-l5",
+              "title": "Catching AI mistakes and setting guardrails",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        },
+        {
+          "order": 4,
+          "title": "Building AI chatbots and assistants",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "aa-m4-l1",
+              "title": "What a chatbot and an assistant really are",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 2,
+              "id": "aa-m4-l2",
+              "title": "Giving it your business knowledge and documents",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 3,
+              "id": "aa-m4-l3",
+              "title": "Build: a customer-support chatbot (no-code)",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "aa-m4-l4",
+              "title": "Connecting it to WhatsApp or your website",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 5,
+              "id": "aa-m4-l5",
+              "title": "Project guide: build a business chatbot",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        },
+        {
+          "order": 5,
+          "title": "AI agents that take actions",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "aa-m5-l1",
+              "title": "What an AI agent is: plan, tools and memory",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 2,
+              "id": "aa-m5-l2",
+              "title": "Giving an agent tools so it can do things",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 3,
+              "id": "aa-m5-l3",
+              "title": "Memory and context across steps",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "aa-m5-l4",
+              "title": "Build: an agent that handles a task end to end",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 5,
+              "id": "aa-m5-l5",
+              "title": "Safety, limits and keeping a human in the loop",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 6,
+              "id": "aa-m5-l6",
+              "title": "Project guide: build a working agent",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        },
+        {
+          "order": 6,
+          "title": "Selling automation as a service",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "aa-m6-l1",
+              "title": "Finding businesses that need automation",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 2,
+              "id": "aa-m6-l2",
+              "title": "Scoping and pricing an automation project",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 3,
+              "id": "aa-m6-l3",
+              "title": "Delivering and maintaining automations",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "aa-m6-l4",
+              "title": "Building your automation portfolio",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 5,
+              "id": "aa-m6-l5",
+              "title": "Capstone guide: a real automation or agent for a business",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        }
+      ],
+      "projects": [
+        {
+          "order": 1,
+          "title": "Build a business chatbot",
+          "unlocks_after": "aa-m4-l5",
+          "brief": "Build a no-code chatbot that answers common customer questions for a real or made-up business, using its own information.",
+          "suggested_data": "A business's FAQ, product list or documents",
+          "milestones": [
+            "Choose the business and its common questions",
+            "Give the bot its knowledge",
+            "Build and test the chatbot",
+            "Connect it to a channel (web or WhatsApp)",
+            "Handle questions it can't answer",
+            "Submit a link and a short demo"
+          ]
+        },
+        {
+          "order": 2,
+          "title": "Build a working AI agent",
+          "unlocks_after": "aa-m5-l6",
+          "brief": "Build an AI agent that completes a multi-step task on its own, using tools, with safe limits and a human check where needed.",
+          "suggested_data": "A real task worth automating (e.g. triage and reply, research and log)",
+          "milestones": [
+            "Define the task and the steps",
+            "Give the agent the tools it needs",
+            "Add memory and guardrails",
+            "Test it on real examples",
+            "Add a human-approval step",
+            "Submit the agent and a short write-up"
+          ]
+        },
+        {
+          "order": 3,
+          "title": "Real automation for a business (capstone)",
+          "unlocks_after": "aa-m6-l5",
+          "brief": "Design and build a complete automation or agent that solves a real problem for a real business, then document and price it as a service.",
+          "suggested_data": "A real business process that wastes time",
+          "milestones": [
+            "Find the business and the problem",
+            "Map the current process",
+            "Build the automation or agent",
+            "Test and handle errors",
+            "Write setup and pricing docs",
+            "Add it to your portfolio and submit"
+          ]
+        }
+      ],
+      "final_quiz": [],
+      "final_quiz_spec": {
+        "questions": 24,
+        "per_module": 4,
+        "pass_percent": 60,
+        "retakes": "allowed, best score counts"
+      }
     },
     {
       "slug": "ai-engineering",
       "title": "AI Engineering",
-      "status": "coming_soon"
+      "status": "active",
+      "level": "Intermediate, basic Python helps",
+      "device": "Laptop required",
+      "summary": "Build real AI-powered applications with large language models: APIs, prompt engineering, RAG, agents, and deploying to production.",
+      "certificate_rules": {
+        "chapters_done_percent": 80,
+        "final_quiz_pass_percent": 60,
+        "capstone_pass_percent": 70
+      },
+      "modules": [
+        {
+          "order": 1,
+          "title": "Foundations of AI engineering",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "ae-m1-l1",
+              "title": "What an AI engineer does (vs ML engineer and data scientist)",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 2,
+              "id": "ae-m1-l2",
+              "title": "How large language models work: a simple mental model",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 3,
+              "id": "ae-m1-l3",
+              "title": "Tokens, context windows and limits",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "ae-m1-l4",
+              "title": "The AI engineer's toolkit: APIs, Python and keys",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 5,
+              "id": "ae-m1-l5",
+              "title": "Setting up your environment",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        },
+        {
+          "order": 2,
+          "title": "Working with LLM APIs",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "ae-m2-l1",
+              "title": "Your first API call to a language model",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 2,
+              "id": "ae-m2-l2",
+              "title": "System prompts, messages and parameters like temperature",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 3,
+              "id": "ae-m2-l3",
+              "title": "Getting structured output (JSON) and using it",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "ae-m2-l4",
+              "title": "Handling errors, rate limits and cost",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 5,
+              "id": "ae-m2-l5",
+              "title": "Streaming responses",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        },
+        {
+          "order": 3,
+          "title": "Prompt engineering for reliable apps",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "ae-m3-l1",
+              "title": "Principles of good prompting",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 2,
+              "id": "ae-m3-l2",
+              "title": "Few-shot examples and formatting",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 3,
+              "id": "ae-m3-l3",
+              "title": "Reducing hallucinations",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "ae-m3-l4",
+              "title": "Evaluating prompt quality",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 5,
+              "id": "ae-m3-l5",
+              "title": "Testing and iterating on prompts",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        },
+        {
+          "order": 4,
+          "title": "Retrieval-Augmented Generation (RAG)",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "ae-m4-l1",
+              "title": "Why models need external knowledge",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 2,
+              "id": "ae-m4-l2",
+              "title": "Embeddings and vector search, explained simply",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 3,
+              "id": "ae-m4-l3",
+              "title": "Chunking and preparing documents",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "ae-m4-l4",
+              "title": "Build: a 'chat with your documents' app",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 5,
+              "id": "ae-m4-l5",
+              "title": "Improving retrieval quality",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 6,
+              "id": "ae-m4-l6",
+              "title": "Project guide: a RAG document assistant",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        },
+        {
+          "order": 5,
+          "title": "Building AI agents and tools",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "ae-m5-l1",
+              "title": "What an agent is: reasoning plus tools",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 2,
+              "id": "ae-m5-l2",
+              "title": "Tool and function calling",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 3,
+              "id": "ae-m5-l3",
+              "title": "Multi-step agents and planning",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "ae-m5-l4",
+              "title": "Memory and state",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 5,
+              "id": "ae-m5-l5",
+              "title": "Guardrails and safety",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 6,
+              "id": "ae-m5-l6",
+              "title": "Project guide: an agent with tools",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        },
+        {
+          "order": 6,
+          "title": "Building a real AI application",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "ae-m6-l1",
+              "title": "The architecture of an AI app: frontend, backend, model",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 2,
+              "id": "ae-m6-l2",
+              "title": "Connecting a model to a simple app",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 3,
+              "id": "ae-m6-l3",
+              "title": "Managing keys and secrets safely",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "ae-m6-l4",
+              "title": "Caching, cost control and performance",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 5,
+              "id": "ae-m6-l5",
+              "title": "Evaluating and monitoring AI output",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        },
+        {
+          "order": 7,
+          "title": "Deploying and going to production",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "ae-m7-l1",
+              "title": "Deploying your AI app",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 2,
+              "id": "ae-m7-l2",
+              "title": "Safety, abuse prevention and moderation",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 3,
+              "id": "ae-m7-l3",
+              "title": "Responsible AI and privacy",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "ae-m7-l4",
+              "title": "Building your AI engineering portfolio",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 5,
+              "id": "ae-m7-l5",
+              "title": "Getting AI engineering roles and clients",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 6,
+              "id": "ae-m7-l6",
+              "title": "Capstone guide: a full AI application",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        }
+      ],
+      "projects": [
+        {
+          "order": 1,
+          "title": "A RAG document assistant",
+          "unlocks_after": "ae-m4-l6",
+          "brief": "Build an app that answers questions from a set of documents using retrieval, so answers are grounded in real content, not guessed.",
+          "suggested_data": "A set of documents (manuals, policies, notes) you can use",
+          "milestones": [
+            "Prepare and chunk the documents",
+            "Create embeddings and a search index",
+            "Connect retrieval to the model",
+            "Build a simple question-answer interface",
+            "Reduce wrong answers and cite sources",
+            "Submit the app and a short demo"
+          ]
+        },
+        {
+          "order": 2,
+          "title": "An AI agent with tools",
+          "unlocks_after": "ae-m5-l6",
+          "brief": "Build an agent that uses tools (search, calculations, sending or saving) to complete a multi-step task, with guardrails.",
+          "suggested_data": "A task that needs more than one step and a tool or two",
+          "milestones": [
+            "Define the task and required tools",
+            "Implement tool/function calling",
+            "Add planning across steps",
+            "Add memory and guardrails",
+            "Test on real cases",
+            "Submit the agent and a write-up"
+          ]
+        },
+        {
+          "order": 3,
+          "title": "A full AI application (capstone)",
+          "unlocks_after": "ae-m7-l6",
+          "brief": "Design, build and deploy a complete AI-powered application, with safe key handling, cost control, evaluation and a live link.",
+          "suggested_data": "A real problem an AI app could solve",
+          "milestones": [
+            "Define the problem and design the app",
+            "Build the backend and model integration",
+            "Add safety, moderation and cost control",
+            "Deploy it with a live link",
+            "Evaluate and document it",
+            "Add it to your portfolio and submit"
+          ]
+        }
+      ],
+      "final_quiz": [],
+      "final_quiz_spec": {
+        "questions": 28,
+        "per_module": 4,
+        "pass_percent": 60,
+        "retakes": "allowed, best score counts"
+      }
     }
   ]
 }
