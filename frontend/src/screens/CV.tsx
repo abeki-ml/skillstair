@@ -150,7 +150,7 @@ function EntryList({ section, entries, onChange, extra }: { section: Section; en
 
   return (
     <section className="card flex flex-col gap-4" aria-labelledby={`cv-${section.key}`}>
-      <h2 id={`cv-${section.key}`} className="h3">{section.title}</h2>
+      <h2 id={`cv-${section.key}`} className="h2">{section.title}</h2>
       {entries.length === 0 && <p className="text-muted">{section.empty}</p>}
       <ol className="flex flex-col divide-y divide-line">
         {entries.map((entry, at) => (
@@ -455,7 +455,7 @@ function Reviewer({ cv, onChange }: { cv: Cv; onChange: (cv: Cv) => void }) {
         {idea.original ? (
           <>
             <p className="text-sm text-muted">Now: {idea.original}</p>
-            <p className="font-semibold">Try: {idea.better}</p>
+            <p className="font-medium">Try: {idea.better}</p>
             {idea.why && <p className="text-sm text-muted">{idea.why}</p>}
           </>
         ) : (
@@ -485,13 +485,13 @@ function Reviewer({ cv, onChange }: { cv: Cv; onChange: (cv: Cv) => void }) {
 
   return (
     <section className="card flex flex-col gap-3" aria-labelledby="cv-check">
-      <h2 id="cv-check" className="h3">Check my CV</h2>
+      <h2 id="cv-check" className="h2">Check my CV</h2>
       <p className="text-muted">Find gaps and weak sentences. Nothing changes unless you choose it.</p>
       <label htmlFor="cv-advert" className="text-sm font-semibold">Job advert (optional, not saved)</label>
       <textarea id="cv-advert" value={advert} maxLength={4000} rows={3} placeholder="Paste the advert here to compare it with your CV" onChange={(e) => setAdvert(e.target.value)} className="input h-auto py-3" />
       <button type="button" onClick={check} disabled={busy} className="btn-outline sm:w-auto sm:self-start sm:px-5">{busy ? 'Checking...' : result ? 'Check again' : 'Check my CV'}</button>
       {busy && <p role="status" className="text-sm text-muted">Reading your CV. This can take a few seconds.</p>}
-      {problem && <p role="alert" className="text-sm font-semibold text-danger-text">{problem}</p>}
+      {problem && <p role="alert" className="alert">{problem}</p>}
       {result && !busy && (
         <div className="flex flex-col gap-4 border-t border-line pt-4">
           <div>
@@ -500,7 +500,7 @@ function Reviewer({ cv, onChange }: { cv: Cv; onChange: (cv: Cv) => void }) {
               <ul className="list-disc pl-5 text-sm">{result.checks.map((text) => <li key={text} className="mt-1">{text}</li>)}</ul>
             )}
           </div>
-          {result.aiProblem ? <p role="alert" className="text-sm font-semibold text-danger-text">{result.aiProblem}</p> : (
+          {result.aiProblem ? <p role="alert" className="alert">{result.aiProblem}</p> : (
             <>
               <div>
                 <h3 className="font-semibold">Wording ideas from AI</h3>
@@ -630,34 +630,32 @@ export default function CV() {
       add: (earned?.skills ?? []).map((skill: string) => skill.slice(0, 60)).filter((skill: string) => !has(skill)).map((skill: string) => ({ id: newId(), name: skill })),
     },
   }
-  const tab = (on: boolean) => `flex min-h-11 flex-1 items-center justify-center rounded-lg px-5 text-sm font-semibold ${on ? 'bg-card text-ink shadow-card' : 'text-muted hover:text-ink'}`
 
   return (
     <div className="page-narrow xl:max-w-6xl">
       <div className="flex flex-col gap-3 print:hidden">
         <div>
-          <Link to="/portfolio" className="link"><ChevronLeft size={18} aria-hidden="true" />Back to my portfolio</Link>
+          <Link to="/portfolio" className="back"><ChevronLeft size={18} aria-hidden="true" />Back to my portfolio</Link>
           <h1 className="h1">Your CV</h1>
           <p className="mt-1 text-muted">Only you can see this. It is not part of your public portfolio.</p>
         </div>
-        <div className="flex w-full gap-1 rounded-xl bg-soft p-1 sm:w-72 xl:hidden" role="group" aria-label="Edit or preview">
-          <button type="button" aria-pressed={!preview} onClick={() => setPreview(false)} className={tab(!preview)}>Edit</button>
-          <button type="button" aria-pressed={preview} onClick={() => setPreview(true)} className={tab(preview)}>Preview</button>
+        <div className="segment w-full sm:w-72 xl:hidden" role="group" aria-label="Edit or preview">
+          <button type="button" aria-pressed={!preview} onClick={() => setPreview(false)}>Edit</button>
+          <button type="button" aria-pressed={preview} onClick={() => setPreview(true)}>Preview</button>
         </div>
       </div>
 
       {/* On a wide laptop the boxes and the preview sit side by side; on smaller screens the tabs switch between them */}
       <div className="xl:grid xl:grid-cols-2 xl:items-start xl:gap-6 print:block">
         <div className={`flex-col gap-4 lg:gap-6 xl:flex print:hidden ${preview ? 'hidden' : 'flex'}`}>
-          <Reviewer cv={cv} onChange={change} />
           <section className="card flex flex-col gap-4" aria-labelledby="cv-contact">
-            <h2 id="cv-contact" className="h3">Contact</h2>
+            <h2 id="cv-contact" className="h2">Contact</h2>
             <div className="grid gap-3 sm:grid-cols-2">
               {CONTACT.map((field) => <Box key={field.name} field={field} id={`contact-${field.name}`} value={cv.contact[field.name]} onChange={(value) => change({ ...cv, contact: { ...cv.contact, [field.name]: value } })} />)}
             </div>
           </section>
           <section className="card flex flex-col gap-3">
-            <label htmlFor="cv-summary" className="h3">Summary</label>
+            <label htmlFor="cv-summary" className="h2">Summary</label>
             <p id="cv-summary-hint" className="text-muted">A few lines, in your own words, about who you are and the work you want.</p>
             <textarea id="cv-summary" aria-describedby="cv-summary-hint" value={cv.summary} maxLength={1000} rows={4} placeholder="e.g. Economics graduate who enjoys working with data, looking for a junior analyst role." onChange={(e) => change({ ...cv, summary: e.target.value })} className="input h-auto py-3" />
           </section>
@@ -670,12 +668,14 @@ export default function CV() {
             ),
             <EntryList key={section.key} section={section} entries={cv[section.key] as Entry[]} extra={extras[section.key]} onChange={(entries) => change({ ...cv, [section.key]: entries })} />,
           ])}
+          {/* Last on purpose: there is something to check once the boxes above are filled in */}
+          <Reviewer cv={cv} onChange={change} />
         </div>
 
         {/* Always on the page when printing, so printing from Edit gives the CV too */}
         <div className={`flex-col gap-4 xl:sticky xl:top-0 xl:flex xl:max-h-[calc(100dvh-9rem)] xl:overflow-y-auto print:static print:block print:max-h-none ${preview ? 'flex' : 'hidden'}`}>
           <fieldset className="print:hidden">
-            <legend className="mb-2 font-semibold">Template</legend>
+            <legend className="h2 mb-2">Template</legend>
             <div className="grid grid-cols-3 gap-2">
               {(Object.keys(TEMPLATES) as TemplateName[]).map((key) => (
                 <label key={key} className="option justify-center gap-1.5 px-1 font-semibold">

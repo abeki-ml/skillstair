@@ -69,7 +69,7 @@ function CodeBoxes({ digits, onChange, disabled, invalid, focusKey }: { digits: 
           aria-label={`Digit ${i + 1} of ${CODE_LENGTH}`}
           aria-invalid={invalid}
           disabled={disabled}
-          className={`h-14 min-w-0 flex-1 rounded-2xl border-2 bg-card text-center font-heading text-section font-semibold text-ink sm:max-w-14 ${invalid ? 'border-danger-text bg-danger-tint' : digit ? 'border-brand' : 'border-line-dark'}`}
+          className={`h-14 min-w-0 flex-1 rounded-2xl border bg-card text-center text-section font-semibold text-ink sm:max-w-14 ${invalid ? 'border-danger-text bg-danger-tint' : digit ? 'border-brand' : 'border-line-dark'}`}
         />
       ))}
     </div>
@@ -364,7 +364,7 @@ export default function SignUp() {
         <Link to="/" aria-label="Skillstair home" className="flex min-h-11 w-fit items-center"><Logo /></Link>
         <div className="flex max-w-md flex-col gap-3">
           <Steppy mood="wave" size={120} decorative />
-          <h2 className="font-heading text-title font-semibold tracking-tight">Learn one skill and build three real projects.</h2>
+          <h2 className="h1">Learn one skill and build three real projects.</h2>
           <p className="lead">Short video lessons, a quick check after each one, and a certificate anyone can verify.</p>
         </div>
         <p className="text-sm text-muted">Works on your phone and your laptop.</p>
@@ -373,8 +373,8 @@ export default function SignUp() {
       <main className="flex flex-col lg:justify-center">
         <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-5 pt-[max(0.5rem,env(safe-area-inset-top))] pb-8 sm:px-0 lg:py-10">
           <div className="flex items-center justify-between gap-3">
-            <Link to="/" className="-ml-2.5 flex min-h-11 items-center gap-1 px-2.5 text-sm font-semibold text-muted hover:text-link">
-              <ChevronLeft size={20} aria-hidden="true" />
+            <Link to="/" className="back">
+              <ChevronLeft size={18} aria-hidden="true" />
               Back
             </Link>
             <span className="lg:hidden"><Logo /></span>
@@ -387,18 +387,18 @@ export default function SignUp() {
         </div>
       ) : card === 'google' ? (
         <div className="flex flex-col gap-5">
-          <div role="alert" className="flex flex-col gap-4 rounded-3xl border border-line bg-card p-5">
+          <div role="alert" className="card flex flex-col gap-4">
             <div>
               <h1 className="h2">{cancelled ? 'Google sign-in was cancelled' : "We couldn't sign you in with Google"}</h1>
               <p className="mt-2 text-base leading-normal text-muted">{cancelled ? 'No problem. You can try again, or use your email instead.' : 'Something went wrong on the way back from Google. Try again, or use your email instead.'}</p>
             </div>
             <GoogleButton onClick={toGoogle} disabled={busy} />
-            <button type="button" onClick={() => pick('in')} className="min-h-11 font-semibold text-link">Use my email instead</button>
+            <button type="button" onClick={() => pick('in')} className="link justify-center">Use my email instead</button>
           </div>
         </div>
       ) : card === 'exists' ? (
         <div className="flex flex-col gap-5">
-          <div role="status" className="flex flex-col gap-4 rounded-3xl border border-line bg-card p-5">
+          <div role="status" className="card flex flex-col gap-4">
             <div>
               <h1 className="h2">You may already have an account</h1>
               <p className="mt-2 text-base leading-normal text-muted">
@@ -408,7 +408,7 @@ export default function SignUp() {
             </div>
             <button type="button" onClick={() => { pick('in'); setFocusField({ id: 'password', n: Date.now() }) }} className="btn-main h-13">Sign in</button>
             <button type="button" onClick={() => pick('reset')} className="btn-outline h-13">Reset password</button>
-            <button type="button" onClick={() => { setCard(''); setFocusField({ id: 'email', n: Date.now() }) }} className="min-h-11 font-semibold text-link">Use a different email</button>
+            <button type="button" onClick={() => { setCard(''); setFocusField({ id: 'email', n: Date.now() }) }} className="link justify-center">Use a different email</button>
           </div>
         </div>
       ) : asked ? (
@@ -419,18 +419,18 @@ export default function SignUp() {
           </div>
           <CodeBoxes digits={digits} onChange={changeDigits} disabled={busy} invalid={Boolean(error) && problem === 'wrong'} focusKey={focusKey} />
           {busy && <p role="status" className="text-center text-sm font-semibold text-muted">One moment...</p>}
-          {error && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{error}</p>}
-          {info && <p role="status" className="rounded-xl bg-sky p-3 text-sm font-semibold text-accent-text">{info}</p>}
+          {error && <p role="alert" className="alert">{error}</p>}
+          {info && <p role="status" className="notice">{info}</p>}
           <div className="flex flex-col items-center gap-1 text-center text-sm text-muted">
             {codesSent >= MAX_CODES ? (
               <p>You have asked for a few codes already. Please wait a while and try again.</p>
             ) : (
-              <button type="button" onClick={resend} disabled={busy || waitSeconds > 0} className="min-h-11 px-3 font-semibold text-link disabled:text-muted">
+              <button type="button" onClick={resend} disabled={busy || waitSeconds > 0} className="link px-3 disabled:text-muted">
                 {waitSeconds > 0 ? `Resend code in ${waitSeconds}s` : 'Resend code'}
               </button>
             )}
             <p>Can't find it? Look in your spam folder.</p>
-            <button type="button" onClick={useAnotherEmail} className="min-h-11 px-3 font-semibold text-link">Use a different email</button>
+            <button type="button" onClick={useAnotherEmail} className="link px-3">Use a different email</button>
           </div>
         </div>
       ) : (
@@ -438,26 +438,26 @@ export default function SignUp() {
       <div>
         <h1 className="h1">{titles[mode]}</h1>
         <p className="mt-1.5 text-base leading-normal text-muted">
-          {mode === 'up' ? 'It only takes a minute.' : mode === 'in' ? (from ? 'Sign in first, then we can open that page for you.' : 'Your lessons, projects and certificate are saved here.') : mode === 'reset' ? "Type your email and we'll send you a link to choose a new one." : 'Pick a password you have not used before.'}
+          {mode === 'up' ? 'Use your real name. It is printed on your certificate.' : mode === 'in' ? (from ? 'Sign in first, then we can open that page for you.' : 'Your lessons, projects and certificate are saved here.') : mode === 'reset' ? "Type your email and we'll send you a link to choose a new one." : 'Pick a password you have not used before.'}
         </p>
       </div>
 
       {(mode === 'up' || mode === 'in') && (
-        <div className="grid grid-cols-2 rounded-2xl bg-soft p-1">
+        <div className="segment" role="group" aria-label="Sign up or sign in">
           {(['up', 'in'] as const).map((m) => (
-            <button key={m} type="button" aria-pressed={mode === m} onClick={() => pick(m)} className={`h-11 rounded-[10px] text-base font-semibold ${mode === m ? 'bg-card shadow-sm' : 'text-muted'}`}>
+            <button key={m} type="button" aria-pressed={mode === m} onClick={() => pick(m)}>
               {m === 'up' ? 'Sign up' : 'Sign in'}
             </button>
           ))}
         </div>
       )}
 
-      {safety && mode === 'in' && <p role="status" className="rounded-xl bg-sky p-3 text-sm font-semibold text-accent-text">You've been signed out for safety. Sign in again.</p>}
+      {safety && mode === 'in' && <p role="status" className="notice">You've been signed out for safety. Sign in again.</p>}
 
       {(mode === 'up' || mode === 'in') && (
         <>
           <GoogleButton onClick={toGoogle} disabled={busy} />
-          <div role="separator" className="flex items-center gap-3 text-sm font-semibold text-muted"><span className="h-px flex-1 bg-line-dark" />or<span className="h-px flex-1 bg-line-dark" /></div>
+          <div role="separator" className="flex items-center gap-3 text-sm text-muted"><span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" /></div>
         </>
       )}
 
@@ -496,17 +496,17 @@ export default function SignUp() {
                 <span className="text-xs text-muted">{password ? strength.label : `At least ${PASSWORD_MIN} characters`}</span>
               </div>
             )}
-            {mode === 'in' && <button type="button" onClick={() => pick('reset')} className="min-h-11 self-end font-semibold text-link">Forgot your password?</button>}
+            {mode === 'in' && <button type="button" onClick={() => pick('reset')} className="link self-end text-sm">Forgot your password?</button>}
           </div>
         )}
         {error && (
-          <div role="alert" className="flex flex-col items-start gap-1 rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">
+          <div role="alert" className="alert flex flex-col items-start gap-1">
             <p>{error}</p>
             {/* The next sensible step for the most common mistake */}
             {mode === 'in' && problem === 'wrong' && <button type="button" onClick={() => pick('reset')} className="min-h-11 underline">Reset your password</button>}
           </div>
         )}
-        {info && <p role="status" className="rounded-xl bg-sky p-3 text-sm font-semibold text-accent-text">{info}</p>}
+        {info && <p role="status" className="notice">{info}</p>}
         <button type="submit" disabled={busy} className="btn-main h-13">
           {busy ? 'One moment...' : { up: 'Create account', in: 'Sign in', reset: 'Send reset link', new: 'Save new password' }[mode]}
         </button>
@@ -514,7 +514,7 @@ export default function SignUp() {
 
       {/* Shown on both tabs, because "Continue with Google" also makes a new account from "Sign in" */}
       {(mode === 'up' || mode === 'in') && <p className="text-center text-sm leading-normal text-muted">You must be 13 or older (under 18, ask a parent or guardian first). By creating an account, you agree to our <Link to={LEGAL_LINKS.terms} className="link">Terms</Link> and <Link to={LEGAL_LINKS.privacy} className="link">Privacy Policy</Link>.</p>}
-      {mode === 'reset' && <p className="text-center text-sm"><button type="button" onClick={() => pick('in')} className="min-h-11 font-semibold text-link">Back to sign in</button></p>}
+      {mode === 'reset' && <p className="text-center text-sm"><button type="button" onClick={() => pick('in')} className="link">Back to sign in</button></p>}
         </>
       )}
         </div>

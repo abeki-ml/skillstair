@@ -105,7 +105,7 @@ function Logo() {
         </g>
         <rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" />
       </svg>
-      <span className="font-heading text-[24px] font-semibold tracking-tighter">skillstair</span>
+      <span className="font-logo text-[24px] font-semibold tracking-tighter">skillstair</span>
     </div>
   )
 }
@@ -164,7 +164,7 @@ function ProfileMenu({ name, photo, onLeave, placement, adminAccount }: { name: 
       {open && (
         <>
         {placement === 'down' && <div aria-hidden="true" onClick={() => setOpen(false)} className="menu-scrim fixed inset-0 z-30 bg-night/50" />}
-        <div role="menu" aria-label="Profile" onKeyDown={arrows} className={`z-40 border border-line-dark bg-card p-2 shadow-lg shadow-night/15 ${placement === 'up' ? 'absolute bottom-full left-0 mb-2 w-58 rounded-2xl' : 'sheet-up fixed inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-3xl border-b-0 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]'}`}>
+        <div role="menu" aria-label="Profile" onKeyDown={arrows} className={`z-40 border border-line-dark bg-card p-2 shadow-pop ${placement === 'up' ? 'absolute bottom-full left-0 mb-2 w-58 rounded-2xl' : 'sheet-up fixed inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-3xl border-b-0 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]'}`}>
           {placement === 'down' && <div aria-hidden="true" className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-line-dark" />}
           <Link to="/profile" {...hot('/profile')} role="menuitem" onClick={() => setOpen(false)} className={`${row} py-2`}>
             <Avatar name={name} url={photo} size={32} decorative />
@@ -243,7 +243,7 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
         <Logo />
         <nav aria-label="Main" className="flex flex-col gap-1">
           {tabs.map((t) => (
-            <NavLink key={t.to} to={t.to} {...hot(t.to)} className={({ isActive }) => `relative flex min-h-12 items-center gap-3 rounded-2xl px-4 text-base font-semibold ${isActive ? 'bg-pale text-link after:absolute after:inset-y-3 after:left-0 after:w-1 after:rounded-full after:bg-brand' : 'text-muted hover:bg-pale hover:text-ink'}`}>
+            <NavLink key={t.to} to={t.to} {...hot(t.to)} className={({ isActive }) => `flex min-h-12 items-center gap-3 rounded-2xl px-4 text-base font-semibold ${isActive ? 'bg-pale text-ink [&>svg]:text-link' : 'text-muted hover:bg-pale hover:text-ink'}`}>
               <t.icon size={20} aria-hidden="true" />
               {t.label}
             </NavLink>
@@ -265,12 +265,12 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
         </main>
         {asking && (
           <div className="fixed inset-0 z-50 flex items-end justify-center bg-night/60 p-4 sm:items-center">
-            <div role="alertdialog" aria-modal="true" aria-labelledby="leave-title" className="flex w-full max-w-md flex-col gap-3 rounded-3xl bg-card p-5 shadow-xl">
+            <div role="alertdialog" aria-modal="true" aria-labelledby="leave-title" className="flex w-full max-w-md flex-col gap-3 rounded-3xl bg-card p-6 shadow-pop">
               <h2 id="leave-title" className="h2">Remove your downloads from this device?</h2>
               <p className="text-base text-muted">You have {downloads.length} downloaded {downloads.length === 1 ? 'lesson' : 'lessons'}. If you keep them, they are here when you sign in again.</p>
               <button type="button" onClick={() => finishLeaving(true)} className="btn-main">Remove them and sign out</button>
               <button type="button" onClick={() => finishLeaving(false)} className="btn-outline">Keep them and sign out</button>
-              <button type="button" onClick={() => setAsking(false)} autoFocus className="link flex min-h-11 items-center justify-center text-sm">Cancel</button>
+              <button type="button" onClick={() => setAsking(false)} autoFocus className="link justify-center text-sm">Cancel</button>
             </div>
           </div>
         )}
@@ -294,7 +294,7 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
   )
 }
 
-// The floating "Ask Steppy" button and the chat panel it opens (on every screen where a learner is working)
+// The floating "Ask Steppy" button (outlined, so the screen's own main button stays the only filled one) and the chat panel it opens (on every screen where a learner is working)
 function AskSteppy({ pathname }: { pathname: string }) {
   // The panel is open only on the screen where it was opened, so going elsewhere closes it
   const [openOn, setOpenOn] = useState('')
@@ -315,9 +315,9 @@ function AskSteppy({ pathname }: { pathname: string }) {
     <div className="print:hidden">
       {!open && !onLesson && (
         <button type="button" onClick={() => setOpen(true)} onPointerEnter={() => GuidePanel.start().catch(() => undefined)} aria-label="Ask Steppy"
-          className="fixed right-8 bottom-8 z-30 hidden h-14 items-center justify-center gap-2 rounded-full bg-brand px-6 font-semibold text-white shadow-pop hover:bg-brand-dark lg:flex">
-          <Steppy mood="avatar" size={36} decorative still />
-          <span className="hidden lg:inline">Ask Steppy</span>
+          className="fixed right-8 bottom-8 z-30 hidden h-13 items-center justify-center gap-2.5 rounded-2xl border border-line-dark bg-card pr-5 pl-3 font-semibold text-ink shadow-pop transition-colors hover:border-muted hover:bg-pale lg:flex">
+          <Steppy mood="avatar" size={32} decorative still />
+          Ask Steppy
         </button>
       )}
       {open && (
@@ -466,7 +466,7 @@ export default function App() {
   // The page tools/make_posters.py photographs: one lesson's thumbnail and nothing else (open to everyone, it only shows what the first page shows)
   if (pathname.startsWith('/poster/')) return <PosterPage code={decodeURIComponent(pathname.slice('/poster/'.length))} />
   // (a public portfolio does not wait for the login: anyone may see it)
-  if (loggedIn === null && !isSharedPortfolio(pathname)) return <p className="p-5 text-muted">Getting things ready...</p>
+  if (loggedIn === null && !isSharedPortfolio(pathname)) return <div role="status" aria-label="Getting things ready..." className="flex min-h-dvh items-center justify-center"><Logo /></div>
   if (!known) return <NotFound loggedIn={Boolean(loggedIn)} />
   // Anyone not signed in who opens a private page is asked to sign in first (and is brought back to the page afterwards)
   if (!loggedIn && !isPublic(pathname)) return <Navigate to="/signup" state={{ from: pathname }} replace />

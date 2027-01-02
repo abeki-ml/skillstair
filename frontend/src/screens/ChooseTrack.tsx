@@ -4,16 +4,13 @@ import { Check, ChevronLeft } from 'lucide-react'
 import { changeAll, glue, goalChoices, hot, hoursButton, hourChoices, send, useCourse, useGet, type Row } from '../api'
 import { LoadError, Logo } from './Welcome'
 
-// The look of one tap-to-choose button (used for goals and hours, here and on the Profile page)
-const chipClass = (on: boolean) => `min-h-11 rounded-xl border-2 px-4 text-base font-semibold ${on ? 'border-brand bg-pale text-link' : 'border-line bg-card text-ink hover:border-line-dark'}`
-
 // "What do you want to reach?" as buttons. The chosen one shows as pressed; tapping it again clears it.
 export function GoalChoices({ value, onChange }: { value: string; onChange: (goal: string) => void }) {
   return (
     <div role="group" aria-label="Your goal" className="flex flex-wrap gap-2">
       {goalChoices.map((goal) => {
         const on = value === goal
-        return <button key={goal} type="button" aria-pressed={on} onClick={() => onChange(on ? '' : goal)} className={chipClass(on)}>{goal}</button>
+        return <button key={goal} type="button" aria-pressed={on} onClick={() => onChange(on ? '' : goal)} className="toggle">{goal}</button>
       })}
     </div>
   )
@@ -26,7 +23,7 @@ export function HoursChoices({ value, onChange }: { value: number | null; onChan
     <div role="group" aria-label="Hours per week" className="flex flex-wrap gap-2">
       {hourChoices.map((hours) => {
         const on = chosen === hours
-        return <button key={hours} type="button" aria-pressed={on} onClick={() => onChange(on ? 0 : hours)} className={`${chipClass(on)} min-w-24`}>{hours === 10 ? '10+ hours' : `${hours} hours`}</button>
+        return <button key={hours} type="button" aria-pressed={on} onClick={() => onChange(on ? 0 : hours)} className="toggle min-w-24">{hours === 10 ? '10+ hours' : `${hours} hours`}</button>
       })}
     </div>
   )
@@ -37,7 +34,7 @@ export function Toast({ toast }: { toast: { ok: boolean; text: string } | null }
   if (!toast) return null
   return (
     <div className="pointer-events-none fixed inset-x-0 top-16 z-50 flex justify-center px-4 lg:top-6">
-      <p role={toast.ok ? 'status' : 'alert'} className={`rise rounded-full border border-white/25 px-5 py-3 text-sm font-semibold shadow-lg ${toast.ok ? 'bg-night text-white' : 'bg-danger-tint text-danger-text'}`}>{toast.ok && <Check size={16} aria-hidden="true" className="mr-1.5 inline" />}{toast.text}</p>
+      <p role={toast.ok ? 'status' : 'alert'} className={`rise rounded-xl border border-white/20 px-4 py-3 text-sm font-semibold shadow-pop ${toast.ok ? 'bg-night text-white' : 'bg-danger-tint text-danger-text'}`}>{toast.ok && <Check size={16} aria-hidden="true" className="mr-1.5 inline" />}{toast.text}</p>
     </div>
   )
 }
@@ -56,7 +53,7 @@ const count = (number: number, word: string) => `${number} ${word}${number === 1
 function TrackProgress({ done, total }: { done: number; total: number }) {
   return (
     <span className="flex flex-col gap-2">
-      <span aria-hidden="true" className="block h-1.5 overflow-hidden rounded-full bg-soft"><span className="fill block h-full rounded-full bg-accent" style={{ width: `${(done / total) * 100}%` }} /></span>
+      <span aria-hidden="true" className="meter"><span className="fill" style={{ width: `${(done / total) * 100}%` }} /></span>
       <span className="text-sm text-muted">{done === 0 ? `Not started · ${count(total, 'lesson')}` : done >= total ? `All ${count(total, 'lesson')} done` : `${done} of ${count(total, 'lesson')} done`}</span>
     </span>
   )
@@ -196,7 +193,7 @@ function NotifyButton({ track, told }: { track: Row; told: boolean }) {
 
   return (
     <div role="status" className="flex flex-col gap-2">
-      {error && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{error}</p>}
+      {error && <p role="alert" className="alert">{error}</p>}
       {told ? <p className="flex min-h-12 items-center gap-2 font-semibold"><Check size={20} aria-hidden="true" className="shrink-0 text-link" />We'll let you know when it opens</p>
         : <button type="button" onClick={notify} disabled={busy} className="btn-main">{busy ? 'Saving...' : "Notify me when it's ready"}</button>}
     </div>
@@ -235,7 +232,7 @@ function TrackPage({ track, path, mine, studying, told, busy, error, onStart }: 
         )}
         {/* The button sticks to the bottom on a phone; on a laptop it sits under the facts */}
         <div className="fixed inset-x-0 bottom-0 z-10 flex flex-col gap-2 border-t border-line bg-card px-5 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:p-0">
-          {error && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{error}</p>}
+          {error && <p role="alert" className="alert">{error}</p>}
           {mine || (open && studying) ? <Link to="/learn" {...hot('/learn')} className="btn-main">{mine && path && path.done > 0 ? 'Continue learning' : 'Go to your path'}</Link>
             : open ? <button type="button" onClick={onStart} disabled={busy} className="btn-main">{busy ? 'Saving...' : 'Choose this track'}</button>
             : <NotifyButton track={track} told={told} />}
@@ -337,8 +334,8 @@ export default function ChooseTrack() {
   return (
     <div className={`mx-auto flex min-h-screen flex-col gap-3.5 px-5 pt-4 pb-44 lg:pt-8 lg:pb-16 ${step === 'track' ? 'max-w-5xl' : 'max-w-2xl'}`}>
       <div className="flex items-center justify-between">
-        {firstQuestion ? <span className="min-h-11" /> : <button type="button" onClick={back} aria-label={step === 'track' && chosen ? undefined : 'Back'} className="-ml-2 flex min-h-11 min-w-11 items-center gap-1 font-semibold text-muted hover:text-ink">
-          <ChevronLeft size={22} aria-hidden="true" />{step === 'track' && chosen && 'All tracks'}
+        {firstQuestion ? <span className="min-h-11" /> : <button type="button" onClick={back} className="back min-w-11">
+          <ChevronLeft size={18} aria-hidden="true" />{step === 'track' && chosen ? 'All tracks' : 'Back'}
         </button>}
         <Logo />
       </div>
@@ -346,8 +343,8 @@ export default function ChooseTrack() {
       <div>
         {total > 1 && !(step === 'track' && chosen) && <p className="eyebrow">Step {number} of {total}</p>}
         {step === 'track' && !chosen && <><h1 className="h1">{mine ? 'Tracks' : 'What do you want to learn first?'}</h1><p className="lead mt-1.5">{mine ? 'Open a track to see every lesson.' : 'Open a track to see every lesson, then choose the one you want to learn.'}</p></>}
-        {step === 'goal' && <><h1 className="h1">What do you want to reach?</h1><p className="mt-1.5 text-base leading-normal text-muted">Steppy uses this to give you better advice. Tap one, or skip for now.</p></>}
-        {step === 'hours' && <><h1 className="h1">How many hours a week can you study?</h1><p className="mt-1.5 text-base leading-normal text-muted">Steppy uses this to give you better advice. Tap one, or skip for now.</p></>}
+        {step === 'goal' && <><h1 className="h1">What do you want to reach?</h1><p className="lead mt-1.5">Steppy uses this to give you better advice. Tap one, or skip for now.</p></>}
+        {step === 'hours' && <><h1 className="h1">How many hours a week can you study?</h1><p className="lead mt-1.5">Steppy uses this to give you better advice. Tap one, or skip for now.</p></>}
       </div>
 
       {step === 'goal' && <GoalChoices value={goal} onChange={setGoal} />}
@@ -361,14 +358,14 @@ export default function ChooseTrack() {
         ) : <p className="lead mt-3">There are no tracks to show right now. Please come back later.</p>
       )}
       {step === 'track' && chosen && <TrackPage key={chosen.id} track={chosen} path={chosen.id === mine ? learn ?? null : null} mine={chosen.id === mine} studying={Boolean(mine)} told={told.includes(chosen.id)} busy={busy} error={error} onStart={saveTrack} />}
-      {step !== 'track' && error && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{error}</p>}
+      {step !== 'track' && error && <p role="alert" className="alert">{error}</p>}
 
       {/* The Continue bar of the two questions sticks to the bottom on a phone; on a laptop it sits under the choices */}
       {step !== 'track' && (
         <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-card px-5 pt-3.5 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:p-0">
           <div className="mx-auto flex max-w-2xl flex-col items-center gap-1 lg:max-w-none lg:flex-row lg:justify-end lg:gap-4">
-            <button type="button" onClick={() => next(step)} disabled={busy} className="link order-2 flex min-h-11 items-center lg:order-1">Skip for now</button>
-            <button type="button" onClick={() => saveAnswer(step)} disabled={busy || (step === 'goal' ? !goal.trim() : !hours)} className="btn-main order-1 h-14 text-base lg:order-2 lg:w-auto lg:px-10">Continue</button>
+            <button type="button" onClick={() => next(step)} disabled={busy} className="link order-2 lg:order-1">Skip for now</button>
+            <button type="button" onClick={() => saveAnswer(step)} disabled={busy || (step === 'goal' ? !goal.trim() : !hours)} className="btn-main order-1 h-13 lg:order-2 lg:w-auto lg:px-10">Continue</button>
           </div>
         </div>
       )}

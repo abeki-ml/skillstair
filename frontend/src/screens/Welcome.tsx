@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowRight, Award, Menu, X, ChevronDown, ChevronLeft, ChevronRight, Mic, BookOpen, Briefcase, CalendarDays, Check, ClipboardCheck, Clock, Download, GraduationCap, House, Layers, Lock, LockOpen, Maximize, MessageCircle, MousePointer2, Pause, Play, Plus, RotateCcw, RotateCw, Search, Send, Share2, SquareCheckBig, Volume2, type LucideIcon } from 'lucide-react'
+import { Menu, X, ChevronDown, ChevronLeft, ChevronRight, Mic, BookOpen, Briefcase, Check, Clock, Download, House, Layers, Lock, LockOpen, Maximize, MessageCircle, MousePointer2, Pause, Play, Plus, RotateCcw, RotateCw, Search, Send, Share2, SquareCheckBig, Volume2, type LucideIcon } from 'lucide-react'
 import { m, useReducedMotion } from 'motion/react'
 import { LEGAL_LINKS, QUICK_CHECK_SIZE, glue, useGet, useInView, useLoggedIn, usePublicCourse, type Row } from '../api'
 import { Steppy, SteppySays } from '../components/Steppy'
@@ -35,7 +35,7 @@ export function MentorLink({ lessonId, className = '' }: { lessonId: number | nu
 export function LoadError({ text, retry }: { text: string; retry: () => void }) {
   return (
     <div role="alert" className="card flex flex-col items-start gap-3">
-      <p className="text-danger-text">{text}</p>
+      <p>{text}</p>
       <button type="button" onClick={retry} className="btn-outline w-auto px-5">Try again</button>
     </div>
   )
@@ -63,18 +63,17 @@ export function Logo({ light }: { light?: boolean }) {
         </g>
         <rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" />
       </svg>
-      <span className={`font-heading text-[20px] font-semibold tracking-tighter sm:text-[24px] ${light ? 'text-white' : 'text-ink'}`}>skillstair</span>
+      <span className={`font-logo text-[20px] font-semibold tracking-tighter sm:text-[24px] ${light ? 'text-white' : 'text-ink'}`}>skillstair</span>
     </div>
   )
 }
 
-// One section of the page: a small label, a title, then the content
-function Section({ id, label, title, intro, tint, children }: { id: string; label: string; title: string; intro?: string; tint?: boolean; children: React.ReactNode }) {
+// One section of the page: a title, a line under it, then the content
+function Section({ id, title, intro, tint, children }: { id: string; title: string; intro?: string; tint?: boolean; children: React.ReactNode }) {
   return (
     <section id={id} className={`scroll-mt-16 py-12 lg:py-16 ${tint ? 'bg-wash' : 'bg-card'}`}>
       <div className="wrap flex flex-col gap-6 lg:gap-10">
         <m.div {...reveal()} className="flex max-w-2xl flex-col gap-2">
-          <p className="eyebrow">{label}</p>
           <h2 className="h1">{title}</h2>
           {intro && <p className="lead">{intro}</p>}
         </m.div>
@@ -197,7 +196,7 @@ const thumbKicker = (moduleNumber?: number, lessonNumber?: number) => (moduleNum
 // The small Skillstair mark and word at the bottom of a thumbnail
 function ThumbLogo() {
   return (
-    <span className="flex items-center gap-[0.6em] font-heading font-semibold tracking-tighter text-[#0B1533]">
+    <span className="flex items-center gap-[0.6em] font-logo font-semibold tracking-tighter text-[#0B1533]">
       <svg aria-hidden="true" viewBox="0 0 100 100" className="size-[1.5em]"><g fill="#0B1533"><rect x="16" y="64" width="20" height="20" rx="5" /><rect x="40" y="64" width="20" height="20" rx="5" /><rect x="64" y="64" width="20" height="20" rx="5" /><rect x="40" y="40" width="20" height="20" rx="5" /><rect x="64" y="40" width="20" height="20" rx="5" /></g><rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" /></svg>
       skillstair
     </span>
@@ -230,7 +229,7 @@ export function LessonThumb({ title, moduleNumber, lessonNumber, minutes, size =
         <span className="relative flex size-full flex-col items-center px-[5cqw] pt-[3.4cqw] pb-[2.6cqw] text-center">
           <span className="thumb-kicker text-[length:max(13px,1.9cqw)] font-bold tracking-[0.14em] text-[#C2410C] uppercase">{kicker}</span>
           <span className="flex min-h-0 flex-1 items-center justify-center py-[0.8cqw]">
-            <span className="max-w-[64cqw] font-heading leading-[1.12] font-bold tracking-tight text-balance text-[#0B1533]" style={{ fontSize: `max(14px, ${titleSize}cqw)` }}>{glue(title)}</span>
+            <span className="max-w-[64cqw] font-logo leading-[1.12] font-bold tracking-tight text-balance text-[#0B1533]" style={{ fontSize: `max(14px, ${titleSize}cqw)` }}>{glue(title)}</span>
           </span>
           {!poster && disc}
           <span className="thumb-foot mt-[1.8cqw] flex w-full items-center justify-between text-[length:max(13px,1.9cqw)] font-semibold">
@@ -289,7 +288,7 @@ function HomeMock() {
       <div className="hidden w-48 shrink-0 border-r border-line bg-card p-4 md:block">
         <Logo />
         <div className="mt-6 flex flex-col gap-1">
-          {appTabs.map(([Icon, name], i) => <span key={name} className={`flex min-h-11 items-center gap-2.5 rounded-2xl px-3 text-sm font-semibold ${i === 0 ? 'bg-pale text-link' : 'text-muted'}`}><Icon size={18} />{name}</span>)}
+          {appTabs.map(([Icon, name], i) => <span key={name} className={`flex min-h-11 items-center gap-2.5 rounded-2xl px-3 text-sm font-semibold ${i === 0 ? 'bg-pale text-ink [&>svg]:text-link' : 'text-muted'}`}><Icon size={18} />{name}</span>)}
         </div>
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-4 p-4 sm:p-6">
@@ -305,7 +304,7 @@ function HomeMock() {
               <p className="h2 mt-1">{lesson.title}</p>
             </div>
             <div>
-              <div className="h-2 rounded-full bg-soft" />
+              <div className="meter" />
               <p className="mt-2 text-sm text-muted">{glue(`0 of ${facts.total} lessons`)} · {Math.floor(minutes / 60)} h {minutes % 60} min of video left</p>
             </div>
             <span className="btn-main whitespace-nowrap sm:w-auto sm:self-start sm:px-5">Start lesson 1</span>
@@ -313,26 +312,31 @@ function HomeMock() {
         </div>
         <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
           <div className="card flex flex-col gap-3 lg:p-4">
-            <div className="flex items-center justify-between gap-2"><p className="h3">Step 1 of {modules.length}</p><span className="text-sm font-semibold text-link">See the path</span></div>
+            <div>
+              <div className="flex items-center justify-between gap-2"><p className="h2">Your path</p><span className="text-sm font-semibold text-link">See every lesson</span></div>
+              <p className="text-sm text-muted">Module 1 of {modules.length}: {modules[0]}</p>
+            </div>
             <div className="relative flex h-24 items-end gap-1">
               {heights.map((h, i) => <div key={i} style={{ height: h }} className={`flex-1 rounded-t-md ${i === 0 ? 'bg-pale ring-2 ring-brand' : 'bg-soft'}`} />)}
               <div className="absolute left-0" style={{ width: `${100 / modules.length}%`, bottom: heights[0] - 2 }}><Steppy mood="wave" decorative still className="mx-auto h-10" /></div>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
               <p className="text-sm text-muted">0 of 5 study days this week</p>
-              <div className="flex gap-1">{['M', 'T', 'W', 'T', 'F'].map((d, i) => <span key={i} className="flex size-7 items-center justify-center rounded-full bg-soft text-xs font-bold text-muted">{d}</span>)}</div>
+              <div className="flex gap-1">{['M', 'T', 'W', 'T', 'F'].map((d, i) => <span key={i} className="flex size-7 items-center justify-center rounded-full bg-soft text-xs font-semibold text-muted">{d}</span>)}</div>
             </div>
           </div>
-          <div className="card hidden divide-y divide-line p-0! sm:block">
-            {project && (
-              <div className="px-4 py-3">
-                <p className="eyebrow">Next project · 0 of {facts.projects.length} done</p>
-                <p className="font-semibold">{project.title}</p>
-                {project.unlockAt && <p className="text-sm text-muted">Finish Lesson&nbsp;{project.unlockAt} first, then this opens.</p>}
+          {project && (
+            <div className="card hidden flex-col gap-2 sm:flex lg:p-4">
+              <div className="flex items-center justify-between gap-2"><p className="h2">Next project</p><span className="text-sm text-muted">0 of {facts.projects.length} done</span></div>
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="font-medium">{project.title}</p>
+                  {project.unlockAt && <p className="text-sm text-muted">Finish Lesson&nbsp;{project.unlockAt} first, then this opens.</p>}
+                </div>
+                <ChevronRight size={20} className="shrink-0 text-muted" />
               </div>
-            )}
-            <p className="flex items-center justify-between gap-3 px-4 py-4 font-semibold text-link">All opportunities<ArrowRight size={18} /></p>
-          </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -407,7 +411,7 @@ function Pointer({ t, spots, stops, clicks }: { t: number; spots: Spots; stops: 
     <span className="absolute top-0 left-0 flex items-start" style={{ opacity: ramp(t, points[0].t - 0.4, points[0].t), transform: `translate(${x}px, ${y}px) scale(${1 - 0.18 * press})`, transformOrigin: '3px 3px' }}>
       <MousePointer2 size={26} className="fill-ink text-card" />
       {/* Near the right edge the name tag moves to the left, so it is never cut off */}
-      <span className="mt-5 -ml-1 rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-white shadow-sm" style={{ transform: `translateX(min(0px, calc(100cqw - ${x + 76}px)))` }}>You</span>
+      <span className="mt-5 -ml-1 rounded-lg bg-brand px-2 py-0.5 text-xs font-semibold text-white" style={{ transform: `translateX(min(0px, calc(100cqw - ${x + 76}px)))` }}>You</span>
     </span>
     </span>
   )
@@ -436,7 +440,7 @@ function Frame({ title, app, children }: { title: string; app: App; children: Re
             <Logo />
             <div className="flex flex-col gap-1">
               {appTabs.map(([Icon, name, key]) => (
-                <span key={name} className={`relative flex min-h-10 items-center gap-2 rounded-xl px-3 text-xs font-semibold ${key === tab ? 'bg-pale text-link' : 'text-muted'}`}><Icon size={16} aria-hidden="true" />{name}</span>
+                <span key={name} className={`relative flex min-h-10 items-center gap-2 rounded-xl px-3 text-xs font-semibold ${key === tab ? 'bg-pale text-ink [&>svg]:text-link' : 'text-muted'}`}><Icon size={16} aria-hidden="true" />{name}</span>
               ))}
             </div>
           </aside>
@@ -452,7 +456,7 @@ function Frame({ title, app, children }: { title: string; app: App; children: Re
             <div className="flex shrink-0 items-center gap-1 border-b border-line bg-card px-2 py-1 @lg:hidden">
               <span className="flex size-11 items-center justify-center"><ChevronLeft size={22} aria-hidden="true" /></span>
               <span className="min-w-0 flex-1 truncate text-base font-semibold text-muted">{app.label}</span>
-              <span className="flex min-h-11 items-center gap-2 rounded-full border-2 border-line-dark bg-card px-3.5 text-base font-bold text-link">
+              <span className="flex min-h-11 items-center gap-2 rounded-xl border border-line-dark bg-card px-3 text-sm font-semibold text-ink">
                 <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="1" y="12" width="5" height="7" rx="1.5" className="fill-link" /><rect x="7.5" y="7" width="5" height="12" rx="1.5" className="fill-link" /><rect x="14" y="1" width="5" height="18" rx="1.5" fill="#F97316" /></svg>
                 {app.percent}%
               </span>
@@ -609,8 +613,8 @@ function WatchDemo({ facts }: { facts: Facts }) {
                 </div>
               </div>
             </div>
-            <div className="-mt-1 flex flex-wrap gap-2">
-              {tools.map(([Glyph, label]) => <span key={label} className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3 text-sm font-semibold"><Glyph size={18} />{label}</span>)}
+            <div className="-mx-3 -mt-3 flex flex-wrap gap-1">
+              {tools.map(([Glyph, label]) => <span key={label} className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium"><Glyph size={18} />{label}</span>)}
             </div>
             <Pointer t={t} spots={spots} stops={[{ t: 0.6, at: 'play', dx: 170, dy: 150 }, { t: 2.5, at: 'play', dx: 8, dy: 26 }]} clicks={[2.9]} />
           </div>
@@ -661,17 +665,14 @@ function QuizDemo({ facts, sample }: { facts: Facts; sample: Row }) {
                 <span className="flex items-center gap-2 text-base font-semibold"><LockOpen size={28} className="shrink-0" aria-hidden="true" /><span>You got 3 of 3. You passed! The next lesson is open.</span></span>
               </div>
               <div className="flex flex-col gap-3">
-                <div>
-                  <p className="eyebrow">Your climb</p>
-                  <p className="font-heading text-base leading-snug font-semibold">{facts.track}</p>
-                </div>
+                <p className="h2">{facts.track}</p>
                 <MiniStairs done={done} total={facts.total} standing={0} />
                 <div>
-                  <div className="mb-1.5 flex items-baseline justify-between text-base">
-                    <span className="font-semibold">{done} of {facts.total} lessons done</span>
-                    <span className="font-heading font-semibold text-link">{Math.round((done / facts.total) * 100)}%</span>
+                  <div className="mb-2 flex items-baseline justify-between text-sm text-muted">
+                    <span>{done} of {facts.total} lessons done</span>
+                    <span className="tabular-nums">{Math.round((done / facts.total) * 100)}%</span>
                   </div>
-                  <div className="h-2.5 overflow-hidden rounded-full bg-soft"><div className="h-full origin-left rounded-full bg-accent" style={{ transform: `scaleX(${ramp(t, 6.3, 7.1) / facts.total})` }} /></div>
+                  <div className="meter"><div className="origin-left" style={{ transform: `scaleX(${ramp(t, 6.3, 7.1) / facts.total})` }} /></div>
                 </div>
               </div>
               <div className="relative flex min-h-14 items-center gap-3 rounded-2xl px-2.5 py-2">
@@ -681,7 +682,7 @@ function QuizDemo({ facts, sample }: { facts: Facts; sample: Row }) {
                   <span className="block text-base leading-snug font-semibold">{next.title}</span>
                   <span className="block text-xs text-muted">{next.duration_min} min{next.questions.length > 0 && ' · Quick check'}</span>
                 </span>
-                <span className="relative flex shrink-0 items-center">{open ? <span className="text-xs font-semibold text-link">Open</span> : <Lock size={18} className="text-muted" aria-hidden="true" />}</span>
+                <span className="relative flex shrink-0 items-center">{!open && <Lock size={18} className="text-muted" aria-hidden="true" />}</span>
               </div>
             </div>
           </div>
@@ -698,16 +699,13 @@ function QuizDemo({ facts, sample }: { facts: Facts; sample: Row }) {
         return (
           <div className={pad}>
             <section className="card flex flex-col gap-6 lg:p-4" aria-label="Quick check">
-              <div className="flex items-center gap-3">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-pale text-link"><SquareCheckBig size={22} aria-hidden="true" /></span>
-                <div>
-                  <p className="eyebrow">Quick check</p>
-                  <p className="text-sm text-muted">{questions.length} questions. Get 2 right to pass. Try again as often as you like.</p>
-                </div>
+              <div>
+                <p className="h2">Quick check</p>
+                <p className="mt-1 text-muted">{questions.length} questions. Get 2 right to pass. Try again as often as you like.</p>
               </div>
               {questions.map((q, n) => (
                 <fieldset key={q.id} className="flex flex-col gap-2.5">
-                  <legend className="mb-2.5 font-heading text-base leading-snug font-semibold"><span className="mr-2 text-link">{n + 1}.</span>{q.question}</legend>
+                  <legend className="mb-2.5 font-heading text-base leading-snug font-semibold"><span className="mr-2 text-muted">{n + 1}.</span>{q.question}</legend>
                   {q.options.map((option: string, i: number) => {
                     const on = n === 0 ? picked && i === right : i === picks[n]
                     const lift = n === 0 && i === right && hover
@@ -721,8 +719,8 @@ function QuizDemo({ facts, sample }: { facts: Facts; sample: Row }) {
                 </fieldset>
               ))}
               <div className="flex flex-col gap-2">
-                <p className="small text-center text-muted">{ready ? 3 : 2} of {questions.length} answered</p>
-                <button type="button" data-spot="check" tabIndex={-1} disabled={!ready} className={`btn-main h-14 text-base ${hoverButton || pressedButton ? 'bg-brand-dark' : ''} ${pressedButton ? 'border-b-2' : ''}`}>Check my answers</button>
+                <p className="small text-muted">{ready ? 3 : 2} of {questions.length} answered</p>
+                <button type="button" data-spot="check" tabIndex={-1} disabled={!ready} className={`btn-main h-13 sm:w-auto sm:self-start sm:px-10 ${hoverButton || pressedButton ? 'bg-brand-dark' : ''} ${pressedButton ? 'border-b-2' : ''}`}>Check my answers</button>
               </div>
             </section>
             <Pointer t={t} spots={spots} stops={[{ t: 0.6, at: 'answer', dx: 150, dy: 110 }, { t: 1.9, at: 'answer', dx: 30, dy: 4 }, { t: 3.2, at: 'check', dx: 60, dy: -90 }, { t: 4.4, at: 'check', dx: 20, dy: 4 }]} clicks={[2.5, 5.0]} />
@@ -744,22 +742,22 @@ function PracticeDemo({ facts }: { facts: Facts }) {
       {(t, spots) => (
         <div className={pad}>
           <section className="card flex flex-col gap-4 lg:p-4">
-            <div className="flex items-center gap-3">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-sky text-accent-text"><ClipboardCheck size={22} /></span>
-              <div>
-                <p className="eyebrow">Practice</p>
-                <p className="h3">Try it yourself</p>
-              </div>
+            <div>
+              <p className="h2">Practice</p>
+              <p className="mt-1 text-muted">Try it yourself and tick off each step.</p>
             </div>
             {intro && <p>{intro}</p>}
-            <p className="small font-semibold text-muted">{ticks.filter((at) => t >= at).length} of {steps.length} steps done</p>
+            <div className="flex items-center gap-3">
+              <div className="meter flex-1"><div className="origin-left" style={{ transform: `scaleX(${ticks.filter((at) => t >= at).length / Math.max(steps.length, 1)})` }} /></div>
+              <span className="small text-muted">{ticks.filter((at) => t >= at).length} of {steps.length} done</span>
+            </div>
             <ol className="flex flex-col gap-2">
               {steps.map((step, i) => {
                 const on = i < ticks.length && t >= ticks[i]
                 return (
-                  <li key={step} className={`flex items-start gap-3 rounded-2xl border-2 p-3 ${on ? 'border-transparent bg-pale' : 'border-line bg-card'}`}>
+                  <li key={step} className={`flex items-start gap-3 rounded-2xl border p-3 ${on ? 'border-transparent bg-pale' : 'border-line bg-card'}`}>
                     <input type="checkbox" data-spot={i < ticks.length ? `tick${i}` : undefined} checked={on} onChange={() => undefined} className="check mt-0.5" />
-                    <span className={`min-w-0 flex-1 break-words ${on ? 'text-muted' : ''}`}><span className="mr-1.5 font-heading font-semibold text-link">{i + 1}.</span>{step}</span>
+                    <span className={`min-w-0 flex-1 break-words ${on ? 'text-muted' : ''}`}><span className="mr-1.5 font-semibold text-muted">{i + 1}.</span>{step}</span>
                   </li>
                 )
               })}
@@ -800,15 +798,16 @@ function BuildDemo({ facts }: { facts: Facts }) {
             <div className={pad}>
               <div>
                 <p className="h1">Build</p>
-                <p className="mt-1 text-muted">0 of {facts.projects.length} projects finished. They make up your portfolio.</p>
+                <p className="mt-1 text-muted">0 of {facts.projects.length} projects finished. Approved projects go into your portfolio and CV.</p>
               </div>
               {facts.projects.map((p) => (
-                <div key={p.title} className="rounded-3xl border border-dashed border-line-dark p-5">
+                <div key={p.title} className="rounded-3xl border border-line bg-pale p-4">
                   <p className="eyebrow">Project {p.position}{p.capstone && ' · Capstone'}</p>
                   <p className="h3 mt-1">{p.title}</p>
                   {p.unlockAt && <p className="mt-2 flex items-start gap-1.5 text-muted"><Lock size={16} className="mt-1 shrink-0" />Finish Lesson&nbsp;{p.unlockAt} first, then this opens.</p>}
                 </div>
               ))}
+              <p className="h2 mt-2">Show your work</p>
               <div data-spot="portfolio" className="card flex items-center justify-between gap-4">
                 <span><span className="h3 block">Portfolio</span><span className="text-muted">Private. Turn on your public link when you are ready.</span></span>
                 <ChevronRight size={20} className="shrink-0 text-muted" />
@@ -827,18 +826,18 @@ function BuildDemo({ facts }: { facts: Facts }) {
               <div className="card flex flex-col gap-4">
                 <div className="flex items-center gap-4">
                   <Avatar name="YN" size={64} decorative />
-                  <div><p className="h1">Your Name</p><p className="text-muted">{facts.track} learner</p></div>
+                  <div><p className="h2">Your Name</p><p className="text-muted">{facts.track} learner</p></div>
                 </div>
                 <div className="flex flex-col gap-2 border-t border-line pt-4">
                   <p className="h3">Skills</p>
-                  <div className="flex flex-wrap gap-2">{skills.map((skill) => <span key={skill} className="rounded-full border border-line px-3 py-1.5 text-sm">{skill}</span>)}</div>
+                  <div className="grid gap-x-6 gap-y-1 sm:grid-cols-2">{skills.map((skill) => <span key={skill}>{skill}</span>)}</div>
                 </div>
                 <div className="flex flex-col gap-2 border-t border-line pt-4">
                   <p className="h3">Projects</p>
-                  {facts.projects.map((p) => <p key={p.title} className="font-semibold">{p.title}</p>)}
+                  {facts.projects.map((p) => <p key={p.title} className="font-medium">{p.title}</p>)}
                 </div>
               </div>
-              <span className="btn-main">Build your CV</span>
+              <span className="btn-outline">Build your CV</span>
               <span className="btn-outline">Save portfolio as PDF</span>
             </div>
           )
@@ -914,7 +913,7 @@ function CertificatePreview({ facts }: { facts: Facts }) {
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <label htmlFor="cert-name" className="text-sm font-semibold">Type your name</label>
           <input id="cert-name" type="text" value={typed} onChange={(event) => setTyped(cleanName(event.target.value))} maxLength={40} autoComplete="off" autoCapitalize="words" spellCheck={false}
-            placeholder="Your Name" className="min-h-12 w-full rounded-xl border-2 border-line-dark bg-card px-3 text-base text-ink placeholder:text-hint focus-visible:border-brand" />
+            placeholder="Your Name" className="min-h-12 w-full rounded-xl border border-line-dark bg-card px-3 text-base text-ink placeholder:text-hint hover:border-muted focus-visible:border-brand" />
           <p className="text-sm leading-snug text-muted">{cheer ? `Nice, ${cleanName(typed).trim().split(' ')[0]}! Yours comes with a link anyone can check.` : 'Yours comes with a link anyone can check.'} <span className="whitespace-nowrap">Nothing is saved.</span></p>
         </div>
       </div>
@@ -957,7 +956,7 @@ function AskDemo({ sample }: { sample: Row }) {
         return (
           <div className="flex h-120 flex-col bg-card">
             <div className="flex items-center gap-3 border-b border-line px-4 py-3">
-              <Steppy mood="avatar" size={52} decorative still />
+              <Steppy mood="avatar" size={44} decorative still />
               <div>
                 <p className="h3">Ask Steppy</p>
                 <p className="text-xs text-muted">Lessons, code, where to start, opportunities</p>
@@ -997,7 +996,7 @@ function AskDemo({ sample }: { sample: Row }) {
             </div>
             <div className="border-t border-line bg-card p-3">
               <div className="mb-2.5 flex max-h-12 flex-wrap gap-2 overflow-hidden pb-1">
-                {chips.map((c) => <span key={c} className="flex min-h-11 shrink-0 items-center rounded-full border border-line-dark bg-card px-4 text-sm font-semibold">{c}</span>)}
+                {chips.map((c) => <span key={c} className="toggle flex items-center text-sm">{c}</span>)}
               </div>
               {recording || turning ? (
                 <div className="flex min-h-13 flex-wrap items-center justify-end gap-2.5">
@@ -1010,8 +1009,8 @@ function AskDemo({ sample }: { sample: Row }) {
               ) : (
                 <div className="flex items-end gap-2.5">
                   <div className="input flex min-h-13 flex-1 items-center rounded-2xl py-1.5"><span className="leading-tight text-muted">Ask about a lesson, your code, or opportunities...</span></div>
-                  <span data-spot="mic" className="flex size-13 shrink-0 items-center justify-center rounded-2xl border border-line-dark bg-card"><Mic size={22} /></span>
-                  <span className="flex size-13 shrink-0 items-center justify-center rounded-2xl bg-brand text-white opacity-50"><Send size={22} /></span>
+                  <span data-spot="mic" className="flex size-13 shrink-0 items-center justify-center rounded-2xl border border-line-dark bg-card"><Mic size={20} /></span>
+                  <span className="flex size-13 shrink-0 items-center justify-center rounded-2xl bg-brand text-white opacity-50"><Send size={20} /></span>
                 </div>
               )}
               <p className="mt-1.5 text-xs text-muted">Your recording is turned into text and not saved.</p>
@@ -1048,8 +1047,8 @@ function HowSteps() {
         {how.map((step, i) => (
           <li key={i} className="grid items-center gap-6 lg:grid-cols-2 lg:gap-16">
             <m.div {...reveal()} className={`flex flex-col gap-3 ${i % 2 ? 'lg:order-2' : ''}`}>
-              <span className="flex size-10 items-center justify-center rounded-xl bg-brand font-heading text-base font-semibold text-white">{i + 1}</span>
-              <h3 className="font-heading text-section font-semibold tracking-tight">{step.title}</h3>
+              <span className="font-heading text-title font-semibold text-link tabular-nums">{i + 1}</span>
+              <h3 className="h2">{step.title}</h3>
               <p className="max-w-md leading-relaxed text-muted">{step.text}</p>
             </m.div>
             <Fluid className="mx-auto w-full rounded-3xl p-3 shadow-card sm:p-8 lg:max-w-112 lg:p-6">{facts && (sample || step.Mock !== QuizDemo) ? <step.Mock facts={facts} sample={sample ?? {}} /> : demoSpace}</Fluid>
@@ -1068,9 +1067,6 @@ function HowSteps() {
   )
 }
 
-// A picture for each kind of opportunity (the same ones the real Opportunities screen uses)
-const typeIcons: Record<string, LucideIcon> = { Job: Briefcase, Internship: GraduationCap, Training: GraduationCap, Grant: Award, Event: CalendarDays }
-
 // A copy of the real Opportunities screen: search, filters and the first cards. Only real listings from our own list.
 function OpportunitiesDemo({ cards }: { cards: Row[] }) {
   return (
@@ -1086,23 +1082,24 @@ function OpportunitiesDemo({ cards }: { cards: Row[] }) {
             <div className="input flex items-center pl-12 text-hint">Search jobs, grants, events</div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <span className="input flex h-11 w-auto items-center gap-2">All types<ChevronDown size={16} /></span>
-            {['Remote', 'Closing soon'].map((name) => <span key={name} className="flex min-h-11 items-center rounded-full border border-line-dark bg-card px-4 text-sm font-semibold">{name}</span>)}
+            <span className="input flex w-auto items-center gap-2">All types<ChevronDown size={16} /></span>
+            {['Remote', 'Closing soon'].map((name) => <span key={name} className="toggle flex min-h-13 items-center">{name}</span>)}
           </div>
           <div className="flex flex-col gap-4">
             {cards.map((o, n) => {
-              const Glyph = typeIcons[o.type] ?? Briefcase
               const show = ramp(t, 0.5 + n * 0.45, 1.1 + n * 0.45)
               return (
                 <div key={o.id} data-spot={`card${n}`} className="card flex gap-4" style={{ opacity: show, transform: `translateY(${(1 - show) * 14 - (n === 0 && t >= 3.4 ? 2 : 0)}px)` }}>
-                  {o.flyer_url ? <img src={o.flyer_url} alt="" width="56" height="56" loading="lazy" decoding="async" className="size-14 shrink-0 rounded-2xl object-cover" /> : <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-wash text-muted"><Glyph size={24} /></span>}
                   <div className="flex min-w-0 flex-1 flex-col">
-                    <p className="eyebrow">{o.type}{o.location && ` · ${o.location}`}</p>
                     <p className="h3">{o.title}</p>
                     <p className="text-muted">{o.organisation}</p>
-                    {o.event_text && <p className="font-semibold">{o.event_text}</p>}
-                    <p className={`mt-2 text-sm ${o.deadline_text ? 'font-semibold text-link' : 'text-muted'}`}>{o.deadline_text ? `Closes ${o.deadline_text}` : 'No deadline'}</p>
+                    {o.event_text && <p className="mt-2">{o.event_text}</p>}
+                    <p className="flex flex-wrap justify-between gap-x-4 pt-3 text-sm text-muted">
+                      <span>{o.type}{o.location && ` · ${o.location}`}</span>
+                      <span className={o.deadline_text ? 'font-semibold text-link' : ''}>{o.deadline_text ? `Closes ${o.deadline_text}` : 'No deadline'}</span>
+                    </p>
                   </div>
+                  {o.flyer_url && <img src={o.flyer_url} alt="" width="80" height="80" loading="lazy" decoding="async" className="size-20 shrink-0 rounded-lg object-cover" />}
                 </div>
               )
             })}
@@ -1114,7 +1111,7 @@ function OpportunitiesDemo({ cards }: { cards: Row[] }) {
   )
 }
 
-// "Then, take your next step.": the Opportunities screen with the newest real listings (at most 3) and a button into the app.
+// Opportunities: the Opportunities screen with the newest real listings (at most 3) and a button into the app.
 // With no listings (or none loaded) there is no preview: we never draw made-up ones.
 function OpportunitiesSection() {
   const { data: list, error } = useGet('/api/public/opportunities')
@@ -1122,7 +1119,7 @@ function OpportunitiesSection() {
   if (!list && !error) return null
   const cards: Row[] = Array.isArray(list) ? list.slice(0, 3) : []
   return (
-    <Section id="opportunities" label="Opportunities" title="Then, take your next step." intro="Jobs, internships, grants and tech events are listed here once a person has checked them." tint>
+    <Section id="opportunities" title="Opportunities, checked by a person" intro="Jobs, internships, grants and tech events. Each listing links to the organiser's own page and says how we checked it." tint>
       <m.div {...reveal()} className="flex flex-col items-center gap-6">
         {cards.length > 0 && <Fluid className="w-full rounded-3xl p-3 shadow-card sm:p-8 lg:max-w-112 lg:p-6"><OpportunitiesDemo cards={cards} /></Fluid>}
         <Link to={loggedIn ? '/opportunities' : '/signup'} className="btn-main sm:w-auto sm:px-10">Explore opportunities</Link>
@@ -1139,31 +1136,31 @@ function TryQuestion() {
   if (!q) return null
   const right = checked && picked === q.correct
   const mood = !checked ? 'think' : right ? 'celebrate' : 'encourage'
-  const says = !checked ? 'Have a go! Pick the answer you think is right.' : right ? "Yes, that's it! You've got this." : "So close! Have another look. You've got this."
+  const says = !checked ? 'Pick the answer you think is right.' : right ? "Yes, that's it." : "Not quite. Read why, then have another go."
 
   return (
-    <Section id="try" label="Give it a go" title="Try a real question" intro="It's from Lesson 1. No sign-up needed.">
+    <Section id="try" title="Try a real question" intro="This one is from Lesson 1. You can answer it without an account.">
       <div className="grid items-start gap-8 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
         <SteppySays mood={mood} steppyClass="h-28" className="gap-3 lg:flex-col lg:items-start">{says}</SteppySays>
         <form onSubmit={(e) => { e.preventDefault(); if (picked !== null) setChecked(true) }} className="card flex flex-col gap-4 lg:p-6">
           <fieldset className="flex flex-col gap-3" disabled={checked}>
-            <legend className="mb-1 text-xs font-semibold tracking-widest text-link uppercase">From Lesson&nbsp;1: {q.lesson}</legend>
+            <legend className="eyebrow mb-1">Lesson&nbsp;1: {q.lesson}</legend>
             <p className="font-heading text-base leading-snug font-semibold">{q.question}</p>
             {q.options.map((option: string, i: number) => (
-              <label key={i} className={`option ${checked && i === q.correct ? 'border-brand bg-pale' : ''}`}>
-                <input type="radio" name="try" value={i} checked={picked === i} onChange={() => setPicked(i)} className="size-5 shrink-0 accent-brand" />
-                <span>{option}</span>
+              <label key={i} className={!checked ? 'option' : i === q.correct ? 'option-right' : i === picked ? 'option-wrong' : 'option-off'}>
+                <input type="radio" name="try" value={i} checked={picked === i} onChange={() => setPicked(i)} className="radio" />
+                <span className="flex-1">{option}</span>
               </label>
             ))}
           </fieldset>
           {!checked && <button type="submit" disabled={picked === null} className="btn-main">Check my answer</button>}
           {checked && (
             <div role="status" className="flex flex-col gap-3">
-              <p className={`flex items-center gap-2 rounded-xl p-3 text-base font-semibold ${right ? 'bg-sky text-accent-text' : 'bg-danger-tint text-danger-text'}`}>
+              <p className={`flex items-center gap-2 text-base ${right ? 'notice' : 'alert'}`}>
                 {right ? <Check size={20} aria-hidden="true" /> : null}{right ? 'Right!' : `The answer is: ${q.options[q.correct]}`}
               </p>
               <p className="leading-relaxed text-muted">{q.explanation}</p>
-              <p className="font-heading text-base font-semibold">Want more? Start with Lesson 1.</p>
+              <p className="font-heading text-base font-semibold">The lesson behind this question is Lesson 1.</p>
               <StartButton className="btn-main" />
               <button type="button" onClick={() => { setPicked(null); setChecked(false) }} className="link self-start">Try again</button>
             </div>
@@ -1200,7 +1197,7 @@ function TryLesson() {
   const title = `Lesson\u00a01: ${lesson.title}`
 
   return (
-    <Section id="lesson1" label="Watch Lesson 1" title="Watch Lesson 1 right now" intro="No sign-up needed. Press play and see how a Skillstair lesson feels." tint>
+    <Section id="lesson1" title="Watch Lesson 1" intro="The whole lesson, without an account." tint>
       <div className="grid items-start gap-6 lg:grid-cols-[1.6fr_1fr] lg:gap-10">
         <div className="relative">
           <video ref={video} controls={started} playsInline preload="none" poster={lesson.code ? `/posters/${lesson.code}.webp` : undefined} crossOrigin={lesson.captions_url ? 'anonymous' : undefined} src={started ? lesson.video_url : undefined}
@@ -1212,8 +1209,8 @@ function TryLesson() {
           </div>
         </div>
         <div className="card flex flex-col gap-3 lg:p-6">
-          <h3 className="h2">{ended ? 'Nice one! That was Lesson 1.' : 'Like what you see?'}</h3>
-          <p className="leading-relaxed text-muted">To take the quick check, save your progress or open Lesson&nbsp;2, you'll need an account. It only takes a minute.</p>
+          <h3 className="h2">{ended ? 'That was Lesson 1' : 'Carry on with an account'}</h3>
+          <p className="leading-relaxed text-muted">With an account you can take the quick check, open Lesson&nbsp;2 and keep your progress.</p>
           <StartButton className="btn-main" />
         </div>
       </div>
@@ -1427,7 +1424,7 @@ export function LegalPage({ kind }: { kind: 'terms' | 'privacy' }) {
         </div>
         {(kind === 'terms' ? TERMS : PRIVACY).map(([heading, ...blocks]) => (
           <section key={heading} className="flex flex-col gap-3 border-t border-line pt-5">
-            <h2 className="h3">{heading}</h2>
+            <h2 className="h2">{heading}</h2>
             {blocks.map((block, i) => (typeof block === 'string' ? <p key={i}>{block}</p> : <ul key={i} className="flex list-disc flex-col gap-2 pl-5">{block.map((item) => <li key={item}>{item}</li>)}</ul>))}
           </section>
         ))}
@@ -1491,13 +1488,13 @@ export default function Welcome() {
 
       <TryLesson />
 
-      <Section id="how" label="How it works" title="Five small steps, one at a time">
+      <Section id="how" title="How it works" intro="Every lesson follows the same order: watch, check, practise. Projects and the certificate come from that work.">
         <HowSteps />
       </Section>
 
       <OpportunitiesSection />
 
-      <Section id="faq" label="Questions" title="Good to know before you start">
+      <Section id="faq" title="Common questions">
         <div className="grid items-start gap-3 lg:grid-cols-2 lg:gap-4">
           {faqs.map((f, i) => (
             <m.details key={f.q} {...reveal(i % 2)} className="group rounded-2xl border border-line bg-card px-5">

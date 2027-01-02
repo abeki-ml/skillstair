@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowRight, ChevronRight, Megaphone, X } from 'lucide-react'
+import { ChevronRight, Megaphone, X } from 'lucide-react'
 import { glue, hot, send, stairsOf, useToast, useGet, warmUp, xpOf, type Row } from '../api'
 import { ModuleStairs, Tally } from './Learn'
 import { LessonThumb, LoadError } from './Welcome'
@@ -38,11 +38,11 @@ function Announcements() {
       {open.map((a: Row) => (
         <div key={a.id} className="rise flex items-start gap-3 rounded-2xl bg-sky py-3 pr-1.5 pl-4 text-accent-text">
           <Megaphone size={20} aria-hidden="true" className="mt-2.5 shrink-0" />
-          <p className="min-w-0 flex-1 py-2 text-base leading-snug font-semibold break-words">
+          <p className="min-w-0 flex-1 py-2 text-base leading-snug font-medium break-words">
             {a.text}
             {a.link && <> <a href={a.link} target="_blank" rel="noopener noreferrer" className="underline">Learn more<span className="sr-only"> (opens in a new tab)</span></a></>}
           </p>
-          <button type="button" onClick={() => close(a.id)} aria-label="Dismiss this announcement" className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-pale"><X size={20} aria-hidden="true" /></button>
+          <button type="button" onClick={() => close(a.id)} aria-label="Dismiss this announcement" className="flex size-11 shrink-0 items-center justify-center rounded-xl hover:bg-card/60"><X size={20} aria-hidden="true" /></button>
         </div>
       ))}
     </section>
@@ -84,6 +84,7 @@ export default function Home() {
   const minutesLeft: number = chapters.filter((c) => !c.done).reduce((sum, c) => sum + (c.duration_min ?? 0), 0)
   const days_done = learn.week.filter(Boolean).length
   const row = 'flex min-h-16 items-center justify-between gap-4 px-4 py-3 hover:bg-pale lg:px-6'
+  const head = 'flex items-center justify-between gap-3 px-4 pt-4 lg:px-6 lg:pt-5' // the title line of the two lists on the right
 
   return (
     <div className="page lg:gap-8">
@@ -110,8 +111,8 @@ export default function Home() {
             {blocker && <p className="mt-1 text-muted">Send your project "{blocker.title}" to open this lesson.</p>}
           </div>
           <div>
-            <div className="h-2 overflow-hidden rounded-full bg-soft">
-              <div className="fill h-full rounded-full bg-accent" style={{ width: `${learn.percent}%` }} />
+            <div className="meter">
+              <div className="fill" style={{ width: `${learn.percent}%` }} />
             </div>
             <p className="mt-2 text-sm text-muted">{glue(`${learn.done} of ${learn.total} lessons`)}{learn.next && minutesLeft > 0 && ` · ${videoTime(minutesLeft)} of video left`}</p>
           </div>
@@ -122,45 +123,58 @@ export default function Home() {
       </section>
 
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start lg:gap-6">
-        <section className="card flex flex-col gap-4" aria-label="Your staircase">
+        <section className="card flex flex-col gap-4" aria-labelledby="home-path">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="h3">Step {Math.min(stairs.filter((mod: Row) => mod.status === 'done').length + 1, stairs.length)} of {stairs.length}</h2>
-            <Link to="/learn" {...hot('/learn')} className="link gap-1">See the path<ArrowRight size={16} aria-hidden="true" /></Link>
+            <h2 id="home-path" className="h2">Your path</h2>
+            <Link to="/learn" {...hot('/learn')} className="link text-sm">See every lesson</Link>
           </div>
+          <p className="-mt-3 text-sm text-muted">Module {Math.min(stairs.filter((mod: Row) => mod.status === 'done').length + 1, stairs.length)} of {stairs.length}{learn.next && `: ${learn.next.module}`}</p>
           <ModuleStairs stairs={stairsOf(stairs)} height={170} remember={learn.track.id} />
           <div className="flex items-center justify-between gap-3 border-t border-line pt-4">
             <p className="text-sm text-muted">{days_done} of 5 study days this week</p>
             <div className="flex gap-1.5" role="img" aria-label={`Studied ${days_done} of 5 days this week`}>
-              {days.map((d, i) => <span key={i} className={`flex size-8 items-center justify-center rounded-full text-xs font-bold ${learn.week[i] ? 'bg-brand text-white' : 'bg-soft text-muted'}`}>{d}</span>)}
+              {days.map((d, i) => <span key={i} className={`flex size-8 items-center justify-center rounded-full text-xs font-semibold ${learn.week[i] ? 'bg-brand text-white' : 'bg-soft text-muted'}`}>{d}</span>)}
             </div>
           </div>
         </section>
 
-        <section className="card divide-y divide-line overflow-hidden p-0! " aria-label="Next steps">
-          <Link to="/build" {...hot('/build')} className={row}>
-            <span className="min-w-0">
-              <span className="eyebrow block">Next project · {projects.filter((p: Row) => p.status === 'reviewed').length} of {projects.length} done</span>
-              <span className="block font-semibold">{nextProject ? nextProject.title : 'All projects done'}</span>
-              {nextProject?.status === 'locked' && <span className="block text-sm text-muted">{nextProject.unlock_text}</span>}
-              {(nextProject?.status === 'submitted' || nextProject?.status === 'rejected') && <span className="block text-sm text-muted">{nextProject.status === 'submitted' ? 'Pending' : 'Changes needed'}</span>}
-            </span>
-            <ChevronRight size={20} aria-hidden="true" className="shrink-0 text-muted" />
-          </Link>
-          {matched.map((o: Row) => (
-            <Link key={o.id} to={`/opportunities/${o.id}`} {...hot(`/opportunities/${o.id}`)} className={row}>
+        <div className="flex flex-col gap-4 lg:gap-6">
+          <section className="card overflow-hidden p-0!" aria-labelledby="home-project">
+            <div className={`${head} pb-1`}>
+              <h2 id="home-project" className="h2">Next project</h2>
+              <span className="text-sm text-muted">{projects.filter((p: Row) => p.status === 'reviewed').length} of {projects.length} done</span>
+            </div>
+            <Link to="/build" {...hot('/build')} className={row}>
               <span className="min-w-0">
-                <span className="eyebrow block">{o.type}{o.deadline_text ? ` · Closes ${o.deadline_text}` : ''}</span>
-                <span className="block font-semibold">{o.title}</span>
-                <span className="block text-sm text-muted">{o.organisation}</span>
+                <span className="block font-medium">{nextProject ? nextProject.title : 'All projects done'}</span>
+                {nextProject?.status === 'locked' && <span className="block text-sm text-muted">{nextProject.unlock_text}</span>}
+                {(nextProject?.status === 'submitted' || nextProject?.status === 'rejected') && <span className="block text-sm text-muted">{nextProject.status === 'submitted' ? 'Pending' : 'Changes needed'}</span>}
               </span>
               <ChevronRight size={20} aria-hidden="true" className="shrink-0 text-muted" />
             </Link>
-          ))}
-          <Link to="/opportunities" {...hot('/opportunities')} className={row}>
-            <span className="font-semibold text-link">{matched.length ? 'All opportunities' : 'No matched opportunities yet. See all'}</span>
-            <ArrowRight size={18} aria-hidden="true" className="shrink-0 text-link" />
-          </Link>
-        </section>
+          </section>
+
+          <section className="card overflow-hidden p-0!" aria-labelledby="home-opportunities">
+            <div className={`${head} pb-1`}>
+              <h2 id="home-opportunities" className="h2">Opportunities for you</h2>
+              <Link to="/opportunities" {...hot('/opportunities')} className="link text-sm">See all</Link>
+            </div>
+            {matched.length === 0 && <p className="px-4 pb-5 text-muted lg:px-6">Nothing matches your track right now.</p>}
+            <ul className="divide-y divide-line">
+              {matched.map((o: Row) => (
+                <li key={o.id}>
+                  <Link to={`/opportunities/${o.id}`} {...hot(`/opportunities/${o.id}`)} className={row}>
+                    <span className="min-w-0">
+                      <span className="block font-medium">{o.title}</span>
+                      <span className="block text-sm text-muted">{o.organisation} · {o.type}{o.deadline_text ? ` · Closes ${o.deadline_text}` : ''}</span>
+                    </span>
+                    <ChevronRight size={20} aria-hidden="true" className="shrink-0 text-muted" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
       </div>
     </div>
   )

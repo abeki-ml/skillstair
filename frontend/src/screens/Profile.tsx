@@ -207,11 +207,11 @@ export default function Profile() {
         <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-start sm:text-left">
           <div className="flex flex-col items-center gap-2 rounded-full">
             {preview ? (
-              <img src={preview.url} width="112" height="112" alt={`New profile photo of ${name || 'you'}, not saved yet`} className="size-28 rounded-full object-cover ring-4 ring-brand" />
+              <img src={preview.url} width="112" height="112" alt={`New profile photo of ${name || 'you'}, not saved yet`} className="size-28 rounded-full object-cover ring-2 ring-brand ring-offset-2 ring-offset-card" />
             ) : (
               <button type="button" onClick={() => fileInput.current?.click()} aria-label="Change profile photo" className="relative rounded-full ring-4 ring-card">
                 <Avatar name={name} url={me.avatar_url} size={112} />
-                <span aria-hidden="true" className="absolute right-0 bottom-0 flex size-9 items-center justify-center rounded-full border-2 border-card bg-brand text-white"><Camera size={18} /></span>
+                <span aria-hidden="true" className="absolute right-0 bottom-0 flex size-9 items-center justify-center rounded-full border-2 border-card bg-night text-white"><Camera size={18} /></span>
               </button>
             )}
             <input ref={fileInput} id="photo-file" type="file" accept="image/jpeg,image/png,image/webp" onChange={pickPhoto} className="sr-only" tabIndex={-1} aria-label="Choose a profile photo (JPG, PNG or WebP, up to 5 MB)" />
@@ -223,7 +223,7 @@ export default function Profile() {
                 <label htmlFor="full-name" className="text-sm font-semibold">Full name</label>
                 <input id="full-name" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={60} autoFocus autoComplete="name" autoCapitalize="words" aria-describedby="name-rule" className="input" />
                 <p id="name-rule" className="text-sm text-muted">2 to 60 characters.</p>
-                {nameProblem && <p role="alert" className="text-sm font-semibold text-danger-text">{nameProblem}</p>}
+                {nameProblem && <p role="alert" className="alert">{nameProblem}</p>}
                 <div className="flex gap-2">
                   <button type="submit" disabled={nameBusy} className="btn-main w-auto px-6">Save</button>
                   <button type="button" onClick={() => { setEditing(false); setNameProblem('') }} className="btn-outline w-auto px-6">Cancel</button>
@@ -231,15 +231,15 @@ export default function Profile() {
               </form>
             ) : (
               <div className="flex items-center justify-center gap-1 sm:justify-start">
-                <h2 className="font-heading text-section font-semibold [overflow-wrap:anywhere]">{name || 'Add your name'}</h2>
-                <button type="button" onClick={() => { setDraft(name); setEditing(true) }} aria-label="Edit your name" className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-pale hover:text-link">
+                <h2 className="h2 [overflow-wrap:anywhere]">{name || 'Add your name'}</h2>
+                <button type="button" onClick={() => { setDraft(name); setEditing(true) }} aria-label="Edit your name" className="icon-btn">
                   <Pencil size={18} aria-hidden="true" />
                 </button>
               </div>
             )}
             {email && <p className="text-base text-muted [overflow-wrap:anywhere]">{email}</p>}
             <p className="text-base text-muted">{track ? `${track.title} learner` : 'No track chosen yet'}{since && ` · Member since ${since}`}</p>
-            {learn?.track && <p className="text-base font-semibold">{learn.done} lessons done · {learn.streak}-day streak · <Tally value={xpOf(learn.done, learn.steps.filter((step: Row) => step.kind === 'module' && step.status === 'done').length)} name={`xp:${me.id}`} /> XP</p>}
+            {learn?.track && <p className="text-base">{learn.done} lessons done · {learn.streak}-day streak · <Tally value={xpOf(learn.done, learn.steps.filter((step: Row) => step.kind === 'module' && step.status === 'done').length)} name={`xp:${me.id}`} /> XP</p>}
 
             <div className="mt-1 flex flex-wrap justify-center gap-2 sm:justify-start">
               {preview ? (
@@ -250,52 +250,28 @@ export default function Profile() {
               ) : (
                 <>
                   <button type="button" onClick={() => fileInput.current?.click()} className="btn-outline w-auto px-5">{me.avatar_url ? 'Change photo' : 'Add a profile photo'}</button>
-                  {me.avatar_url && <button type="button" onClick={remove} disabled={photoBusy} className="link flex min-h-11 items-center px-2 text-sm">Remove photo</button>}
+                  {me.avatar_url && <button type="button" onClick={remove} disabled={photoBusy} className="link px-2 text-sm">Remove photo</button>}
                 </>
               )}
             </div>
-            {photoProblem && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{photoProblem}</p>}
+            {photoProblem && <p role="alert" className="alert">{photoProblem}</p>}
             {!preview && !me.avatar_url && <p className="text-sm text-muted">JPG, PNG or WebP, up to 5 MB. We make it small and round for you.</p>}
           </div>
         </div>
       </section>
 
-      <section className="card flex flex-col divide-y divide-line py-0 lg:py-0" aria-label="Account">
-        <div className="flex items-center justify-between gap-3 py-4">
+      <section className="card flex flex-col gap-6" aria-labelledby="learning-title">
+        <h2 id="learning-title" className="h2">Learning</h2>
+        <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="font-semibold">Learning track</p>
+            <p className="font-semibold">Track</p>
             <p className="text-muted">{track ? track.title : "You haven't picked a track yet"}</p>
           </div>
           {/* A learner stays in the track they chose, so the button only shows while there is none */}
           {!me.track_id && <Link to="/track" {...hot('/track')} className="btn-outline w-auto shrink-0 px-5">Choose a track</Link>}
         </div>
-        <div className="flex items-center justify-between gap-3 py-4">
-          <div className="min-w-0">
-            <p className="font-semibold">Downloads</p>
-            <p className="text-muted">Lessons saved on this device</p>
-          </div>
-          <Link to="/downloads" {...hot('/downloads')} className="btn-outline w-auto shrink-0 px-5">Open</Link>
-        </div>
-      </section>
-
-      <section className="card flex flex-col gap-5" aria-labelledby="settings-title">
-        <h2 id="settings-title" className="h3">Settings</h2>
-        <Switch id="saver-label" label="Data saver" hint="Watch lessons in 360p to use less data (when a lesson has that video)." on={Boolean(me.data_saver)} onToggle={toggleSaver} />
-        <Switch id="sound-label" label="Sounds" hint="A soft chime when you pass a quick check." on={sound} onToggle={toggleSound} />
         <fieldset className="flex flex-col gap-2">
-          <legend className="text-base font-semibold">Appearance</legend>
-          <p className="text-sm text-muted">System follows your phone or computer (the default). It is remembered on this device.</p>
-          <div className="mt-1 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Appearance">
-            {([['system', 'System', Smartphone], ['light', 'Light', Sun], ['dark', 'Dark', Moon]] as const).map(([value, label, Glyph]) => (
-              <button key={value} type="button" role="radio" aria-checked={look === value} onClick={() => setTheme(value)} className={`flex min-h-12 flex-col items-stretch justify-start gap-2 rounded-xl border-2 p-2 text-center text-xs font-semibold ${look === value ? 'border-brand bg-pale text-link' : 'border-line bg-card text-ink hover:bg-pale'}`}>
-                <LookPreview value={value} />
-                <span className="flex flex-col items-center gap-0.5 sm:flex-row sm:justify-center sm:gap-1.5 sm:text-base"><Glyph size={18} aria-hidden="true" />{label}</span>
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="text-base font-semibold">My goal</legend>
+          <legend className="text-base font-semibold">Goal</legend>
           <p className="text-sm text-muted">{me.goal ? 'Steppy uses it to give you better advice. Tap again to clear.' : 'Choose a goal and Steppy can give you better advice.'}</p>
           <GoalChoices value={me.goal ?? ''} onChange={(goal) => saveChoice({ goal })} />
         </fieldset>
@@ -304,6 +280,31 @@ export default function Profile() {
           <p className="text-sm text-muted">{me.hours_per_week ? 'Steppy uses it to give you better advice. Tap again to clear.' : 'Tell us how long you can study each week, so Steppy can give better advice.'}</p>
           <HoursChoices value={me.hours_per_week ?? null} onChange={(hours) => saveChoice({ hours_per_week: hours })} />
         </fieldset>
+      </section>
+
+      <section className="card flex flex-col gap-6" aria-labelledby="settings-title">
+        <h2 id="settings-title" className="h2">App settings</h2>
+        <Switch id="saver-label" label="Data saver" hint="Watch lessons in 360p to use less data (when a lesson has that video)." on={Boolean(me.data_saver)} onToggle={toggleSaver} />
+        <Switch id="sound-label" label="Sounds" hint="A soft chime when you pass a quick check." on={sound} onToggle={toggleSound} />
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-base font-semibold">Appearance</legend>
+          <p className="text-sm text-muted">System follows your phone or computer (the default). It is remembered on this device.</p>
+          <div className="mt-1 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Appearance">
+            {([['system', 'System', Smartphone], ['light', 'Light', Sun], ['dark', 'Dark', Moon]] as const).map(([value, label, Glyph]) => (
+              <button key={value} type="button" role="radio" aria-checked={look === value} onClick={() => setTheme(value)} className={`flex min-h-12 flex-col items-stretch justify-start gap-2 rounded-xl border p-2 text-center text-xs font-semibold ${look === value ? 'border-brand bg-pale text-link shadow-[inset_0_0_0_1px_var(--color-brand)]' : 'border-line-dark bg-card text-ink hover:border-muted hover:bg-pale'}`}>
+                <LookPreview value={value} />
+                <span className="flex flex-col items-center gap-0.5 sm:flex-row sm:justify-center sm:gap-1.5 sm:text-base"><Glyph size={18} aria-hidden="true" />{label}</span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-semibold">Downloads</p>
+            <p className="text-sm text-muted">Lessons saved on this device.</p>
+          </div>
+          <Link to="/downloads" {...hot('/downloads')} className="btn-outline w-auto shrink-0 px-5">Open</Link>
+        </div>
       </section>
       <Toast toast={toast} />
     </div>

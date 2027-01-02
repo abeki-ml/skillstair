@@ -35,7 +35,7 @@ function CodeBlock({ code }: { code: string }) {
       <div className="flex items-center justify-between gap-2 border-b border-white/15 pl-4">
         <span className="text-xs font-semibold">{named ? first.trim() : 'Code'}</span>
         <button type="button" onClick={copy} className="min-h-11 px-4 text-sm font-semibold hover:bg-white/10">
-          {copied ? 'Copied!' : 'Copy'}
+          {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
       <pre className="overflow-x-auto p-4 text-sm leading-relaxed"><code>{body}</code></pre>
@@ -52,7 +52,7 @@ function Inline({ text, onJump }: { text: string; onJump?: (seconds: number) => 
         if (jump) {
           const seconds = Number(jump[1]) * 60 + Number(jump[2])
           return onJump
-            ? <button key={i} type="button" onClick={() => onJump(seconds)} className="mx-1 my-1 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand px-4 text-base font-bold text-white hover:bg-brand-dark"><Play size={14} fill="currentColor" strokeWidth={0} aria-hidden="true" />Jump to {clockOf(seconds)}</button>
+            ? <button key={i} type="button" onClick={() => onJump(seconds)} className="mx-1 my-1 inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-brand px-4 text-base font-semibold text-white hover:bg-brand-dark"><Play size={14} fill="currentColor" strokeWidth={0} aria-hidden="true" />Jump to {clockOf(seconds)}</button>
             : <b key={i}>{clockOf(seconds)}</b>
         }
         return part.startsWith('`') && part.endsWith('`') && part.length > 2 ? <code key={i} className="rounded bg-soft px-1.5 py-0.5 text-sm">{part.slice(1, -1)}</code>
@@ -75,7 +75,7 @@ function MessageText({ text, onJump }: { text: string; onJump?: (seconds: number
 function OpportunityCard({ o }: { o: Row }) {
   return (
     <div className="mt-3 rounded-2xl border border-line bg-page p-3.5">
-      <p className="text-xs font-semibold text-link">{o.type}{o.location && ` · ${o.location}`}</p>
+      <p className="text-xs text-muted">{o.type}{o.location && ` · ${o.location}`}</p>
       <p className="mt-1 text-base leading-snug font-semibold">{o.title}</p>
       <p className="text-sm text-muted">{o.organisation}{o.event_text ? ` · ${o.event_text}` : o.deadline_text ? ` · Closes ${o.deadline_text}` : ''}</p>
       <Link to={`/opportunities/${o.id}`} {...hot(`/opportunities/${o.id}`)} className="link mt-1 inline-flex">See details</Link>
@@ -86,7 +86,7 @@ function OpportunityCard({ o }: { o: Row }) {
 // Three dots that bounce while Steppy is getting ready to answer
 function Typing() {
   return (
-    <div role="status" aria-label="Steppy is typing" className="flex w-fit items-center gap-1.5 rounded-3xl border border-line bg-card px-4 py-4 shadow-sm shadow-night/5">
+    <div role="status" aria-label="Steppy is typing" className="flex w-fit items-center gap-1.5 rounded-3xl border border-line bg-card px-4 py-4">
       {[0, 1, 2].map((i) => <span key={i} className="size-2.5 animate-bounce rounded-full bg-muted" style={{ animationDelay: `${i * 0.15}s` }} />)}
     </div>
   )
@@ -368,11 +368,11 @@ function GuideChat({ variant, lessonId, prefill, onJump }: { variant: 'page' | '
       </div>
 
       <div className={`group/ask ${variant === 'panel' ? 'border-t border-line bg-card p-3' : 'sticky -bottom-21 z-10 flex flex-col gap-3 rounded-3xl border border-line bg-card p-3 lg:-bottom-16'}`}>
-        {problem && <p role="alert" className="mb-2 rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{problem}</p>}
+        {problem && <p role="alert" className="mb-2 alert">{problem}</p>}
         {/* On the Ask Steppy page the suggestions are only there to start a chat */}
         {(variant === 'panel' || (history?.length === 0 && !pending)) && <div className="mb-2.5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] max-sm:group-focus-within/ask:hidden sm:flex-wrap" role="group" aria-label="Starter questions">
           {chips.map((c) => (
-            <button key={c.text} type="button" onClick={() => pick(c)} disabled={busy} className="min-h-11 shrink-0 rounded-full border border-line-dark bg-card px-4 text-sm font-semibold hover:bg-pale disabled:opacity-50">{c.text}</button>
+            <button key={c.text} type="button" onClick={() => pick(c)} disabled={busy} className="toggle text-sm">{c.text}</button>
           ))}
         </div>}
         {recording ? (
@@ -397,10 +397,10 @@ function GuideChat({ variant, lessonId, prefill, onJump }: { variant: 'page' | '
               placeholder="Type your question" className="input max-h-48 min-h-13 flex-1 resize-none py-3 rounded-2xl" />
             <button ref={mic} type="button" onClick={recorder.start} disabled={busy || recorder.state === 'asking'} aria-label="Record a voice note" aria-describedby={`voice-note-${variant}`}
               className="flex size-13 shrink-0 items-center justify-center rounded-2xl border border-line-dark bg-card hover:bg-pale disabled:opacity-50">
-              <Mic size={22} aria-hidden="true" />
+              <Mic size={20} aria-hidden="true" />
             </button>
             <button type="submit" disabled={busy || !text.trim()} aria-label="Send" className="flex size-13 shrink-0 items-center justify-center rounded-2xl bg-brand text-white hover:bg-brand-dark disabled:opacity-50">
-              <Send size={22} aria-hidden="true" />
+              <Send size={20} aria-hidden="true" />
             </button>
           </form>
         )}
@@ -425,13 +425,13 @@ export function GuidePanel({ onClose, lessonId, prefill }: { onClose: () => void
       <m.div role="dialog" aria-label="Ask Steppy" className="fixed inset-x-0 bottom-0 z-50 flex h-[88dvh] flex-col rounded-t-3xl bg-card shadow-pop lg:inset-x-auto lg:right-6 lg:bottom-6 lg:h-170 lg:max-h-[calc(100dvh-3rem)] lg:w-110 lg:rounded-3xl lg:border lg:border-line" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: 'easeOut' }}>
         <div className="flex items-center justify-between gap-3 rounded-t-3xl border-b border-line px-4 py-3">
           <div className="flex items-center gap-3">
-            <Steppy mood="avatar" size={52} decorative />
+            <Steppy mood="avatar" size={44} decorative />
             <div>
-              <p className="h3 font-semibold">Ask Steppy</p>
+              <p className="h3">Ask Steppy</p>
               <p className="text-xs text-muted">{lessonId ? 'I can see the lesson you have open.' : 'Lessons, code, where to start, opportunities'}</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close Ask Steppy" className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-pale">
+          <button type="button" onClick={onClose} aria-label="Close Ask Steppy" className="icon-btn">
             <X size={22} aria-hidden="true" />
           </button>
         </div>

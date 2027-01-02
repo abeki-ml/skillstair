@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ChevronLeft, ImagePlus, Plus, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ImagePlus, Plus, Trash2 } from 'lucide-react'
 import { get, keepDraft, readDraft, savePortfolioDraft, saveProfile, send, uploadPortfolioPicture, userNow, type Row } from '../api'
 import { Site, SiteLoading } from './Portfolio'
 import { Avatar, LoadError } from './Welcome'
@@ -177,7 +177,7 @@ function EntryList({ section, entries, onChange, picture }: { section: Section; 
 
   return (
     <section className="card flex flex-col gap-4" aria-labelledby={`pf-${section.key}`}>
-      <h2 id={`pf-${section.key}`} className="h3">{section.title}</h2>
+      <h2 id={`pf-${section.key}`} className="h2">{section.title}</h2>
       {entries.length === 0 && <p className="text-muted">Nothing here yet.</p>}
       <ol className="flex flex-col divide-y divide-line">
         {entries.map((entry, at) => (
@@ -384,7 +384,7 @@ function Form({ user, info, start, unsaved, offline }: { user: string; info: Row
   return (
     <div className={last ? 'page' : 'page-narrow'}>
       <header className="flex flex-col gap-2">
-        <Link to="/portfolio" className="link w-fit"><ChevronLeft size={18} aria-hidden="true" />Back to my portfolio</Link>
+        <Link to="/portfolio" className="back"><ChevronLeft size={18} aria-hidden="true" />Back to my portfolio</Link>
         <nav aria-label="Steps">
           <ol className="flex gap-1">
             {STEPS.map((name, at) => (
@@ -402,7 +402,7 @@ function Form({ user, info, start, unsaved, offline }: { user: string; info: Row
         <p role="status" className="min-h-5 text-sm text-muted">{status}</p>
       </header>
 
-      {meta.taken_down && <p role="alert" className="card font-semibold text-danger-text">An admin took your portfolio down, so nobody can see it. Reason: {meta.takedown_reason}</p>}
+      {meta.taken_down && <p role="alert" className="alert">An admin took your portfolio down, so nobody can see it. Reason: {meta.takedown_reason}</p>}
 
       {step === 1 && (
         <section className="card flex flex-col gap-3" aria-label="About you">
@@ -425,15 +425,15 @@ function Form({ user, info, start, unsaved, offline }: { user: string; info: Row
           {auto.projects.length > 0 && (
             <section className="card flex flex-col gap-4" aria-labelledby="pf-approved">
               <div>
-                <h2 id="pf-approved" className="h3">Reviewed by Skillstair</h2>
+                <h2 id="pf-approved" className="h2">Reviewed by Skillstair</h2>
                 <p className="text-sm text-muted">Already added. You can tell more about each one, in your own words.</p>
               </div>
               {auto.projects.map((project: Row) => {
                 const extra: Entry = draft.approved[project.id] ?? {}
                 const put = (old: Draft, name: string, value: string) => ({ ...old, approved: { ...old.approved, [project.id]: { ...old.approved[project.id], [name]: value } } })
                 return (
-                  <details key={project.id} className="border-t border-line pt-2">
-                    <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-semibold">{project.title}<span className="shrink-0 text-sm text-link">Add details</span></summary>
+                  <details key={project.id} className="group border-t border-line pt-2">
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-semibold [&::-webkit-details-marker]:hidden">{project.title}<span className="flex shrink-0 items-center gap-1 text-sm text-link">Add details<ChevronDown size={16} aria-hidden="true" className="transition-transform group-open:rotate-180" /></span></summary>
                     <div className="grid gap-3 pt-2 sm:grid-cols-2">
                       <p className="text-sm text-muted sm:col-span-2">{project.brief}</p>
                       {PROJECT.slice(1).map((field) => <Box key={field.name} field={field} id={`pf-${project.id}-${field.name}`} value={extra[field.name] ?? ''} onChange={(value) => change((old) => put(old, field.name, value))} />)}
@@ -473,7 +473,7 @@ function Form({ user, info, start, unsaved, offline }: { user: string; info: Row
       {step === 6 && (
         <>
           <section className="card flex flex-col gap-3" aria-labelledby="pf-contact">
-            <h2 id="pf-contact" className="h3">Contact</h2>
+            <h2 id="pf-contact" className="h2">Contact</h2>
             <p className="text-sm text-muted">Anything you type here becomes public when you publish.</p>
             {PRIVATE_CONTACT.map((field) => {
               const fromCv: string = meta.cv_contact[field.name === 'email' ? 'email' : 'phone']
@@ -490,7 +490,7 @@ function Form({ user, info, start, unsaved, offline }: { user: string; info: Row
           </section>
           {list(LINKS)}
           <section className="card flex flex-col gap-3" aria-labelledby="pf-work">
-            <h2 id="pf-work" className="h3">Open to work</h2>
+            <h2 id="pf-work" className="h2">Open to work</h2>
             {boxes([ROLE])}
             <fieldset className="flex flex-wrap gap-x-5">
               <legend className="text-sm text-muted">Kind of work you want, for example Remote and Internship</legend>
@@ -507,7 +507,7 @@ function Form({ user, info, start, unsaved, offline }: { user: string; info: Row
       {last && (
         <>
           <section className="card flex flex-col gap-3" aria-labelledby="pf-publish">
-            <h2 id="pf-publish" className="h3">{live ? 'Your portfolio is live' : 'Your portfolio is private'}</h2>
+            <h2 id="pf-publish" className="h2">{live ? 'Your portfolio is live' : 'Your portfolio is private'}</h2>
             {live ? (
               <>
                 <p className="font-semibold [overflow-wrap:anywhere]">{address}</p>
@@ -527,10 +527,10 @@ function Form({ user, info, start, unsaved, offline }: { user: string; info: Row
               {slug !== meta.slug && <button type="button" onClick={rename} disabled={busy} className="btn-outline shrink-0 sm:w-auto sm:px-5">Save link</button>}
             </div>
             <p className="text-sm text-muted [overflow-wrap:anywhere]">{window.location.host}/p/{slug}</p>
-            {problem && <p role="alert" className="text-sm font-semibold text-danger-text [overflow-wrap:anywhere]">{problem}</p>}
+            {problem && <p role="alert" className="alert [overflow-wrap:anywhere]">{problem}</p>}
             <p role="status" className="text-sm font-semibold">{note}</p>
             {(!live || meta.changed) && missing.length > 0 && (
-              <div className="rounded-xl bg-soft p-4 text-sm">
+              <div className="inset text-sm">
                 <p>Your portfolio has {missing.map((item) => item.what).join(' and ')} yet. You can still publish and add more later.</p>
                 <p className="flex flex-wrap gap-x-5">
                   {missing.map((item) => <button key={item.step} type="button" onClick={() => go(item.step)} className="link min-h-11 cursor-pointer font-semibold">{item.add}</button>)}
@@ -544,7 +544,7 @@ function Form({ user, info, start, unsaved, offline }: { user: string; info: Row
             </div>
           </section>
           <section aria-label="Preview" className="flex flex-col gap-2">
-            <p className="eyebrow">Preview</p>
+            <h2 className="h2">Preview</h2>
             {previewProblem ? (
               <div className="card flex flex-col items-start gap-3">
                 <p role="alert">{previewProblem}</p>
@@ -559,7 +559,7 @@ function Form({ user, info, start, unsaved, offline }: { user: string; info: Row
         </>
       )}
 
-      {!last && problem && <p role="alert" className="card text-sm font-semibold text-danger-text">{problem}</p>}
+      {!last && problem && <p role="alert" className="alert">{problem}</p>}
       <div className="flex gap-3">
         {step > 1 && <button type="button" onClick={() => go(step - 1)} className="btn-outline sm:w-auto sm:px-8">Back</button>}
         {!last && <button type="button" onClick={() => go(step + 1)} className="btn-main sm:ml-auto sm:w-auto sm:px-12">Next</button>}

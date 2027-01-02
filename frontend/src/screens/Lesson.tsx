@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'motion/react'
-import { Captions, Check, ChevronLeft, ClipboardCheck, Clock, Download, ListVideo, Lock, MessageCircle, RotateCcw, RotateCw, Share2, SlidersHorizontal, SquareCheckBig, X, type LucideIcon } from 'lucide-react'
+import { Captions, Check, ChevronLeft, Clock, Download, ListVideo, Lock, MessageCircle, RotateCcw, RotateCw, Share2, SlidersHorizontal, SquareCheckBig, X, type LucideIcon } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import type Hls from 'hls.js'
 import { XP_PER_LESSON, XP_PER_MODULE, answersTo, askAboutMoment, cancelDownload, changeAll, clockOf, downloadLesson, hot, markWatched, newSeed, onJumpVideo, playChime, prefetch, restore, send, shuffleQuiz, sizeInWords, snapshot, stairsOf, useDownloads, useGet, useTitle, useOnline, wasWatched, type Row, type Stair } from '../api'
@@ -96,16 +96,14 @@ function Celebration({ kind, module, level, onClose, onPath }: { kind: 'module' 
               <m.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.1 }}><Steppy mood="climb" size={140} label="Steppy climbing the stairs" /></m.div>
               <Badge size={84} />
             </div>
-            <p className="rounded-2xl bg-card px-4 py-2 font-semibold text-ink shadow-sm shadow-night/20">{level.last ? 'Module done! Every step is full.' : 'Module done! You climbed a step.'}</p>
-            <p className="text-xs font-semibold text-onnavy">Level up</p>
             <h2 id="celebration-title" className="font-heading text-title font-semibold">{level.last ? 'You reached the top step!' : `You climbed to Step ${level.step}!`}</h2>
-            <p className="text-base text-onnavy">You finished “{module}”.</p>
+            <p className="text-base text-onnavy">You finished every lesson in {module}.</p>
             <div className="mt-1 w-full max-w-xs"><ModuleStairs stairs={level.stairs} height={150} from={level.from} /></div>
-            <p className="rounded-full bg-accent px-6 py-2 font-heading text-section font-semibold text-accent-ink">+<CountUp value={level.xp} start={0} /> XP</p>
-            <p className="text-sm text-onnavy">{XP_PER_LESSON} XP for each lesson, and {XP_PER_MODULE} XP for finishing the module.</p>
+            <p className="font-heading text-title font-semibold text-accent">+<CountUp value={level.xp} start={0} /> XP</p>
+            <p className="text-sm text-onnavy">{XP_PER_LESSON} for each lesson and {XP_PER_MODULE} for the module.</p>
             {shared && <p role="status" className="text-sm font-semibold">{shared}</p>}
             <div className="mt-2 flex w-full flex-col gap-2 sm:flex-row">
-              <button type="button" onClick={share} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-white/60 px-4 text-base font-semibold text-white hover:bg-white/10"><Share2 size={20} aria-hidden="true" />Share</button>
+              <button type="button" onClick={share} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl border border-white/50 px-4 text-base font-semibold text-white hover:bg-white/10"><Share2 size={20} aria-hidden="true" />Share</button>
               <button ref={close} type="button" onClick={onClose} className="btn-main flex-1">Continue</button>
             </div>
           </div>
@@ -117,8 +115,7 @@ function Celebration({ kind, module, level, onClose, onPath }: { kind: 'module' 
   return (
     <>
       <m.div className="fixed inset-0 z-50 flex items-end justify-center bg-night/55 p-4 sm:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
-        <m.div role="dialog" aria-modal="true" aria-labelledby="celebration-title" className="flex w-full max-w-md flex-col items-center gap-3 rounded-3xl bg-card p-6 text-center shadow-xl" initial={{ opacity: 0, y: 40, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.35, ease: 'easeOut' }}>
-          <p className="eyebrow">Course complete</p>
+        <m.div role="dialog" aria-modal="true" aria-labelledby="celebration-title" className="flex w-full max-w-md flex-col items-center gap-3 rounded-3xl bg-card p-6 text-center shadow-pop" initial={{ opacity: 0, y: 40, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.35, ease: 'easeOut' }}>
           <m.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.1 }}><Steppy mood="climb" className="h-40 lg:h-52" label="Steppy climbing to the top of the stairs" /></m.div>
           <div className="w-full max-w-xs">{level && <ModuleStairs stairs={level.stairs} height={150} />}</div>
           <h2 id="celebration-title" className="font-heading text-title font-semibold">You reached the top!</h2>
@@ -141,31 +138,29 @@ function LessonRow({ lesson, previousTitle, current, fresh, justDone, saved, onP
   const body = (
     <>
       {fresh && <m.span aria-hidden="true" className="absolute inset-0 rounded-xl bg-sky" initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ duration: 1.8, delay: 0.5 }} />}
-      <span className={`relative w-[72px] shrink-0 rounded-lg ${current ? 'ring-2 ring-brand' : ''} ${locked ? 'opacity-45 grayscale' : ''}`}>
+      <span className={`relative w-[72px] shrink-0 rounded-lg ${locked ? 'opacity-45 grayscale' : ''}`}>
         <LessonThumb size="small" title={lesson.title} moduleNumber={lesson.module_number} lessonNumber={lesson.lesson_number} minutes={lesson.minutes} />
       </span>
       <span className="relative min-w-0 flex-1">
-        <span className={`block text-base leading-snug lg:text-sm ${current ? 'font-bold' : 'font-semibold'}`}>{lesson.title}</span>
+        <span className={`block text-base leading-snug lg:text-sm ${current ? 'font-semibold' : 'font-medium'}`}>{lesson.title}</span>
         <span className="block text-xs text-muted">{lesson.minutes ? `${lesson.minutes} min` : `Lesson ${lesson.position}`}{lesson.has_quiz && ' · Quick check'}</span>
         {locked && <span className="block text-xs text-muted">Finish the lesson above first</span>}
       </span>
       <span className="relative flex shrink-0 items-center">
         {saved && <span className="mr-2 flex items-center text-link" title="Downloaded for offline"><span className="sr-only">Downloaded for offline</span><Download size={14} aria-hidden="true" /><Check size={11} strokeWidth={3.5} aria-hidden="true" /></span>}
         {done && <span className="flex size-6 items-center justify-center rounded-full bg-brand text-white"><span className="sr-only">Done</span><Tick draw={justDone} size={13} /></span>}
-        {!done && current && <span className="rounded-full bg-brand px-2.5 py-0.5 text-xs font-bold text-white">Now</span>}
         {!done && !current && locked && !fresh && <span className="text-muted"><span className="sr-only">Locked</span><Lock size={18} aria-hidden="true" /></span>}
         {!done && !current && fresh && <span className="text-accent-text"><span className="sr-only">Just opened</span><Padlock size={20} /></span>}
-        {!done && !current && !locked && !fresh && <span className="text-xs font-semibold text-link">Open</span>}
       </span>
     </>
   )
-  const style = `relative flex min-h-14 w-full items-center gap-3 rounded-2xl px-2.5 py-2 text-left ${current ? 'bg-pale ring-2 ring-brand' : ''}`
+  const style = `relative flex min-h-14 w-full items-center gap-3 rounded-2xl px-2.5 py-2 text-left ${current ? 'bg-pale ring-1 ring-brand ring-inset' : ''}`
   // A locked lesson never opens. Pressing it explains why.
   if (locked) {
     return (
       <div>
         <button type="button" onClick={() => setWhy(!why)} aria-expanded={why} className={`${style} opacity-80 hover:bg-pale`}>{body}</button>
-        {why && <p role="status" className="mx-2.5 mb-1 rounded-xl bg-sky p-3 text-sm text-accent-text">Finish <strong>{previousTitle}</strong> first: pass its quick check (2 of 3 right), then this one opens.</p>}
+        {why && <p role="status" className="mx-2.5 mb-1 notice">Finish <strong>{previousTitle}</strong> first: pass its quick check (2 of 3 right), then this one opens.</p>}
       </div>
     )
   }
@@ -191,31 +186,26 @@ function Outline({ outline, course, currentId, freshId, justDoneId, onPick }: { 
   return (
     <div className="flex flex-col gap-5 p-4 lg:p-5">
       <div className="flex flex-col gap-3">
-        <div className="hidden items-center justify-between lg:flex">
-          <Link to="/learn" className="link -ml-1 self-start text-sm"><ChevronLeft size={16} aria-hidden="true" />Back to the path</Link>
-        </div>
-        <div>
-          <p className="eyebrow">Your climb</p>
-          <h2 className="font-heading text-base leading-snug font-semibold">{course}</h2>
-        </div>
+        <Link to="/learn" className="back max-lg:hidden"><ChevronLeft size={18} aria-hidden="true" />Back to the path</Link>
+        <h2 className="h2">{course}</h2>
         <ModuleStairs stairs={stairsOf(outline.modules)} height={150} />
         <div>
-          <div className="mb-1.5 flex items-baseline justify-between text-base">
-            <span className="font-semibold">{outline.done} of {outline.total} lessons done</span>
-            <span className="font-heading font-semibold text-link">{outline.percent}%</span>
+          <div className="mb-2 flex items-baseline justify-between text-sm text-muted">
+            <span>{outline.done} of {outline.total} lessons done</span>
+            <span className="tabular-nums">{outline.percent}%</span>
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-soft" aria-hidden="true"><div className="h-full origin-left rounded-full bg-accent transition-transform duration-500" style={{ transform: `scaleX(${outline.percent / 100})` }} /></div>
+          <div className="meter" aria-hidden="true"><div className="origin-left transition-transform duration-500" style={{ transform: `scaleX(${outline.percent / 100})` }} /></div>
         </div>
       </div>
 
       {outline.modules.map((module: Row) => (
         <section key={module.title} aria-label={module.title} className="flex flex-col gap-1">
           <div className="flex items-center gap-2 px-1">
-            <h3 className="flex-1 text-xs font-bold text-muted">{module.title}</h3>
+            <h3 className="flex-1 text-sm font-semibold">{module.title}</h3>
             {module.complete ? (
-              <span className="flex items-center gap-1 rounded-full bg-accent-tint px-2 py-0.5 text-xs font-bold text-accent-text"><span className="inline-block size-2.5 rounded-sm bg-accent" aria-hidden="true" />Badge earned</span>
+              <span className="flex items-center gap-1.5 text-xs font-medium text-accent-text"><span className="inline-block size-2.5 rounded-sm bg-accent" aria-hidden="true" />Badge earned</span>
             ) : (
-              <span className="text-xs font-semibold text-muted">{module.done}/{module.lessons.length}</span>
+              <span className="text-xs text-muted tabular-nums">{module.done}/{module.lessons.length}</span>
             )}
           </div>
           {module.lessons.map((lesson: Row) => (
@@ -234,7 +224,6 @@ function showTrack(track: TextTrack, on: boolean) {
   track.mode = on ? 'showing' : 'hidden'
 }
 
-// A small outline button with an icon, used under the video. "sub" is a small second line (for example a file size).
 // How a lesson video plays: "mp4" (the plain file, as always), "native" (the browser plays the stream itself: Safari and iPhones) or "hlsjs" (the hls.js player, loaded only when needed)
 type PlayMode = 'mp4' | 'native' | 'hlsjs'
 // The quality choice: "auto" (the stream picks), "normal" (720p) or "low" (360p, Data saver)
@@ -306,9 +295,10 @@ function ChapterBar({ video, chapters, guessLength, onJump }: { video: React.Ref
   )
 }
 
+// A quiet button with an icon and a word, used under the video. "sub" is a small second part (for example a file size).
 function Tool({ label, onClick, disabled, icon: Glyph, sub, expanded, pressed }: { label: string; onClick: () => void; disabled?: boolean; icon: LucideIcon; sub?: string; expanded?: boolean; pressed?: boolean }) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} aria-expanded={expanded} aria-pressed={pressed} className={`flex min-h-11 items-center gap-2 rounded-xl border border-line px-3 text-sm font-semibold hover:border-line-dark hover:bg-pale active:bg-soft disabled:opacity-50 ${pressed ? 'bg-pale text-accent-text' : 'bg-card'}`}>
+    <button type="button" onClick={onClick} disabled={disabled} aria-expanded={expanded} aria-pressed={pressed} className={`flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium transition-colors hover:bg-soft active:bg-soft disabled:opacity-50 ${pressed ? 'bg-pale text-accent-text' : 'text-ink'}`}>
       <Glyph size={18} aria-hidden="true" />
       {label}
       {sub && <span className="font-normal text-muted">{sub}</span>}
@@ -321,13 +311,13 @@ function Tool({ label, onClick, disabled, icon: Glyph, sub, expanded, pressed }:
 function DownloadTool({ downloading, percent, saved, size, onStart, onCancel, onOpen }: { downloading: boolean; percent: number | null; saved: string | null; size: number | null; onStart: () => void; onCancel: () => void; onOpen: () => void }) {
   if (downloading) {
     return (
-      <button type="button" onClick={onCancel} aria-label={`Downloading${percent === null ? '' : `, ${percent} percent`}. Cancel the download`} className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-pale px-3 text-sm font-semibold text-link">
+      <button type="button" onClick={onCancel} aria-label={`Downloading${percent === null ? '' : `, ${percent} percent`}. Cancel the download`} className="flex min-h-11 items-center gap-2 rounded-xl bg-pale px-3 text-sm font-medium text-link">
         <span role="progressbar" aria-label="Download progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent ?? undefined} className="relative flex size-11 items-center justify-center">
           <svg viewBox="0 0 36 36" className={`absolute inset-0 -rotate-90 ${percent === null ? 'animate-spin' : ''}`} aria-hidden="true">
             <circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" className="stroke-soft" />
             <circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" strokeLinecap="round" className="stroke-accent" strokeDasharray={`${((percent ?? 25) / 100) * 94.2} 94.2`} />
           </svg>
-          <span className="relative text-xs font-bold tracking-tight">{percent === null ? '' : `${percent}%`}</span>
+          <span className="relative text-xs font-semibold tracking-tight">{percent === null ? '' : `${percent}%`}</span>
         </span>
         Cancel
       </button>
@@ -461,19 +451,19 @@ export function PracticeText({ text, saveKey }: { text: string; saveKey?: string
       {steps.length > 0 && (
         <>
           <div className="flex items-center gap-3" role="status">
-            <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-soft" aria-hidden="true">
-              <div className="h-full origin-left rounded-full bg-accent" style={{ transform: `scaleX(${doneCount / steps.length})`, transition: 'transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1)' }} />
+            <div className="meter flex-1" aria-hidden="true">
+              <div className="origin-left" style={{ transform: `scaleX(${doneCount / steps.length})`, transition: 'transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1)' }} />
             </div>
-            <span className="small font-semibold text-muted">{doneCount} of {steps.length} done</span>
+            <span className="small text-muted">{doneCount} of {steps.length} done</span>
           </div>
           <ol className="flex flex-col gap-2">
             {steps.map((step, i) => (
-              <li key={i} className={`rounded-2xl border-2 ${ticked.includes(i) ? 'border-transparent bg-pale' : 'border-line bg-card'}`}>
+              <li key={i} className={`rounded-2xl border ${ticked.includes(i) ? 'border-transparent bg-pale' : 'border-line bg-card'}`}>
                 {/* The whole row is one label, so the tap target is the full row (at least 44px tall). */}
                 <label className={`flex min-h-11 cursor-pointer items-start gap-3 p-3 ${ticked.includes(i) ? 'text-muted' : ''}`}>
                   <input type="checkbox" checked={ticked.includes(i)} onChange={() => toggle(i)} className="check mt-0.5" />
                   <span className="min-w-0 flex-1">
-                    <span className="mr-1.5 font-heading font-semibold text-link">{i + 1}.</span><PracticeLine text={step} />
+                    <span className="mr-1.5 font-semibold text-muted">{i + 1}.</span><PracticeLine text={step} />
                   </span>
                 </label>
               </li>
@@ -904,8 +894,8 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
       </header>
 
       {showTip && (
-        <div role="status" className="flex flex-col gap-3 rounded-2xl bg-sky p-4 text-accent-text sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-base font-semibold">Slow or limited data? Switch to Data saver.</p>
+        <div role="status" className="flex flex-col gap-3 notice text-base sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-base font-medium">Slow or limited data? Switch to Data saver.</p>
           <div className="flex gap-2">
             <button type="button" onClick={() => answerTip(true)} className="btn-main min-h-11 w-auto px-4 text-base">Switch to Data saver</button>
             <button type="button" onClick={() => answerTip(false)} className="btn-outline min-h-11 w-auto px-4 text-base">Not now</button>
@@ -941,7 +931,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
       {hasVideo && chapters.length > 0 && <ChapterBar video={video} chapters={chapters} guessLength={streamLength ?? (lesson.duration_min ? lesson.duration_min * 60 : null)} onJump={jumpTo} />}
 
       {/* Without a video only Share is useful, so the other tools stay away */}
-      <div className="relative -mt-2 flex flex-wrap gap-2" role="group" aria-label="Video tools">
+      <div className="relative -mx-3 -mt-3 flex flex-wrap gap-1" role="group" aria-label="Video tools">
         {hasVideo && <Tool label="Back 10s" onClick={() => skip(-10)} icon={RotateCcw} />}
         {hasVideo && <Tool label="Forward 10s" onClick={() => skip(10)} icon={RotateCw} />}
         {hasVideo && showQuality && <Tool label="Quality" sub={level === 'auto' ? 'Auto' : level === 'low' ? '360p' : '720p'} onClick={() => setMenu(menu === 'quality' ? '' : 'quality')} expanded={menu === 'quality'} icon={SlidersHorizontal} />}
@@ -952,7 +942,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
         {menu === 'quality' && (
           <>
           <div aria-hidden="true" onClick={() => setMenu('')} className="menu-scrim fixed inset-0 z-30 bg-night/50 sm:hidden" />
-          <div role="menu" data-video-menu aria-label="Video quality" className="scroll-mb-24 absolute top-full right-0 left-0 z-10 mt-2 flex flex-col gap-1 rounded-2xl border-2 border-line-dark bg-card p-2 shadow-xl sm:left-auto sm:w-72 max-sm:sheet-phone max-sm:fixed max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:z-40 max-sm:mt-0 max-sm:max-h-[70dvh] max-sm:overflow-y-auto max-sm:rounded-b-none max-sm:border-b-0 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+          <div role="menu" data-video-menu aria-label="Video quality" className="scroll-mb-24 absolute top-full right-0 left-0 z-10 mt-2 flex flex-col gap-1 rounded-2xl border border-line-dark bg-card p-2 shadow-pop sm:left-auto sm:w-72 max-sm:sheet-phone max-sm:fixed max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:z-40 max-sm:mt-0 max-sm:max-h-[70dvh] max-sm:overflow-y-auto max-sm:rounded-b-none max-sm:border-b-0 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             {(streaming
               ? ([['auto', 'Auto', 'Starts small, then gets sharper by itself'], ['normal', '720p', 'Best picture'], ['low', '360p (Data saver)', 'Uses much less data']] as const)
               : ([['normal', 'Normal (720p)', 'Best picture'], ['low', 'Data saver (360p)', 'Uses much less data']] as const)
@@ -968,10 +958,10 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
         {menu === 'chapters' && (
           <>
           <div aria-hidden="true" onClick={() => setMenu('')} className="menu-scrim fixed inset-0 z-30 bg-night/50 sm:hidden" />
-          <div role="menu" data-video-menu aria-label="Video parts" className="scroll-mb-24 absolute top-full right-0 left-0 z-10 mt-2 flex max-h-[min(20rem,55dvh)] flex-col gap-1 overflow-y-auto rounded-2xl border-2 border-line-dark bg-card p-2 shadow-xl sm:left-auto sm:w-80 max-sm:sheet-phone max-sm:fixed max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:z-40 max-sm:mt-0 max-sm:max-h-[70dvh] max-sm:overflow-y-auto max-sm:rounded-b-none max-sm:border-b-0 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+          <div role="menu" data-video-menu aria-label="Video parts" className="scroll-mb-24 absolute top-full right-0 left-0 z-10 mt-2 flex max-h-[min(20rem,55dvh)] flex-col gap-1 overflow-y-auto rounded-2xl border border-line-dark bg-card p-2 shadow-pop sm:left-auto sm:w-80 max-sm:sheet-phone max-sm:fixed max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:z-40 max-sm:mt-0 max-sm:max-h-[70dvh] max-sm:overflow-y-auto max-sm:rounded-b-none max-sm:border-b-0 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             {chapters.map((c) => (
               <button key={c.start} type="button" role="menuitem" onClick={() => { setMenu(''); jumpTo(c.start) }} className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-left hover:bg-pale">
-                <span className="w-12 shrink-0 text-sm font-bold text-link tabular-nums">{clockOf(c.start)}</span>
+                <span className="w-12 shrink-0 text-sm font-semibold text-link tabular-nums">{clockOf(c.start)}</span>
                 <span className="text-base font-semibold">{c.title}</span>
               </button>
             ))}
@@ -980,39 +970,39 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
         )}
       </div>
       <p role="status" className="-mt-4 min-h-5 text-sm text-muted">{note}</p>
-      {saveProblem && <p role="alert" className="-mt-4 rounded-xl bg-danger-tint p-3 text-center text-sm font-semibold text-danger-text">{saveProblem}</p>}
+      {saveProblem && <p role="alert" className="-mt-4 alert">{saveProblem}</p>}
 
-      {hasQuiz && !unlocked && <p className="rounded-2xl bg-pale p-4 text-base text-muted">The quick check opens here when the video ends.</p>}
+      {hasQuiz && !unlocked && (
+        <section className="inset" aria-labelledby="quiz-waits">
+          <h2 id="quiz-waits" className="h3">Quick check</h2>
+          <p className="text-muted">It opens here when the video ends.</p>
+        </section>
+      )}
 
       {hasQuiz && unlocked && (
         <section className="card flex flex-col gap-6" aria-label="Quick check">
-          <div className="flex items-center gap-3">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-pale text-link"><SquareCheckBig size={22} aria-hidden="true" /></span>
-            <div>
-              <p className="eyebrow">Quick check</p>
-              <p className="text-sm text-muted">{questions.length} questions. Get {need} right to pass. Try again as often as you like.</p>
-            </div>
+          <div>
+            <h2 className="h2">Quick check</h2>
+            <p className="mt-1 text-muted">{questions.length} questions. Get {need} right to pass. Try again as often as you like.</p>
           </div>
           {reviewing && (
-            <div ref={banner} key={passed ? 'passed' : misses} role="status" className={`flex items-center gap-3 rounded-xl p-4 ${passed ? 'bg-sky text-accent-text' : `${checked ? 'shake ' : ''}bg-danger-tint text-danger-text`}`}>
-              <Steppy mood={passed && right >= need ? 'celebrate' : 'encourage'} size={88} decorative />
-              <div className="flex flex-col gap-1 text-base font-semibold">
+            <div ref={banner} key={passed ? 'passed' : misses} role="status" className={`flex items-center gap-4 rounded-xl p-4 ${passed ? 'bg-sky text-accent-text' : `${checked ? 'shake ' : ''}bg-danger-tint text-danger-text`}`}>
+              <Steppy mood={passed && right >= need ? 'celebrate' : 'encourage'} size={72} decorative />
+              <div className="flex flex-col gap-1 text-base font-medium">
                 <span className="flex items-center gap-2">
                   {passed && <Padlock size={28} />}
                   <span>You got {right} of {total}. {passed && right < need ? 'You passed this quick check before, so it still counts.' : passed ? (lesson.project?.needed ? 'You passed! Now build your project. Send it to open the next lesson.' : 'You passed! The next lesson is open.') : `Not yet. You need ${need} right to pass. Read the answers, then have another go.`}</span>
                 </span>
-                {!passed && <span className="h2">So close! Have another go. You've got this.</span>}
               </div>
             </div>
           )}
           {questions.map((q, n) => (
             <fieldset key={q.id} className="flex flex-col gap-2.5">
-              <legend className="mb-2.5 font-heading text-base leading-snug font-semibold"><span className="mr-2 text-link">{n + 1}.</span>{q.question}</legend>
+              <legend className="mb-2.5 font-heading text-base leading-snug font-semibold"><span className="mr-2 text-muted">{n + 1}.</span>{q.question}</legend>
               {q.order.map((i: number) => {
                 const option: string = q.options[i] // i = the option's original number, the one the backend marks
                 const ticked = reviewing ? q.chosen === i : answers[q.id] === i
-                const base = 'flex min-h-12 items-center gap-3 rounded-2xl border-2 px-4 py-2 text-base'
-                const style = !reviewing ? 'option' : i === q.correct_index ? `${base} border-brand bg-pale ${checked && ticked ? 'bounce' : ''}` : ticked ? `${base} border-danger-text bg-danger-tint ${checked ? 'shake' : ''}` : `${base} border-line bg-card opacity-70`
+                const style = !reviewing ? 'option' : i === q.correct_index ? `option-right ${checked && ticked ? 'bounce' : ''}` : ticked ? `option-wrong ${checked ? 'shake' : ''}` : 'option-off'
                 return (
                   <label key={option} className={style}>
                     <input type="radio" name={`q${q.id}`} checked={ticked} disabled={reviewing} onChange={() => setAnswers({ ...answers, [q.id]: i })} className="radio" />
@@ -1025,32 +1015,32 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
                 )
               })}
               {reviewing && (
-                <p className={`rounded-xl p-3 text-sm ${q.chosen === q.correct_index ? 'bg-pale' : 'bg-danger-tint'}`}>
-                  <b>{q.chosen === q.correct_index ? 'Right! ' : `Not quite. The right answer is “${q.options[q.correct_index]}”. `}</b>{q.explanation}
+                <p className="text-sm text-muted">
+                  <b className="font-semibold text-ink">{q.chosen === q.correct_index ? 'Right! ' : `Not quite. The right answer is “${q.options[q.correct_index]}”. `}</b>{q.explanation}
                 </p>
               )}
             </fieldset>
           ))}
           {!reviewing && (
             <div className="flex flex-col gap-2">
-              <p className="small text-center text-muted" role="status">{Object.keys(given).length} of {total} answered</p>
-              <button type="button" disabled={Object.keys(given).length < total || busy === 'checking' || Boolean(lesson.pending)} onClick={check} className="btn-main h-14 text-base">{busy === 'checking' ? 'Checking...' : 'Check my answers'}</button>
+              <p className="small text-muted" role="status">{Object.keys(given).length} of {total} answered</p>
+              <button type="button" disabled={Object.keys(given).length < total || busy === 'checking' || Boolean(lesson.pending)} onClick={check} className="btn-main h-13 sm:w-auto sm:self-start sm:px-10">{busy === 'checking' ? 'Checking...' : 'Check my answers'}</button>
             </div>
           )}
-          {reviewing && !passed && <button type="button" onClick={tryAgain} className="btn-main h-13">Try again</button>}
+          {reviewing && !passed && <button type="button" onClick={tryAgain} className="btn-main h-13 sm:w-auto sm:self-start sm:px-10">Try again</button>}
           {reviewing && passed && <button type="button" onClick={tryAgain} className="link self-start text-sm">Try the quick check again</button>}
         </section>
       )}
 
       {!hasQuiz && (hasVideo || lesson.done) && (
         <section className="card flex flex-col gap-3 lg:p-6">
-          <p className="eyebrow">Finish this lesson</p>
+          <h2 className="h2">Finish this lesson</h2>
           {lesson.done ? (
             <p className="flex items-center gap-2 font-semibold text-link"><Tick draw={justDoneId === lessonId} size={18} />{busy === 'saving' ? 'Saving...' : 'Lesson done. The next one is open.'}</p>
           ) : (
             <>
               <p className="text-base text-muted">Watch the video to the end, then mark this lesson as done.</p>
-              <button type="button" disabled={!(ended || lesson.test_mode) || busy === 'saving' || Boolean(lesson.pending)} onClick={markDone} className="btn-main h-13">{busy === 'saving' ? 'Saving...' : 'Mark as done'}</button>
+              <button type="button" disabled={!(ended || lesson.test_mode) || busy === 'saving' || Boolean(lesson.pending)} onClick={markDone} className="btn-main h-13 sm:w-auto sm:self-start sm:px-10">{busy === 'saving' ? 'Saving...' : 'Mark as done'}</button>
             </>
           )}
         </section>
@@ -1058,18 +1048,15 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
 
       {unlocked && lesson.practice_task && (
         <section className="card flex flex-col gap-4" aria-label="Practice">
-          <div className="flex items-center gap-3">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-sky text-accent-text"><ClipboardCheck size={22} aria-hidden="true" /></span>
-            <div>
-              <p className="eyebrow">Practice</p>
-              <p className="h3">Try it yourself</p>
-            </div>
+          <div>
+            <h2 className="h2">Practice</h2>
+            <p className="mt-1 text-muted">Try it yourself and tick off each step.</p>
           </div>
           <PracticeText text={ownProject ? lesson.practice_task.replace(BUILD_SENTENCE, '').trim() : lesson.practice_task} saveKey={`practice-${lessonId}`} />
           {ownProject && <OwnVersion project={ownProject} open={lesson.done || lesson.test_mode || ownProject.sent} hasQuiz={hasQuiz} />}
         </section>
       )}
-      {problem && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{problem}</p>}
+      {problem && <p role="alert" className="alert">{problem}</p>}
       <MentorLink lessonId={lessonId} className="border-t border-line pt-3" />
     </div>
   )
@@ -1177,10 +1164,10 @@ function LessonPage({ id }: { id: number }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex shrink-0 items-center gap-1 border-b border-line bg-card px-2 py-1 lg:hidden">
-          <Link to="/learn" aria-label="Back to the path" className="flex size-11 items-center justify-center"><ChevronLeft size={22} aria-hidden="true" /></Link>
+          <Link to="/learn" aria-label="Back to the path" className="icon-btn"><ChevronLeft size={22} aria-hidden="true" /></Link>
           <span className="min-w-0 flex-1 truncate text-base font-semibold text-muted">{ready ? `Lesson ${data.position} of ${data.total}` : 'Lesson'}</span>
           {outline && (
-            <button type="button" onClick={() => setSheet(true)} aria-haspopup="dialog" aria-expanded={sheet} aria-label={`Course outline, ${outline.percent} percent done`} className="flex min-h-11 items-center gap-2 rounded-full border-2 border-line-dark bg-card px-3.5 text-base font-bold text-link">
+            <button type="button" onClick={() => setSheet(true)} aria-haspopup="dialog" aria-expanded={sheet} aria-label={`Course outline, ${outline.percent} percent done`} className="flex min-h-11 items-center gap-2 rounded-xl border border-line-dark bg-card px-3 text-sm font-semibold text-ink hover:bg-pale">
               <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="1" y="12" width="5" height="7" rx="1.5" className="fill-link" /><rect x="7.5" y="7" width="5" height="12" rx="1.5" className="fill-link" /><rect x="14" y="1" width="5" height="18" rx="1.5" fill="#F97316" /></svg>
               {outline.percent}%
             </button>
@@ -1193,16 +1180,16 @@ function LessonPage({ id }: { id: number }) {
             <div className="flex flex-col gap-4">
               {/* the backend refuses a locked lesson with a message about the quick check: show it as a friendly "locked" page */}
               {error.includes('Send your project') ? (
-                <div role="alert" className="card flex flex-col items-center gap-3 py-8 text-center">
-                  <span className="flex size-16 items-center justify-center rounded-full bg-sky text-accent-text"><Lock size={28} aria-hidden="true" /></span>
-                  <h1 className="font-heading text-title font-semibold">Send your project first</h1>
-                  <p className="max-w-md text-base text-muted">{error}</p>
+                <div role="alert" className="flex flex-col gap-2">
+                  <Lock size={24} aria-hidden="true" className="text-muted" />
+                  <h1 className="h1 mt-1">Send your project first</h1>
+                  <p className="lead">{error}</p>
                 </div>
               ) : error.includes('quick check') ? (
-                <div role="alert" className="card flex flex-col items-center gap-3 py-8 text-center">
-                  <span className="flex size-16 items-center justify-center rounded-full bg-sky text-accent-text"><Lock size={28} aria-hidden="true" /></span>
-                  <h1 className="font-heading text-title font-semibold">Finish the lesson before this one first</h1>
-                  <p className="max-w-md text-base text-muted">Lessons open one at a time. Pass the quick check on the lesson before this one (2 of 3 right), then this one opens.</p>
+                <div role="alert" className="flex flex-col gap-2">
+                  <Lock size={24} aria-hidden="true" className="text-muted" />
+                  <h1 className="h1 mt-1">Finish the lesson before this one first</h1>
+                  <p className="lead">Lessons open one at a time. Pass the quick check on the lesson before this one (2 of 3 right), then this one opens.</p>
                 </div>
               ) : (
                 <LoadError text={error} retry={reload} />
@@ -1248,10 +1235,10 @@ function LessonPage({ id }: { id: number }) {
         {sheet && outline && (
           <div key="sheet" className="fixed inset-0 z-40 lg:hidden">
             <m.div className="absolute inset-0 bg-night/50" onClick={() => setSheet(false)} aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} />
-            <m.div role="dialog" aria-modal="true" aria-label="Course outline" className="absolute inset-x-0 bottom-0 flex max-h-[85vh] flex-col rounded-t-3xl bg-card shadow-xl" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ duration: 0.3, ease: 'easeOut' }}>
+            <m.div role="dialog" aria-modal="true" aria-label="Course outline" className="absolute inset-x-0 bottom-0 flex max-h-[85vh] flex-col rounded-t-3xl bg-card shadow-pop" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ duration: 0.3, ease: 'easeOut' }}>
               <div className="relative flex items-center justify-center border-b border-line px-4 py-3">
                 <span className="h-1 w-10 rounded-full bg-line-dark" aria-hidden="true" />
-                <button type="button" onClick={() => setSheet(false)} aria-label="Close the outline" autoFocus className="absolute right-2 flex size-11 items-center justify-center rounded-full hover:bg-pale"><X size={22} aria-hidden="true" /></button>
+                <button type="button" onClick={() => setSheet(false)} aria-label="Close the outline" autoFocus className="icon-btn absolute right-2"><X size={22} aria-hidden="true" /></button>
               </div>
               <div data-outline-scroll className="overflow-y-auto">
                 <Outline outline={outline} course={data?.course} currentId={id} freshId={freshId} justDoneId={justDoneId} onPick={() => setSheet(false)} />

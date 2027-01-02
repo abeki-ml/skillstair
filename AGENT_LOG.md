@@ -1657,3 +1657,20 @@ Lesson unlocking: the server enforces the order correctly.
 - The first page always uses Machine Learning (`LANDING_TRACK`), so opening other tracks does not change its Lesson 1, demos or sample question. The poster page counts modules inside the lesson's own track.
 - Backend answers: `/api/tracks` also gives `modules` and `videos`. No table changes. Tests use made-up closed tracks, so they no longer depend on which real tracks are open.
 - 158 tests pass (UTC time) with the content.json being edited (not committed), lint and build pass. Measured in headless Chrome with fake TEST data at 360 and 1280px. No screenshots, so the look was not checked by eye.
+
+## Polish of the whole platform (2 Jan 2027, asked for by Faridat)
+What looked generic, uneven or unfinished, and what was done. Look and words only: no feature, data, backend, library or database change.
+- **Everywhere:** two fonts, five kinds of back link, and error messages, progress bars, filters and icon buttons drawn differently on each page. Now one font (Inter; Plus Jakarta Sans only in the logo and thumbnails), one type scale (`.h1`, `.h2`, `.h3`) and shared classes in index.css (see CODE_GUIDE.md).
+- **Frame:** the orange bar beside the open page is gone, and the floating Ask Steppy button is outlined so it does not compete with the page's main button.
+- **Landing:** small capital labels over every section and orange number tiles removed, filler lines rewritten, wrong answers marked, demos match the new screens. KEPT because of the exception in AGENTS.md: navy gradient pictures, button glow, demos and animations.
+- **Sign-up, tracks:** shared switch and buttons, clearer words, the back button always says where it goes.
+- **Home:** progress box renamed "Your path" with the module's name; "Next project" and "Opportunities for you" are separate cards with an empty message.
+- **Learn, final quiz:** page title on top, projects numbered, answers marked right or wrong, a count of answers given. The final quiz line said "every lesson", but the rule is 80%, so it now says "near the end of the track".
+- **Lesson:** quiet tool buttons under the video, icon tiles removed from Quick check and Practice, simpler outline and level-up screen.
+- **Build, Project:** locked projects are plain pale cards, "Show your work" title, section titles, better loading and empty states.
+- **Certificate:** pages without icon circles, real page titles.
+- **CV, portfolio:** section titles, "Check my CV" moved below the boxes it checks, My portfolio has a page title and one main button, skills are a plain list.
+- **Profile:** two cards, "Learning" and "App settings". **Downloads:** the empty message named a button that does not exist ("Download for offline"); fixed.
+- **Opportunities:** same-looking icon tiles removed (a picture shows only when there is a flyer); a listing with no flyer no longer has a big empty picture. A page that cannot open has a title and a back link.
+- **Admin:** numbers in one panel, plain table heads, red only for things that cannot be undone, the opportunity preview matches the real card.
+- 158 tests pass (UTC time), lint and build pass (same 500 kB warning). Measured in headless Chrome with fake TEST data on a throwaway database: 43 pages at 360, 768 and 1280px in light and 360 and 1280px in dark, plus 13 states behind a click (quiz results, forms, dialogs). Nothing wider than the screen, no button under 44px, no page errors. Text contrast passes 4.5:1 where the background is a plain colour; text over pictures was not measured. Not measured: the level-up screen, video playback, real AI answers, a real phone. No screenshots, so the look was not checked by eye.

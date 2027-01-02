@@ -1,7 +1,7 @@
 import { Steppy } from '../components/Steppy'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Captions, Download as DownloadIcon, Play, Trash2, WifiOff, X } from 'lucide-react'
+import { Captions, Play, Trash2, WifiOff, X } from 'lucide-react'
 import { deleteAllDownloads, deleteDownload, markWatched, openDownload, sizeInWords, storageInfo, useDownloads, useOnline, useToast, type Download } from '../api'
 import { Toast } from './ChooseTrack'
 import { PracticeText } from './Lesson'
@@ -43,7 +43,7 @@ function OfflinePlayer({ item, videoUrl, captionsUrl, onClose }: { item: Downloa
           <p className="eyebrow">{item.module} · Lesson {item.position}</p>
           <h2 className="h2 [overflow-wrap:anywhere]">{item.title}</h2>
         </div>
-        <button type="button" onClick={onClose} aria-label="Close the player" className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-pale">
+        <button type="button" onClick={onClose} aria-label="Close the player" className="icon-btn">
           <X size={22} aria-hidden="true" />
         </button>
       </div>
@@ -60,7 +60,7 @@ function OfflinePlayer({ item, videoUrl, captionsUrl, onClose }: { item: Downloa
         )}
       </div>
       {watched && (
-        <p role="status" className="rounded-xl bg-pale p-3 text-base font-semibold text-link">
+        <p role="status" className="notice">
           {item.hasQuiz
             ? online ? 'Watched to the end. Your quick check is ready.' : "Watched to the end. You're offline right now. Connect to the internet to take the quick check."
             : online ? 'Watched to the end. Your progress is saved.' : "Watched to the end. You're offline right now, so we'll save your progress when you're back online."}
@@ -69,7 +69,7 @@ function OfflinePlayer({ item, videoUrl, captionsUrl, onClose }: { item: Downloa
       {watched && item.hasQuiz && online && <Link to={`/lesson/${item.lessonId}`} className="btn-main w-auto self-start px-6">Take the quick check</Link>}
       {item.practiceTask && (
         <div className="border-t border-line pt-4">
-          <h3 className="font-heading text-base font-semibold">Practice task</h3>
+          <h3 className="h2">Practice</h3>
           <div className="mt-1"><PracticeText text={item.practiceTask} saveKey={`practice-${item.lessonId}`} /></div>
         </div>
       )}
@@ -126,11 +126,13 @@ export default function Downloads() {
 
   return (
     <div className="page-narrow">
-      <h1 className="h1">Downloads</h1>
-      <p className="-mt-2 text-base text-muted">Lessons saved on this device. They play with no internet, with captions.</p>
+      <div>
+        <h1 className="h1">Downloads</h1>
+        <p className="mt-1 text-muted">Lessons saved on this device. They play with no internet, with captions.</p>
+      </div>
 
       {!online && (
-        <p role="status" className="flex items-center gap-2 rounded-2xl bg-sky p-3.5 text-base font-semibold text-accent-text">
+        <p role="status" className="notice flex items-center gap-2">
           <WifiOff size={18} aria-hidden="true" className="shrink-0" />
           You're offline. Your downloaded lessons still play.
         </p>
@@ -150,9 +152,9 @@ export default function Downloads() {
         <div className="flex flex-col gap-3" role="status" aria-label="Getting things ready..."><div className="h-24 rounded-2xl skeleton" /><div className="h-24 rounded-2xl skeleton" /></div>
       ) : items.length === 0 ? (
         <div className="card flex flex-col items-center gap-3 py-8 text-center">
-          <Steppy mood="sleepy" size={128} />
-          <h2 className="h3 flex items-center gap-2"><DownloadIcon size={20} aria-hidden="true" />Nothing saved yet</h2>
-          <p className="max-w-sm text-base text-muted">Download a lesson to watch it offline. Open a lesson and tap <b>Download for offline</b>. Then you can watch it with no internet.</p>
+          <Steppy mood="sleepy" size={104} decorative />
+          <h2 className="h2">Nothing saved yet</h2>
+          <p className="max-w-sm text-base text-muted">Open a lesson and tap <b className="font-semibold text-ink">Download</b> under the video. It is then kept here and plays with no internet.</p>
           <Link to="/learn" className="btn-main mt-2 w-auto px-6">Go to my lessons</Link>
         </div>
       ) : (
@@ -165,21 +167,21 @@ export default function Downloads() {
                 <p className="text-base text-muted">{sizeInWords(item.bytes)} · {item.quality === 'low' ? 'Data saver (360p)' : 'Normal (720p)'} · Saved {dateInWords(item.savedAt)}{item.hasCaptions && ' · With captions'}</p>
               </div>
               <div className="flex gap-2">
-                <button type="button" onClick={() => play(item)} className="btn-main w-auto px-6"><Play size={18} fill="currentColor" strokeWidth={0} aria-hidden="true" />Play<span className="sr-only"> {item.title}</span></button>
-                <button type="button" onClick={() => remove(item)} className="btn-outline w-auto px-5"><Trash2 size={18} aria-hidden="true" />Delete<span className="sr-only"> {item.title}</span></button>
+                <button type="button" onClick={() => play(item)} className="btn-outline w-auto px-6"><Play size={18} fill="currentColor" strokeWidth={0} aria-hidden="true" />Play<span className="sr-only"> {item.title}</span></button>
+                <button type="button" onClick={() => remove(item)} className="flex min-h-12 items-center gap-2 rounded-xl px-4 font-semibold text-muted hover:bg-pale hover:text-danger-text"><Trash2 size={18} aria-hidden="true" />Delete<span className="sr-only"> {item.title}</span></button>
               </div>
             </li>
           ))}
         </ul>
       )}
 
-      {items.length > 0 && !confirmAll && <button type="button" onClick={() => setConfirmAll(true)} className="link flex min-h-11 items-center self-start text-sm">Delete all downloads</button>}
+      {items.length > 0 && !confirmAll && <button type="button" onClick={() => setConfirmAll(true)} className="link self-start text-sm">Delete all downloads</button>}
       {confirmAll && (
-        <div role="alertdialog" aria-labelledby="delete-all-title" className="card flex flex-col gap-3 border-2 border-danger-text">
-          <h2 id="delete-all-title" className="h3">Delete all {items.length} downloads?</h2>
+        <div role="alertdialog" aria-labelledby="delete-all-title" className="card flex flex-col gap-3 border-danger-text">
+          <h2 id="delete-all-title" className="h2">Delete all {items.length} downloads?</h2>
           <p className="text-base text-muted">They are removed from this device. You can download them again any time you have internet.</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={removeAll} className="btn-main w-auto px-6">Yes, delete all</button>
+            <button type="button" onClick={removeAll} className="btn-danger w-auto px-6">Yes, delete all</button>
             <button type="button" onClick={() => setConfirmAll(false)} autoFocus className="btn-outline w-auto px-6">Keep them</button>
           </div>
         </div>

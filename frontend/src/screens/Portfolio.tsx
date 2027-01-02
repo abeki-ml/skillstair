@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigationType, useParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, ChevronRight, Download } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Download } from 'lucide-react'
 import { getShared, hot, isNetworkProblem, send, useGet, type Row } from '../api'
 import { Avatar, LoadError } from './Welcome'
 import type { Cv } from './CV'
@@ -17,7 +17,7 @@ export default function Portfolio() {
 
 // A grey shape of the page while it loads
 function Loading() {
-  return <div className="m-5 flex flex-col gap-3" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-40 rounded-3xl skeleton" /><div className="h-24 rounded-2xl skeleton" /></div>
+  return <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 lg:gap-6" role="status" aria-label="Loading"><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-40 rounded-3xl skeleton" /><div className="h-24 rounded-2xl skeleton" /></div>
 }
 
 // The grey shape of somebody's website while it loads: the name bar, the big name and some lines of text
@@ -631,13 +631,23 @@ function Mine() {
   const section = 'flex flex-col gap-3 border-t border-line pt-5'
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 print:max-w-none print:gap-4">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 lg:gap-6 print:max-w-none print:gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between print:hidden">
+        <div>
+          <Link to="/build" {...hot('/build')} className="back"><ChevronLeft size={18} aria-hidden="true" />Back to Build</Link>
+          <h1 className="h1">Your portfolio</h1>
+          <p className="mt-1 text-muted">Filled in from your finished modules and approved projects.</p>
+        </div>
+        <Link to="/portfolio/edit" {...hot('/portfolio/edit')} className="btn-main shrink-0 whitespace-nowrap sm:w-auto sm:px-6">{page.published ? 'Edit portfolio' : 'Create portfolio'}</Link>
+      </div>
+      {page.taken_down && <p role="alert" className="alert print:hidden">An admin took your portfolio down, so nobody can see it. Open "Edit portfolio" to read why.</p>}
+
       {/* This part is also what "Save portfolio as PDF" prints. The CV is its own page (CV.tsx). */}
-      <article className="card flex flex-col gap-5 lg:p-10 print:border-0 print:p-0">
+      <article className="card flex flex-col gap-5 lg:p-8 print:border-0 print:p-0">
         <header className="flex items-center gap-4">
-          <Avatar name={page.name} url={page.avatar_url} size={72} />
+          <Avatar name={page.name} url={page.avatar_url} size={64} />
           <div className="min-w-0">
-            <h1 className="h1 [overflow-wrap:anywhere]">{page.name}</h1>
+            <h2 className="h2 [overflow-wrap:anywhere] print:text-title">{page.name}</h2>
             <p className="text-muted">{page.track} learner</p>
           </div>
         </header>
@@ -650,19 +660,19 @@ function Mine() {
           <>
             {page.skills.length > 0 && (
               <section className={section}>
-                <h2 className="h3">Skills</h2>
-                <ul className="flex flex-wrap gap-2">
-                  {page.skills.map((skill: string) => <li key={skill} className="rounded-full border border-line px-3 py-1.5 text-sm">{skill}</li>)}
+                <h3 className="h3">Skills</h3>
+                <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
+                  {page.skills.map((skill: string) => <li key={skill}>{skill}</li>)}
                 </ul>
               </section>
             )}
             {page.projects.length > 0 && (
               <section className={section}>
-                <h2 className="h3">Projects</h2>
+                <h3 className="h3">Projects</h3>
                 <ul className="flex flex-col gap-4">
                   {page.projects.map((project: Row) => (
                     <li key={project.title} className="break-inside-avoid">
-                      <p className="font-semibold">{project.title}{project.capstone && ' (capstone)'}</p>
+                      <p className="font-medium">{project.title}{project.capstone && ' (capstone)'}</p>
                       <p className="text-muted">{project.brief}</p>
                       {project.submission && <p className="mt-1 text-sm break-words">Work: {project.submission}</p>}
                     </li>
@@ -676,19 +686,17 @@ function Mine() {
       </article>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap print:hidden">
-        <Link to="/portfolio/edit" {...hot('/portfolio/edit')} className="btn-main whitespace-nowrap sm:w-auto sm:px-6">{page.published ? 'Edit portfolio' : 'Create portfolio'}</Link>
         <Link to="/cv" {...hot('/cv')} className="btn-outline whitespace-nowrap sm:w-auto sm:px-6">Build your CV</Link>
         <button type="button" onClick={() => window.print()} className="btn-outline whitespace-nowrap sm:w-auto sm:px-6">Save portfolio as PDF</button>
         {empty && <Link to="/learn" className="btn-outline whitespace-nowrap sm:w-auto sm:px-6">Continue learning</Link>}
       </div>
 
-      <section className="flex flex-col gap-3 border-t border-line pt-5 print:hidden" aria-label="Public link">
-          {page.taken_down && <p role="alert" className="text-sm font-semibold text-danger-text">An admin took your portfolio down, so nobody can see it. Open "Edit portfolio" to read why.</p>}
+      <section className="card flex flex-col gap-4 print:hidden" aria-label="Public link">
           <div>
-            <h2 className="h3">{page.public ? 'Your portfolio is public' : 'Your portfolio is private'}</h2>
-            <p className="text-muted [overflow-wrap:anywhere]">{page.public ? `Anyone with this link can see it: ${link}` : 'Only you can see it. Turn on the public link to share it with employers.'}</p>
+            <h2 className="h2">{page.public ? 'Your portfolio is public' : 'Your portfolio is private'}</h2>
+            <p className="mt-1 text-muted [overflow-wrap:anywhere]">{page.public ? `Anyone with this link can see it: ${link}` : 'Only you can see it. Turn on the public link to share it with employers.'}</p>
           </div>
-          {problem && <p role="alert" className="text-sm font-semibold text-danger-text [overflow-wrap:anywhere]">{problem}</p>}
+          {problem && <p role="alert" className="alert [overflow-wrap:anywhere]">{problem}</p>}
           <div className="grid grid-cols-2 gap-3 sm:flex">
             {page.public && <button type="button" onClick={copy} className="btn-outline sm:w-auto sm:px-6"><span role="status">{copied ? 'Link copied' : 'Copy link'}</span></button>}
             {page.public && <button type="button" onClick={share} className="btn-outline sm:w-auto sm:px-6">Share</button>}

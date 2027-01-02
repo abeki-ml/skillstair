@@ -1,14 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Award, Briefcase, CalendarDays, GraduationCap, Search, type LucideIcon } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { hot, useGet, type Row } from '../api'
 import { Steppy } from '../components/Steppy'
 import { LoadError } from './Welcome'
 
 const types = ['Job', 'Internship', 'Grant', 'Scholarship', 'Event', 'Training']
-
-// A picture for each kind of opportunity (shown when there is no flyer)
-const typeIcons: Record<string, LucideIcon> = { Job: Briefcase, Internship: GraduationCap, Training: GraduationCap, Grant: Award, Event: CalendarDays }
 
 // Opportunities: search, filter, open one
 export default function Opportunities() {
@@ -19,7 +16,6 @@ export default function Opportunities() {
   const query = new URLSearchParams({ search, type, remote: String(remote), closing_soon: String(soon) })
   const { data: list, error, reload } = useGet(`/api/opportunities?${query}`)
 
-  const chip = (on: boolean) => `min-h-11 rounded-full border px-4 text-base font-semibold ${on ? 'border-brand bg-brand text-white' : 'border-line-dark bg-card hover:bg-pale'}`
   const filtering = Boolean(search || type || remote || soon)
 
   // Back to the full list
@@ -45,12 +41,12 @@ export default function Opportunities() {
         </div>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filters">
           <label htmlFor="type" className="sr-only">Type</label>
-          <select id="type" value={type} onChange={(e) => setType(e.target.value)} className="input h-11 w-auto">
+          <select id="type" value={type} onChange={(e) => setType(e.target.value)} className="input w-auto">
             <option value="">All types</option>
             {types.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
-          <button type="button" aria-pressed={remote} onClick={() => setRemote(!remote)} className={chip(remote)}>Remote</button>
-          <button type="button" aria-pressed={soon} onClick={() => setSoon(!soon)} className={chip(soon)}>Closing soon</button>
+          <button type="button" aria-pressed={remote} onClick={() => setRemote(!remote)} className="toggle min-h-13">Remote</button>
+          <button type="button" aria-pressed={soon} onClick={() => setSoon(!soon)} className="toggle min-h-13">Closing soon</button>
         </div>
       </div>
 
@@ -64,21 +60,21 @@ export default function Opportunities() {
         </div>
       )}
       <div className="grid gap-4 lg:grid-cols-2">
-        {list?.map((o: Row) => {
-          const Glyph = typeIcons[o.type] ?? Briefcase
-          return (
+        {list?.map((o: Row) => (
             <Link key={o.id} to={`/opportunities/${o.id}`} {...hot(`/opportunities/${o.id}`)} className="card lift-card flex gap-4">
-              {o.flyer_url ? <img src={o.flyer_url} alt="" width="56" height="56" loading="lazy" decoding="async" className="size-14 shrink-0 rounded-2xl object-cover" /> : <span aria-hidden="true" className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-wash text-muted"><Glyph size={24} /></span>}
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="eyebrow">{o.type}{o.location && ` · ${o.location}`}</span>
                 <span className="h3">{o.title}</span>
                 <span className="text-muted">{o.organisation}</span>
-                {o.event_text && <span className="font-semibold">{o.event_text}</span>}
-                <span className={`mt-2 text-sm ${o.deadline_text ? 'font-semibold text-link' : 'text-muted'}`}>{o.deadline_text ? `Closes ${o.deadline_text}` : 'No deadline'}</span>
+                {o.event_text && <span className="mt-2">{o.event_text}</span>}
+                {/* mt-auto: cards next to each other end on the same line */}
+                <span className="mt-auto flex flex-wrap justify-between gap-x-4 pt-3 text-sm text-muted">
+                  <span>{o.type}{o.location && ` · ${o.location}`}</span>
+                  <span className={o.deadline_text ? 'font-semibold text-link' : ''}>{o.deadline_text ? `Closes ${o.deadline_text}` : 'No deadline'}</span>
+                </span>
               </span>
+              {o.flyer_url && <img src={o.flyer_url} alt="" width="80" height="80" loading="lazy" decoding="async" className="size-20 shrink-0 rounded-lg object-cover" />}
             </Link>
-          )
-        })}
+        ))}
       </div>
 
       <Link to="/guide" className="link self-start">Not sure which fits you? Ask Steppy</Link>

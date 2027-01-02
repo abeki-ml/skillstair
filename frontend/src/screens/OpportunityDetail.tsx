@@ -1,12 +1,8 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Award, Bookmark, Briefcase, CalendarDays, ChevronLeft, ExternalLink, GraduationCap, Share2 } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import { Bookmark, ChevronLeft, ExternalLink, Share2 } from 'lucide-react'
 import { send, useGet, useTitle } from '../api'
 import { LoadError } from './Welcome'
-
-// A picture for each kind of opportunity, used when there is no flyer
-const typeIcons: Record<string, LucideIcon> = { Job: Briefcase, Internship: GraduationCap, Training: GraduationCap, Grant: Award, Event: CalendarDays }
 
 // Opportunity details: facts, how it was checked, apply link
 export default function OpportunityDetail() {
@@ -17,10 +13,9 @@ export default function OpportunityDetail() {
   const [saved, setSaved] = useState<boolean | null>(null)
   const [problem, setProblem] = useState('')
   const [copied, setCopied] = useState(false)
-  const Glyph = typeIcons[o?.type ?? ''] ?? Briefcase
 
-  if (error) return <div className="page-narrow"><LoadError text={error} retry={reload} /><Link to="/opportunities" className="link">Back to opportunities</Link></div>
-  if (!o || !tracks) return <div className="flex flex-col gap-3" role="status" aria-label="Getting things ready..."><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
+  if (error) return <div className="page-narrow"><Link to="/opportunities" className="back"><ChevronLeft size={18} aria-hidden="true" />Opportunities</Link><h1 className="h1">Opportunity</h1><LoadError text={error} retry={reload} /></div>
+  if (!o || !tracks) return <div className="page-narrow" role="status" aria-label="Getting things ready..."><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-2xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div>
   const isSaved = saved ?? o.saved
   const facts = [
     ...(o.event_text ? [{ label: 'When', value: o.event_text, hot: true }] : []),
@@ -54,44 +49,45 @@ export default function OpportunityDetail() {
   }
 
   return (
-    <div className="page pb-24 lg:pb-0">
+    <div className={`${o.flyer_url ? 'page' : 'page-narrow'} pb-24 lg:pb-0`}>
       <div className="flex items-center justify-between">
-        <Link to="/opportunities" className="-ml-2.5 flex min-h-11 items-center gap-1 px-2.5 text-base font-semibold text-muted hover:text-link">
-          <ChevronLeft size={20} aria-hidden="true" />
+        <Link to="/opportunities" className="back">
+          <ChevronLeft size={18} aria-hidden="true" />
           All opportunities
         </Link>
-        <button type="button" onClick={share} className="flex min-h-11 items-center gap-2 px-2.5 text-base font-semibold text-muted hover:text-link">
+        <button type="button" onClick={share} className="back gap-2">
           <Share2 size={18} aria-hidden="true" />
           <span role="status">{copied ? 'Link copied' : 'Share'}</span>
         </button>
       </div>
 
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[2fr_3fr] lg:items-start lg:gap-8">
-        {o.flyer_url ? <img src={o.flyer_url} alt={`Flyer for ${o.title}`} width="800" height="600" fetchPriority="high" decoding="async" className="max-h-110 w-full rounded-3xl object-contain" /> : <div aria-hidden="true" className="hero flex h-40 items-center justify-center lg:h-80"><Glyph size={56} /></div>}
+      {/* With a flyer: the picture on the left. Without one: a single column of words, no empty picture. */}
+      <div className={`flex flex-col gap-4 ${o.flyer_url ? 'lg:grid lg:grid-cols-[2fr_3fr] lg:items-start lg:gap-8' : ''}`}>
+        {o.flyer_url && <img src={o.flyer_url} alt={`Flyer for ${o.title}`} width="800" height="600" fetchPriority="high" decoding="async" className="max-h-110 w-full rounded-3xl object-contain" />}
 
         <div className="flex flex-col gap-4 lg:gap-6">
           <div>
             <p className="eyebrow">{o.type}{o.location && ` · ${o.location}`}</p>
             <h1 className="h1 mt-1">{o.title}</h1>
             <p className="mt-1.5 text-base text-muted">{o.organisation}</p>
-            {o.description && <p className="mt-3 text-base leading-normal">{o.description}</p>}
+            {o.description && <p className="mt-4 max-w-[65ch] text-base">{o.description}</p>}
           </div>
 
           <dl className="divide-y divide-line border-y border-line">
             {facts.map((f) => (
               <div key={f.label} className="flex justify-between gap-4 py-3">
                 <dt className="text-muted">{f.label}</dt>
-                <dd className={`text-right font-semibold ${f.hot ? 'text-link' : ''}`}>{f.value}</dd>
+                <dd className={`text-right font-medium ${f.hot ? 'text-link' : ''}`}>{f.value}</dd>
               </div>
             ))}
           </dl>
 
           <section>
-            <h2 className="h3">How we checked it</h2>
-            <p className="text-muted">{o.how_checked || 'Checked by the Skillstair team.'}</p>
-            <p className="mt-2 text-sm font-semibold">Apply only on the official page. Never pay to apply.</p>
+            <h2 className="h2">How we checked it</h2>
+            <p className="mt-1 text-muted">{o.how_checked || 'Checked by the Skillstair team.'}</p>
+            <p className="mt-2 font-medium">Apply only on the official page. Never pay to apply.</p>
           </section>
-          {problem && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{problem}</p>}
+          {problem && <p role="alert" className="alert">{problem}</p>}
 
           <div className="fixed inset-x-0 bottom-0 flex gap-3 border-t border-line bg-card px-5 pt-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:p-0">
             <button type="button" aria-pressed={isSaved} onClick={toggleSave} className={`flex h-13 shrink-0 items-center justify-center gap-2 rounded-2xl border border-line-dark px-4 font-semibold hover:border-muted ${isSaved ? 'bg-pale text-link' : 'bg-card'}`}>

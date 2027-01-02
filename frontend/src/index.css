@@ -134,7 +134,9 @@
   --text-title--line-height: 1.25;
   --text-display: 1.75rem;
   --text-display--line-height: 1.15;
-  --font-heading: 'Plus Jakarta Sans', 'Plus Jakarta Sans Fallback', Arial, sans-serif;
+  /* ONE font for every word: Inter. Plus Jakarta Sans is only the logo's word and the lesson thumbnails (pictures, already drawn with it). */
+  --font-heading: 'Inter', 'Inter Fallback', Arial, sans-serif;
+  --font-logo: 'Plus Jakarta Sans', 'Plus Jakarta Sans Fallback', Arial, sans-serif;
   --tracking-tight: -0.02em;
   --font-sans: 'Inter', 'Inter Fallback', Arial, sans-serif;
 
@@ -218,13 +220,8 @@ h4,
 .h3 {
   text-wrap: balance;
 }
-/* Plus Jakarta Sans has a very narrow space: a little more keeps the words of a heading apart */
-.font-heading,
-.display,
-.heading,
-.h1,
-.h2,
-.h3 {
+/* Plus Jakarta Sans has a very narrow space: a little more keeps the words apart */
+.font-logo {
   word-spacing: 0.08em;
 }
 p,
@@ -279,7 +276,7 @@ body {
   }
   /* A small round label: streak, XP, status */
   .chip {
-    @apply inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-sm font-bold;
+    @apply inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold;
   }
   /* The ONE main button of a screen: flat Burnt Orange */
   .btn-main,
@@ -288,6 +285,10 @@ body {
   }
   .btn-outline {
     @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-line-dark bg-card px-4 text-base font-semibold text-ink hover:border-muted hover:bg-pale active:bg-soft;
+  }
+  /* A change that cannot be undone */
+  .btn-danger {
+    @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#b42318] px-4 text-base font-semibold text-white hover:bg-[#8f1c13] active:bg-[#7a1810] disabled:opacity-60;
   }
   /* The type scale */
   .display {
@@ -318,7 +319,55 @@ body {
     @apply h-13 w-full rounded-xl border border-line-dark bg-card px-3.5 text-[16px] text-ink placeholder:text-hint hover:border-muted;
   }
   .option {
-    @apply flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border-2 border-line bg-card px-4 py-2 text-base transition-colors hover:border-line-dark hover:bg-pale has-checked:border-brand has-checked:bg-pale;
+    @apply flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border border-line-dark bg-card px-4 py-2.5 text-base transition-colors hover:border-muted hover:bg-pale has-checked:border-brand has-checked:bg-pale has-checked:shadow-[inset_0_0_0_1px_var(--color-brand)];
+  }
+  /* The same box once the answers are checked: the right answer, a wrong pick, and the rest */
+  .option-right,
+  .option-wrong,
+  .option-off {
+    @apply flex min-h-12 items-center gap-3 rounded-2xl border px-4 py-2.5 text-base;
+  }
+  .option-right {
+    @apply border-brand bg-pale shadow-[inset_0_0_0_1px_var(--color-brand)];
+  }
+  .option-wrong {
+    @apply border-danger-text bg-danger-tint shadow-[inset_0_0_0_1px_var(--color-danger-text)];
+  }
+  .option-off {
+    @apply border-line bg-card text-muted;
+  }
+  /* A small button that stays pressed: filters, goals, study hours, starter questions */
+  .toggle {
+    @apply min-h-11 shrink-0 rounded-xl border border-line-dark bg-card px-4 text-base font-medium text-ink transition-colors hover:border-muted hover:bg-pale active:bg-soft disabled:opacity-50 aria-pressed:border-brand aria-pressed:bg-pale aria-pressed:text-link aria-pressed:shadow-[inset_0_0_0_1px_var(--color-brand)];
+  }
+  /* Two choices side by side where one is always on (Sign up / Sign in, Edit / Preview) */
+  .segment {
+    @apply grid auto-cols-fr grid-flow-col gap-1 rounded-xl bg-soft p-1;
+  }
+  .segment > button {
+    @apply min-h-11 rounded-lg px-4 text-base font-semibold text-muted hover:text-ink aria-pressed:bg-card aria-pressed:text-ink aria-pressed:shadow-card;
+  }
+  /* "Back to ..." above a page title: quiet, so it never competes with the main button */
+  .back {
+    @apply -ml-1 inline-flex min-h-11 w-fit items-center gap-1 text-sm font-semibold text-muted hover:text-ink;
+  }
+  /* A square button with only an icon (close, edit, menu) */
+  .icon-btn {
+    @apply flex size-11 shrink-0 items-center justify-center rounded-xl text-muted transition-colors hover:bg-pale hover:text-ink active:bg-soft;
+  }
+  /* Messages: something went wrong (red), and something to know (peach) */
+  .alert {
+    @apply rounded-xl bg-danger-tint px-4 py-3 text-sm font-medium text-danger-text;
+  }
+  .notice {
+    @apply rounded-xl bg-sky px-4 py-3 text-sm font-medium text-accent-text;
+  }
+  /* Every progress bar: the track, and the orange part inside it */
+  .meter {
+    @apply block h-2 overflow-hidden rounded-full bg-soft;
+  }
+  .meter > * {
+    @apply block h-full rounded-full bg-accent;
   }
   /* Tick boxes and round buttons that look the same in light and dark (the native ones go grey in dark mode) */
   .check,
@@ -361,12 +410,12 @@ body {
   }
 
   /* Hover and press: colour changes only. A card that is a link gets a darker edge. */
-  :is(.btn-main, .btn-light, .btn-outline) {
+  :is(.btn-main, .btn-light, .btn-outline, .btn-danger) {
     transition: background-color 0.15s ease-out, border-color 0.15s ease-out, scale 0.1s ease-out;
   }
   /* A tap presses the button down a little (the landing page has its own press) */
   @media (prefers-reduced-motion: no-preference) {
-    :is(.btn-main, .btn-light, .btn-outline):active:not(:disabled, .landing *) {
+    :is(.btn-main, .btn-light, .btn-outline, .btn-danger):active:not(:disabled, .landing *) {
       scale: 0.97;
     }
   }
@@ -767,7 +816,6 @@ html {
 
 @layer components {
   .landing .card { box-shadow: var(--shadow-card); }
-  .landing .eyebrow { @apply text-xs tracking-widest text-link uppercase; }
   .landing .deep { background: linear-gradient(135deg, #24397a 0%, #1b2b5c 48%, #0b1533 100%); }
 
   /* The one page with the biggest size of the scale */

@@ -18,14 +18,14 @@ export default function Build() {
     <div className="page">
       <div>
         <h1 className="h1">Build</h1>
-        <p className="mt-1 text-muted">{ready} of {projects.length} projects finished. They make up your portfolio.</p>
+        <p className="mt-1 text-muted">{ready} of {projects.length} projects finished. Approved projects go into your portfolio and CV.</p>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
       {projects.map((p: Row) => (
-        <section key={p.id} className={`flex flex-col rounded-3xl border p-5 lg:p-6 ${p.id === focus ? 'border-brand bg-card' : p.status === 'locked' ? 'border-dashed border-line-dark' : 'border-line bg-card'}`}>
+        <section key={p.id} className={`flex flex-col rounded-3xl border p-4 lg:p-6 ${p.id === focus ? 'border-brand bg-card' : p.status === 'locked' ? 'border-line bg-pale' : 'border-line bg-card'}`}>
           <p className="eyebrow">Project {p.position}{p.capstone && ' · Capstone'}</p>
-          <h2 className="h3 mt-1">{p.title}</h2>
+          <h2 className="h3 mt-1 text-pretty">{p.title}</h2>
           <p className="mt-2 flex items-start gap-1.5 text-muted">
             {p.status === 'locked' && <Lock size={16} aria-hidden="true" className="mt-1 shrink-0" />}
             {p.status === 'reviewed' && <Check size={16} aria-hidden="true" className="mt-1 shrink-0" />}
@@ -34,8 +34,8 @@ export default function Build() {
           {p.unlocked && (
             <div className="mt-auto flex flex-col gap-4 pt-4">
               {p.status !== 'reviewed' && (
-                <div className="h-1.5 overflow-hidden rounded-full bg-soft" aria-hidden="true">
-                  <div className="fill h-full rounded-full bg-accent" style={{ width: `${(p.steps_done / p.steps_total) * 100}%` }} />
+                <div className="meter" aria-hidden="true">
+                  <div className="fill" style={{ width: `${(p.steps_done / p.steps_total) * 100}%` }} />
                 </div>
               )}
               <Link to={`/project/${p.id}`} {...hot(`/project/${p.id}`)} className={p.id === focus ? 'btn-main' : 'btn-outline'}>
@@ -47,6 +47,8 @@ export default function Build() {
       ))}
       </div>
 
+      <h2 className="h2 mt-2">Show your work</h2>
+      <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
       <Link to="/portfolio" {...hot('/portfolio')} className="card lift-card flex items-center justify-between gap-4">
         <span>
           <span className="h3 block">Portfolio</span>
@@ -61,6 +63,7 @@ export default function Build() {
         </span>
         <ChevronRight size={20} aria-hidden="true" className="shrink-0 text-muted" />
       </Link>
+      </div>
     </div>
   )
 }

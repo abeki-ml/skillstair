@@ -27,10 +27,13 @@ const tabs = [
 ] as const
 
 // The look of the data tables: a real table on a laptop, one card per row on a phone (each cell shows its own label)
-const th = 'px-2 py-2.5 lg:px-3 text-xs font-semibold tracking-wider text-muted uppercase'
-const td = 'flex gap-3 px-3 py-1 before:w-24 before:shrink-0 before:pt-0.5 before:text-xs before:font-semibold before:text-muted before:content-[attr(data-label)] not-[[data-label]]:before:hidden md:table-cell md:px-2 md:py-3 md:before:hidden lg:px-3'
+const th = 'px-2 py-2.5 lg:px-3 text-sm font-medium text-muted'
+const td = 'flex gap-3 px-3 py-1 before:w-24 before:shrink-0 before:pt-0.5 before:text-sm before:text-muted before:content-[attr(data-label)] not-[[data-label]]:before:hidden md:table-cell md:px-2 md:py-3 md:before:hidden lg:px-3'
 const tr = 'block rounded-2xl border border-line bg-card p-2 md:table-row md:rounded-none md:border-0 md:border-b md:bg-transparent md:p-0'
-const fieldLabel = 'text-base font-semibold'
+const tableBox = 'md:overflow-x-auto md:rounded-3xl md:border md:border-line md:bg-card md:p-2'
+// Several numbers in one bordered panel: the 1px gaps show the line colour, so they look like dividers
+const statGrid = 'grid grid-cols-2 gap-px overflow-hidden rounded-3xl border border-line bg-line'
+const fieldLabel = 'text-sm font-semibold'
 
 // Today as YYYY-MM-DD on this device's clock (for the date boxes)
 function localToday() {
@@ -69,8 +72,8 @@ export default function Admin() {
   // One entry of the menu
   function item([key, name, Icon]: (typeof tabs)[number], extra = '') {
     return (
-      <button key={key} type="button" onClick={() => open(key)} aria-current={tab === key ? 'page' : undefined} className={`flex min-h-12 items-center gap-3 rounded-xl px-3.5 text-left font-semibold ${tab === key ? 'bg-pale text-link' : 'text-muted hover:bg-pale'} ${extra}`}>
-        <Icon size={20} aria-hidden="true" />{name}
+      <button key={key} type="button" onClick={() => open(key)} aria-current={tab === key ? 'page' : undefined} className={`flex min-h-12 items-center gap-3 rounded-xl px-3.5 text-left font-semibold ${tab === key ? 'bg-pale text-ink' : 'text-muted hover:bg-pale hover:text-ink'} ${extra}`}>
+        <Icon size={20} aria-hidden="true" className={tab === key ? 'text-accent' : ''} />{name}
       </button>
     )
   }
@@ -87,8 +90,8 @@ export default function Admin() {
         </g>
         <rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" />
       </svg>
-      <span className="font-heading text-[24px] font-semibold tracking-tighter">skillstair</span>
-      <span className="rounded-lg bg-night px-2.5 py-1 text-xs font-semibold text-white">Admin</span>
+      <span className="font-logo text-[24px] font-semibold tracking-tighter">skillstair</span>
+      <span className="border-l border-line-dark pl-2.5 text-sm font-semibold text-muted">Admin</span>
     </div>
   )
 
@@ -98,7 +101,7 @@ export default function Admin() {
         <div className="flex items-center gap-2 px-2">{logo}</div>
         <nav aria-label="Admin" className="flex flex-col gap-1">{tabs.map((t) => item(t))}</nav>
         <div className="mt-auto flex items-center px-2">
-          <Link to="/home" className="link text-base"><ChevronLeft size={18} aria-hidden="true" />Back to the app</Link>
+          <Link to="/home" className="back"><ChevronLeft size={18} aria-hidden="true" />Back to the app</Link>
         </div>
       </aside>
 
@@ -108,7 +111,7 @@ export default function Admin() {
 
       <main data-scroll className="relative min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 lg:px-12 lg:py-10">
         <div className="mx-auto max-w-5xl">
-          <Link to="/home" className="link text-base lg:hidden"><ChevronLeft size={18} aria-hidden="true" />Back to the app</Link>
+          <Link to="/home" className="back lg:hidden"><ChevronLeft size={18} aria-hidden="true" />Back to the app</Link>
           {tab === 'dashboard' ? <Dashboard /> : tab === 'opportunities' ? <Opportunities /> : tab === 'learners' ? <Learners myId={me.id} /> : tab === 'content' ? <ContentStatus />
             : tab === 'interest' ? <Interest /> : tab === 'announcements' ? <Announcements /> : tab === 'certificates' ? <Certificates /> : tab === 'steppy' ? <AskSteppy />
               : tab === 'activity' ? <Activity /> : <Reviews />}
@@ -139,8 +142,8 @@ function Sheet({ onClose, children }: { onClose: () => void; children: React.Rea
     <div className="fixed inset-0 z-50 flex items-end bg-night/60" onClick={onClose} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
       <div ref={box} role="dialog" aria-modal="true" aria-label="All admin pages" onClick={(e) => e.stopPropagation()} className="rise max-h-[85%] w-full overflow-y-auto rounded-t-3xl bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-pop">
         <div className="mb-2 flex items-center justify-between px-1">
-          <p className="font-heading text-base font-semibold">All pages</p>
-          <button type="button" onClick={onClose} aria-label="Close the menu" className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-pale"><X size={22} aria-hidden="true" /></button>
+          <p className="h3">All pages</p>
+          <button type="button" onClick={onClose} aria-label="Close the menu" className="icon-btn"><X size={22} aria-hidden="true" /></button>
         </div>
         <nav aria-label="Admin" className="flex flex-col gap-1">{children}</nav>
       </div>
@@ -148,8 +151,8 @@ function Sheet({ onClose, children }: { onClose: () => void; children: React.Rea
   )
 }
 
-// "Are you sure?" box for deletes and other serious changes. The safe button (Cancel) has the focus, Escape cancels, Tab stays inside the box.
-function Confirm({ title, text, yes, busy, onYes, onNo }: { title: string; text: string; yes: string; busy?: boolean; onYes: () => void; onNo: () => void }) {
+// "Are you sure?" box for deletes and other serious changes (the button is red, or the normal colour when "safe" is set). The safe button (Cancel) has the focus, Escape cancels, Tab stays inside the box.
+function Confirm({ title, text, yes, safe, busy, onYes, onNo }: { title: string; text: string; yes: string; safe?: boolean; busy?: boolean; onYes: () => void; onNo: () => void }) {
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => { box.current?.querySelector<HTMLButtonElement>('[data-first]')?.focus() }, [])
 
@@ -171,7 +174,7 @@ function Confirm({ title, text, yes, busy, onYes, onNo }: { title: string; text:
         <p id="confirm-text" className="mt-2 text-base text-muted">{text}</p>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <button type="button" data-first onClick={onNo} className="btn-outline sm:w-auto sm:px-6">Cancel</button>
-          <button type="button" onClick={onYes} disabled={busy} className="flex min-h-12 items-center justify-center rounded-2xl bg-[#b42318] px-6 text-base font-semibold text-white disabled:opacity-60">{busy ? 'Working...' : yes}</button>
+          <button type="button" onClick={onYes} disabled={busy} className={`${safe ? 'btn-main' : 'btn-danger'} sm:w-auto sm:px-6`}>{busy ? 'Working...' : yes}</button>
         </div>
       </div>
     </div>
@@ -182,10 +185,10 @@ function Confirm({ title, text, yes, busy, onYes, onNo }: { title: string; text:
 function Page({ title, intro, action, children }: { title: string; intro: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
     <>
-      <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="h1">{title}</h1>
-          <p className="mt-1 text-base text-muted">{intro}</p>
+          <p className="lead mt-1">{intro}</p>
         </div>
         {action}
       </div>
@@ -212,31 +215,31 @@ function Empty({ text, hint, mood = 'think' }: { text: string; hint?: string; mo
 
 // A red message for a problem (the server's own friendly words)
 function Problem({ text, retry }: { text: string; retry?: () => void }) {
-  return text ? <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text"><p>{text}</p>{retry && <button type="button" onClick={retry} className="btn-outline w-auto px-4">Try again</button>}</div> : null
+  return text ? <div role="alert" className="alert flex flex-wrap items-center justify-between gap-3"><p>{text}</p>{retry && <button type="button" onClick={retry} className="btn-outline w-auto px-4">Try again</button>}</div> : null
 }
 
 // A small label: tone "ok" (peach), "warn" (red) or plain (grey). The words always say it too, colour is never the only sign.
 function Badge({ tone, children }: { tone?: 'ok' | 'warn'; children: React.ReactNode }) {
   const look = tone === 'ok' ? 'bg-sky text-accent-text' : tone === 'warn' ? 'bg-danger-tint text-danger-text' : 'bg-soft text-muted'
-  return <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${look}`}>{children}</span>
+  return <span className={`inline-block rounded-lg px-2 py-0.5 text-xs font-semibold ${look}`}>{children}</span>
 }
 
 // A yes / missing mark for the content table (optional things say "Not added" in grey, not "Missing" in red)
 function Mark({ yes, optional }: { yes: boolean; optional?: boolean }) {
   return yes
-    ? <span className="inline-flex items-center gap-1 text-base whitespace-nowrap md:whitespace-normal lg:whitespace-nowrap font-semibold text-link"><Check size={16} aria-hidden="true" />Yes</span>
+    ? <span className="inline-flex items-center gap-1 text-base whitespace-nowrap md:whitespace-normal lg:whitespace-nowrap text-ink"><Check size={16} aria-hidden="true" className="text-link" />Yes</span>
     : optional
       ? <span className="inline-flex items-center gap-1 text-base whitespace-nowrap md:whitespace-normal lg:whitespace-nowrap text-muted"><Minus size={16} aria-hidden="true" />Not added</span>
       : <span className="inline-flex items-center gap-1 text-base whitespace-nowrap md:whitespace-normal lg:whitespace-nowrap font-semibold text-danger-text"><Minus size={16} aria-hidden="true" />Missing</span>
 }
 
-// A number card
+// One number (several sit together in a statGrid panel)
 function Stat({ label, value, note }: { label: string; value: string | number; note?: string }) {
   return (
-    <div className="card p-4 lg:p-5">
-      <p className="text-sm font-semibold text-muted">{label}</p>
-      <p className="mt-1 font-heading text-title font-semibold tracking-tight">{value}</p>
-      {note && <p className="mt-0.5 text-xs text-muted">{note}</p>}
+    <div className="bg-card p-4 lg:p-5">
+      <p className="text-sm text-muted">{label}</p>
+      <p className="mt-1 font-heading text-title font-semibold tracking-tight tabular-nums">{value}</p>
+      {note && <p className="mt-0.5 text-sm text-muted">{note}</p>}
     </div>
   )
 }
@@ -245,7 +248,7 @@ function Stat({ label, value, note }: { label: string; value: string | number; n
 function Bars({ days, name }: { days: Row[]; name: string }) {
   const top = Math.max(1, ...days.map((d) => d.count))
   const total = days.reduce((sum: number, d: Row) => sum + d.count, 0)
-  if (total === 0) return <p className="rounded-2xl bg-pale p-4 text-base text-muted">Nothing yet in the last {days.length} days.</p>
+  if (total === 0) return <p className="inset text-muted">Nothing yet in the last {days.length} days.</p>
   return (
     <div role="img" aria-label={`${name}, last ${days.length} days: ${days.map((d) => `${d.label} ${d.count}`).join(', ')}`}>
       <div className="flex h-36 items-end gap-1 border-b border-line-dark" aria-hidden="true">
@@ -265,12 +268,12 @@ function Bars({ days, name }: { days: Row[]; name: string }) {
 function Dashboard() {
   const { data: d, error, reload } = useGet('/api/admin/dashboard')
   return (
-    <Page title="Dashboard" intro="How Skillstair is doing. Numbers are live and counted from the database.">
+    <Page title="Dashboard" intro="Live numbers, counted from the database each time you open this page.">
       {error && <Problem text={error} retry={reload} />}
       {!d && !error && <Loading />}
       {d && (
         <div className="flex flex-col gap-6">
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
+          <div className={`${statGrid} lg:grid-cols-3`}>
             <Stat label="Learners" value={d.learners} note="signed up in all" />
             <Stat label="New today" value={d.new_today} note={`${d.new_week} in the last 7 days`} />
             <Stat label="Active today" value={d.active_today} note="finished a lesson, took a quick check or asked Steppy" />
@@ -280,23 +283,23 @@ function Dashboard() {
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
             <section className="card" aria-label="New sign-ups">
-              <h2 className="h3 mb-3">New sign-ups</h2>
+              <h2 className="h2 mb-4">New sign-ups</h2>
               <Bars days={d.signups} name="New sign-ups" />
             </section>
             <section className="card" aria-label="Lessons completed">
-              <h2 className="h3 mb-3">Lessons completed</h2>
+              <h2 className="h2 mb-4">Lessons completed</h2>
               <Bars days={d.completions} name="Lessons completed" />
             </section>
           </div>
           <section className="card" aria-label="Where learners stop">
-            <h2 className="h3">Where learners stop</h2>
+            <h2 className="h2">Where learners stop</h2>
             <p className="mt-1 mb-4 text-sm text-muted">The last lesson each learner finished, when they have not finished the whole track. Many learners on one lesson may mean the next one is too hard or has a problem.</p>
-            {d.where_stop.length === 0 ? <p className="rounded-2xl bg-pale p-4 text-base text-muted">Nobody has stopped part-way yet.</p> : (
+            {d.where_stop.length === 0 ? <p className="inset text-muted">Nobody has stopped part-way yet.</p> : (
               <ol className="flex flex-col gap-3">
                 {d.where_stop.map((s: Row) => (
                   <li key={s.title} className="flex flex-col gap-1">
-                    <div className="flex items-baseline justify-between gap-3 text-base"><span className="min-w-0 font-semibold">{s.title} <span className="font-normal text-muted">· {s.module}</span></span><span className="shrink-0 font-semibold">{s.learners}</span></div>
-                    <div className="h-2.5 rounded-full bg-soft"><div className="h-full rounded-full bg-accent" style={{ width: `${Math.max(4, (s.learners / d.where_stop[0].learners) * 100)}%` }} /></div>
+                    <div className="flex items-baseline justify-between gap-3 text-base"><span className="min-w-0">{s.title} <span className="text-muted">· {s.module}</span></span><span className="shrink-0 font-semibold">{s.learners}</span></div>
+                    <div className="meter"><div style={{ width: `${Math.max(4, (s.learners / d.where_stop[0].learners) * 100)}%` }} /></div>
                   </li>
                 ))}
               </ol>
@@ -388,12 +391,12 @@ function Opportunities() {
     const preview = form
     return (
       <>
-        <button type="button" onClick={() => setForm(null)} className="link mt-2 text-base"><ChevronLeft size={18} aria-hidden="true" />All opportunities</button>
-        <h1 className="mt-2 heading">{form.id ? 'Edit an opportunity' : 'Add an opportunity'}</h1>
+        <button type="button" onClick={() => setForm(null)} className="back"><ChevronLeft size={18} aria-hidden="true" />All opportunities</button>
+        <h1 className="mt-1 h1">{form.id ? 'Edit an opportunity' : 'Add an opportunity'}</h1>
         <p className="mt-1 text-base text-muted">Only add what you have checked yourself. Learners trust every listing.</p>
 
         <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_320px]">
-          <form onSubmit={save} className="card grid gap-4 rounded-3xl p-5 sm:grid-cols-2 lg:p-6">
+          <form onSubmit={save} className="card grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5 sm:col-span-2">
               <label htmlFor="title" className={fieldLabel}>Title</label>
               <input id="title" name="title" value={form.title} onChange={change} required maxLength={160} className="input" />
@@ -453,7 +456,7 @@ function Opportunities() {
             </div>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="flyer" className={fieldLabel}>Flyer (optional)</label>
-              <input id="flyer" ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="flyer-hint" className="input h-auto rounded-2xl border-dashed bg-pale py-6 text-sm" />
+              <input id="flyer" ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="flyer-hint" className="input h-auto py-3 text-sm" />
               <p id="flyer-hint" className="text-sm text-muted">JPG, PNG or WebP, up to {MAX_FLYER_MB} MB.</p>
             </div>
             <div className="flex flex-col gap-1.5">
@@ -468,19 +471,19 @@ function Opportunities() {
           </form>
 
           <aside className="flex flex-col gap-4">
-            <p className="text-xs font-semibold text-muted">Preview: what learners see</p>
-            <div className="flex gap-3.5 rounded-2xl border border-line bg-card p-3.5">
-              <div className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-pale text-xs text-link">Flyer</div>
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-link">{preview.type} · {preview.location || 'Location'}</p>
-                <p className="text-base font-semibold">{preview.title || 'Title'}</p>
-                <p className="text-xs text-muted">{preview.organisation || 'Organisation'}</p>
-                <p className="text-xs font-semibold text-link">{preview.deadline ? `Closes ${dayText(preview.deadline)}` : 'No deadline'}</p>
-              </div>
+            <p className="eyebrow">What learners see</p>
+            {/* The same card as on the learners' Opportunities page */}
+            <div className="card flex flex-col break-words">
+              <p className="h3">{preview.title || 'Title'}</p>
+              <p className="text-muted">{preview.organisation || 'Organisation'}</p>
+              <p className="flex flex-wrap justify-between gap-x-4 pt-3 text-sm text-muted">
+                <span>{preview.type}{preview.location && ` · ${preview.location}`}</span>
+                <span className={preview.deadline ? 'font-semibold text-link' : ''}>{preview.deadline ? `Closes ${dayText(preview.deadline)}` : 'No deadline'}</span>
+              </p>
             </div>
-            <div className="rounded-2xl bg-danger-tint p-4">
-              <p className="text-base font-semibold text-danger-text">Before you publish</p>
-              <p className="mt-1 text-base leading-normal text-danger-text">Open the official link. Check the deadline. Never post a job that asks learners to pay.</p>
+            <div className="inset">
+              <p className="h3">Before you publish</p>
+              <p className="mt-1 text-sm text-muted">Open the official link. Check the deadline. Never post a job that asks learners to pay.</p>
             </div>
           </aside>
         </div>
@@ -501,7 +504,7 @@ function Opportunities() {
   return (
     <Page title="Opportunities" intro="Only add what you have checked yourself. Learners trust every listing." action={<button type="button" onClick={() => { setMessage(''); setProblem(''); setForm(emptyForm) }} className="btn-main w-auto px-6">Add an opportunity</button>}>
       {error && <Problem text={error} retry={reload} />}
-      {message && <p role="status" className="mb-3 rounded-xl bg-sky p-3 text-sm font-semibold text-accent-text">{message}</p>}
+      {message && <p role="status" className="mb-3 notice">{message}</p>}
       <div className="mb-3"><Problem text={problem} /></div>
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-[1fr_auto_auto]">
         <div className="relative col-span-2 sm:col-span-1">
@@ -571,14 +574,14 @@ function Learners({ myId }: { myId: string }) {
         <Search size={18} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" />
         <input id="learner-search" type="search" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Search by name or email" className="input pl-10" />
       </div>
-      {data && !data.emails_known && <p className="mb-3 rounded-xl bg-pale p-3 text-sm text-muted">Emails cannot be read from the sign-in system right now, so search works on names only.</p>}
+      {data && !data.emails_known && <p className="inset mb-3 text-sm text-muted">Emails cannot be read from the sign-in system right now, so search works on names only.</p>}
       {error && <Problem text={error} retry={reload} />}
       {!data && !error && <Loading />}
       {data && data.learners.length === 0 && <Empty text={search ? 'No learner found' : 'No learners yet'} hint={search ? 'Check the spelling, or try part of the email.' : 'When people sign up they appear here.'} mood="sleepy" />}
       {data && data.learners.length > 0 && (
         <>
           <p className="mb-2 text-base text-muted" aria-live="polite">{data.total} {data.total === 1 ? 'learner' : 'learners'}{search ? ` match "${search}"` : ''}</p>
-          <div className="md:overflow-x-auto md:rounded-3xl md:border md:border-line md:bg-card md:p-2">
+          <div className={tableBox}>
             <table className="block w-full text-left md:table">
               <thead className="hidden md:table-header-group"><tr className="border-b border-line"><th scope="col" className={th}>Learner</th><th scope="col" className={th}>Track</th><th scope="col" className={th}>Progress</th><th scope="col" className={th}>Last active</th><th scope="col" className={th}>Status</th><th scope="col" className={th}><span className="sr-only">Open</span></th></tr></thead>
               <tbody className="flex flex-col gap-3 md:table-row-group">
@@ -587,9 +590,9 @@ function Learners({ myId }: { myId: string }) {
                     <td data-label="Learner" className={td}>
                       <span className="flex items-center gap-3"><Avatar name={l.name} url={l.avatar_url} size={36} decorative /><span className="min-w-0"><span className="block font-semibold">{l.name}</span><span className="block text-sm [overflow-wrap:anywhere] text-muted">{l.email ?? ''}</span></span></span>
                     </td>
-                    <td data-label="Track" className={`${td} text-base md:text-base`}>{l.track || <span className="text-muted">Not chosen</span>}</td>
-                    <td data-label="Progress" className={`${td} text-base md:text-base`}>{l.lessons_total ? `${l.lessons_done} of ${l.lessons_total} lessons (${l.percent}%)` : '-'}</td>
-                    <td data-label="Last active" className={`${td} text-base md:text-base`}>{l.last_active ? dayText(l.last_active) : 'Never'}</td>
+                    <td data-label="Track" className={`${td}`}>{l.track || <span className="text-muted">Not chosen</span>}</td>
+                    <td data-label="Progress" className={`${td}`}>{l.lessons_total ? `${l.lessons_done} of ${l.lessons_total} lessons (${l.percent}%)` : '-'}</td>
+                    <td data-label="Last active" className={`${td}`}>{l.last_active ? dayText(l.last_active) : 'Never'}</td>
                     <td data-label="Status" className={td}><span className="flex flex-wrap gap-1.5">{l.disabled ? <Badge tone="warn">Paused</Badge> : <Badge tone="ok">Active</Badge>}{l.is_admin && <Badge>Admin</Badge>}{l.certificate_id && <Badge>Certificate</Badge>}</span></td>
                     <td className={`${td} md:text-right`}><button type="button" onClick={() => setOpenId(l.id)} aria-label={`Open ${l.name}`} className="btn-outline min-h-11 w-full px-4 md:w-auto">Open</button></td>
                   </tr>
@@ -662,7 +665,7 @@ function LearnerDetail({ id, myId, onBack }: { id: string; myId: string; onBack:
   }
   return (
     <>
-      <button type="button" onClick={onBack} className="link mt-2 text-base"><ChevronLeft size={18} aria-hidden="true" />All learners</button>
+      <button type="button" onClick={onBack} className="back"><ChevronLeft size={18} aria-hidden="true" />All learners</button>
       {error && <div className="mt-3"><Problem text={error} retry={reload} /></div>}
       {!l && !error && <div className="mt-4"><Loading /></div>}
       {l && (
@@ -675,23 +678,23 @@ function LearnerDetail({ id, myId, onBack }: { id: string; myId: string; onBack:
               <p className="mt-1 flex flex-wrap gap-1.5">{l.disabled ? <Badge tone="warn">Paused</Badge> : <Badge tone="ok">Active</Badge>}{l.is_admin && <Badge>Admin</Badge>}</p>
             </div>
           </div>
-          {message && <p role="status" className="mt-4 rounded-xl bg-sky p-3 text-sm font-semibold text-accent-text">{message}</p>}
+          {message && <p role="status" className="mt-4 notice">{message}</p>}
           <div className="mt-4"><Problem text={problem} /></div>
-          <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className={`${statGrid} mt-5 lg:grid-cols-4`}>
             <Stat label="Lessons done" value={l.lessons_total ? `${l.lessons_done} of ${l.lessons_total}` : '0'} note={l.track || 'No track chosen'} />
             <Stat label="XP" value={l.xp} note={`${l.modules_done} of ${l.modules_total} modules done`} />
             <Stat label="Streak" value={`${l.streak} ${l.streak === 1 ? 'day' : 'days'}`} note={l.last_active ? `last active ${dayText(l.last_active)}` : 'not active yet'} />
             <Stat label="Certificate" value={l.certificate_id ? 'Yes' : 'Not yet'} note={l.certificate_id ?? `${l.quizzes_taken} ${l.quizzes_taken === 1 ? 'quick check' : 'quick checks'} taken`} />
           </div>
-          <div className="card mt-4 grid gap-1 text-base sm:grid-cols-2">
-            <p><b>Joined:</b> {l.joined ? dayText(l.joined) : 'unknown'}</p>
-            <p><b>Projects reviewed:</b> {l.projects_reviewed}</p>
-            <p><b>Study time:</b> {l.hours_per_week ? `${l.hours_per_week} hours a week` : 'not said'}</p>
-            <p className="break-words"><b>Goal:</b> {l.goal || 'not said'}</p>
-          </div>
+          <dl className="card mt-4 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+            <div><dt className="text-sm text-muted">Joined</dt><dd>{l.joined ? dayText(l.joined) : 'Unknown'}</dd></div>
+            <div><dt className="text-sm text-muted">Projects reviewed</dt><dd>{l.projects_reviewed}</dd></div>
+            <div><dt className="text-sm text-muted">Study time</dt><dd>{l.hours_per_week ? `${l.hours_per_week} hours a week` : 'Not said'}</dd></div>
+            <div><dt className="text-sm text-muted">Goal</dt><dd className="break-words">{l.goal || 'Not said'}</dd></div>
+          </dl>
           {(l.public || l.taken_down) && (
             <div className="card mt-4 flex flex-col gap-3">
-              <h2 className="h3">Portfolio: {l.taken_down ? 'taken down' : 'public'}</h2>
+              <h2 className="h2">Portfolio: {l.taken_down ? 'taken down' : 'public'}</h2>
               {l.taken_down ? (
                 <button type="button" onClick={() => takeDown(false)} disabled={busy} className="btn-outline sm:w-auto sm:self-start sm:px-6">Put it back</button>
               ) : (
@@ -705,14 +708,14 @@ function LearnerDetail({ id, myId, onBack }: { id: string; myId: string; onBack:
             </div>
           )}
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            {l.id === myId ? <p className="rounded-xl bg-pale p-3 text-sm text-muted">This is you, so you cannot pause or demote yourself here.</p> : (
+            {l.id === myId ? <p className="inset text-sm text-muted">This is you, so you cannot pause or demote yourself here.</p> : (
               <>
                 <button type="button" onClick={() => setAsk(l.disabled ? 'allow' : 'pause')} className="btn-outline sm:w-auto sm:px-6">{l.disabled ? 'Allow this account' : 'Pause this account'}</button>
                 <button type="button" onClick={() => setAsk(l.is_admin ? 'unadmin' : 'admin')} className="btn-outline sm:w-auto sm:px-6">{l.is_admin ? 'Remove admin rights' : 'Make admin'}</button>
               </>
             )}
           </div>
-          {ask && <Confirm title={words[ask][0]} text={words[ask][1]} yes={words[ask][2]} busy={busy} onYes={run} onNo={() => setAsk('')} />}
+          {ask && <Confirm title={words[ask][0]} text={words[ask][1]} yes={words[ask][2]} safe={ask === 'allow' || ask === 'admin'} busy={busy} onYes={run} onNo={() => setAsk('')} />}
         </>
       )}
     </>
@@ -736,7 +739,7 @@ function ContentStatus() {
       {(!tracks || !posters) && !error && <Loading />}
       {tracks && posters && (
         <>
-          <label className="mb-4 flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-base font-semibold">
+          <label className="mb-4 flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-base">
             <input type="checkbox" className="check size-5 rounded" checked={onlyGaps} onChange={(e) => setOnlyGaps(e.target.checked)} />Only show lessons with something missing (video, quick check or thumbnail)
           </label>
           {tracks.length === 0 && <Empty text="No tracks yet" hint="Run the seed step to load the course." />}
@@ -747,7 +750,7 @@ function ContentStatus() {
                 <h2 className="h2">{t.title} <Badge tone={t.status === 'active' ? 'ok' : undefined}>{t.status === 'active' ? 'Open' : 'Coming soon'}</Badge></h2>
                 <p className="mt-1 mb-3 text-base text-muted">{t.ready} of {t.lessons.length} lessons ready</p>
                 {t.lessons.length === 0 ? <p className="card text-muted">No lessons in this track yet.</p> : lessons.length === 0 ? <p className="card text-muted">Nothing is missing here.</p> : (
-                  <div className="md:overflow-x-auto md:rounded-3xl md:border md:border-line md:bg-card md:p-2">
+                  <div className={tableBox}>
                     <table className="block w-full text-left md:table">
                       <thead className="hidden md:table-header-group"><tr className="border-b border-line"><th scope="col" className={th}>Lesson</th><th scope="col" className={th}>Status</th><th scope="col" className={th}>Video</th><th scope="col" className={th}>Captions</th><th scope="col" className={th}>Stream (HLS)</th><th scope="col" className={th}>Thumbnail</th><th scope="col" className={th}>Quick check</th></tr></thead>
                       <tbody className="flex flex-col gap-3 md:table-row-group">
@@ -759,7 +762,7 @@ function ContentStatus() {
                             <td data-label="Captions" className={td}><Mark yes={x.captions} optional /></td>
                             <td data-label="Stream (HLS)" className={td}><Mark yes={x.hls} optional /></td>
                             <td data-label="Thumbnail" className={td}><Mark yes={Boolean(posters[x.code])} /></td>
-                            <td data-label="Quick check" className={td}>{x.quiz ? <span className="text-base font-semibold whitespace-nowrap text-link">{x.quiz} questions</span> : <Mark yes={false} />}</td>
+                            <td data-label="Quick check" className={td}>{x.quiz ? <span className="whitespace-nowrap">{x.quiz} questions</span> : <Mark yes={false} />}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -788,13 +791,13 @@ function Interest() {
       {rows?.length === 0 && <Empty text="Every track is open" hint="Nobody is waiting for a track." mood="wave" />}
       {rows && rows.length > 0 && (
         <>
-          <p className="mb-3 text-base font-semibold">{total} {total === 1 ? 'request' : 'requests'} in all</p>
+          <p className="mb-3 text-muted">{total} {total === 1 ? 'request' : 'requests'} in all</p>
           <ul className="flex flex-col gap-3">
             {rows.map((row: Row) => (
               <li key={row.track_id} className="card flex flex-col gap-3 p-4">
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-base font-semibold">{row.title}</p>
-                  <p className="shrink-0 rounded-full bg-pale px-4 py-1.5 text-base font-semibold text-link">{row.count} {row.count === 1 ? 'learner' : 'learners'}</p>
+                  <p className="shrink-0 text-muted">{row.count} {row.count === 1 ? 'learner' : 'learners'}</p>
                 </div>
                 {row.count > 0 && <button type="button" onClick={() => setOpenId(openId === row.track_id ? '' : row.track_id)} aria-expanded={openId === row.track_id} className="btn-outline min-h-11 sm:w-fit sm:px-5">{openId === row.track_id ? 'Hide the list' : 'See who asked'}</button>}
                 {openId === row.track_id && (
@@ -862,9 +865,9 @@ function Announcements() {
   if (form) {
     return (
       <>
-        <button type="button" onClick={() => setForm(null)} className="link mt-2 text-base"><ChevronLeft size={18} aria-hidden="true" />All announcements</button>
-        <h1 className="mt-2 heading">{form.id ? 'Edit the announcement' : 'New announcement'}</h1>
-        <form onSubmit={save} className="card mt-6 grid max-w-2xl gap-4 p-5 sm:grid-cols-2 lg:p-6">
+        <button type="button" onClick={() => setForm(null)} className="back"><ChevronLeft size={18} aria-hidden="true" />All announcements</button>
+        <h1 className="mt-1 h1">{form.id ? 'Edit the announcement' : 'New announcement'}</h1>
+        <form onSubmit={save} className="card mt-6 grid max-w-2xl gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5 sm:col-span-2">
             <label htmlFor="ann-text" className={fieldLabel}>Message</label>
             <textarea id="ann-text" rows={3} maxLength={300} required value={form.text} onChange={(e) => setForm({ ...form, text: e.target.value })} aria-describedby="ann-count" className="input h-auto py-3" />
@@ -883,7 +886,7 @@ function Announcements() {
             <input id="ann-end" type="date" min={form.starts_on} value={form.ends_on} onChange={(e) => setForm({ ...form, ends_on: e.target.value })} className="input" />
           </div>
           <div className="sm:col-span-2">
-            <p className="mb-2 text-xs font-semibold text-muted">Preview: what learners see</p>
+            <p className="eyebrow mb-2">What learners see</p>
             <div className="flex items-start gap-3 rounded-2xl bg-sky p-4 text-accent-text"><Megaphone size={20} aria-hidden="true" className="mt-0.5 shrink-0" /><p className="text-base font-semibold">{form.text || 'Your message'}{form.link && <span className="underline"> Learn more</span>}</p></div>
           </div>
           <div className="sm:col-span-2"><Problem text={problem} /></div>
@@ -900,7 +903,7 @@ function Announcements() {
   return (
     <Page title="Announcements" intro="A short message at the top of the learners' Home page. Learners can close it." action={<button type="button" onClick={() => { setMessage(''); setProblem(''); setForm({ text: '', link: '', starts_on: localToday(), ends_on: '' }) }} className="btn-main w-auto px-6">New announcement</button>}>
       {error && <Problem text={error} retry={reload} />}
-      {message && <p role="status" className="mb-3 rounded-xl bg-sky p-3 text-sm font-semibold text-accent-text">{message}</p>}
+      {message && <p role="status" className="mb-3 notice">{message}</p>}
       <div className="mb-3"><Problem text={problem} /></div>
       {!list && !error && <Loading />}
       {list?.length === 0 && <Empty text="No announcements yet" hint="Use one for news like a new lesson, an event or a holiday break." mood="wave" />}
@@ -948,7 +951,7 @@ function Certificates() {
 
   return (
     <Page title="Certificates" intro="Check a certificate ID that someone showed you (it is printed on the certificate).">
-      <form onSubmit={look} className="card flex max-w-xl flex-col gap-3 p-5">
+      <form onSubmit={look} className="card flex max-w-xl flex-col gap-3">
         <label htmlFor="cert-id" className={fieldLabel}>Certificate ID</label>
         <input id="cert-id" value={code} onChange={(e) => setCode(e.target.value)} maxLength={40} autoComplete="off" spellCheck={false} placeholder="Paste or type the ID" className="input" />
         <button type="submit" disabled={busy || !code.trim()} className="btn-main sm:w-fit sm:px-8">{busy ? 'Checking...' : 'Check it'}</button>
@@ -956,19 +959,19 @@ function Certificates() {
       <div className="mt-4 max-w-xl" aria-live="polite">
         <Problem text={problem} />
         {result && (result.valid ? (
-          <div className="card flex flex-col gap-1 border-brand">
+          <div className="card flex flex-col gap-1">
             <p className="flex items-center gap-2 text-base font-semibold text-link"><Check size={20} aria-hidden="true" />This certificate is real</p>
-            <p className="mt-1 text-base"><b>Name:</b> {result.name || '(no name)'}</p>
-            <p className="text-base"><b>Track:</b> {result.track}</p>
-            <p className="text-base"><b>Issued:</b> {dayText(result.issued_on)}</p>
-            {result.email && <p className="text-base [overflow-wrap:anywhere]"><b>Email:</b> {result.email}</p>}
-            <p className="text-base"><b>ID:</b> {result.id}</p>
+            <p className="mt-1 text-base">Name: {result.name || '(no name)'}</p>
+            <p className="text-base">Track: {result.track}</p>
+            <p className="text-base">Issued: {dayText(result.issued_on)}</p>
+            {result.email && <p className="text-base [overflow-wrap:anywhere]">Email: {result.email}</p>}
+            <p className="text-base">ID: {result.id}</p>
             <Link to={`/verify/${result.id}`} className="link mt-2 text-base">Open the public page</Link>
           </div>
         ) : (
-          <div className="rounded-2xl bg-danger-tint p-4">
-            <p className="flex items-center gap-2 text-base font-semibold text-danger-text"><X size={20} aria-hidden="true" />Not valid</p>
-            <p className="mt-1 text-base text-danger-text">We have no certificate with the ID &quot;{result.asked}&quot;. Check each letter and number, then try again.</p>
+          <div className="alert">
+            <p className="flex items-center gap-2 text-base font-semibold"><X size={20} aria-hidden="true" />Not valid</p>
+            <p className="mt-1">We have no certificate with the ID &quot;{result.asked}&quot;. Check each letter and number, then try again.</p>
           </div>
         ))}
       </div>
@@ -985,7 +988,7 @@ function AskSteppy() {
       {!s && !error && <Loading />}
       {s && (
         <div className="flex flex-col gap-6">
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+          <div className={`${statGrid} lg:grid-cols-4`}>
             <Stat label="Questions to Steppy" value={s.questions} note="last 14 days" />
             <Stat label="Learners asking" value={s.learners_asking} note="last 14 days" />
             <Stat label="Limit reached" value={s.limit_hits} note={`${s.learners_limited} ${s.learners_limited === 1 ? 'learner' : 'learners'} · limit is ${s.limit_per_hour} an hour`} />
@@ -993,11 +996,11 @@ function AskSteppy() {
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
             <section className="card" aria-label="Questions a day">
-              <h2 className="h3 mb-3">Questions a day</h2>
+              <h2 className="h2 mb-4">Questions a day</h2>
               <Bars days={s.per_day} name="Questions a day" />
             </section>
             <section className="card" aria-label="Times the limit was reached">
-              <h2 className="h3 mb-3">Times the limit was reached</h2>
+              <h2 className="h2 mb-4">Times the limit was reached</h2>
               <Bars days={s.limit_hits_per_day} name="Times the limit was reached" />
             </section>
           </div>
@@ -1018,16 +1021,16 @@ function Activity() {
       {data && data.items.length === 0 && <Empty text="Nothing yet" hint="When an admin adds, edits or deletes something, it is written here." mood="sleepy" />}
       {data && data.items.length > 0 && (
         <>
-          <div className="md:overflow-x-auto md:rounded-3xl md:border md:border-line md:bg-card md:p-2">
+          <div className={tableBox}>
             <table className="block w-full text-left md:table">
               <thead className="hidden md:table-header-group"><tr className="border-b border-line"><th scope="col" className={th}>When</th><th scope="col" className={th}>Who</th><th scope="col" className={th}>What</th><th scope="col" className={th}>About</th></tr></thead>
               <tbody className="flex flex-col gap-3 md:table-row-group">
                 {data.items.map((i: Row) => (
                   <tr key={i.id} className={tr}>
-                    <td data-label="When" className={`${td} text-base md:text-base whitespace-nowrap`}>{whenText(i.when)}</td>
-                    <td data-label="Who" className={`${td} text-base md:text-base font-semibold`}>{i.who}</td>
-                    <td data-label="What" className={`${td} text-base md:text-base`}>{i.action}</td>
-                    <td data-label="About" className={`${td} text-base md:text-base break-words text-muted`}>{i.target}</td>
+                    <td data-label="When" className={`${td} whitespace-nowrap`}>{whenText(i.when)}</td>
+                    <td data-label="Who" className={`${td} font-semibold`}>{i.who}</td>
+                    <td data-label="What" className={`${td}`}>{i.action}</td>
+                    <td data-label="About" className={`${td} break-words text-muted`}>{i.target}</td>
                   </tr>
                 ))}
               </tbody>
@@ -1079,9 +1082,9 @@ function Reviews() {
       {reviews?.length === 0 && <Empty text="No projects to review" hint="When a learner sends a project for review, it shows up here." mood="sleepy" />}
       <ul className="flex flex-col gap-4">
         {reviews?.map((r: Row) => (
-          <li key={r.id} className="card flex flex-col gap-3 p-5">
+          <li key={r.id} className="card flex flex-col gap-4">
             <div>
-              <p className="text-base font-semibold">{r.project}</p>
+              <p className="h2">{r.project}</p>
               <p className="text-sm text-muted">{r.learner} · <b>{r.status === 'submitted' ? 'Pending' : r.status === 'reviewed' ? 'Approved' : 'Rejected'}{r.score !== null && ` · ${r.score}%`}</b>{r.tries !== null && ` · Try ${r.tries} of 3`}</p>
             </div>
             <ol className="flex flex-col gap-1.5 text-base">

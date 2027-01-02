@@ -370,7 +370,7 @@ function Logo() {
         <g fill="currentColor"><rect x="16" y="64" width="20" height="20" rx="5" /><rect x="40" y="64" width="20" height="20" rx="5" /><rect x="64" y="64" width="20" height="20" rx="5" /><rect x="40" y="40" width="20" height="20" rx="5" /><rect x="64" y="40" width="20" height="20" rx="5" /></g>
         <rect x="64" y="16" width="20" height="20" rx="5" fill="#F97316" />
       </svg>
-      <span className="font-heading text-[24px] font-semibold tracking-tighter">skillstair</span>
+      <span className="font-logo text-[24px] font-semibold tracking-tighter">skillstair</span>
     </Link>
   )
 }
@@ -421,16 +421,16 @@ export default function Certificate() {
       <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-6 p-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:py-14">
         <Logo />
         <section role="alert" className="card flex flex-col items-start gap-3">
-          <span className="flex size-12 items-center justify-center rounded-full bg-danger-tint text-danger-text"><ShieldAlert size={24} aria-hidden="true" /></span>
-          <h1 className="h2">We couldn't find this certificate</h1>
+          <ShieldAlert size={28} aria-hidden="true" className="text-danger-text" />
+          <h1 className="h1">We couldn't find this certificate</h1>
           <p className="text-base leading-normal text-muted">There is no Skillstair certificate with the ID <b className="[overflow-wrap:anywhere] text-ink">{id.toUpperCase().slice(0, 40)}</b>. Check the ID, or scan the QR code on the certificate again. A real ID looks like SKL-7K3M-9QXD-4T2P.</p>
-          <Link to="/" className="btn-outline">Go to Skillstair</Link>
+          <Link to="/" className="btn-outline sm:w-auto sm:px-6">Go to Skillstair</Link>
         </section>
       </div>
     )
   }
   if (error) return <div className="page-narrow p-5"><LoadError text={error} retry={reload} /><Link to="/" className="link">Go to Skillstair</Link></div>
-  if (!data) return <div className="flex flex-col gap-3 p-5" role="status" aria-label="Getting things ready..."><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="aspect-[297/210] rounded-xl skeleton" /><div className="h-24 rounded-2xl skeleton" /></div>
+  if (!data) return <div className={`page-narrow lg:max-w-4xl ${id ? 'p-5' : ''}`} role="status" aria-label="Getting things ready..."><div className="h-9 w-1/2 rounded-xl skeleton" /><div className="aspect-[297/210] rounded-xl skeleton" /><div className="h-24 rounded-2xl skeleton" /></div>
   const cert = id ? { id: id.toUpperCase(), date: data.date } : data.certificate
   // Test mode has no real ID, so its certificate shows an empty one (the note under it says it is a preview)
   const printedId = cert?.preview ? 'SKL-XXXX-XXXX-XXXX' : cert?.id
@@ -453,20 +453,17 @@ export default function Certificate() {
       <div className="mx-auto flex min-h-dvh w-full max-w-4xl flex-col gap-6 p-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:py-12">
         <Logo />
         <section className="card flex flex-col gap-4">
-          <div className="flex items-center gap-3">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand text-white"><BadgeCheck size={28} aria-hidden="true" /></span>
-            <div>
-              <p className="eyebrow">Verified by Skillstair</p>
-              <h1 className="h2">This certificate is real</h1>
-            </div>
+          <div>
+            <h1 className="h1 flex items-center gap-2"><BadgeCheck size={28} aria-hidden="true" className="shrink-0 text-link" />This certificate is real</h1>
+            <p className="mt-1 text-muted">Skillstair checked this ID against its own records.</p>
           </div>
-          <dl className="grid gap-4 sm:grid-cols-2">
-            <div><dt className="eyebrow">Awarded to</dt><dd className="font-heading text-section font-semibold">{data.name}</dd></div>
-            <div><dt className="eyebrow">Track</dt><dd className="font-heading text-section font-semibold">{data.track}</dd></div>
-            <div><dt className="eyebrow">Issued on</dt><dd className="text-base">{longDate(data.date)}</dd></div>
-            <div><dt className="eyebrow">Certificate ID</dt><dd className="text-base [overflow-wrap:anywhere]">{cert.id}</dd></div>
+          <dl className="grid gap-4 border-y border-line py-4 sm:grid-cols-2">
+            <div><dt className="text-sm text-muted">Awarded to</dt><dd className="font-semibold">{data.name}</dd></div>
+            <div><dt className="text-sm text-muted">Track</dt><dd className="font-semibold">{data.track}</dd></div>
+            <div><dt className="text-sm text-muted">Issued on</dt><dd className="text-base">{longDate(data.date)}</dd></div>
+            <div><dt className="text-sm text-muted">Certificate ID</dt><dd className="text-base [overflow-wrap:anywhere]">{cert.id}</dd></div>
           </dl>
-          <p className="text-sm leading-normal text-muted">Skillstair checked this ID against its own records. This page only shows what is printed on the certificate.</p>
+          <p className="text-sm leading-normal text-muted">This page only shows what is printed on the certificate.</p>
         </section>
         <div className="certificate-print overflow-hidden rounded-md ring-1 ring-night/20">
           <CertificateSheet name={data.name} track={data.track} date={data.date} id={cert.id} skills={data.skills} projects={data.projects} />
@@ -481,7 +478,7 @@ export default function Certificate() {
   // The rules and how far the learner is with each
   const rules = (
     <section className="card print:hidden">
-      <h2 className="mb-3 h3">How you earn it</h2>
+      <h2 className="h2 mb-2">How you earn it</h2>
       <ul className="divide-y divide-line">
         {data.checks.map((c: Row) => {
           const met = c.value !== null && c.value >= c.need
@@ -502,7 +499,7 @@ export default function Certificate() {
       {party && cert && <Confetti />}
       <div className="print:hidden">
         <h1 className="h1">Your certificate</h1>
-        {!cert && <p className="mt-1 text-muted">{data.earned ? 'You met all the rules. Get your certificate now.' : 'Meet all the rules and your certificate shows up here.'}</p>}
+        {cert ? <p className="mt-1 text-muted">{data.track} track, completed {longDate(cert.date)}</p> : <p className="mt-1 text-muted">{data.earned ? 'You met all the rules. Get your certificate now.' : 'Meet all the rules and your certificate shows up here.'}</p>}
       </div>
 
       {cert && (
@@ -518,10 +515,10 @@ export default function Certificate() {
       {cert && !cert.preview && <CertificateActions name={data.name} track={data.track} date={cert.date} id={cert.id} />}
 
       {rules}
-      {problem && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{problem}</p>}
+      {problem && <p role="alert" className="alert">{problem}</p>}
       {!cert && (data.earned
-        ? <button type="button" onClick={claim} className="btn-main h-13">Get my certificate</button>
-        : <Link to="/learn" className="btn-main h-13">Continue learning</Link>)}
+        ? <button type="button" onClick={claim} className="btn-main h-13 sm:w-auto sm:self-start sm:px-10">Get my certificate</button>
+        : <Link to="/learn" className="btn-main h-13 sm:w-auto sm:self-start sm:px-10">Continue learning</Link>)}
       {cert && <Link to="/portfolio" className="link self-start print:hidden">See my portfolio</Link>}
     </div>
   )
