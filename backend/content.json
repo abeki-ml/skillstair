@@ -56,6 +56,36 @@
                   ],
                   "answer": 2,
                   "explanation": "Training is like a student practising past questions: the model studies examples with answers, then uses what it learned on new ones."
+                },
+                {
+                  "question": "In machine learning, what is a \"model\"?",
+                  "options": [
+                    "Something that has learned patterns from data and can make predictions",
+                    "A type of computer screen",
+                    "The name of a dataset file"
+                  ],
+                  "answer": 0,
+                  "explanation": "A model is what you get after learning from data; it makes predictions on new data."
+                },
+                {
+                  "question": "Which of these could a model learn from?",
+                  "options": [
+                    "A single blank page",
+                    "Many past examples, like houses with their sizes and prices",
+                    "The colour of the computer"
+                  ],
+                  "answer": 1,
+                  "explanation": "Models learn from many past examples that include the answer."
+                },
+                {
+                  "question": "Why is machine learning useful when rules are hard to write by hand?",
+                  "options": [
+                    "It removes the need for any data",
+                    "It makes the screen brighter",
+                    "The computer finds the patterns from examples for us"
+                  ],
+                  "answer": 2,
+                  "explanation": "When rules are too complex to write, ML learns them from examples."
                 }
               ]
             },
@@ -97,6 +127,36 @@
                   ],
                   "answer": 2,
                   "explanation": "The model was trained on many labelled leaf photos, so it can recognise the pattern of each disease in a new photo."
+                },
+                {
+                  "question": "Your phone keyboard suggests the next word as you type. This is most likely:",
+                  "options": [
+                    "Machine learning predicting from past typing",
+                    "The phone guessing at random",
+                    "A person typing for you"
+                  ],
+                  "answer": 0,
+                  "explanation": "Predictive text learns language patterns to suggest the next word."
+                },
+                {
+                  "question": "A music app builds a playlist it thinks you'll like. What is it using?",
+                  "options": [
+                    "The weather outside",
+                    "Your past listening, to find patterns",
+                    "The phone's battery level"
+                  ],
+                  "answer": 1,
+                  "explanation": "Recommendations use your past behaviour to suggest similar things."
+                },
+                {
+                  "question": "Which everyday tool is LEAST likely to use machine learning?",
+                  "options": [
+                    "A spam email filter",
+                    "A face-unlock feature",
+                    "A basic calculator adding two numbers"
+                  ],
+                  "answer": 2,
+                  "explanation": "A calculator follows fixed rules; spam filters and face unlock learn from data."
                 }
               ]
             },
@@ -138,6 +198,36 @@
                   ],
                   "answer": 2,
                   "explanation": "There are no labels and the goal is to find groups, so it's clustering (unsupervised)."
+                },
+                {
+                  "question": "What does supervised learning need?",
+                  "options": [
+                    "Examples that already include the right answer (label)",
+                    "No data at all",
+                    "Only pictures"
+                  ],
+                  "answer": 0,
+                  "explanation": "Supervised learning needs labelled examples, each with the correct answer."
+                },
+                {
+                  "question": "Grouping customers into similar groups, with no groups given in advance, is:",
+                  "options": [
+                    "Supervised learning",
+                    "Unsupervised learning",
+                    "Normal programming"
+                  ],
+                  "answer": 1,
+                  "explanation": "Finding groups without given labels is unsupervised learning."
+                },
+                {
+                  "question": "Sorting emails into spam or not spam, using many labelled emails, is:",
+                  "options": [
+                    "Unsupervised learning",
+                    "No learning at all",
+                    "Supervised learning"
+                  ],
+                  "answer": 2,
+                  "explanation": "Labelled spam and not-spam examples make this supervised learning."
                 }
               ],
               "transcript": ""
@@ -180,6 +270,36 @@
                   ],
                   "answer": 0,
                   "explanation": "Prices, habits and situations change, so a model trained on old data can get worse and need retraining."
+                },
+                {
+                  "question": "After you collect the data, what usually comes next?",
+                  "options": [
+                    "Clean and prepare the data",
+                    "Delete the data",
+                    "Deploy it straight away"
+                  ],
+                  "answer": 0,
+                  "explanation": "Data is cleaned and prepared before a model is trained."
+                },
+                {
+                  "question": "Why split data into a training part and a test part?",
+                  "options": [
+                    "To make the file bigger",
+                    "To check the model on data it did not learn from",
+                    "To hide the labels forever"
+                  ],
+                  "answer": 1,
+                  "explanation": "The test part checks how the model does on unseen data."
+                },
+                {
+                  "question": "A deployed model slowly gets worse over months. What is a good response?",
+                  "options": [
+                    "Ignore it",
+                    "Delete all the data",
+                    "Monitor it and retrain it on newer data"
+                  ],
+                  "answer": 2,
+                  "explanation": "Models can drift as the world changes; monitoring and retraining keep them useful."
                 }
               ],
               "transcript": ""
@@ -222,6 +342,36 @@
                   ],
                   "answer": 1,
                   "explanation": "Colab saves automatically to your Google Drive, in the Colab Notebooks folder."
+                },
+                {
+                  "question": "What is Google Colab?",
+                  "options": [
+                    "A free tool to write and run Python in your browser",
+                    "A paid photo editor",
+                    "A social media app"
+                  ],
+                  "answer": 0,
+                  "explanation": "Colab runs Python notebooks in the browser for free."
+                },
+                {
+                  "question": "What is a \"cell\" in Colab?",
+                  "options": [
+                    "A type of battery",
+                    "A box where you type and run code or text",
+                    "A spreadsheet file"
+                  ],
+                  "answer": 1,
+                  "explanation": "A notebook is made of cells; each holds code or text."
+                },
+                {
+                  "question": "What do you need to open Colab?",
+                  "options": [
+                    "A special paid computer",
+                    "A phone call",
+                    "A web browser and a Google account"
+                  ],
+                  "answer": 2,
+                  "explanation": "Colab runs in the browser and saves to Google Drive."
                 }
               ],
               "transcript": ""
@@ -2081,6 +2231,166 @@
           ],
           "answer": 2,
           "explanation": "An average can hide unfairness. Check every group, fix what you can, and be honest about the rest."
+        },
+        {
+          "question": "What does \"unsupervised learning\" mean?",
+          "options": [
+            "A person must label every row by hand first",
+            "The data has no labels, and the model finds patterns or groups on its own",
+            "The model trains without any data at all"
+          ],
+          "answer": 1,
+          "explanation": "Unsupervised learning works on data with no labels; it finds structure such as groups on its own."
+        },
+        {
+          "question": "In a dataset, what is the \"target\" (label)?",
+          "options": [
+            "The column you want the model to predict",
+            "The row with the largest value",
+            "The name of the file"
+          ],
+          "answer": 0,
+          "explanation": "The target, or label, is the answer you want the model to learn to predict."
+        },
+        {
+          "question": "What is \"underfitting\"?",
+          "options": [
+            "The model remembers the training data perfectly",
+            "The model has too many features",
+            "The model is too simple and does poorly on both training and test data"
+          ],
+          "answer": 2,
+          "explanation": "Underfitting means the model is too simple to catch the pattern, so it does poorly even on training data."
+        },
+        {
+          "question": "What is a validation set used for?",
+          "options": [
+            "To choose settings, like which model or threshold, before the final test",
+            "To train the model one extra time",
+            "To store the answers the user types"
+          ],
+          "answer": 0,
+          "explanation": "A validation set helps you tune choices; the test set is saved for a final, honest check."
+        },
+        {
+          "question": "Which of these is a classification problem?",
+          "options": [
+            "Predicting the exact price of a house in naira",
+            "Predicting whether a customer will leave or stay",
+            "Predicting tomorrow's temperature in degrees"
+          ],
+          "answer": 1,
+          "explanation": "Classification predicts a category, like leave or stay. Predicting an exact number is regression."
+        },
+        {
+          "question": "What does pd.read_csv() do?",
+          "options": [
+            "Deletes a CSV file",
+            "Turns a DataFrame into a picture",
+            "Loads data from a CSV file into a pandas DataFrame"
+          ],
+          "answer": 2,
+          "explanation": "pd.read_csv reads a CSV file into a DataFrame so you can work with the data."
+        },
+        {
+          "question": "Why turn a text column like \"city\" into number columns before training?",
+          "options": [
+            "Most models work with numbers, not words",
+            "It makes the file smaller",
+            "It removes the missing values"
+          ],
+          "answer": 0,
+          "explanation": "Models need numbers, so we turn categories into numeric columns, for example with one-hot encoding."
+        },
+        {
+          "question": "Which chart best shows the relationship between two number columns?",
+          "options": [
+            "A pie chart of one value",
+            "A scatter plot",
+            "A single bar"
+          ],
+          "answer": 1,
+          "explanation": "A scatter plot shows how two number columns move together."
+        },
+        {
+          "question": "What does \"recall\" measure?",
+          "options": [
+            "How fast the model runs",
+            "How many columns the data has",
+            "Of all the real positives, how many the model caught"
+          ],
+          "answer": 2,
+          "explanation": "Recall is true positives divided by all actual positives: how many real cases were found."
+        },
+        {
+          "question": "In a confusion matrix, what is a \"false positive\"?",
+          "options": [
+            "The model said yes, but the real answer was no",
+            "The model said no, and it was no",
+            "The model ran out of memory"
+          ],
+          "answer": 0,
+          "explanation": "A false positive is a wrong yes: the model predicted positive when it was actually negative."
+        },
+        {
+          "question": "What is the main idea of a decision tree?",
+          "options": [
+            "It stores the data in the cloud",
+            "It asks a series of yes/no questions to reach an answer",
+            "It only works on pictures"
+          ],
+          "answer": 1,
+          "explanation": "A decision tree splits the data with simple questions, step by step, to reach a prediction."
+        },
+        {
+          "question": "What does gradient boosting do?",
+          "options": [
+            "Trains a single model only once",
+            "Deletes the weakest rows of data",
+            "Builds many small models one after another, each fixing the last one's mistakes"
+          ],
+          "answer": 2,
+          "explanation": "Boosting combines many small models in a row, each improving on the errors before it."
+        },
+        {
+          "question": "What is the main purpose of PCA?",
+          "options": [
+            "To reduce many columns to a few while keeping most of the information",
+            "To add more rows to the data",
+            "To label the data for you"
+          ],
+          "answer": 0,
+          "explanation": "PCA reduces the number of features while keeping most of the variation, which is the information."
+        },
+        {
+          "question": "A spam filter marks 100 emails as spam, and 90 really are spam. What is its precision?",
+          "options": [
+            "0.1",
+            "0.9",
+            "100"
+          ],
+          "answer": 1,
+          "explanation": "Precision is correct positives divided by all predicted positives: 90 of 100 is 0.9."
+        },
+        {
+          "question": "If one group in your data is treated unfairly by the model, what is a responsible first step?",
+          "options": [
+            "Hide the result and deploy anyway",
+            "Remove that group from the data and ignore it",
+            "Check the data and the errors for that group and fix the cause"
+          ],
+          "answer": 2,
+          "explanation": "Fairness means finding out why a group gets worse results and fixing the cause, not hiding it."
+        },
+        {
+          "question": "Why is it risky to judge a model only by its training score?",
+          "options": [
+            "Training is always slower than testing",
+            "A model can memorise the training data and still fail on new data",
+            "The training score is always wrong"
+          ],
+          "answer": 1,
+          "explanation": "A model can score high on data it has seen yet do badly on new data; the test set shows the truth."
         }
       ],
       "final_quiz_spec": {
@@ -2092,8 +2402,634 @@
     },
     {
       "slug": "digital-marketing-ai",
-      "title": "Digital Marketing with AI",
-      "status": "active"
+      "title": "Social Media & Digital Marketing",
+      "status": "coming_soon",
+      "level": "Beginner, no experience needed",
+      "device": "Phone only, no laptop needed",
+      "summary": "Learn to create content, grow real pages and get paid clients, all from your phone. No code, no laptop.",
+      "certificate_rules": {
+        "chapters_done_percent": 80,
+        "final_quiz_pass_percent": 60,
+        "capstone_pass_percent": 70
+      },
+      "modules": [
+        {
+          "order": 1,
+          "title": "Getting started",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "dm-m1-l1",
+              "title": "What digital marketing really is",
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/dm-m1-l1%20(1).mp4",
+              "duration_min": 6,
+              "practice_task": "On your phone, open Instagram or TikTok and find three Nigerian businesses you like (for example a boutique, a food seller and a small online store). For each one, write in your notes app: 1) what they post, and 2) which of the three jobs it does (get noticed, build trust or get action). Then pick one business you would love to help, and write one sentence on why. Keep it, you may use it in your first project.",
+              "quiz": [
+                {
+                  "question": "What is the simplest meaning of digital marketing?",
+                  "options": [
+                    "Paying for a shop in a busy market",
+                    "Using the internet and your phone to help a business get noticed, trusted and chosen",
+                    "Only posting funny videos for likes"
+                  ],
+                  "answer": 1,
+                  "explanation": "Digital marketing is about helping a business get noticed, trusted and chosen online, not just getting likes."
+                },
+                {
+                  "question": "Which of these is one of the three jobs of good marketing?",
+                  "options": [
+                    "Build trust",
+                    "Hide the business from customers",
+                    "Make the price as high as possible"
+                  ],
+                  "answer": 0,
+                  "explanation": "The three jobs are get noticed, build trust and get action."
+                },
+                {
+                  "question": "What do you need to start digital marketing?",
+                  "options": [
+                    "An expensive laptop and a degree",
+                    "A big office and staff",
+                    "A phone, data, curiosity and consistency"
+                  ],
+                  "answer": 2,
+                  "explanation": "You can start with just a phone and steady effort; no laptop or degree is required."
+                }
+              ]
+            },
+            {
+              "order": 2,
+              "id": "dm-m1-l2",
+              "title": "The main platforms and what each is for",
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/dm-m1-l2%20(1).mp4",
+              "duration_min": 5,
+              "practice_task": "Open the three businesses you chose in lesson 1. For each, write which platforms they use well, and one platform they are missing that could help them.",
+              "quiz": [
+                {
+                  "question": "Which platform best helps a business be found when someone searches online?",
+                  "options": [
+                    "A printed paper flyer",
+                    "Google Business Profile",
+                    "A personal Instagram story"
+                  ],
+                  "answer": 1,
+                  "explanation": "Google is where people search for services near them, so a Google Business Profile helps them find you."
+                },
+                {
+                  "question": "What is WhatsApp Business mainly used for?",
+                  "options": [
+                    "Watching long films",
+                    "Editing photos professionally",
+                    "Talking directly to customers and closing sales"
+                  ],
+                  "answer": 2,
+                  "explanation": "WhatsApp is where one-to-one chats turn into orders."
+                },
+                {
+                  "question": "A new business with little time should:",
+                  "options": [
+                    "Open an account on every platform at once",
+                    "Pick one or two platforms where its audience already is",
+                    "Avoid social media completely"
+                  ],
+                  "answer": 1,
+                  "explanation": "Two strong pages beat five empty ones; focus where your audience already is."
+                }
+              ]
+            },
+            {
+              "order": 3,
+              "id": "dm-m1-l3",
+              "title": "Setting up a professional account and bio",
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/dm-m1-l3.mp4",
+              "duration_min": 5,
+              "practice_task": "Set up or improve one real account (yours, or a business you know). Switch it to a professional account, add a clear profile photo, and write a new bio using the formula: who you help + what you do + where + a call to action.",
+              "quiz": [
+                {
+                  "question": "Why use a professional or business account?",
+                  "options": [
+                    "It costs money but looks fancy",
+                    "It is free and gives you insights and contact buttons",
+                    "It hides your posts from everyone"
+                  ],
+                  "answer": 1,
+                  "explanation": "A professional account is free and adds insights and contact buttons a personal account does not have."
+                },
+                {
+                  "question": "A good bio should include:",
+                  "options": [
+                    "Only your favourite colour",
+                    "A long life story",
+                    "Who you help, what you do, and a call to action"
+                  ],
+                  "answer": 2,
+                  "explanation": "That tells people what you offer and the clear next step to take."
+                },
+                {
+                  "question": "Across your platforms you should keep:",
+                  "options": [
+                    "The same name, photo and look on every platform",
+                    "A different name on each app",
+                    "No photo at all"
+                  ],
+                  "answer": 0,
+                  "explanation": "Consistency makes a business look professional and easy to recognise."
+                }
+              ]
+            },
+            {
+              "order": 4,
+              "id": "dm-m1-l4",
+              "title": "Finding a brand's audience",
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/dm-m1-l4.mp4",
+              "duration_min": 5,
+              "practice_task": "For the business you chose earlier, write one customer picture: a name, an age range, where they live, the problem they have, what they want, and which platform they use most.",
+              "quiz": [
+                {
+                  "question": "Why define an audience instead of talking to everyone?",
+                  "options": [
+                    "So your message connects with the right people",
+                    "So you can post less often",
+                    "So you never have to sell anything"
+                  ],
+                  "answer": 0,
+                  "explanation": "When you speak to everyone you reach no one; a clear audience makes your message land."
+                },
+                {
+                  "question": "A simple customer picture should include:",
+                  "options": [
+                    "Only their phone number",
+                    "Who they are, what they want, and where they are",
+                    "The weather where they live"
+                  ],
+                  "answer": 1,
+                  "explanation": "Those are the three key questions: who is it for, what do they want, and where are they."
+                },
+                {
+                  "question": "A good way to understand an audience is to:",
+                  "options": [
+                    "Guess and never check",
+                    "Copy a big foreign brand exactly",
+                    "Read the comments and DMs on similar businesses"
+                  ],
+                  "answer": 2,
+                  "explanation": "Listening to real comments shows you exactly what the audience cares about."
+                }
+              ]
+            },
+            {
+              "order": 5,
+              "id": "dm-m1-l5",
+              "title": "What to post and why: the content idea",
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/dm-m1-l5.mp4",
+              "duration_min": 5,
+              "practice_task": "For the business you chose, write four post ideas: one that teaches, one that shows, one that tells a story, and one that sells. End each idea with a call to action.",
+              "quiz": [
+                {
+                  "question": "What should most of your posts do?",
+                  "options": [
+                    "Only ask people to buy, every time",
+                    "Give value by teaching, showing or telling, and sell some of the time",
+                    "Post nothing useful, just random pictures"
+                  ],
+                  "answer": 1,
+                  "explanation": "If every post only sells, people tune out; give value first and sell some of the time."
+                },
+                {
+                  "question": "What should every post end with?",
+                  "options": [
+                    "A clear call to action",
+                    "A long list of hashtags only",
+                    "Nothing at all"
+                  ],
+                  "answer": 0,
+                  "explanation": "A call to action tells people exactly what to do next."
+                },
+                {
+                  "question": "Which of these is one of the four kinds of posts?",
+                  "options": [
+                    "Teach",
+                    "Hide your products",
+                    "Confuse the customer"
+                  ],
+                  "answer": 0,
+                  "explanation": "The four kinds are teach, show, tell and sell."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "order": 2,
+          "title": "Creating content on your phone",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "dm-m2-l1",
+              "title": "Content pillars: never run out of ideas",
+              "status": "ready",
+              "video_url": "https://videos.skillstair.app/dm-m2-l1.mp4",
+              "duration_min": 6,
+              "practice_task": "Choose three or four content pillars for the business you picked. Then, under each pillar, write three post ideas, so you finish with a content bank of nine to twelve posts ready to make.",
+              "quiz": [
+                {
+                  "question": "What is a content pillar?",
+                  "options": [
+                    "A paid advert you run once",
+                    "A fixed topic your brand posts about again and again",
+                    "A single post that goes viral"
+                  ],
+                  "answer": 1,
+                  "explanation": "Pillars are a few fixed topics you always post about, so you never face a blank screen."
+                },
+                {
+                  "question": "How many content pillars is a good number?",
+                  "options": [
+                    "Ten to fifteen",
+                    "Just one",
+                    "Three to five"
+                  ],
+                  "answer": 2,
+                  "explanation": "Fewer than three gets repetitive; more than five is hard to keep up."
+                },
+                {
+                  "question": "Which of these is a common mistake?",
+                  "options": [
+                    "Making every post a sales post",
+                    "Posting a helpful tip",
+                    "Showing a happy customer"
+                  ],
+                  "answer": 0,
+                  "explanation": "If every post only sells, people tune out; give value first and sell some of the time."
+                }
+              ]
+            },
+            {
+              "order": 2,
+              "id": "dm-m2-l2",
+              "title": "Writing captions that hold attention",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 3,
+              "id": "dm-m2-l3",
+              "title": "Canva on your phone: clean, simple graphics",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "dm-m2-l4",
+              "title": "Taking good photos with just a phone",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 5,
+              "id": "dm-m2-l5",
+              "title": "Using AI tools to create faster, and keep it real",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 6,
+              "id": "dm-m2-l6",
+              "title": "Carousels and infographics",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 7,
+              "id": "dm-m2-l7",
+              "title": "Project guide: a brand's week of content",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        },
+        {
+          "order": 3,
+          "title": "Short video and Reels",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "dm-m3-l1",
+              "title": "Why short video wins now",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 2,
+              "id": "dm-m3-l2",
+              "title": "Filming on your phone: light, sound, framing",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 3,
+              "id": "dm-m3-l3",
+              "title": "Editing in CapCut: cuts, text, music",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "dm-m3-l4",
+              "title": "Captions and subtitles that keep people watching",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 5,
+              "id": "dm-m3-l5",
+              "title": "Using trends and sounds the right way",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        },
+        {
+          "order": 4,
+          "title": "Growing and managing pages",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "dm-m4-l1",
+              "title": "A simple posting rhythm that works",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 2,
+              "id": "dm-m4-l2",
+              "title": "Hashtags and reach, honestly explained",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 3,
+              "id": "dm-m4-l3",
+              "title": "Engagement: replies, DMs and community",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "dm-m4-l4",
+              "title": "WhatsApp Business for selling",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 5,
+              "id": "dm-m4-l5",
+              "title": "Scheduling with Meta Business Suite",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 6,
+              "id": "dm-m4-l6",
+              "title": "Project guide: manage and grow a real page",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        },
+        {
+          "order": 5,
+          "title": "Copywriting and selling",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "dm-m5-l1",
+              "title": "Writing to sell without sounding fake",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 2,
+              "id": "dm-m5-l2",
+              "title": "The AIDA idea: attention, interest, desire, action",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 3,
+              "id": "dm-m5-l3",
+              "title": "Calls to action and offers",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "dm-m5-l4",
+              "title": "WhatsApp and email broadcasts",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 5,
+              "id": "dm-m5-l5",
+              "title": "Using AI to help your writing, not fake it",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        },
+        {
+          "order": 6,
+          "title": "Ads, results and getting clients",
+          "lessons": [
+            {
+              "order": 1,
+              "id": "dm-m6-l1",
+              "title": "How paid ads actually work",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 2,
+              "id": "dm-m6-l2",
+              "title": "A simple Meta ad, step by step",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 3,
+              "id": "dm-m6-l3",
+              "title": "Reading your results: insights and reports",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 4,
+              "id": "dm-m6-l4",
+              "title": "Building a social media strategy",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 5,
+              "id": "dm-m6-l5",
+              "title": "Getting clients and pricing your work",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            },
+            {
+              "order": 6,
+              "id": "dm-m6-l6",
+              "title": "Capstone guide: full strategy for a real business",
+              "status": "coming_soon",
+              "video_url": "",
+              "duration_min": 0,
+              "practice_task": "",
+              "quiz": []
+            }
+          ]
+        }
+      ],
+      "projects": [
+        {
+          "order": 1,
+          "title": "Brand and a week of content",
+          "unlocks_after": "dm-m2-l7",
+          "brief": "Pick a business (real or made-up). Create its look and one full week of posts that get it noticed, build trust and ask for action.",
+          "suggested_data": "A real small business you know, or one you invent",
+          "milestones": [
+            "Choose the business and its audience",
+            "Set 3 content pillars",
+            "Design the profile and bio",
+            "Create 7 posts (captions + visuals)",
+            "Write why each post works",
+            "Submit the page link and posts"
+          ]
+        },
+        {
+          "order": 2,
+          "title": "Manage and grow a real page",
+          "unlocks_after": "dm-m4-l6",
+          "brief": "Run a real page for one to two weeks. Post on a rhythm, reply to people, and write a short report on what grew and why.",
+          "suggested_data": "Your own page, or a small business that agrees",
+          "milestones": [
+            "Set a simple posting plan",
+            "Post consistently for 1-2 weeks",
+            "Engage: reply to comments and DMs",
+            "Track what worked",
+            "Write a short growth report",
+            "Submit the page link and report"
+          ]
+        },
+        {
+          "order": 3,
+          "title": "Full social media strategy (capstone)",
+          "unlocks_after": "dm-m6-l6",
+          "brief": "Build a complete social media strategy for a real local business: audit, audience, content calendar, sample posts and a plan to measure results.",
+          "suggested_data": "A real local business that agrees",
+          "milestones": [
+            "Audit the business's current pages",
+            "Define the audience and goals",
+            "Plan content pillars and a calendar",
+            "Create sample posts",
+            "Write a simple measurement plan",
+            "Submit the strategy and samples"
+          ]
+        }
+      ],
+      "final_quiz": [],
+      "final_quiz_spec": {
+        "questions": 24,
+        "per_module": 4,
+        "pass_percent": 60,
+        "retakes": "allowed, best score counts"
+      }
     },
     {
       "slug": "data-analysis",
