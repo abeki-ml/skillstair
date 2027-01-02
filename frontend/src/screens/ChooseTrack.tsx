@@ -179,8 +179,9 @@ function NotifyButton({ track, told }: { track: Row; told: boolean }) {
   )
 }
 
-// One track, opened: what it is, the facts, and its whole curriculum. The one main button starts it, continues it, or asks to be told.
-function TrackPage({ track, path, told, busy, error, onStart }: { track: Row; path: Row | null; told: boolean; busy: boolean; error: string; onStart: () => void }) {
+// One track, opened: what it is, the facts, and its whole curriculum. The one main button starts it, goes back to the learner's path, or asks to be told.
+// mine = the learner's own track. studying = they already have a track, so no other one can be chosen.
+function TrackPage({ track, path, mine, studying, told, busy, error, onStart }: { track: Row; path: Row | null; mine: boolean; studying: boolean; told: boolean; busy: boolean; error: string; onStart: () => void }) {
   const open = track.status === 'active'
   const course = useCourse()
   const lessons: Row[] = course.file?.tracks.find((t: Row) => t.id === track.id)?.lessons ?? []
@@ -190,7 +191,7 @@ function TrackPage({ track, path, told, busy, error, onStart }: { track: Row; pa
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start lg:gap-x-14">
       <header className="lg:col-span-2">
-        {(path || !open) && <p className={`mb-1 text-sm font-semibold ${path ? 'text-link' : 'text-muted'}`}>{path ? 'Your track' : 'Releasing soon'}</p>}
+        {(mine || !open) && <p className={`mb-1 text-sm font-semibold ${mine ? 'text-link' : 'text-muted'}`}>{mine ? 'Your track' : 'Releasing soon'}</p>}
         <h1 className="h1">{track.title}</h1>
         {track.summary && <p className="lead mt-1.5">{track.summary}</p>}
       </header>
@@ -211,7 +212,7 @@ function TrackPage({ track, path, told, busy, error, onStart }: { track: Row; pa
         {/* The button sticks to the bottom on a phone; on a laptop it sits under the facts */}
         <div className="fixed inset-x-0 bottom-0 z-10 flex flex-col gap-2 border-t border-line bg-card px-5 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:p-0">
           {error && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{error}</p>}
-          {path ? <Link to="/learn" {...hot('/learn')} className="btn-main">{path.done > 0 ? 'Continue learning' : 'Go to your path'}</Link>
+          {mine || (open && studying) ? <Link to="/learn" {...hot('/learn')} className="btn-main">{mine && path && path.done > 0 ? 'Continue learning' : 'Go to your path'}</Link>
             : open ? <button type="button" onClick={onStart} disabled={busy} className="btn-main">{busy ? 'Saving...' : 'Choose this track'}</button>
             : <NotifyButton track={track} told={told} />}
         </div>
@@ -248,7 +249,7 @@ export default function ChooseTrack() {
   if (loadError) return <div className="page-narrow p-5"><LoadError text={loadError} retry={reload} /></div>
   if (!tracks || !me || (!learn && !learnError)) return <TracksSkeleton />
   const told: string[] = me.notify_tracks ?? []
-  const mine: string = learn?.track?.id ?? ''
+  const mine: string = me.track_id ?? learn?.track?.id ?? ''
   // The learner's own track first, then the open ones, then those with a curriculum, then the rest
   const rank = (t: Row) => (t.id === mine ? 0 : t.status === 'active' ? 1 : t.lessons > 0 ? 2 : 3)
   const list: Row[] = [...(tracks as Row[])].sort((a, b) => rank(a) - rank(b))
@@ -269,7 +270,7 @@ export default function ChooseTrack() {
 
   // Saves the chosen track, then shows the next question (or goes Home)
   async function saveTrack() {
-    if (!chosen) return
+    if (!chosen || mine) return // a learner who has a track stays in it
     setBusy(true)
     setError('')
     try {
@@ -298,27 +299,29 @@ export default function ChooseTrack() {
     }
   }
 
+  // The track is saved before the questions, so the first question has no way back to choosing a track
+  const firstQuestion = step !== 'track' && !(step === 'hours' && questions.goal)
+
   // The Back button: one step back, or out of this screen from the first step
   function back() {
     setError('')
-    if (step === 'hours' && questions.goal) setStep('goal')
-    else if (step === 'track' && chosen) navigate('/track')
-    else if (step === 'track') navigate(-1)
-    else setStep('track')
+    if (step === 'hours') setStep('goal')
+    else if (chosen) navigate('/track')
+    else navigate(-1)
   }
 
   return (
     <div className={`mx-auto flex min-h-screen flex-col gap-3.5 px-5 pt-4 pb-44 lg:pt-8 lg:pb-16 ${step === 'track' ? 'max-w-5xl' : 'max-w-2xl'}`}>
       <div className="flex items-center justify-between">
-        <button type="button" onClick={back} aria-label={step === 'track' && chosen ? undefined : 'Back'} className="-ml-2 flex min-h-11 min-w-11 items-center gap-1 font-semibold text-muted hover:text-ink">
+        {firstQuestion ? <span className="min-h-11" /> : <button type="button" onClick={back} aria-label={step === 'track' && chosen ? undefined : 'Back'} className="-ml-2 flex min-h-11 min-w-11 items-center gap-1 font-semibold text-muted hover:text-ink">
           <ChevronLeft size={22} aria-hidden="true" />{step === 'track' && chosen && 'All tracks'}
-        </button>
+        </button>}
         <Logo />
       </div>
 
       <div>
         {total > 1 && !(step === 'track' && chosen) && <p className="eyebrow">Step {number} of {total}</p>}
-        {step === 'track' && !chosen && <><h1 className="h1">{mine ? 'Tracks' : 'What do you want to learn first?'}</h1><p className="lead mt-1.5">Open a track to see every lesson. You learn one at a time, and you can change it later.</p></>}
+        {step === 'track' && !chosen && <><h1 className="h1">{mine ? 'Tracks' : 'What do you want to learn first?'}</h1><p className="lead mt-1.5">{mine ? 'Open a track to see every lesson.' : 'Open a track to see every lesson, then choose the one you want to learn.'}</p></>}
         {step === 'goal' && <><h1 className="h1">What do you want to reach?</h1><p className="mt-1.5 text-base leading-normal text-muted">Steppy uses this to give you better advice. Tap one, or skip for now.</p></>}
         {step === 'hours' && <><h1 className="h1">How many hours a week can you study?</h1><p className="mt-1.5 text-base leading-normal text-muted">Steppy uses this to give you better advice. Tap one, or skip for now.</p></>}
       </div>
@@ -333,7 +336,7 @@ export default function ChooseTrack() {
           </div>
         ) : <p className="lead mt-3">There are no tracks to show right now. Please come back later.</p>
       )}
-      {step === 'track' && chosen && <TrackPage key={chosen.id} track={chosen} path={chosen.id === mine ? learn : null} told={told.includes(chosen.id)} busy={busy} error={error} onStart={saveTrack} />}
+      {step === 'track' && chosen && <TrackPage key={chosen.id} track={chosen} path={chosen.id === mine ? learn ?? null : null} mine={chosen.id === mine} studying={Boolean(mine)} told={told.includes(chosen.id)} busy={busy} error={error} onStart={saveTrack} />}
       {step !== 'track' && error && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{error}</p>}
 
       {/* The Continue bar of the two questions sticks to the bottom on a phone; on a laptop it sits under the choices */}

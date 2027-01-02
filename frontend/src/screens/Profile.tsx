@@ -266,7 +266,8 @@ export default function Profile() {
             <p className="font-semibold">Learning track</p>
             <p className="text-muted">{track ? track.title : "You haven't picked a track yet"}</p>
           </div>
-          <Link to="/track" {...hot('/track')} className="btn-outline w-auto shrink-0 px-5">{track ? 'Change track' : 'Choose a track'}</Link>
+          {/* A learner stays in the track they chose, so the button only shows while there is none */}
+          {!me.track_id && <Link to="/track" {...hot('/track')} className="btn-outline w-auto shrink-0 px-5">Choose a track</Link>}
         </div>
         <div className="flex items-center justify-between gap-3 py-4">
           <div className="min-w-0">

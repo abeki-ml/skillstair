@@ -51,7 +51,7 @@ cd frontend && npm run lint && npm run build
 ## Lesson content
 
 All lessons, quizzes, projects and video links live in `backend/content.json`. Edit it, then run `./venv/bin/python seed.py` again.
-**Sample course:** `content.json` also has a track called "Sample course (for testing)" with one module and 3 sample lessons (ids `sample-1` to `sample-3`, no video). Choose it under "Change track" to try the lesson page: locks, passing the knowledge check, the saved progress, the module badge and the "top of the stairs" moment. It is not real course content. When you are ready to launch, change its `status` to `coming_soon` in `content.json` and run `seed.py` again.
+**Sample course:** `content.json` also has a track called "Sample course (for testing)" with one module and 3 sample lessons (ids `sample-1` to `sample-3`, no video). Choose it on the Tracks page (with a new account, because a learner stays in the track they chose) to try the lesson page: locks, passing the knowledge check, the saved progress, the module badge and the "top of the stairs" moment. It is not real course content. When you are ready to launch, change its `status` to `coming_soon` in `content.json` and run `seed.py` again.
 
 Each lesson can also have a `transcript` (plain text) in `content.json`. It is **not shown to learners**: only Ask Steppy reads it (on the server), for lessons that have no caption file. If your Supabase database was made before transcripts existed, the backend adds the new column by itself the next time it starts.
 

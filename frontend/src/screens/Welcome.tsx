@@ -8,7 +8,6 @@ import { Steppy, SteppySays } from '../components/Steppy'
 
 // Questions people ask before they start. Only true answers.
 const faqs = [
-  { q: 'Is it really free?', a: 'Yes. Everything here is free right now.' },
   { q: "I've never coded before. Can I do this?", a: 'Yes. We start from the very beginning and go one small step at a time.' },
   { q: 'Can I learn on my phone?', a: 'Yes. Skillstair works on any phone, and you can download lessons to watch offline.' },
   { q: 'What if I fail a quick check?', a: 'No stress. Retake it as many times as you like. Get 2 out of 3 right to move on.' },
@@ -1161,7 +1160,7 @@ function TryQuestion() {
                 {right ? <Check size={20} aria-hidden="true" /> : null}{right ? 'Right!' : `The answer is: ${q.options[q.correct]}`}
               </p>
               <p className="leading-relaxed text-muted">{q.explanation}</p>
-              <p className="font-heading text-base font-semibold">Want more? It's free to start.</p>
+              <p className="font-heading text-base font-semibold">Want more? Start with Lesson 1.</p>
               <StartButton className="btn-main" />
               <button type="button" onClick={() => { setPicked(null); setChecked(false) }} className="link self-start">Try again</button>
             </div>
@@ -1172,7 +1171,7 @@ function TryQuestion() {
   )
 }
 
-// "Watch Lesson 1": a visitor can watch the first lesson without an account. The quick check, saving progress and Lesson 2 need a free account.
+// "Watch Lesson 1": a visitor can watch the first lesson without an account. The quick check, saving progress and Lesson 2 need an account.
 // Before play it shows the same designed thumbnail as every lesson (LessonThumb). The video has NO address until the visitor presses it,
 // so no video data is loaded before that. If the lesson has no video yet, the whole section stays hidden (we never show a made-up video).
 function TryLesson() {
@@ -1211,7 +1210,7 @@ function TryLesson() {
         </div>
         <div className="card flex flex-col gap-3 lg:p-6">
           <h3 className="h2">{ended ? 'Nice one! That was Lesson 1.' : 'Like what you see?'}</h3>
-          <p className="leading-relaxed text-muted">To take the quick check, save your progress or open Lesson&nbsp;2, you'll need a free account. It only takes a minute.</p>
+          <p className="leading-relaxed text-muted">To take the quick check, save your progress or open Lesson&nbsp;2, you'll need an account. It only takes a minute.</p>
           <StartButton className="btn-main" />
         </div>
       </div>
@@ -1247,8 +1246,8 @@ function HeroWords({ words, tail }: { words: string[]; tail: string[] }) {
   )
 }
 
-// The main button of the first page: "Start learning free", or "Go to my lessons" for somebody who is already signed in
-function StartButton({ text = 'Start learning free', className }: { text?: string; className: string }) {
+// The main button of the first page: "Start learning", or "Go to my lessons" for somebody who is already signed in
+function StartButton({ text = 'Start learning', className }: { text?: string; className: string }) {
   const loggedIn = useLoggedIn()
   return <Link to={loggedIn ? '/learn' : '/signup'} className={className}>{loggedIn ? 'Go to my lessons' : text}</Link>
 }
@@ -1360,7 +1359,7 @@ const TERMS: LegalPart[] = [
   ['Opportunities',
     'We add opportunities by hand and write down how we checked each one. They are run by other organisations, and details can change. Read the official page before you apply. Never pay money to anyone who says they can get you a place through Skillstair.'],
   ['Changes and problems',
-    'Skillstair is new and free to start. It can have mistakes or be unavailable, and features can change. Keep your own copy of important work.',
+    'Skillstair is new. It can have mistakes or be unavailable, and features can change. Keep your own copy of important work.',
     'If we change these Terms, we change the date at the top. Nigerian law applies to these Terms. Nothing here takes away rights that the law gives you.'],
 ]
 
@@ -1463,7 +1462,7 @@ export default function Welcome() {
           </nav>
           <div className="hidden items-center gap-2 md:flex">
             {!loggedIn && <Link to="/signup?mode=in" className="link px-3 text-base whitespace-nowrap">Sign in</Link>}
-            <StartButton text="Start free" className="btn-main h-11 min-h-11 w-auto px-5 text-base whitespace-nowrap" />
+            <StartButton className="btn-main h-11 min-h-11 w-auto px-5 text-base whitespace-nowrap" />
           </div>
           <PhoneMenu />
         </div>
@@ -1472,7 +1471,7 @@ export default function Welcome() {
       <section className="bg-card pt-6 lg:pt-12">
         <div className="wrap flex flex-col items-center text-center">
           <h1 className="display max-w-3xl"><HeroWords words={['Learn', 'machine', 'learning,', 'one', 'small', 'step']} tail={['at', 'a', 'time.']} /></h1>
-          <p className="lead hero-fade mt-3 text-balance" style={{ '--d': '0.5s' } as React.CSSProperties}>Short video lessons, a friendly helper called Steppy and three real projects for your portfolio. Free to start, and it works on your phone.</p>
+          <p className="lead hero-fade mt-3 text-balance" style={{ '--d': '0.5s' } as React.CSSProperties}>Short video lessons, a friendly helper called Steppy and three real projects for your portfolio. It works on your phone.</p>
           <div className="hero-fade mt-6 flex w-full flex-col gap-3 sm:w-auto sm:flex-row" style={{ '--d': '0.62s' } as React.CSSProperties}>
             <StartButton className="btn-main sm:w-auto sm:px-8" />
             {!loggedIn && <Link to="/signup?mode=in" className="btn-outline sm:w-auto sm:px-6">I have an account</Link>}
@@ -1513,7 +1512,7 @@ export default function Welcome() {
         <div className="wrap">
           <m.div {...reveal()}>
             <Fluid className="flex flex-col items-start gap-6 rounded-3xl p-8 text-white shadow-lift lg:flex-row lg:items-center lg:justify-between lg:p-14">
-              <h2 className="max-w-xl font-heading text-title font-semibold tracking-tight"><ScrollWords text="Ready for your first step? It's free to start." /></h2>
+              <h2 className="max-w-xl font-heading text-title font-semibold tracking-tight"><ScrollWords text="Ready for your first step?" /></h2>
               <StartButton className="btn-light lg:w-auto lg:px-8" />
             </Fluid>
           </m.div>

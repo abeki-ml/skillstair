@@ -367,7 +367,7 @@ export default function SignUp() {
           <h2 className="font-heading text-title font-semibold tracking-tight">Learn one skill and build three real projects.</h2>
           <p className="lead">Short video lessons, a quick check after each one, and a certificate anyone can verify.</p>
         </div>
-        <p className="text-sm text-muted">Free to start.</p>
+        <p className="text-sm text-muted">Works on your phone and your laptop.</p>
       </div>
 
       <main className="flex flex-col lg:justify-center">
@@ -438,7 +438,7 @@ export default function SignUp() {
       <div>
         <h1 className="h1">{titles[mode]}</h1>
         <p className="mt-1.5 text-base leading-normal text-muted">
-          {mode === 'up' ? 'Start learning free. It only takes a minute.' : mode === 'in' ? (from ? 'Sign in first, then we can open that page for you.' : 'Your lessons, projects and certificate are saved here.') : mode === 'reset' ? "Type your email and we'll send you a link to choose a new one." : 'Pick a password you have not used before.'}
+          {mode === 'up' ? 'It only takes a minute.' : mode === 'in' ? (from ? 'Sign in first, then we can open that page for you.' : 'Your lessons, projects and certificate are saved here.') : mode === 'reset' ? "Type your email and we'll send you a link to choose a new one." : 'Pick a password you have not used before.'}
         </p>
       </div>
 

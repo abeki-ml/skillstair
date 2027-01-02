@@ -473,7 +473,7 @@ export default function Certificate() {
         </div>
         <p className="-mt-2 text-center text-sm text-muted sm:hidden print:hidden">Pinch the certificate to zoom in, or turn your phone sideways.</p>
         <button type="button" onClick={() => printCertificate(data.name, cert.id)} className="btn-outline print:hidden sm:self-start"><Download size={20} aria-hidden="true" />Save as PDF</button>
-        <p className="text-center text-sm text-muted print:hidden">Want one of your own? <Link to="/signup" className="link">Start learning free</Link></p>
+        <p className="text-center text-sm text-muted print:hidden">Want one of your own? <Link to="/signup" className="link">Start learning</Link></p>
       </div>
     )
   }
