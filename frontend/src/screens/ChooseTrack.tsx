@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { BellRing, BookOpen, BrainCircuit, Bot, ChartColumn, Check, ChevronLeft, ChevronRight, Clock, Cpu, Gauge, Hammer, Laptop, Layers, Megaphone, Workflow, X } from 'lucide-react'
-import { changeAll, glue, goalChoices, hoursButton, hourChoices, send, useGet, type Row } from '../api'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
+import { changeAll, glue, goalChoices, hot, hoursButton, hourChoices, send, useCourse, useGet, type Row } from '../api'
 import { LoadError, Logo } from './Welcome'
 
 // The look of one tap-to-choose button (used for goals and hours, here and on the Profile page)
@@ -42,20 +42,6 @@ export function Toast({ toast }: { toast: { ok: boolean; text: string } | null }
   )
 }
 
-// One picture for each track (the track's own id picks it; a track we have no picture for gets the stack of layers)
-const trackIcons: Record<string, typeof Layers> = { 'machine-learning': BrainCircuit, 'digital-marketing-ai': Megaphone, 'data-analysis': ChartColumn, 'ai-automation-agents': Workflow, 'ai-engineering': Cpu }
-const fallbackIcon = Layers
-
-// The square with the track's picture (grey when the track is not open yet)
-function TrackIcon({ id, soon }: { id: string; soon?: boolean }) {
-  const Icon = trackIcons[id] ?? (id.includes('bot') ? Bot : fallbackIcon)
-  return (
-    <span aria-hidden="true" className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${soon ? 'bg-soft text-muted' : 'bg-sky text-accent-text'}`}>
-      <Icon size={24} />
-    </span>
-  )
-}
-
 // 390 minutes -> "6 h 30 min", 45 -> "45 min"
 function hoursAndMinutes(minutes: number) {
   if (minutes < 60) return `${minutes} min`
@@ -63,150 +49,189 @@ function hoursAndMinutes(minutes: number) {
   return rest ? `${Math.floor(minutes / 60)} h ${rest} min` : `${Math.floor(minutes / 60)} h`
 }
 
-// One small fact with its picture ("41 lessons")
-function Fact({ icon: Icon, children }: { icon: typeof Clock; children: React.ReactNode }) {
-  return <span className="flex items-center gap-2 text-base font-semibold"><Icon size={18} aria-hidden="true" className="shrink-0 text-link" />{children}</span>
+// 1 -> "1 lesson", 41 -> "41 lessons"
+const count = (number: number, word: string) => `${number} ${word}${number === 1 ? '' : 's'}`
+
+// The thin progress bar with its words ("12 of 41 lessons")
+function TrackProgress({ done, total }: { done: number; total: number }) {
+  return (
+    <span className="flex flex-col gap-2">
+      <span aria-hidden="true" className="block h-1.5 overflow-hidden rounded-full bg-soft"><span className="fill block h-full rounded-full bg-accent" style={{ width: `${(done / total) * 100}%` }} /></span>
+      <span className="text-sm text-muted">{done === 0 ? `Not started · ${count(total, 'lesson')}` : done >= total ? `All ${count(total, 'lesson')} done` : `${done} of ${count(total, 'lesson')} done`}</span>
+    </span>
+  )
 }
 
-// The sheet that opens when someone taps a track that is "Coming soon". On a phone it slides up from the bottom, on a laptop it is a card in the middle.
-// It only says what we really know about the track (from our data). The button saves the learner's interest, once.
-function NotifySheet({ track, already, onClose, onSaved }: { track: Row; already: boolean; onClose: () => void; onSaved: () => void }) {
-  const box = useRef<HTMLDivElement>(null)
+// One track in the list: level, title, one line about it, and progress. The whole card is a link to the track's curriculum.
+// wide = the card fills both columns on a laptop (so the grid never ends with a gap).
+function TrackCard({ track, done, mine, told, wide }: { track: Row; done: number; mine: boolean; told: boolean; wide: boolean }) {
+  const open = track.status === 'active'
+  return (
+    <Link to={`/track?open=${track.id}`} className={`lift-card group flex flex-col gap-5 rounded-3xl border border-line bg-card p-5 lg:p-6 ${wide ? 'lg:col-span-2' : ''}`}>
+      <span className="flex flex-1 items-start justify-between gap-4">
+        <span className="flex min-w-0 flex-col gap-1.5">
+          {(mine || track.level) && <span className="text-sm text-muted">{mine && <span className="font-semibold text-link">Your track</span>}{mine && track.level && ' · '}{track.level}</span>}
+          <span className="h2">{track.title}</span>
+          <span className="lead">{track.summary || "We're still planning what this track covers."}</span>
+        </span>
+        <ChevronRight size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-muted group-hover:text-link" />
+      </span>
+      {open && track.lessons > 0 ? <TrackProgress done={done} total={track.lessons} /> : (
+        <span className="border-t border-line pt-3.5 text-sm text-muted">Releasing soon{track.lessons > 0 && ` · ${count(track.lessons, 'lesson')}`}{told && " · We'll let you know"}</span>
+      )}
+    </Link>
+  )
+}
+
+// Grey boxes in the shape of the track list while it loads
+function TracksSkeleton() {
+  return (
+    <div role="status" aria-label="Getting the tracks ready..." className="mx-auto flex max-w-5xl flex-col gap-4 px-5 pt-20 lg:pt-24">
+      <div className="h-8 w-2/3 max-w-sm rounded-xl skeleton" />
+      <div className="mt-2 grid gap-4 lg:grid-cols-2"><div className="h-44 rounded-3xl skeleton lg:col-span-2" />{[1, 2, 3, 4].map((n) => <div key={n} className="h-40 rounded-3xl skeleton" />)}</div>
+    </div>
+  )
+}
+
+// One lesson of the curriculum: number, title, and its length or "Releasing soon".
+// It is a link only when the learner can really open it (`state` comes from their own path); every other lesson is a line to read.
+function CurriculumRow({ lesson, state }: { lesson: Row; state?: Row }) {
+  const ready = Boolean(lesson.video_url || lesson.hls_url)
+  const body = (
+    <>
+      <span className="w-6 shrink-0 text-sm text-muted tabular-nums">{state?.done ? <Check size={18} role="img" aria-label="Done" className="text-link" /> : lesson.position}</span>
+      <span className={`min-w-0 flex-1 text-base ${ready ? 'text-ink group-hover:text-link' : 'text-muted'}`}>{lesson.title}</span>
+      <span className="shrink-0 text-sm text-muted">{!ready ? 'Releasing soon' : lesson.duration_min ? `${lesson.duration_min} min` : ''}</span>
+    </>
+  )
+  const look = 'flex min-h-12 items-center gap-3 py-2.5'
+  if (state?.done || (ready && state?.open)) return <Link to={`/lesson/${lesson.id}`} {...hot(`/lesson/${lesson.id}`)} className={`group ${look}`}>{body}</Link>
+  return <div className={look}>{body}</div>
+}
+
+// The whole curriculum: every module with all its lessons, also the ones without a video yet
+function Curriculum({ track, path, course }: { track: Row; path: Row | null; course: ReturnType<typeof useCourse> }) {
+  const { file, failed, retry } = course
+  if (track.lessons === 0) {
+    return (
+      <section aria-labelledby="empty-heading" className="border-t border-line pt-6">
+        <h2 id="empty-heading" className="h2">The curriculum is on its way</h2>
+        <p className="lead mt-1">We're still planning this track. Its modules and lessons will be listed here.</p>
+      </section>
+    )
+  }
+  const lessons: Row[] = file?.tracks.find((t: Row) => t.id === track.id)?.lessons ?? []
+  if (failed || (file && lessons.length === 0)) return <LoadError text="We couldn't load the curriculum. Check your internet and try again." retry={retry} />
+  if (!file) return <div role="status" aria-label="Getting the curriculum ready..." className="flex flex-col gap-3">{[1, 2, 3, 4, 5, 6].map((n) => <div key={n} className="h-11 rounded-xl skeleton" />)}</div>
+
+  // The lessons grouped by module, in order
+  const modules: { title: string; lessons: Row[] }[] = []
+  for (const lesson of lessons) {
+    if (modules[modules.length - 1]?.title !== lesson.module) modules.push({ title: lesson.module, lessons: [] })
+    modules[modules.length - 1].lessons.push(lesson)
+  }
+  // What this learner may open (only known for the track they are studying)
+  const states = new Map<number, Row>((path?.steps ?? []).filter((step: Row) => step.kind === 'module').flatMap((step: Row) => step.chapters).map((c: Row) => [c.id, c]))
+  const ready = lessons.filter((l) => l.video_url || l.hls_url).length
+  return (
+    <section aria-labelledby="curriculum-heading" className="flex flex-col gap-8">
+      <div>
+        <h2 id="curriculum-heading" className="h2">Curriculum</h2>
+        <p className="mt-1 text-base text-muted">{count(modules.length, 'module')}, {count(lessons.length, 'lesson')}{ready < lessons.length && `. ${ready} ${ready === 1 ? 'is' : 'are'} ready, and the rest are releasing soon`}.</p>
+      </div>
+      {modules.map((module, i) => (
+        <section key={module.title} aria-labelledby={`module-${i}`}>
+          <div className="flex items-baseline justify-between gap-4 border-b border-line-dark pb-2.5">
+            <h3 id={`module-${i}`} className="h3">Module {i + 1}: {module.title}</h3>
+            <span className="shrink-0 text-sm text-muted">{count(module.lessons.length, 'lesson')}</span>
+          </div>
+          <ol className="divide-y divide-line">{module.lessons.map((lesson) => <li key={lesson.id}><CurriculumRow lesson={lesson} state={states.get(lesson.id)} /></li>)}</ol>
+        </section>
+      ))}
+    </section>
+  )
+}
+
+// "Tell me when it's ready" for a track that is not open yet. Saved once for each learner.
+function NotifyButton({ track, told }: { track: Row; told: boolean }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [saved, setSaved] = useState(already)
 
-  // Focus goes into the sheet when it opens and back to the card when it closes. Escape closes it, and Tab stays inside it.
-  useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null
-    box.current?.focus()
-    document.body.style.overflow = 'hidden'
-    // Escape closes the sheet wherever the focus is
-    const escape = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    document.addEventListener('keydown', escape)
-    return () => {
-      document.removeEventListener('keydown', escape)
-      document.body.style.overflow = ''
-      opener?.focus()
-    }
-  }, [onClose])
-
-  // When the button is replaced by "We'll let you know!", the focus comes back to the sheet (so Tab never wanders behind it)
-  useEffect(() => {
-    if (saved) box.current?.focus()
-  }, [saved])
-
-  // Tab and Shift+Tab loop through the buttons of the sheet
-  function keys(e: React.KeyboardEvent) {
-    if (e.key !== 'Tab' || !box.current) return
-    const items = [...box.current.querySelectorAll<HTMLElement>('button:not(:disabled)')]
-    const first = items[0]
-    const last = items[items.length - 1]
-    if (e.shiftKey && (document.activeElement === first || document.activeElement === box.current)) { e.preventDefault(); last.focus() }
-    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
-  }
-
-  // Saves "tell me when it is ready" for this track
+  // Saves the learner's interest, and remembers it on every screen
   async function notify() {
     setBusy(true)
     setError('')
     try {
       await send('POST', `/api/tracks/${track.id}/notify`)
-      setSaved(true)
-      onSaved()
+      changeAll('/api/me', (data) => ({ ...data, notify_tracks: [...(data.notify_tracks ?? []), track.id] }))
     } catch (err) {
       setError((err as Error).message)
     }
     setBusy(false)
   }
 
-  const known = track.lessons > 0 || track.projects.length > 0
   return (
-    <div onMouseDown={(e) => e.target === e.currentTarget && onClose()} className="fixed inset-0 z-50 flex items-end justify-center bg-night/60 sm:items-center sm:p-6">
-      <div ref={box} role="dialog" aria-modal="true" aria-labelledby="soon-title" tabIndex={-1} onKeyDown={keys} className="sheet-in flex max-h-[92dvh] w-full max-w-md flex-col gap-4 overflow-y-auto rounded-t-3xl bg-card p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl ring-1 ring-line outline-none sm:rounded-3xl sm:p-6">
-        <div aria-hidden="true" className="mx-auto -mt-1 h-1.5 w-10 rounded-full bg-line-dark sm:hidden" />
-        <div className="flex items-start justify-between gap-3">
-          <TrackIcon id={track.id} soon />
-          <button type="button" onClick={onClose} aria-label="Close" className="-mt-1 -mr-2 flex size-11 items-center justify-center rounded-full text-muted hover:bg-pale hover:text-link"><X size={22} aria-hidden="true" /></button>
-        </div>
-        <div>
-          <span className="inline-flex rounded-full bg-sky px-3 py-1 text-xs font-semibold text-accent-text">Coming soon</span>
-          <h2 id="soon-title" className="mt-2 h2">{track.title}</h2>
-        </div>
-        <div className="flex flex-col gap-2">
-          <p className="eyebrow">What you will learn</p>
-          <p className="text-base leading-normal">{track.summary || "We're still building this track, so we haven't shared what it covers yet. We don't want to guess. Tap the button and we'll tell you the moment it's ready."}</p>
-          {track.level && <Fact icon={Gauge}>{track.level}</Fact>}
-          {known && track.lessons > 0 && <Fact icon={BookOpen}>{track.lessons} {track.lessons === 1 ? 'lesson' : 'lessons'}</Fact>}
-          {known && track.projects.length > 0 && <Fact icon={Hammer}>{track.projects.length} {track.projects.length === 1 ? 'project' : 'projects'} to build</Fact>}
-        </div>
-        {saved ? (
-          <div role="status" className="flex flex-col gap-3">
-            <p className="flex items-center gap-3 rounded-2xl bg-pale p-4 font-heading text-base font-semibold text-link"><span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand text-white"><Check size={18} strokeWidth={3} aria-hidden="true" /></span>We'll let you know!</p>
-            <button type="button" onClick={onClose} className="btn-outline">Back to the tracks</button>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-3">
-            {error && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{error}</p>}
-            <button type="button" onClick={notify} disabled={busy} className="btn-main h-13"><BellRing size={20} aria-hidden="true" />{busy ? 'Saving...' : "Notify me when it's ready"}</button>
-            <button type="button" onClick={onClose} className="link flex min-h-11 items-center justify-center text-sm">Maybe later</button>
-          </div>
-        )}
-      </div>
+    <div role="status" className="flex flex-col gap-2">
+      {error && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{error}</p>}
+      {told ? <p className="flex min-h-12 items-center gap-2 font-semibold"><Check size={20} aria-hidden="true" className="shrink-0 text-link" />We'll let you know when it opens</p>
+        : <button type="button" onClick={notify} disabled={busy} className="btn-main">{busy ? 'Saving...' : "Notify me when it's ready"}</button>}
     </div>
   )
 }
 
-// One track that is open: real numbers and the projects. Tapping it chooses it (orange border and a tick).
-function OpenTrackCard({ track, on, wide, onPick }: { track: Row; on: boolean; wide: boolean; onPick: () => void }) {
+// One track, opened: what it is, the facts, and its whole curriculum. The one main button starts it, continues it, or asks to be told.
+function TrackPage({ track, path, told, busy, error, onStart }: { track: Row; path: Row | null; told: boolean; busy: boolean; error: string; onStart: () => void }) {
+  const open = track.status === 'active'
+  const course = useCourse()
+  const lessons: Row[] = course.file?.tracks.find((t: Row) => t.id === track.id)?.lessons ?? []
+  // The total time is only shown when every lesson has a length (otherwise it would be too small)
+  const minutes = lessons.every((l) => l.duration_min) ? lessons.reduce((sum, l) => sum + l.duration_min, 0) : 0
+  const facts = [['Level', track.level], ['You need', track.device], ['Video', minutes > 0 ? hoursAndMinutes(minutes) : '']].filter(([, value]) => value)
   return (
-    <button type="button" aria-pressed={on} onClick={onPick} className={`flex w-full flex-col gap-4 rounded-3xl border-2 bg-card p-5 text-left transition-colors sm:p-6 ${wide ? 'lg:col-span-2' : ''} ${on ? 'border-brand' : 'border-line hover:border-line-dark'}`}>
-      <span className="flex items-start gap-4">
-        <TrackIcon id={track.id} />
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="h2">{track.title}</span>
-          <span className="text-base leading-normal text-muted">{track.summary}</span>
-        </span>
-        {/* The tick: empty ring when not chosen, an orange circle with a tick when chosen */}
-        <span aria-hidden="true" className={`flex size-7 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-brand bg-brand text-white' : 'border-line-dark'}`}>{on && <Check size={16} strokeWidth={3.5} />}</span>
-      </span>
-      <span className="flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-4">
-        {track.lessons > 0 && <Fact icon={BookOpen}>{track.lessons} lessons</Fact>}
-        {track.minutes > 0 && <Fact icon={Clock}>About {hoursAndMinutes(track.minutes)} of lessons</Fact>}
-        {track.level && <Fact icon={Gauge}>{track.level}</Fact>}
-        {track.device && <Fact icon={Laptop}>{track.device}</Fact>}
-      </span>
-      {track.projects.length > 0 && (
-        <span className="flex flex-col gap-1">
-          <span className="eyebrow">You will build</span>
-          {track.projects.map((title: string, i: number) => <span key={title} className="text-base">{i + 1}. {glue(title)}</span>)}
-        </span>
-      )}
-    </button>
-  )
-}
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start lg:gap-x-14">
+      <header className="lg:col-span-2">
+        {(path || !open) && <p className={`mb-1 text-sm font-semibold ${path ? 'text-link' : 'text-muted'}`}>{path ? 'Your track' : 'Releasing soon'}</p>}
+        <h1 className="h1">{track.title}</h1>
+        {track.summary && <p className="lead mt-1.5">{track.summary}</p>}
+      </header>
 
-// One track that is not open yet: a smaller row with "Coming soon". Tapping it opens the sheet.
-function SoonCard({ track, told, onOpen }: { track: Row; told: boolean; onOpen: () => void }) {
-  return (
-    <button type="button" onClick={onOpen} aria-haspopup="dialog" className="lift-card flex w-full items-center gap-4 rounded-3xl border border-line bg-card p-4 text-left">
-      <TrackIcon id={track.id} soon />
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="h3">{track.title}</span>
-        <span className="text-base leading-snug text-muted">{told ? "We'll let you know when it opens." : track.summary || 'Tap to hear when it is ready.'}</span>
-      </span>
-      {told ? <Check size={22} aria-hidden="true" className="shrink-0 text-link" /> : <ChevronRight size={22} aria-hidden="true" className="shrink-0 text-muted" />}
-    </button>
+      <aside aria-label="About this track" className="flex flex-col gap-6 lg:sticky lg:top-8 lg:order-last">
+        {path && path.total > 0 && <TrackProgress done={path.done} total={path.total} />}
+        {facts.length > 0 && (
+          <dl className="flex flex-col gap-3 text-base">
+            {facts.map(([name, value]) => <div key={name}><dt className="text-sm text-muted">{name}</dt><dd>{value}</dd></div>)}
+          </dl>
+        )}
+        {track.projects.length > 0 && (
+          <div>
+            <h2 className="text-sm text-muted">Projects you will build</h2>
+            <ul className="mt-1 flex flex-col gap-1 text-base">{track.projects.map((title: string) => <li key={title}>{glue(title)}</li>)}</ul>
+          </div>
+        )}
+        {/* The button sticks to the bottom on a phone; on a laptop it sits under the facts */}
+        <div className="fixed inset-x-0 bottom-0 z-10 flex flex-col gap-2 border-t border-line bg-card px-5 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:p-0">
+          {error && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{error}</p>}
+          {path ? <Link to="/learn" {...hot('/learn')} className="btn-main">{path.done > 0 ? 'Continue learning' : 'Go to your path'}</Link>
+            : open ? <button type="button" onClick={onStart} disabled={busy} className="btn-main">{busy ? 'Saving...' : 'Choose this track'}</button>
+            : <NotifyButton track={track} told={told} />}
+        </div>
+      </aside>
+
+      <Curriculum track={track} path={path} course={course} />
+    </div>
   )
 }
 
 // Sign-up steps: 1 choose a track, 2 your goal, 3 your study hours (steps 2 and 3 are skipped when already answered, and can be skipped).
-// Tracks that are not open yet say "Coming soon".
+// Step 1 is the Tracks page: a list of cards, and /track?open=<track id> shows one track with its whole curriculum (so the browser's Back button works).
 export default function ChooseTrack() {
   const navigate = useNavigate()
   const { data: tracks, error: loadError, reload } = useGet('/api/tracks')
   const { data: me } = useGet('/api/me')
-  const [picked, setPicked] = useState('')
+  // The learner's own progress. The page does not wait for it: without it the cards simply show no progress yet.
+  const { data: learn, error: learnError } = useGet('/api/learn')
+  const [address] = useSearchParams()
+  const openId = address.get('open')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [step, setStep] = useState<'track' | 'goal' | 'hours'>('track')
@@ -214,15 +239,20 @@ export default function ChooseTrack() {
   const [ask, setAsk] = useState<{ goal: boolean; hours: boolean } | null>(null)
   const [goal, setGoal] = useState('')
   const [hours, setHours] = useState<number | null>(null)
-  const [looking, setLooking] = useState<Row | null>(null) // the coming-soon track whose sheet is open
-  const closeSheet = useCallback(() => setLooking(null), [])
+
+  // Opening a track, going back to the list, or the next question starts at the top of the page
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [openId, step])
 
   if (loadError) return <div className="page-narrow p-5"><LoadError text={loadError} retry={reload} /></div>
-  if (!tracks || !me) return <div className="m-5"><div className="flex flex-col gap-4" role="status" aria-label="Getting things ready..."><div className="h-10 w-1/2 rounded-xl skeleton" /><div className="h-28 rounded-3xl skeleton" /><div className="h-28 rounded-2xl skeleton" /></div></div>
-  const open = tracks.filter((t: { status: string }) => t.status === 'active')
-  const soon = tracks.filter((t: { status: string }) => t.status !== 'active')
+  if (!tracks || !me || (!learn && !learnError)) return <TracksSkeleton />
   const told: string[] = me.notify_tracks ?? []
-  const chosen = tracks.find((t: { id: string }) => t.id === (picked || open[0]?.id))
+  const mine: string = learn?.track?.id ?? ''
+  // The learner's own track first, then the open ones, then those with a curriculum, then the rest
+  const rank = (t: Row) => (t.id === mine ? 0 : t.status === 'active' ? 1 : t.lessons > 0 ? 2 : 3)
+  const list: Row[] = [...(tracks as Row[])].sort((a, b) => rank(a) - rank(b))
+  const chosen: Row | undefined = list.find((t) => t.id === openId)
 
   const unanswered = { goal: !me.goal, hours: !me.hours_per_week }
   const questions = ask ?? unanswered
@@ -239,7 +269,9 @@ export default function ChooseTrack() {
 
   // Saves the chosen track, then shows the next question (or goes Home)
   async function saveTrack() {
+    if (!chosen) return
     setBusy(true)
+    setError('')
     try {
       await send('PUT', '/api/me/track', { track_id: chosen.id })
       setAsk(unanswered)
@@ -270,6 +302,7 @@ export default function ChooseTrack() {
   function back() {
     setError('')
     if (step === 'hours' && questions.goal) setStep('goal')
+    else if (step === 'track' && chosen) navigate('/track')
     else if (step === 'track') navigate(-1)
     else setStep('track')
   }
@@ -277,15 +310,15 @@ export default function ChooseTrack() {
   return (
     <div className={`mx-auto flex min-h-screen flex-col gap-3.5 px-5 pt-4 pb-44 lg:pt-8 lg:pb-16 ${step === 'track' ? 'max-w-5xl' : 'max-w-2xl'}`}>
       <div className="flex items-center justify-between">
-        <button type="button" onClick={back} aria-label="Back" className="-ml-2.5 flex size-11 items-center justify-center">
-          <ChevronLeft size={22} aria-hidden="true" />
+        <button type="button" onClick={back} aria-label={step === 'track' && chosen ? undefined : 'Back'} className="-ml-2 flex min-h-11 min-w-11 items-center gap-1 font-semibold text-muted hover:text-ink">
+          <ChevronLeft size={22} aria-hidden="true" />{step === 'track' && chosen && 'All tracks'}
         </button>
         <Logo />
       </div>
 
       <div>
-        {total > 1 && <p className="eyebrow">Step {number} of {total}</p>}
-        {step === 'track' && <><h1 className="h1">What do you want to learn first?</h1><p className="mt-1.5 max-w-xl text-base leading-normal text-muted">Pick one track to start with. You learn one at a time, and you can change it later.</p></>}
+        {total > 1 && !(step === 'track' && chosen) && <p className="eyebrow">Step {number} of {total}</p>}
+        {step === 'track' && !chosen && <><h1 className="h1">{mine ? 'Tracks' : 'What do you want to learn first?'}</h1><p className="lead mt-1.5">Open a track to see every lesson. You learn one at a time, and you can change it later.</p></>}
         {step === 'goal' && <><h1 className="h1">What do you want to reach?</h1><p className="mt-1.5 text-base leading-normal text-muted">Steppy uses this to give you better advice. Tap one, or skip for now.</p></>}
         {step === 'hours' && <><h1 className="h1">How many hours a week can you study?</h1><p className="mt-1.5 text-base leading-normal text-muted">Steppy uses this to give you better advice. Tap one, or skip for now.</p></>}
       </div>
@@ -293,36 +326,25 @@ export default function ChooseTrack() {
       {step === 'goal' && <GoalChoices value={goal} onChange={setGoal} />}
       {step === 'hours' && <HoursChoices value={hours} onChange={(h) => setHours(h || null)} />}
 
-      {step === 'track' && (
-        <div className="mt-1.5 flex flex-col gap-8">
-          <div role="group" aria-label="Open tracks" className="grid gap-4 lg:grid-cols-2">
-            {open.map((t: Row) => <OpenTrackCard key={t.id} track={t} on={t.id === chosen?.id} wide={open.length === 1} onPick={() => setPicked(t.id)} />)}
+      {step === 'track' && !chosen && (
+        list.length > 0 ? (
+          <div className="mt-3 grid gap-4 lg:grid-cols-2">
+            {list.map((t, i) => <TrackCard key={t.id} track={t} mine={t.id === mine} done={t.id === mine ? learn?.done ?? 0 : learn?.done_by_track?.[t.id] ?? 0} told={told.includes(t.id)} wide={i === 0 && list.length % 2 === 1} />)}
           </div>
-          {soon.length > 0 && (
-            <section aria-labelledby="soon-heading" className="flex flex-col gap-3">
-              <h2 id="soon-heading" className="eyebrow">Coming soon</h2>
-              <div className="grid gap-3 lg:grid-cols-2">
-                {soon.map((t: Row) => <SoonCard key={t.id} track={t} told={told.includes(t.id)} onOpen={() => setLooking(t)} />)}
-              </div>
-            </section>
-          )}
+        ) : <p className="lead mt-3">There are no tracks to show right now. Please come back later.</p>
+      )}
+      {step === 'track' && chosen && <TrackPage key={chosen.id} track={chosen} path={chosen.id === mine ? learn : null} told={told.includes(chosen.id)} busy={busy} error={error} onStart={saveTrack} />}
+      {step !== 'track' && error && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{error}</p>}
+
+      {/* The Continue bar of the two questions sticks to the bottom on a phone; on a laptop it sits under the choices */}
+      {step !== 'track' && (
+        <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-card px-5 pt-3.5 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:p-0">
+          <div className="mx-auto flex max-w-2xl flex-col items-center gap-1 lg:max-w-none lg:flex-row lg:justify-end lg:gap-4">
+            <button type="button" onClick={() => next(step)} disabled={busy} className="link order-2 flex min-h-11 items-center lg:order-1">Skip for now</button>
+            <button type="button" onClick={() => saveAnswer(step)} disabled={busy || (step === 'goal' ? !goal.trim() : !hours)} className="btn-main order-1 h-14 text-base lg:order-2 lg:w-auto lg:px-10">Continue</button>
+          </div>
         </div>
       )}
-      {error && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger-text">{error}</p>}
-
-      {/* The Continue bar sticks to the bottom on a phone; on a laptop it sits under the cards */}
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-card px-5 pt-3.5 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:p-0">
-        <div className="mx-auto flex max-w-2xl flex-col items-center gap-1 lg:max-w-none lg:flex-row lg:justify-end lg:gap-4">
-          {step === 'track' && <button type="button" onClick={saveTrack} disabled={busy || !chosen} className="btn-main h-14 text-base lg:w-auto lg:px-10">Continue with {chosen?.title}</button>}
-          {step !== 'track' && (
-            <>
-              <button type="button" onClick={() => next(step)} disabled={busy} className="link order-2 flex min-h-11 items-center lg:order-1">Skip for now</button>
-              <button type="button" onClick={() => saveAnswer(step)} disabled={busy || (step === 'goal' ? !goal.trim() : !hours)} className="btn-main order-1 h-14 text-base lg:order-2 lg:w-auto lg:px-10">Continue</button>
-            </>
-          )}
-        </div>
-      </div>
-      {looking && <NotifySheet track={looking} already={told.includes(looking.id)} onClose={closeSheet} onSaved={() => changeAll('/api/me', (data) => ({ ...data, notify_tracks: [...(data.notify_tracks ?? []), looking.id] }))} />}
     </div>
   )
 }

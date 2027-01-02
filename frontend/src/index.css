@@ -692,16 +692,6 @@ html {
   scroll-padding-bottom: 7rem;
 }
 
-/* The "Coming soon" sheet slides up from the bottom (only a movement and a fade; nothing moves with "reduce motion") */
-@media (prefers-reduced-motion: no-preference) {
-  .sheet-in {
-    animation: sheet-in 0.3s ease-out both;
-  }
-}
-@keyframes sheet-in {
-  from { opacity: 0; transform: translateY(40px); }
-}
-
 /* The phone menu of the first page slides in from the right (and its dark background fades in); with "reduce motion" on it simply appears */
 @keyframes menu-in {
   from { transform: translateX(100%); }

@@ -451,6 +451,17 @@ def percent_of(done: int, total: int):
     return (done * 200 + total) // (total * 2) if total else 0
 
 
+# True when the lesson has a video to watch (without one the website says "Releasing soon")
+def has_video(chapter: Chapter):
+    return bool(chapter.video_url or chapter.hls_url)
+
+
+# How many lessons the learner has finished in every track they have studied: {track id: number}. The Tracks page shows it.
+def done_by_track(db: Session, user: Profile):
+    track_of = static("chapter-tracks", lambda: {chapter_id: track_id for chapter_id, track_id in db.query(Chapter.id, Chapter.track_id)})
+    return dict(Counter(track_of[row.chapter_id] for row in my_progress(db, user) if row.chapter_id in track_of))
+
+
 # "Module 2 · Lesson 3" for every lesson of a track: {chapter id: (module number, lesson number in that module)}. Modules are counted in the order they appear.
 def numbers_of(chapters: list):
     numbers: dict = {}
@@ -473,7 +484,7 @@ def outline_of(db: Session, chapters: list, done: set, open_ids: set, waiting: d
         if not modules or modules[-1]["title"] != c.module:
             modules.append({"title": c.module, "number": numbers[c.id][0], "lessons": []})
         state = "done" if c.id in done else "open" if c.id in open_ids else "locked"
-        modules[-1]["lessons"].append({"id": c.id, "title": c.title, "position": c.position, "minutes": c.duration_min, "has_quiz": c.id in with_quiz, "state": state, "project_first": waiting[c.id].title if c.id in waiting else "",
+        modules[-1]["lessons"].append({"id": c.id, "title": c.title, "position": c.position, "minutes": c.duration_min, "ready": has_video(c), "has_quiz": c.id in with_quiz, "state": state, "project_first": waiting[c.id].title if c.id in waiting else "",
                                        "module_number": numbers[c.id][0], "lesson_number": numbers[c.id][1]})
     for module in modules:
         module["done"] = sum(lesson["state"] == "done" for lesson in module["lessons"])
@@ -522,7 +533,7 @@ def learn(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
         if not steps or steps[-1]["title"] != c.module:
             steps.append({"kind": "module", "title": c.module, "chapters": []})
         steps[-1]["chapters"].append(
-            {"id": c.id, "title": c.title, "position": c.position, "done": c.id in done, "open": c.id in open_ids, "duration_min": c.duration_min,
+            {"id": c.id, "title": c.title, "position": c.position, "done": c.id in done, "open": c.id in open_ids, "ready": has_video(c), "duration_min": c.duration_min,
              "module_number": numbers[c.id][0], "lesson_number": numbers[c.id][1], "project_first": waiting[c.id].title if c.id in waiting else ""})
     # Each project sits after the module that holds its unlock chapter
     for project in track_projects(db, user.track_id):
@@ -536,13 +547,14 @@ def learn(user: Profile = Depends(current_user), db: Session = Depends(get_db)):
 
     return {
         "track": {"id": track.id, "title": track.title},
+        "done_by_track": done_by_track(db, user),
         "done": len(mine), "total": len(chapters),
         "needed": ceil(len(chapters) * track.rules.get("chapters_done_percent", 80) / 100),
         "percent": percent_of(len(mine), len(chapters)),
         "streak": streak_of(days),
         "studied_today": date.today() in days,
         "week": [monday + timedelta(days=i) in days for i in range(5)],
-        "next": {"id": nxt.id, "title": nxt.title, "module": nxt.module, "position": nxt.position, "duration_min": nxt.duration_min,
+        "next": {"id": nxt.id, "title": nxt.title, "module": nxt.module, "position": nxt.position, "ready": has_video(nxt), "duration_min": nxt.duration_min,
                  "module_number": numbers[nxt.id][0], "lesson_number": numbers[nxt.id][1],
                  "project": {"id": blocker.id, "title": blocker.title} if blocker else None} if nxt else None,
         "steps": steps,
@@ -680,7 +692,7 @@ def mark_done(chapter_id: int, user: Profile = Depends(current_user), db: Sessio
         if chapter_questions(db, chapter.id):
             raise HTTPException(400, "Pass the quick check first. Then you can finish this lesson.")
         if not chapter.video_url:
-            raise HTTPException(400, "The video for this lesson is coming soon.")
+            raise HTTPException(400, "This lesson is releasing soon. You can finish it when its video is here.")
         if not test_mode_of(user):
             db.add(ChapterProgress(user_id=user.id, chapter_id=chapter.id))
             db.commit()

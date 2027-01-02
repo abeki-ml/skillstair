@@ -2025,6 +2025,31 @@ def test_track_list_has_real_details():
     assert ml["lessons"] > 0 and len(ml["projects"]) == 3
 
 
+# The path says which lessons have a video ("ready") and how many lessons the learner finished in every track
+def test_path_says_which_lessons_are_ready():
+    seed()
+    client = login_as("ready1")
+    client.put("/api/me/track", json={"track_id": "sample-course"})
+    with SessionLocal() as db:
+        chapters = db.query(Chapter).filter_by(track_id="sample-course").order_by(Chapter.position).all()
+        first, last = chapters[0].id, chapters[-1]
+        old_link = chapters[0].video_url
+        chapters[0].video_url, last.video_url, last.hls_url = "https://example.com/one.mp4", "", ""
+        db.add(ChapterProgress(user_id="ready1", chapter_id=first))
+        db.commit()
+        last_id = last.id
+    clear_static()
+    learn = client.get("/api/learn").json()
+    ready = {c["id"]: c["ready"] for step in learn["steps"] if step["kind"] == "module" for c in step["chapters"]}
+    assert ready[first] is True and ready[last_id] is False
+    assert learn["done_by_track"] == {"sample-course": 1}
+    with SessionLocal() as db:  # put the sample lesson back as it was
+        db.get(Chapter, first).video_url = old_link
+        db.commit()
+    clear_static()
+    logout()
+
+
 # The total time is left out (0) while some lesson has no length yet, so the card never shows a time that is too small
 def test_track_minutes_only_when_every_lesson_has_a_length():
     seed()

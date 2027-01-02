@@ -1637,3 +1637,10 @@ Lesson unlocking: the server enforces the order correctly.
 - `seed.py` saves the number 28 in the track's rules, so the final quiz shows all 44 until seed.py is run again. No database change, no new library, content.json not changed by this job.
 - The landing page's quick check demo shows the first 3 questions.
 - New test: randomly chosen, shuffled quizzes are marked correctly (30 tries of each quiz). 156 tests pass (UTC time), lint and build pass. Not clicked through in a browser.
+
+## Tracks page and "Releasing soon" lessons (2 Jan 2027, asked for by Faridat)
+- Tracks page (`/track`): one card for each track with its level, title, one line about it and progress. The whole card is a link. The old icon tiles and the pop-up sheet are gone.
+- `/track?open=<track id>` shows one track: the facts, one main button (Choose this track, Continue learning, or Notify me when it's ready) and every module and lesson from course.json. Loading, empty and "couldn't load" states included.
+- A lesson with no video says "Releasing soon" on the track page, on the path and in the lesson outline, and it is not a link there. Its own page explains it, hides the video buttons that could do nothing, and the main button goes back to the path. Home and Learn say "You're up to date" when the next lesson has no video yet.
+- Backend answers (no table changes): `/api/learn` and the lesson outline say `ready` for each lesson, and `/api/learn` gives `done_by_track`. content.json not changed.
+- 157 tests pass (UTC time), lint and build pass (same 500 kB warning). Measured in headless Chrome with fake TEST data at 360 and 1280px: nothing wider than the screen, buttons at least 43px. No screenshots, so the look was not checked by eye.

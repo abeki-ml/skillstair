@@ -1161,15 +1161,27 @@ export function answersTo(questions: Row[], answers: Record<number, number>): Re
 
 // The public course file for the first page (no login needed): lessons, quiz questions (without answers), practice tasks and project titles. Null until it has loaded (or if it cannot).
 export function usePublicCourse() {
+  return useCourse().file
+}
+
+// The same file, for a screen that also needs to know when it could not be loaded (failed) and to try again (retry)
+export function useCourse() {
   const [file, setFile] = useState<Row | null>(courseFile)
+  const [failed, setFailed] = useState(false)
+  const [tries, setTries] = useState(0)
   useEffect(() => {
     if (courseFile) return
     fetch('/course.json')
       .then((reply) => (reply.ok && (reply.headers.get('content-type') ?? '').includes('json') ? reply.json() : null))
-      .then((loaded) => loaded?.tracks && setFile(loaded))
-      .catch(() => undefined)
-  }, [])
-  return file
+      .then((loaded) => (loaded?.tracks ? setFile(loaded) : setFailed(true)))
+      .catch(() => setFailed(true))
+  }, [tries])
+  // Asks for the file once more
+  function retry() {
+    setFailed(false)
+    setTries(tries + 1)
+  }
+  return { file, failed, retry }
 }
 
 const placeholders = new Map<string, { learn: Row; course: Row; value: Saved | null }>() // path -> the last placeholder (so the same object comes back until something changes)
@@ -1203,7 +1215,7 @@ function placeholderFor(path: string): Saved | null {
         done: learn.done, total: learn.total, percent: learn.percent,
         modules: modules.map((step) => ({
           title: step.title, done: step.done, complete: step.done === step.total,
-          lessons: step.chapters.map((c: Row) => ({ id: c.id, title: c.title, position: c.position, module_number: c.module_number, lesson_number: c.lesson_number, minutes: c.duration_min, has_quiz: (lessons.find((l) => l.id === c.id)?.questions.length ?? 0) > 0, state: stateOf(c) })),
+          lessons: step.chapters.map((c: Row) => ({ id: c.id, title: c.title, position: c.position, module_number: c.module_number, lesson_number: c.lesson_number, minutes: c.duration_min, ready: c.ready, has_quiz: (lessons.find((l) => l.id === c.id)?.questions.length ?? 0) > 0, state: stateOf(c) })),
         })),
       },
     }
@@ -1220,7 +1232,7 @@ function dataFor(to: string): string[] {
   const part = to.split('/')
   if (to === '/home') return ['/api/me', '/api/learn', '/api/projects', '/api/opportunities?limit=3']
   if (to === '/learn') return ['/api/learn']
-  if (to === '/track') return ['/api/tracks']
+  if (to === '/track') return ['/api/tracks', '/api/me', '/api/learn']
   if (to === '/build') return ['/api/projects', '/api/me']
   if (to === '/guide') return ['/api/guide', '/api/me']
   if (to === '/opportunities') return ['/api/opportunities?search=&type=&remote=false&closing_soon=false']

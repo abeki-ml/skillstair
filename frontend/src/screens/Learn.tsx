@@ -156,6 +156,17 @@ function LockedChapter({ chapter, previousTitle }: { chapter: Row; previousTitle
   )
 }
 
+// A lesson in the list that has no video yet: you can read its title, and it says "Releasing soon". It is not a link, because there is nothing to open.
+function UnreleasedChapter({ chapter }: { chapter: Row }) {
+  return (
+    <p className="flex min-h-11 items-center gap-2 text-base text-muted">
+      <span className="w-5 shrink-0" />
+      <span className="min-w-0 flex-1 py-1.5">{chapter.position}. {chapter.title}</span>
+      <span className="shrink-0 text-xs">Releasing soon</span>
+    </p>
+  )
+}
+
 // The learning path: a summary on the left (laptop) and the steps on the right
 function Path() {
   const { data, error, reload } = useGet('/api/learn')
@@ -190,9 +201,10 @@ function Path() {
           <p className="mt-2 font-semibold">{glue(`${data.done} of ${data.total} lessons`)}</p>
           <p className="text-sm text-muted">{data.needed} lessons needed for your certificate</p>
         </div>
-        {data.next && !data.next.project && <Link to={`/lesson/${data.next.id}`} {...hot(`/lesson/${data.next.id}`)} className="btn-main">Continue with Lesson {data.next.position}</Link>}
+        {data.next && !data.next.project && data.next.ready === false && <p className="border-t border-line pt-4 text-base text-muted">You're up to date. Lesson {data.next.position}, {data.next.title}, is releasing soon.</p>}
+        {data.next && !data.next.project && data.next.ready !== false && <Link to={`/lesson/${data.next.id}`} {...hot(`/lesson/${data.next.id}`)} className="btn-main">Continue with Lesson {data.next.position}</Link>}
         {data.next?.project && <Link to={`/project/${data.next.project.id}`} {...hot(`/project/${data.next.project.id}`)} className="btn-main">Start your project</Link>}
-        <Link to="/track" {...hot('/track')} className="link justify-center text-sm">Change track</Link>
+        <Link to="/track" {...hot('/track')} className="link justify-center text-sm">All tracks</Link>
       </section>
 
       <ol className="card divide-y divide-line overflow-hidden p-0!">
@@ -212,14 +224,16 @@ function Path() {
             <div className="min-w-0 flex-1">
               <h2 className="h3">{step.title}</h2>
               <p className="text-base text-muted">
-                {step.status === 'current' && data.next ? `Next: Lesson ${data.next.position} · ${data.next.title}` : `${step.done} of ${step.total} lessons${step.status === 'done' ? ' · Completed' : ''}`}
+                {step.status === 'current' && data.next ? `${data.next.ready === false ? 'Releasing soon' : 'Next'}: Lesson ${data.next.position} · ${data.next.title}` : `${step.done} of ${step.total} lessons${step.status === 'done' ? ' · Completed' : ''}`}
               </p>
               <details open={step.chapters.some((c: Row) => String(c.id) === justDone)}>
                 <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-link hover:text-link-dark">See lessons</summary>
                 <ul className="flex flex-col">
                   {step.chapters.map((c: Row) => (
                     <li key={c.id}>
-                      {c.open ? (
+                      {c.ready === false && !c.done ? (
+                        <UnreleasedChapter chapter={c} />
+                      ) : c.open ? (
                         <Link to={`/lesson/${c.id}`} {...hot(`/lesson/${c.id}`)} className="flex min-h-11 items-center gap-2 text-base hover:text-link">
                           <span className={`w-5 text-link ${String(c.id) === justDone ? 'pop' : ''}`}>{c.done ? <Check size={16} aria-label="Done" /> : null}</span>{c.position}. {c.title}
                           {savedIds.has(c.id) && <span className="ml-1 flex items-center text-link" title="Downloaded for offline"><span className="sr-only">Downloaded for offline</span><Download size={14} aria-hidden="true" /></span>}
@@ -303,7 +317,7 @@ function FinalQuiz() {
       {quiz.lessons_left > 0 ? (
         <p className="card text-muted">Finish {quiz.lessons_left} more {quiz.lessons_left === 1 ? 'lesson' : 'lessons'} and the final quiz opens.</p>
       ) : quiz.questions.length === 0 ? (
-        <p className="card text-muted">The final quiz is coming soon.</p>
+        <p className="card text-muted">The final quiz is releasing soon.</p>
       ) : (
         <>
           <p className="text-base text-muted">{questions.length} questions. You need {quiz.pass_percent}% to pass. You can try again, and your best score counts.{quiz.best !== null && ` Best score so far: ${quiz.best}%.`}</p>

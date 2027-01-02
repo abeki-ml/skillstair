@@ -233,7 +233,7 @@ export function LessonThumb({ title, moduleNumber, lessonNumber, minutes, size =
           <span className="flex min-h-0 flex-1 items-center justify-center py-[0.8cqw]">
             <span className="max-w-[64cqw] font-heading leading-[1.12] font-bold tracking-tight text-balance text-[#0B1533]" style={{ fontSize: `max(14px, ${titleSize}cqw)` }}>{glue(title)}</span>
           </span>
-          {soon ? <span className="rounded-full bg-white px-[1.8em] py-[0.7em] text-[length:max(13px,2cqw)] font-semibold text-night shadow-card ring-1 ring-[#CBD2E0]">Video coming soon</span> : disc}
+          {soon ? <span className="rounded-full bg-white px-[1.8em] py-[0.7em] text-[length:max(13px,2cqw)] font-semibold text-night shadow-card ring-1 ring-[#CBD2E0]">Releasing soon</span> : disc}
           <span className="thumb-foot mt-[1.8cqw] flex w-full items-center justify-between text-[length:max(13px,1.9cqw)] font-semibold">
             <span className="flex items-center gap-[0.45em] text-[#475467]">{minutes ? <><Clock aria-hidden="true" className="size-[1.2em]" />{minutes}&nbsp;min</> : null}</span>
             <ThumbLogo />
