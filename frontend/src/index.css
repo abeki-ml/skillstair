@@ -229,6 +229,12 @@ li,
 summary {
   text-wrap: pretty;
 }
+/* Links and buttons change colour softly on hover (the shared classes below may set their own) */
+@layer base {
+  :is(a, button, summary) {
+    transition: color 0.15s ease-out, background-color 0.15s ease-out, border-color 0.15s ease-out;
+  }
+}
 body {
   background-color: var(--color-page);
   color: var(--color-ink);
@@ -345,7 +351,7 @@ body {
     @apply grid auto-cols-fr grid-flow-col gap-1 rounded-xl bg-soft p-1;
   }
   .segment > button {
-    @apply min-h-11 rounded-lg px-4 text-base font-semibold text-muted hover:text-ink aria-pressed:bg-card aria-pressed:text-ink aria-pressed:shadow-card;
+    @apply transition-colors min-h-11 rounded-lg px-4 text-base font-semibold text-muted hover:text-ink aria-pressed:bg-card aria-pressed:text-ink aria-pressed:shadow-card;
   }
   /* "Back to ..." above a page title: quiet, so it never competes with the main button */
   .back {
@@ -420,11 +426,18 @@ body {
     }
   }
   .lift-card {
-    transition: border-color 0.15s ease-out, background-color 0.15s ease-out;
+    transition: border-color 0.15s ease-out, background-color 0.15s ease-out, translate 0.15s ease-out;
   }
   .lift-card:hover {
     border-color: var(--color-line-dark);
     background-color: var(--color-pale);
+  }
+
+  /* With a mouse, the card also lifts by 2px (nothing around it moves) */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .lift-card:hover {
+      translate: 0 -2px;
+    }
   }
 
   /* Entrance helpers (set a delay with style={{ animationDelay }}) */
@@ -769,6 +782,78 @@ html {
 @media (max-width: 639px) and (prefers-reduced-motion: no-preference) {
   .sheet-phone {
     animation: sheet-up 0.25s cubic-bezier(0.25, 1, 0.5, 1) backwards;
+  }
+}
+
+/* A small menu next to its button: a quick fade and a 6px slide */
+@keyframes popover-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+/* Closing: the same movements backwards, a little faster. ".closing" is set by useLinger (api.ts), which removes the box right after. */
+@keyframes fade-out {
+  to { opacity: 0; }
+}
+@keyframes popover-out {
+  to { opacity: 0; transform: translateY(6px); }
+}
+@keyframes menu-out {
+  to { transform: translateX(100%); }
+}
+@keyframes sheet-down {
+  to { transform: translateY(100%); }
+}
+.closing {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .popover:not(.sheet-phone) { animation: popover-in 0.15s ease-out backwards; }
+  .closing:is(.menu-scrim), .closing :is(.menu-scrim, .ask-scrim) { animation: fade-out 0.15s ease-out forwards; }
+  .closing :is(.popover, .rise, .ask-panel) { animation: popover-out 0.15s ease-out forwards; }
+  .closing .menu-panel { animation: menu-out 0.15s ease-in forwards; }
+  .closing .sheet-up { animation: sheet-down 0.15s ease-in forwards; }
+}
+@media (min-width: 640px) and (prefers-reduced-motion: no-preference) {
+  .popover.sheet-phone { animation: popover-in 0.15s ease-out backwards; }
+  .closing .popover.sheet-phone { animation: popover-out 0.15s ease-out forwards; }
+}
+@media (max-width: 639px) and (prefers-reduced-motion: no-preference) {
+  .closing .popover.sheet-phone { animation: sheet-down 0.15s ease-in forwards; }
+}
+
+/* Questions and lists that open and close (<details>): the words fade and slide a little. Older browsers just open them. */
+@media (prefers-reduced-motion: no-preference) {
+  details::details-content {
+    opacity: 0;
+    translate: 0 -6px;
+    transition: opacity 0.18s ease-out, translate 0.18s ease-out, content-visibility 0.18s allow-discrete;
+  }
+  details[open]::details-content {
+    opacity: 1;
+    translate: 0 0;
+  }
+  @starting-style {
+    details[open]::details-content {
+      opacity: 0;
+      translate: 0 -6px;
+    }
+  }
+}
+
+/* Cards fade and rise 12px while their first 72px scroll into the screen. The browser does it by itself (a CSS scroll timeline: no JavaScript, nothing to download,
+   only opacity and transform, so nothing on the page moves out of place). Browsers without scroll timelines, "reduce motion" and printing show the cards at once.
+   Left out: cards inside cards, cards that stick to the top, and boxes with their own entrance (.rise). The first page has its own (reveal in Welcome.tsx). */
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(12px); }
+}
+@supports (animation-timeline: view()) {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    [data-scroll] :is(.card, .lift-card):not(.card *, .rise, [class*='sticky']),
+    .reveal,
+    .site-band:not(:first-child) > .site-wrap {
+      animation: card-in linear backwards;
+      animation-timeline: view(block 0px); /* 0px: do not count the keyboard space (scroll-padding-bottom) */
+      animation-range: entry 0px entry 72px;
+    }
   }
 }
 

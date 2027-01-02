@@ -421,8 +421,8 @@ export function GuidePanel({ onClose, lessonId, prefill }: { onClose: () => void
 
   return (
     <>
-      <m.div className="fixed inset-0 z-40 bg-night/50 lg:hidden" onClick={onClose} aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} />
-      <m.div role="dialog" aria-label="Ask Steppy" className="fixed inset-x-0 bottom-0 z-50 flex h-[88dvh] flex-col rounded-t-3xl bg-card shadow-pop lg:inset-x-auto lg:right-6 lg:bottom-6 lg:h-170 lg:max-h-[calc(100dvh-3rem)] lg:w-110 lg:rounded-3xl lg:border lg:border-line" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: 'easeOut' }}>
+      <m.div className="ask-scrim fixed inset-0 z-40 bg-night/50 lg:hidden" onClick={onClose} aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} />
+      <m.div role="dialog" aria-label="Ask Steppy" className="ask-panel fixed inset-x-0 bottom-0 z-50 flex h-[88dvh] flex-col rounded-t-3xl bg-card shadow-pop lg:inset-x-auto lg:right-6 lg:bottom-6 lg:h-170 lg:max-h-[calc(100dvh-3rem)] lg:w-110 lg:rounded-3xl lg:border lg:border-line" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: 'easeOut' }}>
         <div className="flex items-center justify-between gap-3 rounded-t-3xl border-b border-line px-4 py-3">
           <div className="flex items-center gap-3">
             <Steppy mood="avatar" size={44} decorative />

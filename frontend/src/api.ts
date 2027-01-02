@@ -83,6 +83,21 @@ export function useInView(ref: React.RefObject<Element | null>, amount = 0.35, m
   return seen
 }
 
+// For menus and boxes that close with a short fade: keeps the last value for 160 ms after it is switched off, so there is still something to draw.
+// Gives back [the value to draw, true while it is closing]. With "reduce motion" on it closes at once. The fade itself is ".closing" in index.css.
+export function useLinger<T>(value: T): [T, boolean] {
+  const [last, setLast] = useState(value)
+  if (value && value !== last) setLast(value)
+  const closing = !value && Boolean(last)
+  useEffect(() => {
+    if (!closing) return
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const timer = window.setTimeout(() => setLast(value), still ? 0 : 160)
+    return () => window.clearTimeout(timer)
+  }, [closing, value])
+  return [value || last, closing]
+}
+
 // Lets a screen show the current choice and whether the page is dark now, and update when either changes
 export function useTheme() {
   const subscribe = subscribeToTheme

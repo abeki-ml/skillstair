@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, use
 import { createPortal } from 'react-dom'
 import { Menu, X, ChevronDown, ChevronLeft, ChevronRight, Mic, BookOpen, Briefcase, Check, Clock, Download, House, Layers, Lock, LockOpen, Maximize, MessageCircle, MousePointer2, Pause, Play, Plus, RotateCcw, RotateCw, Search, Send, Share2, SquareCheckBig, Volume2, type LucideIcon } from 'lucide-react'
 import { m, useReducedMotion } from 'motion/react'
-import { LEGAL_LINKS, QUICK_CHECK_SIZE, glue, useGet, useInView, useLoggedIn, usePublicCourse, type Row } from '../api'
+import { LEGAL_LINKS, QUICK_CHECK_SIZE, glue, useGet, useInView, useLoggedIn, useLinger, usePublicCourse, type Row } from '../api'
 import { Steppy, SteppySays } from '../components/Steppy'
 
 // Questions people ask before they start. Only true answers.
@@ -47,7 +47,7 @@ export function StairMascot({ className = 'h-10 lg:h-14', mood = 'wave' }: { cla
 }
 
 // Slides up and fades in when scrolled into view; a bigger number waits a little longer (cards rise one after another)
-const reveal = (i = 0) => ({ initial: { opacity: 0, y: 24 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: '-40px' }, transition: { duration: 0.45, delay: Math.min(i, 5) * 0.08 } })
+const reveal = (i = 0) => ({ initial: { opacity: 0, y: 16 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: '-40px' }, transition: { duration: 0.4, ease: 'easeOut' as const, delay: Math.min(i, 5) * 0.08 } })
 
 // The Skillstair logo: six blocks and the word
 export function Logo({ light }: { light?: boolean }) {
@@ -1140,7 +1140,7 @@ function TryQuestion() {
 
   return (
     <Section id="try" title="Try a real question" intro="This one is from Lesson 1. You can answer it without an account.">
-      <div className="grid items-start gap-8 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
+      <m.div {...reveal(1)} className="grid items-start gap-8 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
         <SteppySays mood={mood} steppyClass="h-28" className="gap-3 lg:flex-col lg:items-start">{says}</SteppySays>
         <form onSubmit={(e) => { e.preventDefault(); if (picked !== null) setChecked(true) }} className="card flex flex-col gap-4 lg:p-6">
           <fieldset className="flex flex-col gap-3" disabled={checked}>
@@ -1166,7 +1166,7 @@ function TryQuestion() {
             </div>
           )}
         </form>
-      </div>
+      </m.div>
     </Section>
   )
 }
@@ -1198,7 +1198,7 @@ function TryLesson() {
 
   return (
     <Section id="lesson1" title="Watch Lesson 1" intro="The whole lesson, without an account." tint>
-      <div className="grid items-start gap-6 lg:grid-cols-[1.6fr_1fr] lg:gap-10">
+      <m.div {...reveal(1)} className="grid items-start gap-6 lg:grid-cols-[1.6fr_1fr] lg:gap-10">
         <div className="relative">
           <video ref={video} controls={started} playsInline preload="none" poster={lesson.code ? `/posters/${lesson.code}.webp` : undefined} crossOrigin={lesson.captions_url ? 'anonymous' : undefined} src={started ? lesson.video_url : undefined}
             onPlaying={() => { setLoading(false); setCovered(false) }} onEnded={() => setEnded(true)} aria-label={title} className="aspect-video w-full rounded-3xl bg-night shadow-card">
@@ -1213,7 +1213,7 @@ function TryLesson() {
           <p className="leading-relaxed text-muted">With an account you can take the quick check, open Lesson&nbsp;2 and keep your progress.</p>
           <StartButton className="btn-main" />
         </div>
-      </div>
+      </m.div>
     </Section>
   )
 }
@@ -1246,17 +1246,18 @@ function HeroWords({ words, tail }: { words: string[]; tail: string[] }) {
   )
 }
 
-// The main button of the first page: "Start learning", or "Go to my lessons" for somebody who is already signed in
-function StartButton({ text = 'Start learning', className }: { text?: string; className: string }) {
+// The main button of the first page: "Get started" (to sign-up), or "Go to my lessons" for somebody who is already signed in
+function StartButton({ text = 'Get started', className }: { text?: string; className: string }) {
   const loggedIn = useLoggedIn()
   return <Link to={loggedIn ? '/learn' : '/signup'} className={className}>{loggedIn ? 'Go to my lessons' : text}</Link>
 }
 
-// The phone menu of the first page (under 768px wide): a button with three lines opens a panel that slides in from the right with the page links, "Sign in" and the
+// The phone menu of the first page (under 768px wide): a button with three lines opens a panel that slides in from the right with the page links, "Log in" and the
 // main button. It closes with the X, by tapping outside it, or with Escape; Tab stays inside while it is open, and the focus goes back to the button when it closes.
 function PhoneMenu() {
   const loggedIn = useLoggedIn()
   const [open, setOpen] = useState(false)
+  const [shown, closing] = useLinger(open)
   const opener = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
 
@@ -1301,9 +1302,9 @@ function PhoneMenu() {
       <button ref={opener} type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open} aria-haspopup="dialog" className="flex size-11 items-center justify-center rounded-xl text-ink hover:bg-pale">
         <Menu size={26} aria-hidden="true" />
       </button>
-      {open && createPortal(
+      {shown && createPortal(
         // Drawn straight in the page body: the top bar has a blur effect, and inside it a "fixed" panel would only be as big as the bar
-        <div className="landing fixed inset-0 z-50 md:hidden">
+        <div inert={closing} className={`${closing ? 'closing' : ''} landing fixed inset-0 z-50 md:hidden`}>
           <div onClick={() => setOpen(false)} aria-hidden="true" className="menu-scrim absolute inset-0 bg-night/60" />
           <div ref={panel} role="dialog" aria-modal="true" aria-label="Menu" className="menu-panel absolute inset-y-0 right-0 flex h-dvh w-[min(19rem,82vw)] flex-col gap-2 overflow-y-auto bg-card p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] shadow-pop">
             <div className="flex items-center justify-between gap-2">
@@ -1314,7 +1315,7 @@ function PhoneMenu() {
               <a href="#how" onClick={() => setOpen(false)} className={row}>How it works</a>
               <a href="#opportunities" onClick={() => setOpen(false)} className={row}>Opportunities</a>
               <a href="#faq" onClick={() => setOpen(false)} className={row}>FAQ</a>
-              {!loggedIn && <Link to="/signup?mode=in" className={row}>Sign in</Link>}
+              {!loggedIn && <Link to="/signup?mode=in" className={row}>Log in</Link>}
             </nav>
             <StartButton className="btn-main mt-auto h-14" />
           </div>
@@ -1460,11 +1461,12 @@ export default function Welcome() {
             <a href="#opportunities" className="flex min-h-11 items-center hover:text-link">Opportunities</a>
             <a href="#faq" className="flex min-h-11 items-center hover:text-link">Questions</a>
           </nav>
-          <div className="hidden items-center gap-2 md:flex">
-            {!loggedIn && <Link to="/signup?mode=in" className="link px-3 text-base whitespace-nowrap">Sign in</Link>}
-            <StartButton className="btn-main h-11 min-h-11 w-auto px-5 text-base whitespace-nowrap" />
+          {/* On a narrow phone there is no room for both, so "Get started" sits just below (the big button) and in the menu */}
+          <div className="flex items-center gap-1 sm:gap-2">
+            {!loggedIn && <Link to="/signup?mode=in" className="flex min-h-11 items-center px-3 text-base font-semibold whitespace-nowrap text-ink hover:text-link">Log in</Link>}
+            <div className="hidden min-[440px]:block"><StartButton className="btn-main h-11 min-h-11 w-auto px-5 text-base whitespace-nowrap" /></div>
+            <PhoneMenu />
           </div>
-          <PhoneMenu />
         </div>
       </header>
 
@@ -1472,9 +1474,9 @@ export default function Welcome() {
         <div className="wrap flex flex-col items-center text-center">
           <h1 className="display max-w-3xl"><HeroWords words={['Learn', 'machine', 'learning,', 'one', 'small', 'step']} tail={['at', 'a', 'time.']} /></h1>
           <p className="lead hero-fade mt-3 text-balance" style={{ '--d': '0.5s' } as React.CSSProperties}>Short video lessons, a friendly helper called Steppy and three real projects for your portfolio. It works on your phone.</p>
-          <div className="hero-fade mt-6 flex w-full flex-col gap-3 sm:w-auto sm:flex-row" style={{ '--d': '0.62s' } as React.CSSProperties}>
-            <StartButton className="btn-main sm:w-auto sm:px-8" />
-            {!loggedIn && <Link to="/signup?mode=in" className="btn-outline sm:w-auto sm:px-6">I have an account</Link>}
+          <div className="hero-fade mt-6 flex w-full flex-col items-center gap-3 sm:w-auto" style={{ '--d': '0.62s' } as React.CSSProperties}>
+            <StartButton className="btn-main sm:w-auto sm:px-10" />
+            {!loggedIn && <p className="text-base text-muted">Already have an account? <Link to="/signup?mode=in" className="link">Log in</Link></p>}
           </div>
         </div>
         <div className="wrap mt-10 lg:mt-12">
@@ -1500,7 +1502,7 @@ export default function Welcome() {
             <m.details key={f.q} {...reveal(i % 2)} className="group rounded-2xl border border-line bg-card px-5">
               <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 font-semibold">
                 {f.q}
-                <Plus size={22} className="shrink-0 text-link group-open:rotate-45" aria-hidden="true" />
+                <Plus size={22} className="shrink-0 text-link transition-transform duration-200 group-open:rotate-45" aria-hidden="true" />
               </summary>
               <p className="pb-4 leading-relaxed text-muted">{f.a}</p>
             </m.details>
@@ -1526,7 +1528,7 @@ export default function Welcome() {
             <a href="#how" className="flex min-h-11 items-center hover:text-white">How it works</a>
             <a href="#opportunities" className="flex min-h-11 items-center hover:text-white">Opportunities</a>
             <a href="#faq" className="flex min-h-11 items-center hover:text-white">Questions</a>
-            {!loggedIn && <Link to="/signup?mode=in" className="flex min-h-11 items-center hover:text-white">Sign in</Link>}
+            {!loggedIn && <Link to="/signup?mode=in" className="flex min-h-11 items-center hover:text-white">Log in</Link>}
             <Link to={LEGAL_LINKS.terms} className="flex min-h-11 items-center hover:text-white">Terms</Link>
             <Link to={LEGAL_LINKS.privacy} className="flex min-h-11 items-center hover:text-white">Privacy</Link>
           </nav>

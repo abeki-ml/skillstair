@@ -1,7 +1,7 @@
 import { Suspense, use, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactElement } from 'react'
 import { BookOpen, Briefcase, Check, ChevronUp, Download, Eye, FlaskConical, House, Layers, LogOut, MessageCircle, Moon, Shield, Smartphone, Sun, WifiOff, type LucideIcon } from 'lucide-react'
 import { Link, NavLink, Navigate, Route, Routes, matchPath, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
-import { applyUpdate, deleteAllDownloads, hot, screenChanged, onAskMoment, setScreenLoader, setTheme, setViewAsLearner, setTestMode, signOut, testMode, useDownloads, viewingAsLearner, useGet, useLoggedIn, useOnline, useTheme, useTitle, useUpdateAvailable, type Theme } from './api'
+import { useLinger, applyUpdate, deleteAllDownloads, hot, screenChanged, onAskMoment, setScreenLoader, setTheme, setViewAsLearner, setTestMode, signOut, testMode, useDownloads, viewingAsLearner, useGet, useLoggedIn, useOnline, useTheme, useTitle, useUpdateAvailable, type Theme } from './api'
 import Welcome, { Avatar, LegalPage, PosterPage } from './screens/Welcome'
 import { Steppy } from './components/Steppy'
 
@@ -122,6 +122,7 @@ const looks: { value: Theme; name: string; icon: LucideIcon }[] = [
 function ProfileMenu({ name, photo, onLeave, placement, adminAccount }: { name: string; photo: string; onLeave: () => void; placement: 'up' | 'down'; adminAccount: boolean }) {
   const { theme } = useTheme()
   const [open, setOpen] = useState(false)
+  const [shown, closing] = useLinger(open)
   const wrap = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
 
@@ -159,12 +160,12 @@ function ProfileMenu({ name, photo, onLeave, placement, adminAccount }: { name: 
       <button ref={button} type="button" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label={`Profile menu${name ? `, ${name}` : ''}`} className="flex min-h-11 items-center gap-2.5 rounded-full pr-1 hover:bg-pale lg:w-full lg:rounded-xl lg:pr-2">
         <Avatar name={name} url={photo} size={40} decorative />
         <span className="hidden min-w-0 flex-1 text-left text-sm leading-tight font-semibold [overflow-wrap:anywhere] lg:block">{name || 'Learner'}</span>
-        <ChevronUp size={16} aria-hidden="true" className={`hidden text-muted lg:block ${open ? '' : 'rotate-180'}`} />
+        <ChevronUp size={16} aria-hidden="true" className={`hidden text-muted transition-transform lg:block ${open ? '' : 'rotate-180'}`} />
       </button>
-      {open && (
-        <>
+      {shown && (
+        <div className={closing ? 'closing contents' : 'contents'} inert={closing}>
         {placement === 'down' && <div aria-hidden="true" onClick={() => setOpen(false)} className="menu-scrim fixed inset-0 z-30 bg-night/50" />}
-        <div role="menu" aria-label="Profile" onKeyDown={arrows} className={`z-40 border border-line-dark bg-card p-2 shadow-pop ${placement === 'up' ? 'absolute bottom-full left-0 mb-2 w-58 rounded-2xl' : 'sheet-up fixed inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-3xl border-b-0 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]'}`}>
+        <div role="menu" aria-label="Profile" onKeyDown={arrows} className={`z-40 border border-line-dark bg-card p-2 shadow-pop ${placement === 'up' ? 'popover absolute bottom-full left-0 mb-2 w-58 rounded-2xl' : 'sheet-up fixed inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-3xl border-b-0 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]'}`}>
           {placement === 'down' && <div aria-hidden="true" className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-line-dark" />}
           <Link to="/profile" {...hot('/profile')} role="menuitem" onClick={() => setOpen(false)} className={`${row} py-2`}>
             <Avatar name={name} url={photo} size={32} decorative />
@@ -209,7 +210,7 @@ function ProfileMenu({ name, photo, onLeave, placement, adminAccount }: { name: 
             Sign out
           </button>
         </div>
-        </>
+        </div>
       )}
     </div>
   )
@@ -225,6 +226,7 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
   // Signing out: when lessons are downloaded on this device, first ask what to do with them
   const { items: downloads } = useDownloads()
   const [asking, setAsking] = useState(false)
+  const [askingShown, askingClosing] = useLinger(asking)
   function leave() {
     if (downloads.length > 0) setAsking(true)
     else finishLeaving(false)
@@ -263,9 +265,9 @@ function Layout({ children, showTabs }: { children: React.ReactNode; showTabs: b
         <main data-scroll className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-6 pb-24 lg:px-12 lg:pt-10 lg:pb-32 print:overflow-visible">
           <div className="mx-auto flex min-h-full max-w-270 flex-col">{children}</div>
         </main>
-        {asking && (
-          <div className="fixed inset-0 z-50 flex items-end justify-center bg-night/60 p-4 sm:items-center">
-            <div role="alertdialog" aria-modal="true" aria-labelledby="leave-title" className="flex w-full max-w-md flex-col gap-3 rounded-3xl bg-card p-6 shadow-pop">
+        {askingShown && (
+          <div inert={askingClosing} className={`${askingClosing ? 'closing' : ''} menu-scrim fixed inset-0 z-50 flex items-end justify-center bg-night/60 p-4 sm:items-center`}>
+            <div role="alertdialog" aria-modal="true" aria-labelledby="leave-title" className="rise flex w-full max-w-md flex-col gap-3 rounded-3xl bg-card p-6 shadow-pop">
               <h2 id="leave-title" className="h2">Remove your downloads from this device?</h2>
               <p className="text-base text-muted">You have {downloads.length} downloaded {downloads.length === 1 ? 'lesson' : 'lessons'}. If you keep them, they are here when you sign in again.</p>
               <button type="button" onClick={() => finishLeaving(true)} className="btn-main">Remove them and sign out</button>
@@ -299,6 +301,7 @@ function AskSteppy({ pathname }: { pathname: string }) {
   // The panel is open only on the screen where it was opened, so going elsewhere closes it
   const [openOn, setOpenOn] = useState('')
   const open = openOn === pathname
+  const [shown, closing] = useLinger(open)
   const setOpen = (value: boolean) => setOpenOn(value ? pathname : '')
   const onLesson = pathname.startsWith('/lesson/')
   const lessonId = onLesson ? Number(pathname.split('/')[2]) || null : null
@@ -320,10 +323,12 @@ function AskSteppy({ pathname }: { pathname: string }) {
           Ask Steppy
         </button>
       )}
-      {open && (
-        <Suspense fallback={null}>
-          <GuidePanel onClose={() => setOpen(false)} lessonId={lessonId} prefill={prefill} />
-        </Suspense>
+      {shown && (
+        <div className={closing ? 'closing contents' : 'contents'} inert={closing}>
+          <Suspense fallback={null}>
+            <GuidePanel onClose={() => setOpen(false)} lessonId={lessonId} prefill={prefill} />
+          </Suspense>
+        </div>
       )}
     </div>
   )

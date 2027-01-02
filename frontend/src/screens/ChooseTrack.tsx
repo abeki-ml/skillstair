@@ -87,7 +87,7 @@ function TrackCard({ track, done, path, mine, told }: { track: Row; done: number
     : Array.from({ length: track.modules ?? 0 }, (_, i) => Math.min(Math.max((done / track.lessons) * track.modules - i, 0), 1))
   const words = !open ? (told ? "We'll let you know" : 'Not open yet') : done === 0 ? 'Not started' : done >= track.lessons ? 'All lessons done' : `${done} of ${count(track.lessons, 'lesson')}`
   return (
-    <Link to={`/track?open=${track.id}`} className="lift-card group grid gap-4 rounded-3xl border border-line bg-card p-5 lg:grid-cols-[minmax(0,1fr)_13rem_10rem] lg:items-center lg:gap-10 lg:px-7 lg:py-6">
+    <Link to={`/track?open=${track.id}`} className="reveal lift-card group grid gap-4 rounded-3xl border border-line bg-card p-5 lg:grid-cols-[minmax(0,1fr)_13rem_10rem] lg:items-center lg:gap-10 lg:px-7 lg:py-6">
       <span className="flex min-w-0 flex-col gap-1.5">
         {mine && <span className="text-sm font-semibold text-link">Your track</span>}
         <span className="h2 group-hover:text-link">{track.title}</span>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { Award, Bell, Briefcase, Check, ChevronLeft, ClipboardCheck, History, LayoutDashboard, ListChecks, Megaphone, Menu, MessageCircle, Minus, Search, Trash2, Users, X } from 'lucide-react'
-import { get, send, useGet, type Row } from '../api'
+import { get, send, useGet, useLinger, type Row } from '../api'
 import { Avatar } from './Welcome'
 import { Steppy } from '../components/Steppy'
 
@@ -57,6 +57,7 @@ export default function Admin() {
   const { data: me } = useGet('/api/me')
   const [params, setParams] = useSearchParams()
   const [sheet, setSheet] = useState(false)
+  const [sheetShown, sheetClosing] = useLinger(sheet)
   const current = tabs.find(([key]) => key === params.get('tab')) ?? tabs[0]
   const tab = current[0]
 
@@ -129,18 +130,18 @@ export default function Admin() {
         </button>
       </nav>
 
-      {sheet && <Sheet onClose={() => setSheet(false)}>{tabs.map((t) => item(t))}</Sheet>}
+      {sheetShown && <Sheet closing={sheetClosing} onClose={() => setSheet(false)}>{tabs.map((t) => item(t))}</Sheet>}
     </div>
   )
 }
 
 // The phone menu: a sheet that slides up from the bottom. Escape or tapping outside closes it.
-function Sheet({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
+function Sheet({ closing, onClose, children }: { closing: boolean; onClose: () => void; children: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => { box.current?.querySelector('button')?.focus() }, [])
   return (
-    <div className="fixed inset-0 z-50 flex items-end bg-night/60" onClick={onClose} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
-      <div ref={box} role="dialog" aria-modal="true" aria-label="All admin pages" onClick={(e) => e.stopPropagation()} className="rise max-h-[85%] w-full overflow-y-auto rounded-t-3xl bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-pop">
+    <div inert={closing} className={`${closing ? 'closing' : ''} menu-scrim fixed inset-0 z-50 flex items-end bg-night/60`} onClick={onClose} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+      <div ref={box} role="dialog" aria-modal="true" aria-label="All admin pages" onClick={(e) => e.stopPropagation()} className="sheet-up max-h-[85%] w-full overflow-y-auto rounded-t-3xl bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-pop">
         <div className="mb-2 flex items-center justify-between px-1">
           <p className="h3">All pages</p>
           <button type="button" onClick={onClose} aria-label="Close the menu" className="icon-btn"><X size={22} aria-hidden="true" /></button>
@@ -152,7 +153,7 @@ function Sheet({ onClose, children }: { onClose: () => void; children: React.Rea
 }
 
 // "Are you sure?" box for deletes and other serious changes (the button is red, or the normal colour when "safe" is set). The safe button (Cancel) has the focus, Escape cancels, Tab stays inside the box.
-function Confirm({ title, text, yes, safe, busy, onYes, onNo }: { title: string; text: string; yes: string; safe?: boolean; busy?: boolean; onYes: () => void; onNo: () => void }) {
+function Confirm({ title, text, yes, safe, busy, closing, onYes, onNo }: { closing: boolean; title: string; text: string; yes: string; safe?: boolean; busy?: boolean; onYes: () => void; onNo: () => void }) {
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => { box.current?.querySelector<HTMLButtonElement>('[data-first]')?.focus() }, [])
 
@@ -168,7 +169,7 @@ function Confirm({ title, text, yes, safe, busy, onYes, onNo }: { title: string;
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-night/60 p-4 sm:items-center" onKeyDown={keys}>
+    <div inert={closing} className={`${closing ? 'closing' : ''} menu-scrim fixed inset-0 z-50 flex items-end justify-center bg-night/60 p-4 sm:items-center`} onKeyDown={keys}>
       <div ref={box} role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text" className="rise w-full max-w-md rounded-3xl bg-card p-6 shadow-pop">
         <h2 id="confirm-title" className="h2">{title}</h2>
         <p id="confirm-text" className="mt-2 text-base text-muted">{text}</p>
@@ -322,6 +323,7 @@ function Opportunities() {
   const [status, setStatus] = useState('all')
   const [type, setType] = useState('all')
   const [doomed, setDoomed] = useState<Row | null>(null)
+  const [doomedShown, closing] = useLinger(doomed)
   const [busy, setBusy] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -547,7 +549,7 @@ function Opportunities() {
           ))}
         </ul>
       )}
-      {doomed && <Confirm title="Delete this opportunity?" text={`"${doomed.title}" will be removed for good, and so will every learner's saved mark on it. This cannot be undone. To hide it only for now, use Unpublish instead.`} yes="Delete it" busy={busy} onYes={remove} onNo={() => setDoomed(null)} />}
+      {doomedShown && <Confirm closing={closing} title="Delete this opportunity?" text={`"${doomedShown.title}" will be removed for good, and so will every learner's saved mark on it. This cannot be undone. To hide it only for now, use Unpublish instead.`} yes="Delete it" busy={busy} onYes={remove} onNo={() => setDoomed(null)} />}
     </Page>
   )
 }
@@ -615,6 +617,7 @@ function Learners({ myId }: { myId: string }) {
 function LearnerDetail({ id, myId, onBack }: { id: string; myId: string; onBack: () => void }) {
   const { data: l, error, reload } = useGet(`/api/admin/learners/${id}`)
   const [ask, setAsk] = useState<'pause' | 'allow' | 'admin' | 'unadmin' | ''>('')
+  const [askShown, closing] = useLinger(ask)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [problem, setProblem] = useState('')
@@ -715,7 +718,7 @@ function LearnerDetail({ id, myId, onBack }: { id: string; myId: string; onBack:
               </>
             )}
           </div>
-          {ask && <Confirm title={words[ask][0]} text={words[ask][1]} yes={words[ask][2]} safe={ask === 'allow' || ask === 'admin'} busy={busy} onYes={run} onNo={() => setAsk('')} />}
+          {askShown && <Confirm closing={closing} title={words[askShown][0]} text={words[askShown][1]} yes={words[askShown][2]} safe={askShown === 'allow' || askShown === 'admin'} busy={busy} onYes={run} onNo={() => setAsk('')} />}
         </>
       )}
     </>
@@ -825,6 +828,7 @@ function Announcements() {
   const { data: list, error, reload } = useGet('/api/admin/announcements')
   const [form, setForm] = useState<Row | null>(null)
   const [doomed, setDoomed] = useState<Row | null>(null)
+  const [doomedShown, closing] = useLinger(doomed)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [problem, setProblem] = useState('')
@@ -921,7 +925,7 @@ function Announcements() {
           </li>
         ))}
       </ul>
-      {doomed && <Confirm title="Delete this announcement?" text="It disappears from every learner's Home page at once. This cannot be undone." yes="Delete it" busy={busy} onYes={remove} onNo={() => setDoomed(null)} />}
+      {doomedShown && <Confirm closing={closing} title="Delete this announcement?" text="It disappears from every learner's Home page at once. This cannot be undone." yes="Delete it" busy={busy} onYes={remove} onNo={() => setDoomed(null)} />}
     </Page>
   )
 }

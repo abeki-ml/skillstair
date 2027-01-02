@@ -3,7 +3,7 @@ import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { Captions, Check, ChevronLeft, Clock, Download, ListVideo, Lock, MessageCircle, RotateCcw, RotateCw, Share2, SlidersHorizontal, SquareCheckBig, X, type LucideIcon } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import type Hls from 'hls.js'
-import { XP_PER_LESSON, XP_PER_MODULE, answersTo, askAboutMoment, cancelDownload, changeAll, clockOf, downloadLesson, hot, markWatched, newSeed, onJumpVideo, playChime, prefetch, restore, send, shuffleQuiz, sizeInWords, snapshot, stairsOf, useDownloads, useGet, useTitle, useOnline, wasWatched, type Row, type Stair } from '../api'
+import { useLinger, XP_PER_LESSON, XP_PER_MODULE, answersTo, askAboutMoment, cancelDownload, changeAll, clockOf, downloadLesson, hot, markWatched, newSeed, onJumpVideo, playChime, prefetch, restore, send, shuffleQuiz, sizeInWords, snapshot, stairsOf, useDownloads, useGet, useTitle, useOnline, wasWatched, type Row, type Stair } from '../api'
 import { Confetti, CountUp, ModuleStairs } from './Learn'
 import { Steppy } from '../components/Steppy'
 import { LessonThumb, LoadError, MentorLink } from './Welcome'
@@ -542,6 +542,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
   const hasLow = Boolean(lesson.video_url_low)
   const [picked, setPicked] = useState<Level | null>(null) // what the learner chose on this page
   const [menu, setMenu] = useState<'' | 'quality' | 'chapters'>('')
+  const [menuShown, closing] = useLinger(menu)
   // A menu that opens near the bottom bar of a phone is scrolled into view, so no row hides behind the bar
   useEffect(() => {
     if (menu) document.querySelector('[data-video-menu]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
@@ -939,10 +940,10 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
         {hasVideo && <Tool label="Ask Steppy" onClick={askAboutThis} icon={MessageCircle} />}
         {hasVideo && <DownloadTool downloading={downloading.has(lessonId)} percent={percent ?? null} saved={savedCopy ? (savedCopy.quality === 'low' ? '360p' : '720p') : null} size={size} onStart={startDownload} onCancel={() => cancelDownload(lessonId)} onOpen={() => navigate('/downloads')} />}
         <Tool label="Share" onClick={share} icon={Share2} />
-        {menu === 'quality' && (
-          <>
+        {menuShown === 'quality' && (
+          <div className={closing ? 'closing contents' : 'contents'} inert={closing}>
           <div aria-hidden="true" onClick={() => setMenu('')} className="menu-scrim fixed inset-0 z-30 bg-night/50 sm:hidden" />
-          <div role="menu" data-video-menu aria-label="Video quality" className="scroll-mb-24 absolute top-full right-0 left-0 z-10 mt-2 flex flex-col gap-1 rounded-2xl border border-line-dark bg-card p-2 shadow-pop sm:left-auto sm:w-72 max-sm:sheet-phone max-sm:fixed max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:z-40 max-sm:mt-0 max-sm:max-h-[70dvh] max-sm:overflow-y-auto max-sm:rounded-b-none max-sm:border-b-0 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+          <div role="menu" data-video-menu aria-label="Video quality" className="scroll-mb-24 absolute top-full right-0 left-0 z-10 mt-2 flex flex-col gap-1 rounded-2xl border border-line-dark bg-card p-2 shadow-pop sm:left-auto sm:w-72 popover sheet-phone max-sm:fixed max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:z-40 max-sm:mt-0 max-sm:max-h-[70dvh] max-sm:overflow-y-auto max-sm:rounded-b-none max-sm:border-b-0 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             {(streaming
               ? ([['auto', 'Auto', 'Starts small, then gets sharper by itself'], ['normal', '720p', 'Best picture'], ['low', '360p (Data saver)', 'Uses much less data']] as const)
               : ([['normal', 'Normal (720p)', 'Best picture'], ['low', 'Data saver (360p)', 'Uses much less data']] as const)
@@ -953,12 +954,12 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
               </button>
             ))}
           </div>
-          </>
+          </div>
         )}
-        {menu === 'chapters' && (
-          <>
+        {menuShown === 'chapters' && (
+          <div className={closing ? 'closing contents' : 'contents'} inert={closing}>
           <div aria-hidden="true" onClick={() => setMenu('')} className="menu-scrim fixed inset-0 z-30 bg-night/50 sm:hidden" />
-          <div role="menu" data-video-menu aria-label="Video parts" className="scroll-mb-24 absolute top-full right-0 left-0 z-10 mt-2 flex max-h-[min(20rem,55dvh)] flex-col gap-1 overflow-y-auto rounded-2xl border border-line-dark bg-card p-2 shadow-pop sm:left-auto sm:w-80 max-sm:sheet-phone max-sm:fixed max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:z-40 max-sm:mt-0 max-sm:max-h-[70dvh] max-sm:overflow-y-auto max-sm:rounded-b-none max-sm:border-b-0 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+          <div role="menu" data-video-menu aria-label="Video parts" className="scroll-mb-24 absolute top-full right-0 left-0 z-10 mt-2 flex max-h-[min(20rem,55dvh)] flex-col gap-1 overflow-y-auto rounded-2xl border border-line-dark bg-card p-2 shadow-pop sm:left-auto sm:w-80 popover sheet-phone max-sm:fixed max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:z-40 max-sm:mt-0 max-sm:max-h-[70dvh] max-sm:overflow-y-auto max-sm:rounded-b-none max-sm:border-b-0 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             {chapters.map((c) => (
               <button key={c.start} type="button" role="menuitem" onClick={() => { setMenu(''); jumpTo(c.start) }} className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-left hover:bg-pale">
                 <span className="w-12 shrink-0 text-sm font-semibold text-link tabular-nums">{clockOf(c.start)}</span>
@@ -966,7 +967,7 @@ function LessonBody({ lesson, justDoneId, onTick, onUntick, onCelebrate }: { les
               </button>
             ))}
           </div>
-          </>
+          </div>
         )}
       </div>
       <p role="status" className="-mt-4 min-h-5 text-sm text-muted">{note}</p>

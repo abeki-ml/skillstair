@@ -104,7 +104,7 @@ export default function SignUp() {
   const location = useLocation()
   // When someone who is not signed in opens a private page, they arrive here with that page's address (so we can return them to it)
   const from = (location.state as { from?: string } | null)?.from
-  const wantsSignIn = new URLSearchParams(location.search).get('mode') === 'in' // the landing page's "I have an account" button
+  const wantsSignIn = new URLSearchParams(location.search).get('mode') === 'in' // the landing page's "Log in" link
   const loggedIn = useLoggedIn()
   const [mode, setMode] = useState<'up' | 'in' | 'reset' | 'new'>(recoveryLink ? 'new' : returnProblem === 'link' ? 'reset' : from || wantsSignIn ? 'in' : 'up')
   const [name, setName] = useState('')

@@ -23,7 +23,7 @@ export default function Build() {
 
       <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
       {projects.map((p: Row) => (
-        <section key={p.id} className={`flex flex-col rounded-3xl border p-4 lg:p-6 ${p.id === focus ? 'border-brand bg-card' : p.status === 'locked' ? 'border-line bg-pale' : 'border-line bg-card'}`}>
+        <section key={p.id} className={`reveal flex flex-col rounded-3xl border p-4 lg:p-6 ${p.id === focus ? 'border-brand bg-card' : p.status === 'locked' ? 'border-line bg-pale' : 'border-line bg-card'}`}>
           <p className="eyebrow">Project {p.position}{p.capstone && ' · Capstone'}</p>
           <h2 className="h3 mt-1 text-pretty">{p.title}</h2>
           <p className="mt-2 flex items-start gap-1.5 text-muted">
